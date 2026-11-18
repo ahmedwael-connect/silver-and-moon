@@ -55,3 +55,30 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — already in fixed stack)
 
 **Open questions for CTO:** None.
+
+## T0.3 — Local Postgres with Docker — 2026-11-18
+
+**Built:**
+
+- Added `docker-compose.yml` (`postgres:17-alpine`, named volume `pgdata`, `pg_isready` healthcheck, configurable `POSTGRES_PORT`).
+- Updated `.env.example` with `DATABASE_URL`, `PORT`, `NODE_ENV`, `LOG_LEVEL`, `POSTGRES_*`, and `DEV_API_TOKEN`.
+- Added `apps/server/src/config.ts` (Zod env validation with readable errors) and `apps/server/test/config.test.ts`.
+
+**Tested:**
+
+- `docker compose up -d --wait` — `erp-postgres` started and reached `Healthy` (using `POSTGRES_PORT=5433` in local `.env` because host port `5432` is already bound).
+- `pnpm test` — `packages/shared` (1 passed), `apps/server` (4 passed, including 3 `loadConfig` tests).
+- `pnpm typecheck`, `pnpm lint`, `pnpm format:check` — all passed.
+
+**Acceptance checklist:**
+
+- [x] `docker compose up -d` brings up a healthy database.
+- [x] Unit tests prove invalid or missing env vars throw a readable error.
+
+**Deferred / noticed:**
+
+- Host port `5432` is occupied by an existing Postgres service; `POSTGRES_PORT` was made configurable in `docker-compose.yml` and `.env.example` (default `5432`, set to `5433` in local `.env`).
+
+**Decisions made:** (also added to decisions.md? no — already in fixed stack)
+
+**Open questions for CTO:** None.

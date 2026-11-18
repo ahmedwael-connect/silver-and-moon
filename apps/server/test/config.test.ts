@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "../src/config.js";
+
+describe("loadConfig", () => {
+  it("parses valid environment variables with defaults", () => {
+    const config = loadConfig({
+      DATABASE_URL: "postgresql://erp:erp_dev_password@localhost:5432/erp_dev",
+    });
+
+    expect(config).toEqual({
+      NODE_ENV: "development",
+      PORT: 3001,
+      LOG_LEVEL: "info",
+      DATABASE_URL: "postgresql://erp:erp_dev_password@localhost:5432/erp_dev",
+      DEV_API_TOKEN: "dev-secret-token",
+    });
+  });
+
+  it("throws a readable error when DATABASE_URL is missing", () => {
+    expect(() => loadConfig({})).toThrowError(/Invalid environment configuration:\n.*DATABASE_URL/);
+  });
+
+  it("throws a readable error when PORT or DATABASE_URL is invalid", () => {
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: "mysql://localhost:3306/db",
+        PORT: "not-a-port",
+      }),
+    ).toThrowError(/PORT:.*\n.*DATABASE_URL:/);
+  });
+});
