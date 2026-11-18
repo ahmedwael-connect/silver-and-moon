@@ -82,3 +82,32 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — already in fixed stack)
 
 **Open questions for CTO:** None.
+
+## T0.4 — Server skeleton and database connection — 2026-11-18
+
+**Built:**
+
+- `apps/server/src/db/client.ts` — Kysely + `pg.Pool` client with connection timeout and safe pool error handling.
+- `apps/server/src/db/migrations/001_init_sys_meta.ts` & `apps/server/src/db/migrate.ts` — Kysely `Migrator` creating `_sys_meta` and seeding `schema_version = '1'`.
+- `apps/server/src/routes/health.ts` — `GET /health` running `SELECT 1` and returning `{ status: "ok", db: "up" | "down", version }`.
+- `apps/server/src/app.ts` — `buildApp()` Fastify factory with Pino structured logging, request IDs (`x-request-id`), and global `{ error: { code, message } }` handler.
+- `apps/server/src/index.ts` — Entrypoint loading `.env`, running migrations, starting Fastify, and closing Fastify + DB cleanly on `SIGINT`/`SIGTERM`.
+- `apps/server/test/health.integration.test.ts` — Testcontainers integration tests.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`packages/shared`: 1 test, `apps/server`: 7 tests across 3 files including Testcontainers Postgres 17).
+
+**Acceptance checklist:**
+
+- [x] Integration test using Testcontainers starts a real Postgres, runs migrations, and `GET /health` returns `db: "up"`.
+- [x] Test with unreachable database returns `db: "down"` and does not crash the server.
+- [x] Migrations are idempotent (running twice causes no error).
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Chose Kysely's built-in `Migrator` with a static `MigrationProvider`.
+
+**Open questions for CTO:** None.

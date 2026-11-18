@@ -1,5 +1,47 @@
-import { PLATFORM_VERSION } from "@erp/shared";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { buildApp } from "./app.js";
+import { loadConfig } from "./config.js";
+import { createDb } from "./db/client.js";
+import { runMigrations } from "./db/migrate.js";
 
-export function getVersion(): string {
-  return PLATFORM_VERSION;
+function loadLocalEnvFile(): void {
+  const envPath = resolve(process.cwd(), "../../.env");
+  if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(envPath);
+  }
 }
+
+async function main(): Promise<void> {
+  loadLocalEnvFile();
+  const config = loadConfig();
+  const db = createDb(config.DATABASE_URL);
+
+  await runMigrations(db);
+
+  const app = await buildApp({
+    db,
+    logLevel: config.LOG_LEVEL,
+  });
+
+  const shutdown = async (signal: string): Promise<void> => {
+    app.log.info({ signal }, "Shutting down server");
+    await app.close();
+    await db.destroy();
+    process.exit(0);
+  };
+
+  process.on("SIGINT", () => {
+    void shutdown("SIGINT");
+  });
+  process.on("SIGTERM", () => {
+    void shutdown("SIGTERM");
+  });
+
+  await app.listen({ port: config.PORT, host: "0.0.0.0" });
+}
+
+void main().catch((err: unknown) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getVersion } from "../src/index.js";
+import { PLATFORM_VERSION } from "@erp/shared";
 
 describe("@erp/server smoke", () => {
-  it("returns the platform version", () => {
-    expect(getVersion()).toBe("0.0.1");
+  it("reads shared PLATFORM_VERSION", () => {
+    expect(PLATFORM_VERSION).toBe("0.0.1");
   });
 });
