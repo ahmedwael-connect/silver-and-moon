@@ -1,16 +1,38 @@
-import { type AppDto, type CreateAppInput, CreateAppInputSchema } from "@erp/shared";
+import {
+  type AppDto,
+  type CreateAppInput,
+  CreateAppInputSchema,
+  type CreateModelInput,
+  CreateModelInputSchema,
+  type ModelDto,
+  type ModelWithFieldsDto,
+} from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
-import { type DdlStatement, planCreateAppSchema } from "./ddl.js";
+import {
+  type DdlFieldPlanInput,
+  type DdlStatement,
+  planCreateAppSchema,
+  planCreateModel,
+} from "./ddl.js";
 import { MetadataError } from "./errors.js";
+import { validateFieldDefinition } from "./field-types.js";
 import { generateId } from "./ids.js";
 import { validateApiName } from "./names.js";
 import {
   type DbExecutor,
   findAppByApiName,
   findAppById,
+  findModelById,
+  getModelWithFields,
+  type InsertFieldParams,
+  type InsertRelationParams,
   insertApp,
+  insertFields,
+  insertModel,
+  insertRelations,
   listApps as repoListApps,
+  listModelsByAppId,
 } from "./repository.js";
 
 const DDL_ADVISORY_LOCK_KEY = 7357001;
@@ -19,14 +41,29 @@ async function acquireDdlLock(trx: DbExecutor): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(${DDL_ADVISORY_LOCK_KEY})`.execute(trx);
 }
 
-async function executeDdlStatements(trx: DbExecutor, statements: DdlStatement[]): Promise<void> {
-  for (const stmt of statements) {
-    await sql.raw(stmt.sql).execute(trx);
-  }
-}
-
 export interface CreateAppHooks {
   onAfterCatalogInsert?: () => Promise<void>;
+}
+
+export interface CreateModelHooks {
+  onBeforeDdlStatement?: (stmt: DdlStatement, index: number) => Promise<void>;
+}
+
+async function executeDdlStatements(
+  trx: DbExecutor,
+  statements: DdlStatement[],
+  onBeforeStatement?: (stmt: DdlStatement, index: number) => Promise<void>,
+): Promise<void> {
+  for (let i = 0; i < statements.length; i += 1) {
+    const stmt = statements[i];
+    if (!stmt) {
+      continue;
+    }
+    if (onBeforeStatement) {
+      await onBeforeStatement(stmt, i);
+    }
+    await sql.raw(stmt.sql).execute(trx);
+  }
 }
 
 export class MetadataService {
@@ -35,10 +72,10 @@ export class MetadataService {
   async createApp(input: CreateAppInput, hooks?: CreateAppHooks): Promise<AppDto> {
     const parsed = CreateAppInputSchema.safeParse(input);
     if (!parsed.success) {
-      const msg = parsed.error.issues.map((i) => i.message).join("; ");
       if (typeof input.apiName === "string") {
         validateApiName(input.apiName, "app");
       }
+      const msg = parsed.error.issues.map((i) => i.message).join("; ");
       throw new MetadataError("INVALID_INPUT", msg);
     }
 
@@ -83,5 +120,165 @@ export class MetadataService {
       throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
     }
     return app;
+  }
+
+  async createModel(
+    appId: string,
+    input: CreateModelInput,
+    hooks?: CreateModelHooks,
+  ): Promise<ModelWithFieldsDto> {
+    const parsed = CreateModelInputSchema.safeParse(input);
+    if (!parsed.success) {
+      if (typeof input.apiName === "string") {
+        validateApiName(input.apiName, "model");
+      }
+      const msg = parsed.error.issues.map((i) => i.message).join("; ");
+      throw new MetadataError("INVALID_INPUT", msg);
+    }
+
+    validateApiName(parsed.data.apiName, "model");
+
+    const seenFieldNames = new Set<string>();
+    const validatedFields = parsed.data.fields.map((field, position) => {
+      validateApiName(field.apiName, "field");
+      if (seenFieldNames.has(field.apiName)) {
+        throw new MetadataError(
+          "FIELD_NAME_TAKEN",
+          `Duplicate field api_name "${field.apiName}" in model "${parsed.data.apiName}"`,
+        );
+      }
+      seenFieldNames.add(field.apiName);
+
+      const validated = validateFieldDefinition(field);
+      return {
+        id: generateId(),
+        input: field,
+        validated,
+        position,
+      };
+    });
+
+    return this.db.transaction().execute(async (trx) => {
+      await acquireDdlLock(trx);
+
+      const app = await findAppById(trx, appId);
+      if (!app) {
+        throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
+      }
+
+      const existingModel = await trx
+        .selectFrom("_sys_models")
+        .select("id")
+        .where("app_id", "=", appId)
+        .where("api_name", "=", parsed.data.apiName)
+        .executeTakeFirst();
+
+      if (existingModel) {
+        throw new MetadataError(
+          "MODEL_NAME_TAKEN",
+          `Model "${parsed.data.apiName}" already exists in app "${app.apiName}"`,
+        );
+      }
+
+      const modelId = generateId();
+      await insertModel(trx, {
+        id: modelId,
+        appId,
+        apiName: parsed.data.apiName,
+        label: parsed.data.label,
+      });
+
+      const fieldRows: InsertFieldParams[] = [];
+      const relationRows: InsertRelationParams[] = [];
+      const ddlFields: DdlFieldPlanInput[] = [];
+
+      for (const item of validatedFields) {
+        let resolvedRelation: DdlFieldPlanInput["relation"];
+        let storedConfig = item.validated.config;
+
+        if (item.validated.relation) {
+          const requestedTargetId = item.validated.relation.targetModelId;
+          let targetAppId: string;
+          let targetModelId: string;
+
+          if (requestedTargetId === "self") {
+            targetAppId = appId;
+            targetModelId = modelId;
+            storedConfig = { ...storedConfig, targetModelId: modelId };
+          } else {
+            const targetModel = await findModelById(trx, requestedTargetId);
+            if (!targetModel) {
+              throw new MetadataError(
+                "RELATION_TARGET_NOT_FOUND",
+                `Relation target model "${requestedTargetId}" not found`,
+              );
+            }
+            targetAppId = targetModel.appId;
+            targetModelId = targetModel.id;
+          }
+
+          resolvedRelation = {
+            targetAppId,
+            targetModelId,
+            onDelete: item.validated.relation.onDelete,
+          };
+
+          relationRows.push({
+            fieldId: item.id,
+            targetModelId,
+            onDelete: item.validated.relation.onDelete,
+          });
+        }
+
+        fieldRows.push({
+          id: item.id,
+          modelId,
+          apiName: item.input.apiName,
+          label: item.input.label,
+          type: item.input.type,
+          required: item.input.required,
+          isUnique: item.input.unique,
+          config: storedConfig,
+          position: item.position,
+        });
+
+        ddlFields.push({
+          id: item.id,
+          sqlType: item.validated.sqlType,
+          required: item.input.required,
+          unique: item.input.unique,
+          ...(resolvedRelation ? { relation: resolvedRelation } : {}),
+        });
+      }
+
+      await insertFields(trx, fieldRows);
+      await insertRelations(trx, relationRows);
+
+      const ddl = planCreateModel({
+        appId,
+        modelId,
+        fields: ddlFields,
+      });
+      await executeDdlStatements(trx, ddl, hooks?.onBeforeDdlStatement);
+
+      const created = await getModelWithFields(trx, modelId);
+      if (!created) {
+        throw new Error(`Created model "${modelId}" could not be reloaded`);
+      }
+      return created;
+    });
+  }
+
+  async listModels(appId: string): Promise<ModelDto[]> {
+    await this.getApp(appId);
+    return listModelsByAppId(this.db, appId);
+  }
+
+  async getModel(modelId: string): Promise<ModelWithFieldsDto> {
+    const model = await getModelWithFields(this.db, modelId);
+    if (!model) {
+      throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
+    }
+    return model;
   }
 }

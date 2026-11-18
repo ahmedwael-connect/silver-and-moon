@@ -390,3 +390,30 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no)
 
 **Open questions for CTO:** None.
+
+## T1.6 — `createModel` — 2026-11-18
+
+**Built:**
+
+- Extended `apps/server/src/metadata/service.ts` with `createModel`, `listModels`, `getModel` (validating inputs & field configs, acquiring `pg_advisory_xact_lock`, resolving same-app/cross-app/`"self"` relations, inserting `_sys_models`/`_sys_fields`/`_sys_relations`, and executing DDL in one transaction).
+- Added Testcontainers integration tests in `apps/server/test/metadata.create-model.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 33 tests across 10 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Model with all 8 field types created; `information_schema.columns` matches system + user columns and types.
+- [x] NOT NULL, UNIQUE, FK (`ON DELETE RESTRICT` / `SET NULL`), and FK indexes verified in `pg_constraint` and `pg_indexes`.
+- [x] Same-app, cross-app, and self-relations all work.
+- [x] Nonexistent relation target -> `RELATION_TARGET_NOT_FOUND`; duplicate model -> `MODEL_NAME_TAKEN`; duplicate field -> `FIELD_NAME_TAKEN`.
+- [x] Forced mid-DDL failure rolls back table and all catalog rows.
+- [x] Two concurrent `createModel` calls in the same app succeed without deadlock.
+- [x] Hostile labels stored safely as data without affecting schema.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — will log `"self"` sentinel in T1.9)
+
+**Open questions for CTO:** None.
