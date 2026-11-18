@@ -1,0 +1,300 @@
+import type { DriftDiscrepancy, FieldDto, ModelVerificationReport } from "@erp/shared";
+import { sql } from "kysely";
+import type { DbClient } from "../db/client.js";
+import { MetadataError } from "./errors.js";
+import { validateFieldDefinition } from "./field-types.js";
+import { fkConstraintName, ixIndexName, physicalColumnName, uqConstraintName } from "./ids.js";
+import { type DbExecutor, getModelWithFields, listAllModels } from "./repository.js";
+
+interface LiveColumnRow {
+  column_name: string;
+  data_type: string;
+  numeric_precision: number | null;
+  numeric_scale: number | null;
+  is_nullable: "YES" | "NO";
+}
+
+interface LiveConstraintRow {
+  conname: string;
+  contype: string;
+  confdeltype: string;
+}
+
+function expectedColumnSpec(field: FieldDto): {
+  dataType: string;
+  precision?: number;
+  scale?: number;
+} {
+  const validated = validateFieldDefinition({
+    apiName: field.apiName,
+    label: field.label,
+    type: field.type,
+    required: field.required,
+    unique: field.unique,
+    config: field.config,
+  });
+
+  switch (field.type) {
+    case "text":
+    case "select":
+      return { dataType: "text" };
+    case "number":
+      return { dataType: "bigint" };
+    case "decimal": {
+      const match = /^numeric\((\d+),\s*(\d+)\)$/.exec(validated.sqlType);
+      return {
+        dataType: "numeric",
+        ...(match?.[1] !== undefined ? { precision: Number(match[1]) } : {}),
+        ...(match?.[2] !== undefined ? { scale: Number(match[2]) } : {}),
+      };
+    }
+    case "boolean":
+      return { dataType: "boolean" };
+    case "date":
+      return { dataType: "date" };
+    case "datetime":
+      return { dataType: "timestamp with time zone" };
+    case "many_to_one":
+      return { dataType: "uuid" };
+  }
+}
+
+function formatExpectedType(spec: ReturnType<typeof expectedColumnSpec>): string {
+  if (spec.dataType === "numeric" && spec.precision !== undefined && spec.scale !== undefined) {
+    return `numeric(${spec.precision},${spec.scale})`;
+  }
+  return spec.dataType;
+}
+
+function formatLiveType(col: LiveColumnRow): string {
+  if (col.data_type === "numeric" && col.numeric_precision !== null && col.numeric_scale !== null) {
+    return `numeric(${col.numeric_precision},${col.numeric_scale})`;
+  }
+  return col.data_type;
+}
+
+export async function verifyModel(
+  db: DbExecutor,
+  modelId: string,
+): Promise<ModelVerificationReport> {
+  const model = await getModelWithFields(db, modelId);
+  if (!model) {
+    throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
+  }
+
+  const discrepancies: DriftDiscrepancy[] = [];
+
+  const schemaRes = await sql<{ schema_name: string }>`
+    SELECT schema_name
+    FROM information_schema.schemata
+    WHERE schema_name = ${model.physicalSchema}
+  `.execute(db);
+
+  if (schemaRes.rows.length === 0) {
+    discrepancies.push({
+      kind: "missing_schema",
+      target: model.physicalSchema,
+      expected: "exists",
+      actual: "missing",
+    });
+    return {
+      modelId: model.id,
+      apiName: model.apiName,
+      physicalSchema: model.physicalSchema,
+      physicalTable: model.physicalTable,
+      clean: false,
+      discrepancies,
+    };
+  }
+
+  const tableRes = await sql<{ table_name: string }>`
+    SELECT table_name
+    FROM information_schema.tables
+    WHERE table_schema = ${model.physicalSchema}
+      AND table_name = ${model.physicalTable}
+  `.execute(db);
+
+  if (tableRes.rows.length === 0) {
+    discrepancies.push({
+      kind: "missing_table",
+      target: `${model.physicalSchema}.${model.physicalTable}`,
+      expected: "exists",
+      actual: "missing",
+    });
+    return {
+      modelId: model.id,
+      apiName: model.apiName,
+      physicalSchema: model.physicalSchema,
+      physicalTable: model.physicalTable,
+      clean: false,
+      discrepancies,
+    };
+  }
+
+  const columnsRes = await sql<LiveColumnRow>`
+    SELECT column_name, data_type, numeric_precision, numeric_scale, is_nullable
+    FROM information_schema.columns
+    WHERE table_schema = ${model.physicalSchema}
+      AND table_name = ${model.physicalTable}
+  `.execute(db);
+
+  const liveColumns = new Map(columnsRes.rows.map((c) => [c.column_name, c]));
+
+  const systemColumns: Array<{ name: string; dataType: string; nullable: boolean }> = [
+    { name: "id", dataType: "uuid", nullable: false },
+    { name: "created_at", dataType: "timestamp with time zone", nullable: false },
+    { name: "updated_at", dataType: "timestamp with time zone", nullable: false },
+    { name: "created_by", dataType: "text", nullable: true },
+    { name: "updated_by", dataType: "text", nullable: true },
+  ];
+
+  for (const sysCol of systemColumns) {
+    const live = liveColumns.get(sysCol.name);
+    if (!live) {
+      discrepancies.push({
+        kind: "missing_column",
+        target: sysCol.name,
+        expected: sysCol.dataType,
+        actual: "missing",
+      });
+      continue;
+    }
+    if (live.data_type !== sysCol.dataType) {
+      discrepancies.push({
+        kind: "type_mismatch",
+        target: sysCol.name,
+        expected: sysCol.dataType,
+        actual: live.data_type,
+      });
+    }
+    const liveNullable = live.is_nullable === "YES";
+    if (liveNullable !== sysCol.nullable) {
+      discrepancies.push({
+        kind: "nullability_mismatch",
+        target: sysCol.name,
+        expected: sysCol.nullable ? "NULL" : "NOT NULL",
+        actual: liveNullable ? "NULL" : "NOT NULL",
+      });
+    }
+  }
+
+  const constraintsRes = await sql<LiveConstraintRow>`
+    SELECT c.conname, c.contype::text, c.confdeltype::text
+    FROM pg_constraint c
+    JOIN pg_class t ON t.oid = c.conrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+    WHERE n.nspname = ${model.physicalSchema}
+      AND t.relname = ${model.physicalTable}
+  `.execute(db);
+
+  const liveConstraints = new Map(constraintsRes.rows.map((c) => [c.conname, c]));
+
+  const indexesRes = await sql<{ indexname: string }>`
+    SELECT indexname
+    FROM pg_indexes
+    WHERE schemaname = ${model.physicalSchema}
+      AND tablename = ${model.physicalTable}
+  `.execute(db);
+
+  const liveIndexes = new Set(indexesRes.rows.map((i) => i.indexname));
+
+  for (const field of model.fields) {
+    const colName = physicalColumnName(field.id);
+    const live = liveColumns.get(colName);
+    const expectedSpec = expectedColumnSpec(field);
+    const expectedTypeStr = formatExpectedType(expectedSpec);
+
+    if (!live) {
+      discrepancies.push({
+        kind: "missing_column",
+        target: `${field.apiName} (${colName})`,
+        expected: expectedTypeStr,
+        actual: "missing",
+      });
+    } else {
+      const liveTypeStr = formatLiveType(live);
+      if (liveTypeStr !== expectedTypeStr) {
+        discrepancies.push({
+          kind: "type_mismatch",
+          target: `${field.apiName} (${colName})`,
+          expected: expectedTypeStr,
+          actual: liveTypeStr,
+        });
+      }
+
+      const expectedNullable = !field.required;
+      const liveNullable = live.is_nullable === "YES";
+      if (liveNullable !== expectedNullable) {
+        discrepancies.push({
+          kind: "nullability_mismatch",
+          target: `${field.apiName} (${colName})`,
+          expected: expectedNullable ? "NULL" : "NOT NULL",
+          actual: liveNullable ? "NULL" : "NOT NULL",
+        });
+      }
+    }
+
+    if (field.unique) {
+      const uqName = uqConstraintName(field.id);
+      const uq = liveConstraints.get(uqName);
+      if (!uq || uq.contype !== "u") {
+        discrepancies.push({
+          kind: "missing_unique_constraint",
+          target: `${field.apiName} (${uqName})`,
+          expected: "UNIQUE",
+          actual: "missing",
+        });
+      }
+    }
+
+    if (field.relation) {
+      const fkName = fkConstraintName(field.id);
+      const fk = liveConstraints.get(fkName);
+      const expectedDelType = field.relation.onDelete === "set_null" ? "n" : "r";
+
+      if (!fk || fk.contype !== "f") {
+        discrepancies.push({
+          kind: "missing_fk_constraint",
+          target: `${field.apiName} (${fkName})`,
+          expected: `FOREIGN KEY ON DELETE ${field.relation.onDelete.toUpperCase()}`,
+          actual: "missing",
+        });
+      } else if (fk.confdeltype !== expectedDelType) {
+        discrepancies.push({
+          kind: "fk_on_delete_mismatch",
+          target: `${field.apiName} (${fkName})`,
+          expected: expectedDelType,
+          actual: fk.confdeltype,
+        });
+      }
+
+      const ixName = ixIndexName(field.id);
+      if (!liveIndexes.has(ixName)) {
+        discrepancies.push({
+          kind: "missing_fk_index",
+          target: `${field.apiName} (${ixName})`,
+          expected: "INDEX",
+          actual: "missing",
+        });
+      }
+    }
+  }
+
+  return {
+    modelId: model.id,
+    apiName: model.apiName,
+    physicalSchema: model.physicalSchema,
+    physicalTable: model.physicalTable,
+    clean: discrepancies.length === 0,
+    discrepancies,
+  };
+}
+
+export async function verifyAll(db: DbClient): Promise<ModelVerificationReport[]> {
+  const models = await listAllModels(db);
+  const reports: ModelVerificationReport[] = [];
+  for (const model of models) {
+    reports.push(await verifyModel(db, model.id));
+  }
+  return reports;
+}

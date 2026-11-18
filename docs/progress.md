@@ -417,3 +417,26 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — will log `"self"` sentinel in T1.9)
 
 **Open questions for CTO:** None.
+
+## T1.7 — Drift verifier — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/src/metadata/verify.ts` (`verifyModel` and `verifyAll`) comparing catalog definitions against live Postgres (`information_schema.schemata`, `information_schema.tables`, `information_schema.columns`, `pg_constraint`, `pg_indexes`).
+- Added Testcontainers integration tests in `apps/server/test/metadata.verify.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 35 tests across 11 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Clean state reports zero discrepancies.
+- [x] Dropping a column, altering a column type, or dropping a table with raw SQL is detected with exact discrepancy details.
+- [x] Verifier is strictly read-only (verified inside `SET TRANSACTION READ ONLY`).
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no)
+
+**Open questions for CTO:** None.
