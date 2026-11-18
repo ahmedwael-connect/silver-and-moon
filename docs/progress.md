@@ -162,3 +162,24 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — already in fixed stack)
 
 **Open questions for CTO:** None.
+
+## T0.7 — End-to-end smoke test — 2026-11-18
+
+**Built:**
+
+- Added `@playwright/test` and `apps/web/playwright.config.ts` (auto-starting server + Vite webServer, `reuseExistingServer` locally).
+- Added `apps/web/e2e/health.spec.ts` asserting `ERP Platform` heading and `API: ok, DB: up`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:e2e` — Playwright passed (`1 passed (6.8s)`).
+
+**Acceptance checklist:**
+
+- [x] `pnpm test:e2e` passes locally against a running stack (also closes T0.6 live-stack verification).
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — already in fixed stack)
+
+**Open questions for CTO:** None.
