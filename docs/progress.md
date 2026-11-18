@@ -367,3 +367,26 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no)
 
 **Open questions for CTO:** None.
+
+## T1.5 — `createApp` — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/src/metadata/service.ts` (`MetadataService.createApp`, `listApps`, `getApp`) with `pg_advisory_xact_lock`, single-transaction catalog insert + `CREATE SCHEMA a_<id>`, and `APP_NAME_TAKEN` check.
+- Added Testcontainers integration tests in `apps/server/test/metadata.create-app.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 28 tests across 9 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] `createApp` creates both `_sys_apps` row and `a_<id>` schema in `information_schema.schemata`.
+- [x] Duplicate `api_name` returns `APP_NAME_TAKEN` with no orphan schema.
+- [x] Forced failure after catalog insert rolls back both catalog row and schema.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no)
+
+**Open questions for CTO:** None.
