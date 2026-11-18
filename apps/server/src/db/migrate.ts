@@ -1,9 +1,11 @@
 import { Migrator, type Migration, type MigrationProvider } from "kysely/migration";
 import type { DbClient } from "./client.js";
 import { initSysMetaMigration } from "./migrations/001_init_sys_meta.js";
+import { metadataCatalogMigration } from "./migrations/002_metadata_catalog.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
+  "002_metadata_catalog": metadataCatalogMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

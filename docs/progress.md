@@ -294,3 +294,27 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — in T1.9 / M1 brief)
 
 **Open questions for CTO:** None.
+
+## T1.2 — Catalog migration — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/src/db/migrations/002_metadata_catalog.ts` (`_sys_apps`, `_sys_models`, `_sys_fields`, `_sys_relations` with FKs, unique constraints, and `CHECK` constraints for `type` and `on_delete`).
+- Updated `apps/server/src/db/client.ts` (`Database` interface) and `apps/server/src/db/migrate.ts`.
+- Added Testcontainers integration tests in `apps/server/test/metadata.migration.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 19 tests across 6 files, including `002_metadata_catalog` idempotency and constraint checks).
+
+**Acceptance checklist:**
+
+- [x] All four catalog tables exist after migration with expected columns and constraints.
+- [x] Duplicate app `api_name`, duplicate model in same app, and invalid `type` are rejected by Postgres.
+- [x] Same model `api_name` in two different apps is allowed.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — schema fixed in M1 brief)
+
+**Open questions for CTO:** None.
