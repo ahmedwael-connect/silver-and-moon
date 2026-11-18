@@ -138,3 +138,27 @@ Per-task progress reports appended after completing each task.
 - Auth is a stub until after M3.
 
 **Open questions for CTO:** None.
+
+## T0.6 — Frontend shell — 2026-11-18
+
+**Built:**
+
+- Configured Vite + React + TypeScript + Tailwind CSS v4 (`@tailwindcss/vite`) + TanStack Query in `apps/web` (`"name": "web"`).
+- Added Vite dev proxy for `/health` -> `http://127.0.0.1:3001` (`VITE_API_TARGET` overrideable).
+- Created `apps/web/src/main.tsx` (`QueryClientProvider`) and `apps/web/src/App.tsx` displaying `API: ok, DB: up`.
+
+**Tested:**
+
+- `pnpm --filter web build` — built production bundle cleanly (`tsc --noEmit && vite build`).
+- `pnpm typecheck && pnpm lint && pnpm format:check` — all passed.
+
+**Acceptance checklist:**
+
+- [x] `pnpm --filter web build` succeeds.
+- [ ] Running both server and web shows `"API: ok, DB: up"` (verified in T0.7 Playwright smoke test against live stack).
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — already in fixed stack)
+
+**Open questions for CTO:** None.

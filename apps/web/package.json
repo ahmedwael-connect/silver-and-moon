@@ -1,16 +1,26 @@
 {
-  "name": "@erp/web",
+  "name": "web",
   "version": "0.0.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "echo \"web dev not configured yet\"",
-    "build": "tsc --noEmit",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"lint not configured yet\"",
-    "test": "echo \"tests not configured yet\""
+    "test": "echo \"unit tests not configured in web\""
   },
   "dependencies": {
-    "@erp/shared": "workspace:*"
+    "@erp/shared": "workspace:*",
+    "@tanstack/react-query": "^5.108.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.3.8"
   }
 }
