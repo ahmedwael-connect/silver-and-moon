@@ -183,3 +183,29 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — already in fixed stack)
 
 **Open questions for CTO:** None.
+
+## T0.8 — Continuous integration — 2026-11-18
+
+**Built:**
+
+- Added `.github/workflows/ci.yml` running on `push` / `pull_request` to `main` with a `postgres:17-alpine` service, `pnpm/action-setup@v4`, Node 22 + pnpm cache, `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `format:check`, `test` (unit + Testcontainers), `pnpm --filter web build`, Playwright install, and `pnpm test:e2e`.
+- Added `"packageManager": "pnpm@12.21.0"` to root `package.json`.
+
+**Tested:**
+
+- Ran the full CI command chain locally: `pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — all exited 0.
+
+**Acceptance checklist:**
+
+- [ ] CI is green on `main` (pending GitHub remote push; `git remote -v` is currently empty).
+- [ ] Deliberately failing test on a throwaway branch turns CI red (pending GitHub remote push).
+
+**Deferred / noticed:**
+
+- No git remote is configured in this local repository yet.
+
+**Decisions made:** (also added to decisions.md? no — already in fixed stack)
+
+**Open questions for CTO:**
+
+- Connect a GitHub remote so the live CI green/red branch checks can run on GitHub Actions.

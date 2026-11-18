@@ -2,6 +2,7 @@
   "name": "erp-platform",
   "version": "0.0.1",
   "private": true,
+  "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=22.0.0",
     "pnpm": ">=9.0.0"
