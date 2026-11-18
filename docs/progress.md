@@ -318,3 +318,29 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — schema fixed in M1 brief)
 
 **Open questions for CTO:** None.
+
+## T1.3 — Field type registry and DDL planner (pure) — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/src/metadata/field-types.ts` (`FIELD_TYPE_REGISTRY` + `validateFieldDefinition`) covering all 8 field types with Zod config schemas, flag validation, and SQL type mapping.
+- Created `apps/server/src/metadata/ddl.ts` (pure `planCreateAppSchema` and `planCreateModel` using Kysely `DummyDriver` + `PostgresQueryCompiler` + `sql.id()`).
+- Added unit tests in `apps/server/test/metadata.ddl.test.ts` (including inline snapshot and hostile input test).
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 24 tests across 7 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Each of the 8 types produces the expected column type string.
+- [x] `required`, `unique`, and `many_to_one` (`restrict` / `set_null`) produce expected constraints and auto-index.
+- [x] Invalid combos (`set_null` + `required`, `decimal` without precision/scale, `scale > precision`, `select` with empty/duplicate options) throw `MetadataError`.
+- [x] Snapshot test of full plan for a model with every field type passes.
+- [x] Hostile input never enters generated SQL.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — will summarize in T1.9)
+
+**Open questions for CTO:** None.
