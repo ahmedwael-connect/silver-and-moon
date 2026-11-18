@@ -17,3 +17,5 @@ export interface AuthUser {
   id: string;
   roles: string[];
 }
+
+export * from "./metadata.js";

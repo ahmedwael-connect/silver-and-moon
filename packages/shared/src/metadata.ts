@@ -1,0 +1,130 @@
+import { z } from "zod";
+
+export const FIELD_TYPES = [
+  "text",
+  "number",
+  "decimal",
+  "boolean",
+  "date",
+  "datetime",
+  "select",
+  "many_to_one",
+] as const;
+
+export const FieldTypeSchema = z.enum(FIELD_TYPES);
+export type FieldType = z.infer<typeof FieldTypeSchema>;
+
+export const ON_DELETE_ACTIONS = ["restrict", "set_null"] as const;
+export const OnDeleteSchema = z.enum(ON_DELETE_ACTIONS);
+export type OnDeleteAction = z.infer<typeof OnDeleteSchema>;
+
+export const API_NAME_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
+
+export const ApiNameSchema = z
+  .string()
+  .regex(
+    API_NAME_PATTERN,
+    "Must start with a lowercase letter, contain only [a-z0-9_], and be 1-40 characters",
+  );
+
+export const CreateAppInputSchema = z.object({
+  apiName: ApiNameSchema,
+  label: z.string().trim().min(1, "Label is required").max(120),
+});
+export type CreateAppInput = z.infer<typeof CreateAppInputSchema>;
+
+export const SelectOptionSchema = z.object({
+  value: z.string().trim().min(1, "Option value is required").max(80),
+  label: z.string().trim().min(1, "Option label is required").max(120),
+});
+export type SelectOption = z.infer<typeof SelectOptionSchema>;
+
+export const CreateFieldInputSchema = z.object({
+  apiName: ApiNameSchema,
+  label: z.string().trim().min(1, "Label is required").max(120),
+  type: FieldTypeSchema,
+  required: z.boolean().optional().default(false),
+  unique: z.boolean().optional().default(false),
+  config: z.record(z.string(), z.unknown()).optional().default({}),
+});
+export type CreateFieldInput = z.input<typeof CreateFieldInputSchema>;
+export type ParsedCreateFieldInput = z.infer<typeof CreateFieldInputSchema>;
+
+export const CreateModelInputSchema = z.object({
+  apiName: ApiNameSchema,
+  label: z.string().trim().min(1, "Label is required").max(120),
+  fields: z.array(CreateFieldInputSchema).default([]),
+});
+export type CreateModelInput = z.input<typeof CreateModelInputSchema>;
+export type ParsedCreateModelInput = z.infer<typeof CreateModelInputSchema>;
+
+export interface AppDto {
+  id: string;
+  apiName: string;
+  label: string;
+  version: string;
+  physicalSchema: string;
+  createdAt: string;
+}
+
+export interface RelationDto {
+  fieldId: string;
+  targetModelId: string;
+  onDelete: OnDeleteAction;
+}
+
+export interface FieldDto {
+  id: string;
+  modelId: string;
+  apiName: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  unique: boolean;
+  config: Record<string, unknown>;
+  position: number;
+  status: string;
+  physicalColumn: string;
+  createdAt: string;
+  relation?: RelationDto;
+}
+
+export interface ModelDto {
+  id: string;
+  appId: string;
+  apiName: string;
+  label: string;
+  status: string;
+  physicalSchema: string;
+  physicalTable: string;
+  createdAt: string;
+}
+
+export interface ModelWithFieldsDto extends ModelDto {
+  fields: FieldDto[];
+}
+
+export interface DriftDiscrepancy {
+  kind:
+    | "missing_schema"
+    | "missing_table"
+    | "missing_column"
+    | "type_mismatch"
+    | "nullability_mismatch"
+    | "missing_unique_constraint"
+    | "missing_fk_constraint"
+    | "fk_on_delete_mismatch"
+    | "missing_fk_index";
+  target: string;
+  expected: string;
+  actual: string;
+}
+
+export interface ModelVerificationReport {
+  modelId: string;
+  apiName: string;
+  physicalSchema: string;
+  physicalTable: string;
+  clean: boolean;
+  discrepancies: DriftDiscrepancy[];
+}

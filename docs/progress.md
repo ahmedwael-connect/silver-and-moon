@@ -269,3 +269,28 @@ Per-task progress reports appended after completing each task.
 - Keep `postgres:17-alpine` service in CI for `pnpm test:e2e`.
 
 **Open questions for CTO:** None.
+
+## T1.1 — Shared types, IDs, names — 2026-11-18
+
+**Built:**
+
+- Added `zod` to `@erp/shared` and created `packages/shared/src/metadata.ts` (`FieldTypeSchema`, `OnDeleteSchema`, `CreateAppInputSchema`, `CreateFieldInputSchema`, `CreateModelInputSchema`, and DTOs).
+- Created `apps/server/src/metadata/ids.ts` (`generateId`, `physicalSchemaName`, `physicalTableName`, `physicalColumnName`, `fkConstraintName`, `uqConstraintName`, `ixIndexName`).
+- Created `apps/server/src/metadata/names.ts` (`RESERVED_FIELD_NAMES`, `validateApiName`) and `apps/server/src/metadata/errors.ts` (`MetadataError`).
+- Added unit tests in `apps/server/test/metadata.ids-names.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 16 tests across 5 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] `generateId()` returns 16 lowercase hex chars; 10,000 IDs have no duplicates.
+- [x] Physical name helpers produce `a_`, `m_`, `f_`, `fk_`, `uq_`, `ix_` names under 63 chars.
+- [x] Name validator accepts valid names and rejects uppercase, spaces, leading digits, quotes, semicolons, 41+ chars, empty, and reserved names.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — in T1.9 / M1 brief)
+
+**Open questions for CTO:** None.
