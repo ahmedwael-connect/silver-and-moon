@@ -344,3 +344,26 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — will summarize in T1.9)
 
 **Open questions for CTO:** None.
+
+## T1.4 — Repository — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/src/metadata/repository.ts` with transactional insert and read helpers (`insertApp`, `findAppById`, `findAppByApiName`, `listApps`, `insertModel`, `findModelById`, `findModelByApiName`, `listModelsByAppId`, `listAllModels`, `insertFields`, `insertRelations`, `getModelWithFields`).
+- Added Testcontainers integration tests in `apps/server/test/metadata.repository.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 25 tests across 8 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Insert and read round-trips for app, model, fields, and relation.
+- [x] `getModelWithFields(modelId)` returns fields ordered by `position` with relation info.
+- [x] `findModelByApiName(appApiName, modelApiName)` works and returns `null` when missing.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no)
+
+**Open questions for CTO:** None.

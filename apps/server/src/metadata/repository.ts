@@ -1,0 +1,288 @@
+import type {
+  AppDto,
+  FieldDto,
+  FieldType,
+  ModelDto,
+  ModelWithFieldsDto,
+  OnDeleteAction,
+} from "@erp/shared";
+import type { Kysely } from "kysely";
+import type { Database } from "../db/client.js";
+import { physicalColumnName, physicalSchemaName, physicalTableName } from "./ids.js";
+
+export type DbExecutor = Kysely<Database>;
+
+export interface InsertAppParams {
+  id: string;
+  apiName: string;
+  label: string;
+  version?: string;
+}
+
+export interface InsertModelParams {
+  id: string;
+  appId: string;
+  apiName: string;
+  label: string;
+}
+
+export interface InsertFieldParams {
+  id: string;
+  modelId: string;
+  apiName: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  isUnique: boolean;
+  config: Record<string, unknown>;
+  position: number;
+}
+
+export interface InsertRelationParams {
+  fieldId: string;
+  targetModelId: string;
+  onDelete: OnDeleteAction;
+}
+
+function toAppDto(row: {
+  id: string;
+  api_name: string;
+  label: string;
+  version: string;
+  created_at: Date;
+}): AppDto {
+  return {
+    id: row.id,
+    apiName: row.api_name,
+    label: row.label,
+    version: row.version,
+    physicalSchema: physicalSchemaName(row.id),
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+function toModelDto(row: {
+  id: string;
+  app_id: string;
+  api_name: string;
+  label: string;
+  status: string;
+  created_at: Date;
+}): ModelDto {
+  return {
+    id: row.id,
+    appId: row.app_id,
+    apiName: row.api_name,
+    label: row.label,
+    status: row.status,
+    physicalSchema: physicalSchemaName(row.app_id),
+    physicalTable: physicalTableName(row.id),
+    createdAt: row.created_at.toISOString(),
+  };
+}
+
+export async function insertApp(db: DbExecutor, params: InsertAppParams): Promise<AppDto> {
+  const row = await db
+    .insertInto("_sys_apps")
+    .values({
+      id: params.id,
+      api_name: params.apiName,
+      label: params.label,
+      ...(params.version !== undefined ? { version: params.version } : {}),
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+
+  return toAppDto(row);
+}
+
+export async function findAppById(db: DbExecutor, appId: string): Promise<AppDto | null> {
+  const row = await db
+    .selectFrom("_sys_apps")
+    .selectAll()
+    .where("id", "=", appId)
+    .executeTakeFirst();
+
+  return row ? toAppDto(row) : null;
+}
+
+export async function findAppByApiName(db: DbExecutor, apiName: string): Promise<AppDto | null> {
+  const row = await db
+    .selectFrom("_sys_apps")
+    .selectAll()
+    .where("api_name", "=", apiName)
+    .executeTakeFirst();
+
+  return row ? toAppDto(row) : null;
+}
+
+export async function listApps(db: DbExecutor): Promise<AppDto[]> {
+  const rows = await db.selectFrom("_sys_apps").selectAll().orderBy("created_at", "asc").execute();
+  return rows.map(toAppDto);
+}
+
+export async function insertModel(db: DbExecutor, params: InsertModelParams): Promise<ModelDto> {
+  const row = await db
+    .insertInto("_sys_models")
+    .values({
+      id: params.id,
+      app_id: params.appId,
+      api_name: params.apiName,
+      label: params.label,
+    })
+    .returningAll()
+    .executeTakeFirstOrThrow();
+
+  return toModelDto(row);
+}
+
+export async function findModelById(db: DbExecutor, modelId: string): Promise<ModelDto | null> {
+  const row = await db
+    .selectFrom("_sys_models")
+    .selectAll()
+    .where("id", "=", modelId)
+    .executeTakeFirst();
+
+  return row ? toModelDto(row) : null;
+}
+
+export async function findModelByApiName(
+  db: DbExecutor,
+  appApiName: string,
+  modelApiName: string,
+): Promise<ModelDto | null> {
+  const row = await db
+    .selectFrom("_sys_models as m")
+    .innerJoin("_sys_apps as a", "a.id", "m.app_id")
+    .select(["m.id", "m.app_id", "m.api_name", "m.label", "m.status", "m.created_at"])
+    .where("a.api_name", "=", appApiName)
+    .where("m.api_name", "=", modelApiName)
+    .executeTakeFirst();
+
+  return row ? toModelDto(row) : null;
+}
+
+export async function listModelsByAppId(db: DbExecutor, appId: string): Promise<ModelDto[]> {
+  const rows = await db
+    .selectFrom("_sys_models")
+    .selectAll()
+    .where("app_id", "=", appId)
+    .orderBy("created_at", "asc")
+    .execute();
+
+  return rows.map(toModelDto);
+}
+
+export async function listAllModels(db: DbExecutor): Promise<ModelDto[]> {
+  const rows = await db
+    .selectFrom("_sys_models")
+    .selectAll()
+    .orderBy("created_at", "asc")
+    .execute();
+
+  return rows.map(toModelDto);
+}
+
+export async function insertFields(db: DbExecutor, fields: InsertFieldParams[]): Promise<void> {
+  if (fields.length === 0) {
+    return;
+  }
+
+  await db
+    .insertInto("_sys_fields")
+    .values(
+      fields.map((f) => ({
+        id: f.id,
+        model_id: f.modelId,
+        api_name: f.apiName,
+        label: f.label,
+        type: f.type,
+        required: f.required,
+        is_unique: f.isUnique,
+        config: f.config,
+        position: f.position,
+      })),
+    )
+    .execute();
+}
+
+export async function insertRelations(
+  db: DbExecutor,
+  relations: InsertRelationParams[],
+): Promise<void> {
+  if (relations.length === 0) {
+    return;
+  }
+
+  await db
+    .insertInto("_sys_relations")
+    .values(
+      relations.map((r) => ({
+        field_id: r.fieldId,
+        target_model_id: r.targetModelId,
+        on_delete: r.onDelete,
+      })),
+    )
+    .execute();
+}
+
+export async function getModelWithFields(
+  db: DbExecutor,
+  modelId: string,
+): Promise<ModelWithFieldsDto | null> {
+  const model = await findModelById(db, modelId);
+  if (!model) {
+    return null;
+  }
+
+  const rows = await db
+    .selectFrom("_sys_fields as f")
+    .leftJoin("_sys_relations as r", "r.field_id", "f.id")
+    .select([
+      "f.id",
+      "f.model_id",
+      "f.api_name",
+      "f.label",
+      "f.type",
+      "f.required",
+      "f.is_unique",
+      "f.config",
+      "f.position",
+      "f.status",
+      "f.created_at",
+      "r.target_model_id",
+      "r.on_delete",
+    ])
+    .where("f.model_id", "=", modelId)
+    .orderBy("f.position", "asc")
+    .execute();
+
+  const fields: FieldDto[] = rows.map((row) => ({
+    id: row.id,
+    modelId: row.model_id,
+    apiName: row.api_name,
+    label: row.label,
+    type: row.type,
+    required: row.required,
+    unique: row.is_unique,
+    config: row.config,
+    position: row.position,
+    status: row.status,
+    physicalColumn: physicalColumnName(row.id),
+    createdAt: row.created_at.toISOString(),
+    ...(row.target_model_id !== null && row.on_delete !== null
+      ? {
+          relation: {
+            fieldId: row.id,
+            targetModelId: row.target_model_id,
+            onDelete: row.on_delete,
+          },
+        }
+      : {}),
+  }));
+
+  return {
+    ...model,
+    fields,
+  };
+}
