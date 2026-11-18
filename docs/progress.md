@@ -464,3 +464,36 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no)
 
 **Open questions for CTO:** None.
+
+## T1.9 — Gate suite, docs, handover (M1 Gate) — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/test/metadata.gate.test.ts` (end-to-end M1 story: `inventory` app, `product` with all 8 field types, `stock_move` with `many_to_one`, drift verifier, and direct physical schema inspection).
+- Added "How metadata becomes tables" section to `README.md`.
+- Updated `docs/decisions.md` and `docs/deferred.md` with all M1 decisions and deferred items.
+
+**Tested (M1 Gate Verification):**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — all passed.
+
+**Acceptance checklist (M1 Gate):**
+
+- [x] `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` all pass.
+- [x] Gate suite proves real schemas/tables, all 8 field types, constraints/FKs/indexes, rollback, and hostile-input safety.
+- [x] Drift verifier reports clean on healthy state and detects tampering.
+- [ ] CI green on GitHub Actions — pending owner connecting GitHub remote (`git remote -v` is empty).
+- [x] No update/delete/rebuild code, no record CRUD, no UI builder code exists.
+- [x] Decisions log updated, including physical naming decision.
+
+**Deferred / noticed:**
+
+- Live GitHub Actions CI run pending repository remote connection.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Recorded all M1 architectural decisions in `docs/decisions.md`.
+
+**Open questions for CTO:**
+
+- Ready for M2 brief once GitHub remote is connected and M1 is reviewed.

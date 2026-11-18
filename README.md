@@ -41,6 +41,21 @@ pnpm dev
 | `pnpm --filter web build`           | Typecheck and build the frontend production bundle              |
 | `pnpm test:e2e`                     | Run Playwright smoke test against the stack                     |
 
+## How Metadata Becomes Tables
+
+Every app, model, and field receives a permanent 16-character lowercase hex ID at creation (`crypto.randomBytes(8).toString("hex")`). Physical PostgreSQL identifiers derive exclusively from these immutable IDs so future renames are metadata-only:
+
+| Object                   | Physical Name                      | Example               |
+| ------------------------ | ---------------------------------- | --------------------- |
+| App -> Postgres schema   | `a_<16 hex>`                       | `a_3f9c1b2d4e5a6f70`  |
+| Model -> Postgres table  | `m_<16 hex>`                       | `m_91ab04c7d2e8f365`  |
+| Field -> Postgres column | `f_<16 hex>`                       | `f_0d77e1b3a9c24f58`  |
+| FK / Unique / Index      | `fk_` / `uq_` / `ix_` + `<16 hex>` | `fk_0d77e1b3a9c24f58` |
+
+- **System columns:** Every model table includes `id` (`uuid` PK), `created_at`, `updated_at`, `created_by`, and `updated_by`.
+- **Relations:** `many_to_one` fields target existing models (same app, cross-app, or `"self"` for self-relations). Circular creation between two new models in a single call is not supported in M1; add the second relation in M2.
+- **Transactional DDL:** `createApp` and `createModel` execute catalog inserts and DDL in a single transaction under `pg_advisory_xact_lock`.
+
 ## Repository Structure
 
 ```text
