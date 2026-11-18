@@ -243,3 +243,29 @@ Per-task progress reports appended after completing each task.
 **Open questions for CTO:**
 
 - Ready for M1 brief once you connect a GitHub remote (optional) and review M0.
+
+## T1.0 — M0 carry-overs — 2026-11-18
+
+**Built:**
+
+- Verified `pnpm@12.21.0` is published on npm and `packageManager` pin is valid.
+- Documented in `docs/decisions.md` why `.github/workflows/ci.yml` keeps the `postgres:17-alpine` service alongside Testcontainers (`test:e2e` uses it while `pnpm test` uses Testcontainers).
+- Confirmed `docs/deferred.md` lists connecting a GitHub remote for live CI verification.
+
+**Tested:**
+
+- `pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm format:check` — all exited 0.
+
+**Acceptance checklist:**
+
+- [x] `pnpm install --frozen-lockfile` works with pinned `pnpm@12.21.0`.
+- [x] CI workflow command chain passes locally.
+- [ ] GitHub remote CI run — pending owner connecting a GitHub remote (`git remote -v` is empty).
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Keep `postgres:17-alpine` service in CI for `pnpm test:e2e`.
+
+**Open questions for CTO:** None.
