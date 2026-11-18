@@ -7,10 +7,12 @@
     "dev": "echo \"server dev not configured yet\"",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "lint": "echo \"lint not configured yet\"",
-    "test": "echo \"tests not configured yet\""
+    "test": "vitest run"
   },
   "dependencies": {
     "@erp/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
   }
 }

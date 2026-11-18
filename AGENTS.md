@@ -1,10 +1,12 @@
 # Rules for the AI developer
 
 ## Project
+
 Blank-canvas metadata-driven ERP platform. Users build apps, models and fields
 in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
 
 ## Working rules
+
 1. Work on ONE milestone at a time and ONE task at a time. Never start a task
    before the previous task's acceptance checks pass.
 2. Each task must fit in one reviewable change. If it will not, split it and say so.
@@ -20,6 +22,7 @@ in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
 10. Secrets never go in git. Everything configurable goes through .env.
 
 ## Architectural principles (apply from M1 onward)
+
 - Real Postgres tables, not EAV. Each app gets its own Postgres schema.
 - Every model and field has an immutable internal ID; physical names derive
   from it. Renaming is metadata-only.
@@ -27,5 +30,6 @@ in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
 - Server-authoritative scripting; all script calls go through a permission-checked SDK.
 
 ## Reporting
+
 After every task, append to docs/progress.md: what you built, what you tested
 (with commands), what you deferred, and any open questions.
