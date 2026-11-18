@@ -111,3 +111,30 @@ Per-task progress reports appended after completing each task.
 - Chose Kysely's built-in `Migrator` with a static `MigrationProvider`.
 
 **Open questions for CTO:** None.
+
+## T0.5 — Auth stub — 2026-11-18
+
+**Built:**
+
+- Added `AuthUser` to `packages/shared/src/index.ts`.
+- Added `apps/server/src/auth/stub.ts` (`AuthProvider` interface, `DevTokenAuthProvider` marked `// STUB: replace before any non-dev use`, and `createAuthPreHandler` using `timingSafeEqual`).
+- Added protected `GET /me` in `apps/server/src/routes/me.ts`, keeping `GET /health` public.
+- Added `apps/server/test/auth.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 11 tests across 4 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Tests: no token returns 401, wrong token returns 401, correct token returns 200 on `/me`, `/health` stays public.
+- [x] Stub clearly marked `// STUB: replace before any non-dev use`.
+- [x] Logged decision in `docs/decisions.md`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Auth is a stub until after M3.
+
+**Open questions for CTO:** None.

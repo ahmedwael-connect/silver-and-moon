@@ -22,6 +22,7 @@ async function main(): Promise<void> {
   const app = await buildApp({
     db,
     logLevel: config.LOG_LEVEL,
+    devApiToken: config.DEV_API_TOKEN,
   });
 
   const shutdown = async (signal: string): Promise<void> => {

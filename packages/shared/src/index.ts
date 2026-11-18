@@ -12,3 +12,8 @@ export interface ErrorResponse {
     message: string;
   };
 }
+
+export interface AuthUser {
+  id: string;
+  roles: string[];
+}

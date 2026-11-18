@@ -1,11 +1,15 @@
 import type { ErrorResponse } from "@erp/shared";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import { type AuthProvider, createAuthPreHandler, DevTokenAuthProvider } from "./auth/stub.js";
 import type { DbClient } from "./db/client.js";
 import { registerHealthRoutes } from "./routes/health.js";
+import { registerMeRoutes } from "./routes/me.js";
 
 export interface BuildAppOptions {
   db: DbClient;
   logLevel?: string;
+  devApiToken?: string;
+  authProvider?: AuthProvider;
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -33,7 +37,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     return reply.status(statusCode).send(body);
   });
 
+  const authProvider =
+    options.authProvider ?? new DevTokenAuthProvider(options.devApiToken ?? "dev-secret-token");
+  const authPreHandler = createAuthPreHandler(authProvider);
+
   await registerHealthRoutes(app, options.db);
+  await registerMeRoutes(app, authPreHandler);
 
   return app;
 }
