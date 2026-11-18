@@ -209,3 +209,37 @@ Per-task progress reports appended after completing each task.
 **Open questions for CTO:**
 
 - Connect a GitHub remote so the live CI green/red branch checks can run on GitHub Actions.
+
+## T0.9 — Documentation and handover (M0 Gate) — 2026-11-18
+
+**Built:**
+
+- Created `README.md` with prerequisites, first-time setup, commands, folder map, and 5 troubleshooting entries.
+- Finalized `docs/decisions.md` and `docs/deferred.md`.
+
+**Tested (M0 Gate Verification):**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — all passed.
+- `docker compose up -d --wait` — `erp-postgres` healthy.
+
+**Acceptance checklist (M0 Gate):**
+
+- [x] `pnpm install`, `docker compose up -d`, `pnpm dev` / `pnpm test:e2e` gives a working server and web page (`API: ok, DB: up`).
+- [x] `pnpm typecheck && pnpm lint && pnpm test && pnpm --filter web build` all pass.
+- [x] Testcontainers integration test proves migrations (`_sys_meta`) and `/health` work against real Postgres 17.
+- [x] Playwright smoke test passes.
+- [ ] CI is green on `main` (workflow `.github/workflows/ci.yml` created and all commands verified locally; pending GitHub remote push).
+- [x] `AGENTS.md`, `README.md`, and `docs/{decisions,deferred,progress}.md` exist and are filled in.
+- [x] No code from M1 or later exists in the repo.
+
+**Deferred / noticed:**
+
+- GitHub remote connection for live CI green/red branch verification.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Default `PORT=3001`, Tailwind v4 via `@tailwindcss/vite`, and `"name": "web"` in `apps/web/package.json`.
+
+**Open questions for CTO:**
+
+- Ready for M1 brief once you connect a GitHub remote (optional) and review M0.

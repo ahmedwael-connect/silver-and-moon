@@ -7,3 +7,5 @@ Items noticed during M0 that intentionally belong to M1+ and are **not** built y
 - Real authentication, user management, and RBAC — deferred until after M3.
 - Sandboxed QuickJS scripting runtime — deferred to M5.
 - Builder UI and generic record renderers — deferred to M4.
+- Connect a GitHub remote and run the throwaway-branch CI red/green verification on GitHub Actions.
+- Production-grade `node` version switching / CI matrix if multiple Node versions are supported later.
