@@ -440,3 +440,27 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no)
 
 **Open questions for CTO:** None.
+
+## T1.8 — Thin admin routes — 2026-11-18
+
+**Built:**
+
+- Created `apps/server/src/routes/meta.ts` (`POST/GET /meta/apps`, `POST/GET /meta/apps/:appId/models`, `GET /meta/models/:modelId`, `GET /meta/models/:modelId/verify`), all protected by `authPreHandler`.
+- Updated `apps/server/src/app.ts` to register `registerMetaRoutes` and map `MetadataError` and `ZodError` to `{ error: { code, message } }`.
+- Added integration tests in `apps/server/test/metadata.routes.test.ts` via `app.inject`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 38 tests across 12 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Every `/meta` route returns 401 without a valid bearer token.
+- [x] Full HTTP flow (create app -> create models with relation -> fetch -> verify -> confirm Postgres table) passes.
+- [x] Typed errors return expected HTTP status codes (400/404/409) and standard JSON error shape.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no)
+
+**Open questions for CTO:** None.
