@@ -1,0 +1,14 @@
+export const PLATFORM_VERSION = "0.0.1";
+
+export interface HealthResponse {
+  status: "ok";
+  db: "up" | "down";
+  version: string;
+}
+
+export interface ErrorResponse {
+  error: {
+    code: string;
+    message: string;
+  };
+}

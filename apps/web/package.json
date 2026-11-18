@@ -1,0 +1,16 @@
+{
+  "name": "@erp/web",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"web dev not configured yet\"",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo \"lint not configured yet\"",
+    "test": "echo \"tests not configured yet\""
+  },
+  "dependencies": {
+    "@erp/shared": "workspace:*"
+  }
+}

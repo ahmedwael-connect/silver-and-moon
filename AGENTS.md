@@ -1,0 +1,31 @@
+# Rules for the AI developer
+
+## Project
+Blank-canvas metadata-driven ERP platform. Users build apps, models and fields
+in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
+
+## Working rules
+1. Work on ONE milestone at a time and ONE task at a time. Never start a task
+   before the previous task's acceptance checks pass.
+2. Each task must fit in one reviewable change. If it will not, split it and say so.
+3. Write tests before or together with code. A task is done only when its
+   acceptance checklist is verified with evidence (command output).
+4. No new dependency without a written reason in docs/decisions.md.
+5. No change to the database schema or metadata without a migration AND a test.
+6. Never use `any`, never disable lint rules, never skip or delete tests to make
+   CI pass. If something blocks you, stop and report it.
+7. Do not build features from future milestones. Record ideas in docs/deferred.md.
+8. Do not silently change a decision in the stack or design. Ask first.
+9. Keep functions small, name things clearly, and comment WHY, not WHAT.
+10. Secrets never go in git. Everything configurable goes through .env.
+
+## Architectural principles (apply from M1 onward)
+- Real Postgres tables, not EAV. Each app gets its own Postgres schema.
+- Every model and field has an immutable internal ID; physical names derive
+  from it. Renaming is metadata-only.
+- Schema changes are PLANS (diff, classify, dry-run), never raw commands.
+- Server-authoritative scripting; all script calls go through a permission-checked SDK.
+
+## Reporting
+After every task, append to docs/progress.md: what you built, what you tested
+(with commands), what you deferred, and any open questions.
