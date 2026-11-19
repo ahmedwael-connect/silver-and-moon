@@ -763,3 +763,11 @@ Per-task progress reports appended after completing each task.
 - Added `apps/server/test/data.runtime.test.ts` (Testcontainers) verifying resolution, cache hit with 1 query, M2 apply invalidation, and archived model exclusion.
 - Tested: `pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/data.runtime.test.ts` — 2 passed.
 - Deferred: none.
+
+## M3 — T3.2 Field runtime registry & validation
+
+- Added `apps/server/src/data/field-runtime.ts` with exhaustive `Record<FieldType, FieldRuntime>` (`FIELD_RUNTIME_REGISTRY`). Verified compile-time exhaustiveness by temporarily removing `many_to_one` and observing `tsc --noEmit` fail with `TS2741`, then restoring it.
+- Added `apps/server/src/data/validate.ts` with strict `validateCreatePayload` and `validatePatchPayload` (unknown keys, system keys, required fields, per-type boundary checks, error collection capped at 50).
+- Logged decisions in `docs/decisions.md`.
+- Added unit tests `apps/server/test/data.field-runtime.test.ts` covering `D02`, `D03`–`D07`, and `D25` (validation side) — 7 passed.
+- Deferred: none.
