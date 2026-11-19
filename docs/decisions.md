@@ -74,3 +74,11 @@ Record every stack, tooling, and architectural decision made during the project 
 - **Paid pre-built apps:** Paid pre-built apps are locked packages (signed, with a locked flag enforced by the official engine). Customers can still build their own apps from scratch.
 - **Target audience & UX focus:** The builder targets developers and functional consultants; end-user list and form screens get the most polish.
 - **Licensing:** The licence is not chosen yet. It must be decided before the first public push.
+
+### Product (2026-11-19) — Multi-company support in single-tenant deployments
+
+- **Multi-company scope:** Multi-company support is required in a single-tenant deployment. Models have scope `shared` or `company`.
+- **Schema & isolation:** Per-company models receive a `company_id` column, and the data engine enforces isolation automatically.
+- **Active company resolution:** The active company comes from an `X-Company-Id` header validated against the user's company memberships.
+- **Uniqueness & roles:** Uniqueness constraints on per-company models are composite with `company_id`. Roles remain global in v1.
+- **Settings & hardening:** Company-specific app settings live in per-company settings models. Database-level row security (RLS) is deferred to a later hardening pass.
