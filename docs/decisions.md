@@ -40,3 +40,9 @@ Record every stack, tooling, and architectural decision made during the project 
 ### M3 (T3.4) — Hard delete in M3 (soft delete deferred)
 
 - **Decision:** `DELETE /data/:app/:model/:id` performs a physical `DELETE` in Postgres in M3, relying on foreign key `ON DELETE` rules (`restrict` -> 409 `RECORD_REFERENCED`, `set_null` -> sets referencing column to `NULL`). Soft delete and record audit history are deferred to a later milestone.
+
+### M3 (T3.5.0 backfill) — `page.hasMore`, `preResolvedRuntime`, and `DEV_USERS` shape
+
+- **Decision (`page.hasMore`):** `GET /data/:app/:model` fetches `limit + 1` rows and returns `page.hasMore: boolean` alongside `limit` and `offset`, avoiding an extra `COUNT(*)` query unless `withTotal=true` is explicitly requested.
+- **Decision (`preResolvedRuntime`):** `RecordService` and `QueryService` methods accept an optional `preResolvedRuntime?: ModelRuntime` so HTTP data routes resolve `(app, model)` and check permissions once per request without issuing a second catalog lookup.
+- **Decision (`DEV_USERS` shape):** `DEV_USERS` is a JSON-encoded array of `{ token: string, id: string, roles: RoleName[] }` (each `role` matching `ApiNameSchema`), validated by Zod at startup in `loadConfig`.

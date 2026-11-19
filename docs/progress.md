@@ -817,3 +817,11 @@ Per-task progress reports appended after completing each task.
 - Verified full local gate under `TZ=Pacific/Auckland`:
   - `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — all passed (28 server test files / 181 tests, web build, and 1 Playwright E2E test).
 - Deferred: see `docs/deferred.md` (M3 section).
+
+## M3.5 — T3.5.0 M3 carry-overs
+
+- Moved `TZ: "Pacific/Auckland"` into `test.env` in `apps/server/vitest.config.ts` and added `apps/server/test/timezone.test.ts` proving `Intl.DateTimeFormat().resolvedOptions().timeZone === "Pacific/Auckland"` inside the Vitest worker process.
+- Backfilled missing M3 decisions in `docs/decisions.md` (`page.hasMore`, `preResolvedRuntime`, `DEV_USERS` schema).
+- Reorganized `docs/deferred.md` into **Done** (by milestone) and **Still deferred**.
+- Tested: `pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/timezone.test.ts` — 1 passed.
+- Note: GitHub Actions CI run URL for `b530363` is pending confirmation because `gh` CLI is not installed locally and unauthenticated REST API queries returned 404 (private repository).
