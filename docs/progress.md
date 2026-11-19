@@ -497,3 +497,29 @@ Per-task progress reports appended after completing each task.
 **Open questions for CTO:**
 
 - Ready for M2 brief once GitHub remote is connected and M1 is reviewed.
+
+## T2.0 — Carry-overs — 2026-11-19
+
+**GitHub Remote Status:** **STILL NO GITHUB REMOTE CONFIGURED** (`git remote -v` is empty). Live GitHub Actions CI has not run yet; this remains a hard blocker for the M2 gate until the project owner connects a remote.
+
+**Built:**
+
+- Added the two missing M1 decisions to `docs/decisions.md`: `MetadataError` HTTP status mapping (`400`/`404`/`409`) and `created_by`/`updated_by` as plain `text`.
+
+**Tested:**
+
+- `git remote -v` — empty (no remote).
+- `pnpm format && pnpm lint && pnpm format:check` — passed.
+
+**Acceptance checklist:**
+
+- [x] Remote status stated plainly ("still no remote").
+- [x] `docs/decisions.md` has the two missing M1 entries.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes — backfilled M1 decisions)
+
+**Open questions for CTO:**
+
+- Please attach a GitHub remote URL so we can push `main` and verify CI before closing M2.
