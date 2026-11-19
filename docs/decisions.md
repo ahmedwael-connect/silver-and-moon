@@ -36,3 +36,7 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Decision:** Do not call global `pg.types.setTypeParser` (e.g., for `bigint` or `date`), because it would alter M1/M2 query behavior such as `count(*)` results. Instead, `data` queries select `date` and `number` (`bigint`) columns with `::text` and parse them in `FIELD_RUNTIME_REGISTRY`, while `numeric` arrives as string and `timestamptz` arrives as `Date` (`toISOString()`, millisecond precision; microseconds are truncated at the API boundary).
 - **Decision:** Extend `ErrorResponse.error` with an optional `details?: ErrorDetail[]` (`{ field?: string; code: string; message: string }`) so validation and filter errors can report all failing fields cleanly without breaking existing error callers.
+
+### M3 (T3.4) — Hard delete in M3 (soft delete deferred)
+
+- **Decision:** `DELETE /data/:app/:model/:id` performs a physical `DELETE` in Postgres in M3, relying on foreign key `ON DELETE` rules (`restrict` -> 409 `RECORD_REFERENCED`, `set_null` -> sets referencing column to `NULL`). Soft delete and record audit history are deferred to a later milestone.

@@ -778,3 +778,11 @@ Per-task progress reports appended after completing each task.
 - Added `apps/server/src/data/filter.ts` implementing `compileFilterAst`, `parseAndCompileFilter`, `parseSort`, `parsePagination`, `parseFieldsProjection`, and `parseExpand` with depth<=5, nodes<=50, `ILIKE` literal escaping (`\`, `%`, `_`), bound `$1..$N` parameters, sort max 3 keys + `id` tie-breaker, and pagination default 50 / max 200.
 - Added unit tests `apps/server/test/data.filter.test.ts` covering `D15`–`D18` and sort/pagination parsing — 5 passed.
 - Deferred: none.
+
+## M3 — T3.4 Record service (create, read, update, delete)
+
+- Extended `apps/server/src/data/errors.ts` with `mapPgError` (`23505` -> 409 `UNIQUE_VIOLATION` naming field `apiName`, `23503` -> 400 `INVALID_REFERENCE` / 409 `RECORD_REFERENCED`, `23502` -> 400 `VALIDATION_FAILED`, `42703`/`42P01` -> retry once then 409 `MODEL_CHANGED`, anything else -> 500 `INTERNAL_ERROR` with no SQL/PG details).
+- Added `apps/server/src/data/service.ts` (`RecordService`) with CRUD, audit columns (`created_by`, `updated_by`, `updated_at`), `RETURNING` serialization, and rebuild-race single retry.
+- Logged hard-delete decision in `docs/decisions.md`.
+- Added integration tests `apps/server/test/data.service.test.ts` covering `D01`, `D02`, `D08`–`D12`, `D24`, `D25`, `D35`, `D36` — 9 passed.
+- Deferred: soft delete (recorded in `docs/deferred.md` in T3.8).

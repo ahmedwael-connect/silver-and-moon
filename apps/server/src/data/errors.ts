@@ -1,4 +1,6 @@
 import type { ErrorDetail } from "@erp/shared";
+import { fkConstraintName, uqConstraintName } from "../metadata/ids.js";
+import type { ModelRuntime } from "./runtime.js";
 
 export type DataErrorCode =
   | "MODEL_NOT_FOUND"
@@ -43,4 +45,84 @@ export class DataError extends Error {
       this.details = details;
     }
   }
+}
+
+interface PgLikeError {
+  code?: string;
+  constraint?: string;
+}
+
+function asPgError(err: unknown): PgLikeError {
+  if (typeof err === "object" && err !== null) {
+    const record = err as Record<string, unknown>;
+    return {
+      code: typeof record.code === "string" ? record.code : undefined,
+      constraint: typeof record.constraint === "string" ? record.constraint : undefined,
+    };
+  }
+  return {};
+}
+
+export function isUndefinedSchemaError(err: unknown): boolean {
+  const { code } = asPgError(err);
+  return code === "42703" || code === "42P01";
+}
+
+export function mapPgError(
+  err: unknown,
+  runtime: ModelRuntime,
+  operation: "insert" | "update" | "delete" | "read",
+  logError?: (err: unknown) => void,
+): DataError {
+  if (err instanceof DataError) {
+    return err;
+  }
+
+  const { code, constraint } = asPgError(err);
+
+  if (code === "23505") {
+    const matched = constraint
+      ? runtime.fields.find((f) => uqConstraintName(f.id) === constraint)
+      : undefined;
+    const details: ErrorDetail[] = matched
+      ? [
+          {
+            field: matched.apiName,
+            code: "UNIQUE_VIOLATION",
+            message: `Value for "${matched.apiName}" must be unique`,
+          },
+        ]
+      : [{ code: "UNIQUE_VIOLATION", message: "Unique constraint violated" }];
+    return new DataError("UNIQUE_VIOLATION", "Unique constraint violated", details);
+  }
+
+  if (code === "23503") {
+    if (operation === "delete") {
+      return new DataError("RECORD_REFERENCED", "Record is referenced by another record");
+    }
+    const matched = constraint
+      ? runtime.fields.find((f) => fkConstraintName(f.id) === constraint)
+      : undefined;
+    const details: ErrorDetail[] | undefined = matched
+      ? [
+          {
+            field: matched.apiName,
+            code: "INVALID_REFERENCE",
+            message: `Referenced record for "${matched.apiName}" does not exist`,
+          },
+        ]
+      : undefined;
+    return new DataError("INVALID_REFERENCE", "Referenced record does not exist", details);
+  }
+
+  if (code === "23502") {
+    return new DataError("VALIDATION_FAILED", "Required field cannot be null");
+  }
+
+  if (code === "42703" || code === "42P01") {
+    return new DataError("MODEL_CHANGED", "Model schema changed; please retry");
+  }
+
+  logError?.(err);
+  return new DataError("INTERNAL_ERROR", "An internal database error occurred");
 }
