@@ -839,3 +839,10 @@ Per-task progress reports appended after completing each task.
 - Logged OWASP scrypt parameters and policy decision in `docs/decisions.md`.
 - Added unit tests `apps/server/test/auth.password.test.ts` (`A01`, `A02`) — 2 passed.
 - Deferred: none.
+
+## M3.5 — T3.5.3 User service and bootstrap CLI
+
+- Added `apps/server/src/auth/users.ts` (`UserService`: `createUser`, `listUsers`, `getUserById`, `updateUser`, `resetPassword`, `changePassword`) with lowercase email normalization, `EMAIL_TAKEN` (409), `LAST_ADMIN` (409) transactional protection, and session revocation on deactivation / password reset / password change.
+- Added `apps/server/scripts/admin-create.ts` and `admin:create` script in `apps/server/package.json` (reads password via `--password-stdin` or hidden TTY prompt, never in argv/env/logs).
+- Added integration tests `apps/server/test/auth.users.test.ts` (`A17`, `A19`, `A22`) — 3 passed.
+- Deferred: none.
