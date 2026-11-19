@@ -50,3 +50,9 @@ Record every stack, tooling, and architectural decision made during the project 
 ### M3.5 (T3.5.1) — `@fastify/cookie` dependency
 
 - **Decision:** Add `@fastify/cookie` to `apps/server` to parse and set the `erp_session` `HttpOnly`, `SameSite=Strict` cookie cleanly using Fastify's official plugin rather than hand-rolling `Cookie` / `Set-Cookie` header parsing.
+
+### M3.5 (T3.5.2) — Password hashing (`crypto.scrypt`, OWASP parameters, NFKC)
+
+- **Decision:** Use Node's built-in `crypto.scrypt` with no external password-hashing dependency.
+- **Parameters & Source:** Following the OWASP Password Storage Cheat Sheet recommendation for `scrypt` (`N=2^17` = `131072`, `r=8`, `p=1`, 16-byte random salt, 64-byte derived key), stored as `scrypt$N$r$p$<salt_b64>$<hash_b64>` and verified with `crypto.timingSafeEqual`. `maxmem` is set to `max(256 MiB, 256 * N * r * p)` so Node does not reject the 128 MiB working memory required by `N=2^17, r=8, p=1`.
+- **Normalization & Policy:** Passwords are normalized with Unicode `NFKC` (never trimmed), must be 12–128 characters, and must not equal the user's email. Login automatically rehashes stored passwords when `N < SCRYPT_N`.

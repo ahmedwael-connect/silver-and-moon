@@ -832,3 +832,10 @@ Per-task progress reports appended after completing each task.
 - Added migration `apps/server/src/db/migrations/005_auth.ts` (`_sys_users`, `_sys_user_roles`, `_sys_sessions` with `idx_sys_sessions_user_id`, `_sys_login_attempts`, `_sys_auth_events`), registered in `migrate.ts` and typed in `db/client.ts`.
 - Added `apps/server/test/auth.migration005.test.ts` verifying tables, lowercase email CHECK, index, and cascade delete — 1 passed.
 - Deferred: none.
+
+## M3.5 — T3.5.2 Password module
+
+- Added `apps/server/src/auth/errors.ts` (`AuthError`) and `apps/server/src/auth/password.ts` using Node built-in `crypto.scrypt` (`N=131072, r=8, p=1`, `maxmem >= 256 MiB`), NFKC normalization, `timingSafeEqual`, `needsRehash`, and `validatePasswordPolicy` (12–128 chars, not equal to email).
+- Logged OWASP scrypt parameters and policy decision in `docs/decisions.md`.
+- Added unit tests `apps/server/test/auth.password.test.ts` (`A01`, `A02`) — 2 passed.
+- Deferred: none.
