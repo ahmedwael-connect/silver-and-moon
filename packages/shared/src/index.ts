@@ -31,3 +31,5 @@ export * from "./data.js";
 export * from "./errors.js";
 export * from "./metadata.js";
 export * from "./rebuild.js";
+export * from "./routes.js";
+export * from "./validators.js";

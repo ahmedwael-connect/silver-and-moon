@@ -121,3 +121,25 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Decision (`@tanstack/react-table`):** Add `@tanstack/react-table` (`^8`) to `apps/web` for headless manual-mode table column, header, and row rendering while keeping sorting, filtering, and offset pagination server-authoritative.
 - **Decision (Column preferences & stale-catalog recovery):** Persist visible column choices in `localStorage` under `erp:columns:<userId>:<app>.<model>` (dropping any field absent from the catalog and requiring at least 1 visible column), and recover from schema drift (`MODEL_CHANGED`, unknown `fields`/`sort`/`filter`/`expand`) by clearing the catalog ETag cache and refetching `/catalog` at most once per model revision.
+
+### M4.3 (T4.3.0) — Single `API_PREFIXES` source of truth and limited rename to **Silver & Moon**
+
+- **Decision (`API_PREFIXES`):** Define `API_PREFIXES` once in `packages/shared/src/routes.ts` and consume it in Vite dev proxy (`apps/web/vite.config.ts`), browser route collision test `X01`, and server route prefix audit `X03` so adding any new server top-level prefix without updating `API_PREFIXES` fails `X03`.
+- **Decision (Limited rename to Silver & Moon):** Define `BRAND_NAME = "Silver & Moon"` (`packages/shared/src/routes.ts`) and `brand.name` in i18n for user-facing surfaces (`<title>`, login heading, shell header, `README.md`, `PROJECT_STATE.md`, root `package.json` `name: "silver-moon"`). Keep internal identifiers (`@erp/*`, `erp_session`, `erp:` localStorage keys, Docker names) unchanged until M4.6/M8.
+
+### M4.3 (T4.3.1) — Shared pure validators in `@erp/shared`
+
+- **Decision:** Move pure value validation (`validateTextValue`, `validateSafeInteger` with `BigInt` range comparison, `validateDecimalString` without float conversion, `validateBooleanValue`, `validateCalendarDate`, `validateIsoDatetime`, `validateSelectOption`, `validateUuid`, and `extractSelectOptions`) into `packages/shared/src/validators.ts` so both the server's `FIELD_RUNTIME_REGISTRY` and the browser form schema call the exact same functions.
+
+### M4.3 (T4.3.2) — `If-Match` optimistic concurrency & monotonic `updated_at`
+
+- **Decision:** Support optional `If-Match: "<updatedAt>"` headers on `PATCH` and `DELETE /data/:app/:model/:id` via a single compare-and-set SQL statement (`date_trunc('milliseconds', "updated_at") = ...`) wrapped in `applyCompanyScope`. On 0 matched rows, run a scoped existence check to return `412 RECORD_CHANGED` when present in the active company or `404 RECORD_NOT_FOUND` when missing or in another company (zero existence leak). Set `updated_at = greatest(now(), date_trunc('milliseconds', "updated_at") + interval '1 millisecond')` on every update so rapid same-millisecond writes remain strictly monotonic. Malformed `If-Match` returns `400`; absent `If-Match` preserves last-write-wins behavior.
+
+### M4.3 (T4.3.3) — Form mapping, DST datetime policy, and dirty tracking
+
+- **Decision (Ambiguous DST fall-back resolution):** `localInputToUtcIso` detects nonexistent spring-forward local times via round-trip component check (`NONEXISTENT_LOCAL_TIME`) and resolves ambiguous fall-back repeated hours deterministically to the **first occurrence** (earlier UTC instant).
+- **Decision (Form state & dirty tracking):** Form values are plain strings (`""` for empty optionals; `"true"`/`"false"` for required booleans). `formValuesToPatchPayload` compares against `initialValues` so reverting a field clears dirtiness, clearing an optional field sends `null`, and blank required `text` is blocked in the UI without trimming stored text.
+
+### M4.3 (T4.3.4–T4.3.6) — Exhaustive widget registry, shared unsaved-changes guard, and focus refetch
+
+- **Decision (`FIELD_WIDGETS` & `UnsavedChangesContext`):** Map all 8 field widgets in `FIELD_WIDGETS: Record<FieldType, FieldWidget>` (`apps/web/src/features/records/field-widgets.tsx`) for compile-time exhaustiveness, coordinate `useBlocker`, `beforeunload`, `CompanyContext.switchCompany`, and `AuthContext.logout` through `UnsavedChangesContext` (with a shared bypass ref so confirmed leave never triggers a duplicate dialog), and configure `refetchOnWindowFocus: "always"` on record detail queries so returning to a dirty tab always checks for background changes.

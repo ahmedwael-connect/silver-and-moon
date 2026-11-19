@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@erp/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactElement, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -27,6 +28,10 @@ export function LoginPage(): ReactElement {
   const returnTo = searchParams.get("returnTo");
   const safeReturnTo =
     returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
+
+  useEffect(() => {
+    document.title = BRAND_NAME;
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -61,6 +66,9 @@ export function LoginPage(): ReactElement {
     <main className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("brand.name")}
+          </p>
           <CardTitle>{t("auth.loginTitle")}</CardTitle>
           <CardDescription>{t("auth.loginSubtitle")}</CardDescription>
         </CardHeader>

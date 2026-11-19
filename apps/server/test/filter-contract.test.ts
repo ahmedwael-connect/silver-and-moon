@@ -7,9 +7,17 @@ import {
   UI_SYSTEM_COLUMN_FILTER_OPERATORS,
   UI_SYSTEM_COLUMN_NAMES,
   uiOperatorToApiOperator,
+  validateBooleanValue,
+  validateCalendarDate,
+  validateDecimalString,
+  validateIsoDatetime,
+  validateSafeInteger,
+  validateSelectOption,
+  validateTextValue,
+  validateUuid,
 } from "@erp/shared";
 import { describe, expect, it } from "vitest";
-import { FIELD_RUNTIME_REGISTRY } from "../src/data/field-runtime.js";
+import { FIELD_RUNTIME_REGISTRY, SERVER_VALIDATORS } from "../src/data/field-runtime.js";
 import { SYSTEM_COLUMNS } from "../src/data/filter.js";
 
 describe("Shared Filter Operator Contract (T4.2.1)", () => {
@@ -35,5 +43,16 @@ describe("Shared Filter Operator Contract (T4.2.1)", () => {
         expect(SYSTEM_COLUMNS[uiSysCol].allowedOps).toContain(apiOp);
       }
     }
+  });
+
+  it("V07: server field-runtime imports the exact same shared validator implementations", () => {
+    expect(SERVER_VALIDATORS.validateTextValue).toBe(validateTextValue);
+    expect(SERVER_VALIDATORS.validateSafeInteger).toBe(validateSafeInteger);
+    expect(SERVER_VALIDATORS.validateDecimalString).toBe(validateDecimalString);
+    expect(SERVER_VALIDATORS.validateBooleanValue).toBe(validateBooleanValue);
+    expect(SERVER_VALIDATORS.validateCalendarDate).toBe(validateCalendarDate);
+    expect(SERVER_VALIDATORS.validateIsoDatetime).toBe(validateIsoDatetime);
+    expect(SERVER_VALIDATORS.validateSelectOption).toBe(validateSelectOption);
+    expect(SERVER_VALIDATORS.validateUuid).toBe(validateUuid);
   });
 });

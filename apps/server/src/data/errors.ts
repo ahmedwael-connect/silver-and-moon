@@ -5,6 +5,7 @@ import type { ModelRuntime } from "./runtime.js";
 export type DataErrorCode =
   | "MODEL_NOT_FOUND"
   | "RECORD_NOT_FOUND"
+  | "RECORD_CHANGED"
   | "VALIDATION_FAILED"
   | "FILTER_INVALID"
   | "EXPAND_INVALID"
@@ -23,6 +24,7 @@ export type DataErrorCode =
 export const DATA_ERROR_STATUS: Record<DataErrorCode, number> = {
   MODEL_NOT_FOUND: 404,
   RECORD_NOT_FOUND: 404,
+  RECORD_CHANGED: 412,
   VALIDATION_FAILED: 400,
   FILTER_INVALID: 400,
   EXPAND_INVALID: 400,

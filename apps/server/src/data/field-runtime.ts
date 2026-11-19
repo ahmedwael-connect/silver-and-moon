@@ -1,5 +1,30 @@
-import { type FieldType, FILTER_OPERATORS_BY_FIELD_TYPE, type FilterOperator } from "@erp/shared";
+import {
+  extractSelectOptions,
+  type FieldType,
+  FILTER_OPERATORS_BY_FIELD_TYPE,
+  type FilterOperator,
+  validateBooleanValue,
+  validateCalendarDate,
+  validateDecimalString,
+  validateIsoDatetime,
+  validateSafeInteger,
+  validateSelectOption,
+  validateTextValue,
+  validateUuid,
+  type ValidatorResult,
+} from "@erp/shared";
 import type { RuntimeField } from "./runtime.js";
+
+export const SERVER_VALIDATORS = {
+  validateTextValue,
+  validateSafeInteger,
+  validateDecimalString,
+  validateBooleanValue,
+  validateCalendarDate,
+  validateIsoDatetime,
+  validateSelectOption,
+  validateUuid,
+} as const;
 
 export interface FieldValidationFailure {
   code: string;
@@ -15,18 +40,8 @@ export interface FieldRuntime {
   fromDb: (raw: unknown, field: RuntimeField) => unknown;
 }
 
-const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-const DATETIME_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})$/;
-const DECIMAL_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isRealCalendarDate(year: number, month: number, day: number): boolean {
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
-    return false;
-  }
-  const d = new Date(Date.UTC(year, month - 1, day));
-  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
+function toFailure<T>(res: ValidatorResult<T>): FieldValidationFailure | null {
+  return res.ok ? null : { code: res.code, message: res.message };
 }
 
 function getDecimalScaleAndPrecision(field: RuntimeField): { precision: number; scale: number } {
@@ -36,36 +51,7 @@ function getDecimalScaleAndPrecision(field: RuntimeField): { precision: number; 
 }
 
 function getSelectOptionValues(field: RuntimeField): Set<string> {
-  const rawOptions = field.config.options;
-  const values = new Set<string>();
-  if (!Array.isArray(rawOptions)) {
-    return values;
-  }
-  for (const item of rawOptions) {
-    if (
-      typeof item === "object" &&
-      item !== null &&
-      "value" in item &&
-      typeof (item as { value: unknown }).value === "string"
-    ) {
-      values.add((item as { value: string }).value);
-    }
-  }
-  return values;
-}
-
-function normalizeDecimalString(value: unknown): string | null {
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
-      return null;
-    }
-    const str = String(value);
-    return DECIMAL_PATTERN.test(str) ? str : null;
-  }
-  if (typeof value === "string") {
-    return DECIMAL_PATTERN.test(value) ? value : null;
-  }
-  return null;
+  return new Set(extractSelectOptions(field.config).map((o) => o.value));
 }
 
 export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
@@ -73,10 +59,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "text",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.text,
     validateInput(value) {
-      if (typeof value !== "string") {
-        return { code: "INVALID_TYPE", message: "Expected a string" };
-      }
-      return null;
+      return toFailure(validateTextValue(value));
     },
     toDb(value) {
       return value;
@@ -93,16 +76,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "number",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.number,
     validateInput(value) {
-      if (typeof value !== "number" || !Number.isInteger(value)) {
-        return { code: "INVALID_TYPE", message: "Expected an integer" };
-      }
-      if (!Number.isSafeInteger(value)) {
-        return {
-          code: "OUT_OF_RANGE",
-          message: "Integer must be within JavaScript safe integer range",
-        };
-      }
-      return null;
+      return toFailure(validateSafeInteger(value));
     },
     toDb(value) {
       return value;
@@ -119,31 +93,13 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "decimal",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.decimal,
     validateInput(value, field) {
-      const normalized = normalizeDecimalString(value);
-      if (normalized === null) {
-        return { code: "INVALID_TYPE", message: "Expected a decimal string or finite number" };
-      }
-      const unsigned = normalized.replace(/^[+-]/, "");
-      const [rawInt = "", rawFrac = ""] = unsigned.split(".");
       const { precision, scale } = getDecimalScaleAndPrecision(field);
-      if (rawFrac.length > scale) {
-        return {
-          code: "SCALE_EXCEEDED",
-          message: `Decimal allows at most ${scale} fractional digit(s)`,
-        };
-      }
-      const intDigits = rawInt.replace(/^0+/, "").length;
-      const maxIntDigits = precision - scale;
-      if (intDigits > maxIntDigits) {
-        return {
-          code: "PRECISION_EXCEEDED",
-          message: `Decimal allows at most ${maxIntDigits} integer digit(s)`,
-        };
-      }
-      return null;
+      return toFailure(validateDecimalString(value, { precision, scale, allowNumber: true }));
     },
-    toDb(value) {
-      return normalizeDecimalString(value);
+    toDb(value, field) {
+      const { precision, scale } = getDecimalScaleAndPrecision(field);
+      const res = validateDecimalString(value, { precision, scale, allowNumber: true });
+      return res.ok ? res.value : null;
     },
     selectExpr(col) {
       return `"${col}"`;
@@ -157,10 +113,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "boolean",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.boolean,
     validateInput(value) {
-      if (typeof value !== "boolean") {
-        return { code: "INVALID_TYPE", message: "Expected a boolean" };
-      }
-      return null;
+      return toFailure(validateBooleanValue(value));
     },
     toDb(value) {
       return value;
@@ -177,20 +130,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "date",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.date,
     validateInput(value) {
-      if (typeof value !== "string") {
-        return { code: "INVALID_TYPE", message: "Expected a YYYY-MM-DD date string" };
-      }
-      const match = DATE_PATTERN.exec(value);
-      if (!match) {
-        return { code: "INVALID_FORMAT", message: "Expected date in YYYY-MM-DD format" };
-      }
-      const year = Number(match[1]);
-      const month = Number(match[2]);
-      const day = Number(match[3]);
-      if (!isRealCalendarDate(year, month, day)) {
-        return { code: "INVALID_DATE", message: `Invalid calendar date "${value}"` };
-      }
-      return null;
+      return toFailure(validateCalendarDate(value));
     },
     toDb(value) {
       return value;
@@ -207,35 +147,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "datetime",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.datetime,
     validateInput(value) {
-      if (typeof value !== "string") {
-        return {
-          code: "INVALID_TYPE",
-          message: "Expected an ISO 8601 datetime string with Z or offset",
-        };
-      }
-      const match = DATETIME_PATTERN.exec(value);
-      if (!match) {
-        return {
-          code: "INVALID_FORMAT",
-          message: "Expected ISO 8601 datetime with Z or explicit UTC offset",
-        };
-      }
-      const year = Number(match[1]);
-      const month = Number(match[2]);
-      const day = Number(match[3]);
-      const hour = Number(match[4]);
-      const minute = Number(match[5]);
-      const second = Number(match[6]);
-      if (
-        !isRealCalendarDate(year, month, day) ||
-        hour > 23 ||
-        minute > 59 ||
-        second > 59 ||
-        Number.isNaN(Date.parse(value))
-      ) {
-        return { code: "INVALID_DATETIME", message: `Invalid datetime "${value}"` };
-      }
-      return null;
+      return toFailure(validateIsoDatetime(value));
     },
     toDb(value) {
       return new Date(String(value));
@@ -255,17 +167,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "select",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.select,
     validateInput(value, field) {
-      if (typeof value !== "string") {
-        return { code: "INVALID_TYPE", message: "Expected a string option value" };
-      }
-      const allowed = getSelectOptionValues(field);
-      if (!allowed.has(value)) {
-        return {
-          code: "INVALID_OPTION",
-          message: `Value "${value}" is not one of the allowed options`,
-        };
-      }
-      return null;
+      return toFailure(validateSelectOption(value, getSelectOptionValues(field)));
     },
     toDb(value) {
       return value;
@@ -282,10 +184,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     type: "many_to_one",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.many_to_one,
     validateInput(value) {
-      if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
-        return { code: "INVALID_TYPE", message: "Expected a valid UUID string" };
-      }
-      return null;
+      return toFailure(validateUuid(value));
     },
     toDb(value) {
       return value;

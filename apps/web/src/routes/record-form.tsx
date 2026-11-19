@@ -1,0 +1,842 @@
+import { type CatalogModel, type DataRecord, validateUuid } from "@erp/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, ArrowLeft, Asterisk, Info, Save, Trash2, Undo2 } from "lucide-react";
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Controller, type FieldErrors, type Resolver, useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import { ErrorState } from "@/components/state/ErrorState";
+import { ForbiddenPage } from "@/components/state/ForbiddenPage";
+import { NotFoundPage } from "@/components/state/NotFoundPage";
+import { PageLoading } from "@/components/state/PageLoading";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { useCatalog } from "@/features/catalog/useCatalog";
+import { useCompany } from "@/features/companies/CompanyContext";
+import { FIELD_WIDGETS } from "@/features/records/field-widgets";
+import { mapServerErrorToForm } from "@/features/records/form-errors";
+import {
+  buildFormSchema,
+  type FormValues,
+  formValuesToCreatePayload,
+  formValuesToPatchPayload,
+  recordToFormValues,
+} from "@/features/records/form-schema";
+import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
+import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
+import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
+import { clearCatalogEtagCache } from "@/lib/api/catalog";
+import { createRecord, deleteRecord, fetchRecord, updateRecord } from "@/lib/api/data";
+import { ApiError } from "@/lib/errors";
+import { queryKeys } from "@/lib/query-keys";
+
+export function RecordFormPage(): ReactElement {
+  const { app: appApiName = "", model: modelApiName = "", id: recordId } = useParams();
+  const isCreateMode = recordId === undefined;
+  const { company } = useCompany();
+  const catalogQuery = useCatalog(company.code, company.id);
+
+  if (catalogQuery.isPending) {
+    return <PageLoading />;
+  }
+
+  if (catalogQuery.isError) {
+    return <ErrorState error={catalogQuery.error} onRetry={() => void catalogQuery.refetch()} />;
+  }
+
+  const foundApp = catalogQuery.data?.apps.find((a) => a.apiName === appApiName);
+  const foundModel = foundApp?.models.find((m) => m.apiName === modelApiName);
+
+  if (!foundModel) {
+    return <NotFoundPage />;
+  }
+
+  if (isCreateMode && !foundModel.permissions.create) {
+    return <ForbiddenPage />;
+  }
+
+  if (!isCreateMode && !validateUuid(recordId).ok) {
+    return <NotFoundPage />;
+  }
+
+  return (
+    <RecordFormLoader
+      key={`${company.code}:${appApiName}.${modelApiName}:${recordId ?? "new"}`}
+      companyCode={company.code}
+      companyId={company.id}
+      appApiName={appApiName}
+      model={foundModel}
+      catalogApps={catalogQuery.data?.apps ?? []}
+      recordId={recordId ?? null}
+      refetchCatalog={async () => {
+        clearCatalogEtagCache();
+        await catalogQuery.refetch();
+      }}
+    />
+  );
+}
+
+interface RecordFormLoaderProps {
+  companyCode: string;
+  companyId: string | null;
+  appApiName: string;
+  model: CatalogModel;
+  catalogApps: ReadonlyArray<{ apiName: string; models: CatalogModel[] }>;
+  recordId: string | null;
+  refetchCatalog: () => Promise<void>;
+}
+
+function RecordFormLoader({
+  companyCode,
+  companyId,
+  appApiName,
+  model,
+  catalogApps,
+  recordId,
+  refetchCatalog,
+}: RecordFormLoaderProps): ReactElement {
+  const expandFields = useMemo(() => {
+    return model.fields
+      .filter((f) => f.type === "many_to_one" && f.relation?.targetReadable)
+      .map((f) => f.apiName);
+  }, [model.fields]);
+
+  const recordQuery = useQuery({
+    queryKey: queryKeys.data.detail(companyCode, appApiName, model.apiName, recordId ?? "new"),
+    queryFn: ({ signal }) =>
+      fetchRecord(
+        {
+          companyId,
+          app: appApiName,
+          model: model.apiName,
+          id: recordId ?? "",
+          expand: expandFields,
+        },
+        signal,
+      ),
+    enabled: recordId !== null,
+    refetchOnWindowFocus: "always",
+    retry: (failureCount, err) => {
+      if (
+        err instanceof ApiError &&
+        (err.status === 404 || err.status === 400 || err.status === 403)
+      ) {
+        return false;
+      }
+      return failureCount < 1;
+    },
+  });
+
+  if (recordId !== null) {
+    if (recordQuery.isPending) {
+      return <PageLoading />;
+    }
+    if (recordQuery.isError) {
+      if (
+        recordQuery.error instanceof ApiError &&
+        (recordQuery.error.code === "RECORD_NOT_FOUND" ||
+          recordQuery.error.code === "INVALID_QUERY" ||
+          recordQuery.error.status === 404)
+      ) {
+        return <NotFoundPage />;
+      }
+      return (
+        <ErrorState
+          error={recordQuery.error}
+          onRetry={() => {
+            void recordQuery.refetch();
+          }}
+        />
+      );
+    }
+  }
+
+  return (
+    <RecordFormEditor
+      companyCode={companyCode}
+      companyId={companyId}
+      appApiName={appApiName}
+      model={model}
+      catalogApps={catalogApps}
+      initialRecord={recordQuery.data?.data ?? null}
+      latestFetchedRecord={recordQuery.data?.data ?? null}
+      refetchRecord={async () => {
+        const res = await recordQuery.refetch();
+        return res.data?.data ?? null;
+      }}
+      refetchCatalog={refetchCatalog}
+    />
+  );
+}
+
+interface RecordFormEditorProps {
+  companyCode: string;
+  companyId: string | null;
+  appApiName: string;
+  model: CatalogModel;
+  catalogApps: ReadonlyArray<{ apiName: string; models: CatalogModel[] }>;
+  initialRecord: DataRecord | null;
+  latestFetchedRecord: DataRecord | null;
+  refetchRecord: () => Promise<DataRecord | null>;
+  refetchCatalog: () => Promise<void>;
+}
+
+function RecordFormEditor({
+  companyCode,
+  companyId,
+  appApiName,
+  model,
+  catalogApps,
+  initialRecord,
+  latestFetchedRecord,
+  refetchRecord,
+  refetchCatalog,
+}: RecordFormEditorProps): ReactElement {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
+
+  const isCreateMode = initialRecord === null;
+  const isReadOnly = !isCreateMode && !model.permissions.update;
+  const canDelete = !isCreateMode && model.permissions.delete;
+
+  const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
+  const [bannerError, setBannerError] = useState<string | null>(null);
+  const [notFoundBanner, setNotFoundBanner] = useState(false);
+  const [backgroundChangedBanner, setBackgroundChangedBanner] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [conflictKind, setConflictKind] = useState<"save" | "delete" | null>(null);
+
+  const allowNavigationRef = useRef(false);
+  const inFlightRef = useRef(false);
+  const staleHandledRef = useRef(false);
+
+  const initialFormValues = useMemo(
+    () => recordToFormValues(model, loadedRecord),
+    [model, loadedRecord],
+  );
+
+  const formSchema = useMemo(
+    () => buildFormSchema(model, { initialValues: initialFormValues, t }),
+    [model, initialFormValues, t],
+  );
+
+  const formResolver: Resolver<FormValues> = useCallback(
+    async (values) => {
+      const parsed = formSchema.safeParse(values);
+      if (parsed.success) {
+        return { values: parsed.data, errors: {} };
+      }
+      const fieldErrors: FieldErrors<FormValues> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "");
+        if (key && !fieldErrors[key]) {
+          fieldErrors[key] = { type: "validation", message: issue.message };
+        }
+      }
+      return { values: {}, errors: fieldErrors };
+    },
+    [formSchema],
+  );
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setError,
+    getValues,
+    formState: { errors },
+  } = useForm<FormValues>({
+    resolver: formResolver,
+    defaultValues: initialFormValues,
+    mode: "onBlur",
+  });
+
+  const watchedValues = watch();
+
+  const dirtyInfo = useMemo(() => {
+    if (isReadOnly) {
+      return { dirtyFields: [] as string[], payload: {} };
+    }
+    return formValuesToPatchPayload(model, watchedValues, initialFormValues);
+  }, [isReadOnly, model, watchedValues, initialFormValues]);
+
+  const isDirty = isCreateMode
+    ? Object.keys(formValuesToCreatePayload(model, watchedValues)).length > 0
+    : dirtyInfo.dirtyFields.length > 0;
+
+  useEffect(() => {
+    setFormDirty(isDirty);
+    return () => {
+      setFormDirty(false);
+    };
+  }, [isDirty, setFormDirty]);
+
+  // Browser tab close / reload guard
+  useEffect(() => {
+    if (!isDirty) {
+      return;
+    }
+    const handleBeforeUnload = (e: BeforeUnloadEvent): void => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  // In-app React Router navigation blocker
+  const blocker = useBlocker(
+    useCallback(
+      ({
+        currentLocation,
+        nextLocation,
+      }: {
+        currentLocation: { pathname: string };
+        nextLocation: { pathname: string };
+      }) => {
+        if (allowNavigationRef.current || isGuardBypassed() || !isDirty) {
+          return false;
+        }
+        return currentLocation.pathname !== nextLocation.pathname;
+      },
+      [isDirty, isGuardBypassed],
+    ),
+  );
+
+  // Background change detection on window focus refetch
+  useEffect(() => {
+    if (!latestFetchedRecord || !loadedRecord) {
+      return;
+    }
+    if (latestFetchedRecord.updatedAt === loadedRecord.updatedAt) {
+      return;
+    }
+    if (!isDirty) {
+      setLoadedRecord(latestFetchedRecord);
+      reset(recordToFormValues(model, latestFetchedRecord));
+      setBackgroundChangedBanner(false);
+    } else {
+      setBackgroundChangedBanner(true);
+    }
+  }, [latestFetchedRecord, loadedRecord, isDirty, model, reset]);
+
+  const listPath = `/c/${companyCode}/apps/${appApiName}/${model.apiName}`;
+
+  const resolveTargetModel = useCallback(
+    (targetApp: string, targetModelName: string): CatalogModel | undefined => {
+      return catalogApps
+        .find((a) => a.apiName === targetApp)
+        ?.models.find((m) => m.apiName === targetModelName);
+    },
+    [catalogApps],
+  );
+
+  const orderedFields = useMemo(
+    () =>
+      model.fields
+        .slice()
+        .sort((a, b) =>
+          a.position !== b.position ? a.position - b.position : a.apiName.localeCompare(b.apiName),
+        ),
+    [model.fields],
+  );
+
+  const handleMutationError = useCallback(
+    (err: unknown): void => {
+      const mapped = mapServerErrorToForm(err, model, t);
+      if (mapped.kind === "conflict") {
+        setConflictKind("save");
+        return;
+      }
+      if (mapped.kind === "not_found") {
+        setNotFoundBanner(true);
+        setBannerError(mapped.bannerError);
+        return;
+      }
+      if (mapped.kind === "stale_catalog") {
+        setBannerError(mapped.bannerError);
+        if (!staleHandledRef.current) {
+          staleHandledRef.current = true;
+          const preserved = getValues();
+          void refetchCatalog().then(() => {
+            reset(preserved, { keepValues: true });
+          });
+        }
+        return;
+      }
+      if (mapped.kind === "permission_denied") {
+        setBannerError(mapped.bannerError);
+        void refetchCatalog();
+        return;
+      }
+      for (const [fieldName, msgText] of Object.entries(mapped.fieldErrors)) {
+        setError(fieldName, { type: "server", message: msgText });
+      }
+      setBannerError(mapped.bannerError);
+    },
+    [model, t, getValues, refetchCatalog, reset, setError],
+  );
+
+  const createMutation = useMutation({
+    mutationFn: (payload: Record<string, unknown>) =>
+      createRecord({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        payload,
+      }),
+    onSuccess: (res) => {
+      toast.success(t("form.createdToast"));
+      allowNavigationRef.current = true;
+      setFormDirty(false);
+      void queryClient.invalidateQueries({
+        queryKey: ["data", companyCode, appApiName, model.apiName],
+      });
+      navigate(`${listPath}/${res.data.id}`, { replace: true });
+    },
+    onError: (err) => {
+      handleMutationError(err);
+    },
+    onSettled: () => {
+      inFlightRef.current = false;
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (vars: { payload: Record<string, unknown>; ifMatch: string | null }) =>
+      updateRecord({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        id: loadedRecord?.id ?? "",
+        payload: vars.payload,
+        ifMatch: vars.ifMatch,
+      }),
+    onSuccess: (res) => {
+      toast.success(t("form.savedToast"));
+      setBannerError(null);
+      setBackgroundChangedBanner(false);
+      setConflictKind(null);
+      setLoadedRecord(res.data);
+      const nextValues = recordToFormValues(model, res.data);
+      reset(nextValues);
+      queryClient.setQueryData(
+        queryKeys.data.detail(companyCode, appApiName, model.apiName, res.data.id),
+        res,
+      );
+      void queryClient.invalidateQueries({
+        queryKey: ["data", companyCode, appApiName, model.apiName, "list"],
+      });
+    },
+    onError: (err) => {
+      handleMutationError(err);
+    },
+    onSettled: () => {
+      inFlightRef.current = false;
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (vars: { ifMatch: string | null }) =>
+      deleteRecord({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        id: loadedRecord?.id ?? "",
+        ifMatch: vars.ifMatch,
+      }),
+    onSuccess: () => {
+      toast.success(t("form.deletedToast"));
+      allowNavigationRef.current = true;
+      setFormDirty(false);
+      setDeleteDialogOpen(false);
+      setConflictKind(null);
+      void queryClient.invalidateQueries({
+        queryKey: ["data", companyCode, appApiName, model.apiName],
+      });
+      navigate(listPath, { replace: true });
+    },
+    onError: (err) => {
+      const mapped = mapServerErrorToForm(err, model, t);
+      if (mapped.kind === "conflict") {
+        setDeleteDialogOpen(false);
+        setConflictKind("delete");
+        return;
+      }
+      setDeleteError(mapped.bannerError ?? t("form.errors.generic"));
+    },
+  });
+
+  const submitForm = useCallback(
+    (values: FormValues, overwriteWithoutIfMatch = false) => {
+      if (inFlightRef.current || isReadOnly) {
+        return;
+      }
+      setBannerError(null);
+      setNotFoundBanner(false);
+
+      if (isCreateMode) {
+        inFlightRef.current = true;
+        const payload = formValuesToCreatePayload(model, values);
+        createMutation.mutate(payload);
+        return;
+      }
+
+      const { payload, dirtyFields } = formValuesToPatchPayload(model, values, initialFormValues);
+      if (dirtyFields.length === 0) {
+        return;
+      }
+      inFlightRef.current = true;
+      updateMutation.mutate({
+        payload,
+        ifMatch: overwriteWithoutIfMatch ? null : (loadedRecord?.updatedAt ?? null),
+      });
+    },
+    [
+      isReadOnly,
+      isCreateMode,
+      model,
+      createMutation,
+      initialFormValues,
+      updateMutation,
+      loadedRecord?.updatedAt,
+    ],
+  );
+
+  const onInvalid = useCallback(
+    (errs: Record<string, unknown>) => {
+      for (const field of orderedFields) {
+        if (errs[field.apiName]) {
+          document.getElementById(`field-${field.apiName}`)?.focus();
+          break;
+        }
+      }
+    },
+    [orderedFields],
+  );
+
+  const triggerSave = useCallback(() => {
+    void handleSubmit((vals) => submitForm(vals, false), onInvalid)();
+  }, [handleSubmit, submitForm, onInvalid]);
+
+  // Ctrl/Cmd+S keyboard shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!isReadOnly && (isCreateMode || isDirty)) {
+          triggerSave();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isReadOnly, isCreateMode, isDirty, triggerSave]);
+
+  function handleDiscard(): void {
+    setBannerError(null);
+    setBackgroundChangedBanner(false);
+    reset(initialFormValues);
+  }
+
+  async function handleReloadFromServer(): Promise<void> {
+    setConflictKind(null);
+    setBackgroundChangedBanner(false);
+    setBannerError(null);
+    const fresh = await refetchRecord();
+    if (fresh) {
+      setLoadedRecord(fresh);
+      reset(recordToFormValues(model, fresh));
+    } else {
+      setNotFoundBanner(true);
+      setBannerError(t("form.errors.recordNotFound"));
+    }
+  }
+
+  const isSaving = createMutation.isPending || updateMutation.isPending;
+  const saveDisabled = isReadOnly || isSaving || (!isCreateMode && !isDirty);
+
+  const pageTitle = isCreateMode
+    ? t("form.createTitle", { model: model.label })
+    : isReadOnly
+      ? t("form.viewTitle", { model: model.label })
+      : t("form.editTitle", { model: model.label });
+
+  return (
+    <div className="space-y-6">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 py-3 backdrop-blur">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button asChild variant="ghost" size="sm" data-testid="back-to-list-btn">
+            <Link to={listPath}>
+              <ArrowLeft className="me-1.5 h-4 w-4" aria-hidden="true" />
+              <span>{t("form.backToList")}</span>
+            </Link>
+          </Button>
+          <h1 className="text-xl font-semibold tracking-tight">{pageTitle}</h1>
+          {isReadOnly && (
+            <Badge variant="secondary" data-testid="read-only-badge">
+              {t("form.readOnlyBadge")}
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!isReadOnly && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!isDirty || isSaving}
+                data-testid="discard-btn"
+                onClick={handleDiscard}
+              >
+                <Undo2 className="me-1.5 h-4 w-4" aria-hidden="true" />
+                <span>{t("form.discard")}</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={saveDisabled}
+                data-testid="save-record-btn"
+                onClick={triggerSave}
+              >
+                <Save className="me-1.5 h-4 w-4" aria-hidden="true" />
+                <span>{isSaving ? t("form.saving") : t("form.save")}</span>
+              </Button>
+            </>
+          )}
+          {canDelete && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isSaving}
+              data-testid="delete-record-btn"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteDialogOpen(true);
+              }}
+            >
+              <Trash2 className="me-1.5 h-4 w-4" aria-hidden="true" />
+              <span>{t("form.delete")}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {bannerError && (
+        <div
+          role="alert"
+          data-testid="form-error-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{bannerError}</span>
+          </div>
+          {notFoundBanner && (
+            <Button asChild variant="outline" size="sm">
+              <Link to={listPath}>{t("form.backToList")}</Link>
+            </Button>
+          )}
+        </div>
+      )}
+
+      {backgroundChangedBanner && (
+        <div
+          role="status"
+          data-testid="background-changed-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground"
+        >
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>{t("form.errors.backgroundChanged")}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="bg-reload-btn"
+              onClick={() => void handleReloadFromServer()}
+            >
+              {t("form.actions.reload")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              data-testid="bg-keep-editing-btn"
+              onClick={() => setBackgroundChangedBanner(false)}
+            >
+              {t("form.actions.keepEditing")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") {
+            e.preventDefault();
+          }
+        }}
+        className="grid grid-cols-1 gap-5 rounded-lg border border-border bg-card p-6 lg:grid-cols-2"
+      >
+        {orderedFields.map((field) => {
+          const inputId = `field-${field.apiName}`;
+          const errorId = `error-${field.apiName}`;
+          const fieldErr = errors[field.apiName];
+          const errMessage = typeof fieldErr?.message === "string" ? fieldErr.message : undefined;
+          const Widget = FIELD_WIDGETS[field.type];
+
+          return (
+            <div key={field.apiName} className="space-y-1.5">
+              <Label htmlFor={inputId} className="flex items-center gap-1">
+                <span>{field.label}</span>
+                {field.required && (
+                  <>
+                    <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
+                    <span className="sr-only">{t("form.requiredMarker")}</span>
+                  </>
+                )}
+              </Label>
+
+              <Controller
+                name={field.apiName}
+                control={control}
+                render={({ field: rhfField }) => (
+                  <Widget
+                    id={inputId}
+                    field={field}
+                    value={rhfField.value ?? ""}
+                    onChange={(nextVal) => rhfField.onChange(nextVal)}
+                    onBlur={rhfField.onBlur}
+                    disabled={isReadOnly || isSaving}
+                    hasError={Boolean(errMessage)}
+                    ariaDescribedBy={errMessage ? errorId : undefined}
+                    companyCode={companyCode}
+                    companyId={companyId}
+                    resolveTargetModel={resolveTargetModel}
+                    initialRecord={loadedRecord}
+                    t={t}
+                  />
+                )}
+              />
+
+              {errMessage && (
+                <p
+                  id={errorId}
+                  role="alert"
+                  data-testid={`error-${field.apiName}`}
+                  className="text-xs text-destructive"
+                >
+                  {errMessage}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </form>
+
+      {!isCreateMode && loadedRecord && (
+        <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
+      )}
+
+      <DeleteRecordDialog
+        open={deleteDialogOpen}
+        modelLabel={model.label}
+        isDeleting={deleteMutation.isPending}
+        errorMessage={deleteError}
+        onConfirm={() => {
+          setDeleteError(null);
+          deleteMutation.mutate({ ifMatch: loadedRecord?.updatedAt ?? null });
+        }}
+        onCancel={() => {
+          setDeleteDialogOpen(false);
+          setDeleteError(null);
+        }}
+      />
+
+      <ConflictDialog
+        open={conflictKind !== null}
+        isPending={updateMutation.isPending || deleteMutation.isPending}
+        onReload={() => {
+          void handleReloadFromServer();
+        }}
+        onOverwrite={() => {
+          const kind = conflictKind;
+          setConflictKind(null);
+          if (kind === "delete") {
+            deleteMutation.mutate({ ifMatch: null });
+          } else {
+            submitForm(getValues(), true);
+          }
+        }}
+        onCancel={() => setConflictKind(null)}
+      />
+
+      <Dialog
+        open={blocker.state === "blocked"}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === "blocked") {
+            blocker.reset();
+          }
+        }}
+      >
+        <DialogContent data-testid="unsaved-blocker-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("form.unsavedDialog.title")}</DialogTitle>
+            <DialogDescription>{t("form.unsavedDialog.description")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="unsaved-stay-btn"
+              onClick={() => {
+                if (blocker.state === "blocked") {
+                  blocker.reset();
+                }
+              }}
+            >
+              {t("form.actions.stay")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              data-testid="unsaved-leave-btn"
+              onClick={() => {
+                if (blocker.state === "blocked") {
+                  setFormDirty(false);
+                  blocker.proceed();
+                }
+              }}
+            >
+              {t("form.actions.leave")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

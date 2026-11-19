@@ -1,6 +1,6 @@
-# Project State
+# Project State — Silver & Moon
 
-**Product:** Open-source, self-hosted, blank-canvas metadata-driven ERP platform. Single tenant per deployment (one Postgres database per customer), with multiple companies per deployment (`M3.6`). Customers customize through apps and scripts, never by editing engine code.
+**Product:** **Silver & Moon** — open-source, self-hosted, blank-canvas metadata-driven ERP platform. Single tenant per deployment (one Postgres database per customer), with multiple companies per deployment (`M3.6`). Customers customize through apps and scripts, never by editing engine code.
 
 ## Stack
 
@@ -12,7 +12,7 @@
 
 ## Repository Layout
 
-- `packages/shared/src/`: Shared Zod schemas and DTOs (`index.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `errors.ts`)
+- `packages/shared/src/`: Shared Zod schemas, validators, and DTOs (`index.ts`, `routes.ts`, `validators.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `errors.ts`)
 - `apps/server/src/db/`: Kysely client and migrations (`001`–`006`)
 - `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner, drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
 - `apps/server/src/data/`: M3/M3.6/M4.1 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`, `catalog.ts`)
@@ -20,7 +20,7 @@
 - `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`, `/catalog`)
 - `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`, `K01`–`K11`, `X02`)
 - `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + TanStack Table + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`)
-- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`)
+- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`, `m4-3.gate.spec.ts`)
 - `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`, `m3.6-test-edit-audit.md`
 
 ## Run & Test
@@ -34,18 +34,19 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 
 ## Milestone Status
 
-| Milestone | Status | Summary                                                                                                     |
-| --------- | ------ | ----------------------------------------------------------------------------------------------------------- |
-| M0        | Done   | Monorepo, CI, health route, config, migrations runner                                                       |
-| M1        | Done   | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier    |
-| M2        | Done   | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops |
-| M3        | Done   | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions          |
-| M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI         |
-| M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening |
-| M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit        |
-| M4.2      | Done   | Record list views: shared filter contract, typed cells, manual DataTable, URL state, filters, column choice |
+| Milestone | Status | Summary                                                                                                        |
+| --------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| M0        | Done   | Monorepo, CI, health route, config, migrations runner                                                          |
+| M1        | Done   | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier       |
+| M2        | Done   | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops    |
+| M3        | Done   | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions             |
+| M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI            |
+| M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening    |
+| M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit           |
+| M4.2      | Done   | Record list views: shared filter contract, typed cells, manual DataTable, URL state, filters, column choice    |
+| M4.3      | Done   | Record forms: shared validators, `If-Match` concurrency, all 8 widgets, relation picker, unsaved-changes guard |
 
-**Current Test Totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 18 unit tests in 4 files (`apps/web`), 29 Playwright E2E tests in 3 files (`apps/web`).
+**Current Test Totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 unit tests in 5 files (`apps/web`), 48 Playwright E2E tests in 4 files (`apps/web`).
 
 ## Architectural Invariants
 
@@ -63,7 +64,7 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 
 - `M4.1` — Foundation (done)
 - `M4.2` — Record lists (done)
-- `M4.3` — Record forms: create, edit, delete, all field types, relation picker
+- `M4.3` — Record forms: create, edit, delete, all field types, relation picker (done)
 - `M4.4` — Builder UI: apps, models, fields, plan/apply flow
 - `M4.5` — Admin screens: users, roles/permissions, companies, change log
 - `M4.6` — Self-hosting package (renamed from M4.5)

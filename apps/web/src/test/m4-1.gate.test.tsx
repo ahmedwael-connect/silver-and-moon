@@ -1,14 +1,10 @@
+import { API_PREFIXES } from "@erp/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  API_ROUTE_PREFIXES,
-  appRoutes,
-  BROWSER_ROUTE_PREFIXES,
-  collectBrowserTopLevelPrefixes,
-} from "@/app/router";
+import { appRoutes, BROWSER_ROUTE_PREFIXES, collectBrowserTopLevelPrefixes } from "@/app/router";
 import { CompanySwitcher } from "@/features/companies/CompanySwitcher";
 import { CompanyProvider } from "@/features/companies/CompanyContext";
 import { apiRequest, resetUnauthorizedCoalescer } from "@/lib/api/client";
@@ -296,7 +292,7 @@ describe("M4.1 Unit Gate (W04, W05, W06, W09)", () => {
     const actualBrowserPrefixes = collectBrowserTopLevelPrefixes(appRoutes);
     expect([...actualBrowserPrefixes].sort()).toEqual([...BROWSER_ROUTE_PREFIXES].sort());
 
-    const apiPrefixSet = new Set<string>(API_ROUTE_PREFIXES);
+    const apiPrefixSet = new Set<string>(API_PREFIXES);
     for (const browserPrefix of actualBrowserPrefixes) {
       expect(apiPrefixSet.has(browserPrefix)).toBe(false);
     }

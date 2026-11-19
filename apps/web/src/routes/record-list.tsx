@@ -7,7 +7,7 @@ import {
 import { Info, Plus, X } from "lucide-react";
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/state/EmptyState";
 import { ErrorState } from "@/components/state/ErrorState";
 import { NotFoundPage } from "@/components/state/NotFoundPage";
@@ -28,9 +28,7 @@ import {
   NARROW_SCREEN_BREAKPOINT_PX,
   saveVisibleColumnIds,
 } from "@/features/records/column-preferences";
-import { getRecordDisplayLabel } from "@/features/records/display-field";
 import { FilterBar } from "@/features/records/FilterBar";
-import { shortenId } from "@/features/records/format";
 import {
   decodeListUrlState,
   encodeListUrlState,
@@ -126,6 +124,7 @@ function RecordListView({
   refetchCatalog,
 }: RecordListViewProps): ReactElement {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() => {
     return loadVisibleColumnIds(userId, appApiName, model.apiName, model, isNarrowViewport())
@@ -135,10 +134,6 @@ function RecordListView({
   const [dismissedUrlNoticeFor, setDismissedUrlNoticeFor] = useState<string | null>(null);
   const [staleCatalogNotice, setStaleCatalogNotice] = useState(false);
   const [maxSortNotice, setMaxSortNotice] = useState(false);
-  const [selectedRowNotice, setSelectedRowNotice] = useState<{
-    id: string;
-    label: string;
-  } | null>(null);
 
   // Sync visible columns if model revision changes (dropping any removed fields)
   const prevRevisionRef = useRef(model.revision);
@@ -352,11 +347,7 @@ function RecordListView({
   }
 
   function handleRowActivate(record: DataRecord): void {
-    const label = getRecordDisplayLabel(record, model);
-    setSelectedRowNotice({
-      id: shortenId(record.id),
-      label,
-    });
+    navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`);
   }
 
   const rows = listQuery.data?.data ?? [];
@@ -446,32 +437,6 @@ function RecordListView({
             type="button"
             aria-label={t("list.dismissNotice")}
             onClick={() => setMaxSortNotice(false)}
-            className="rounded p-0.5 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {selectedRowNotice && (
-        <div
-          role="status"
-          data-testid="row-selected-notice"
-          className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground"
-        >
-          <div className="flex items-center gap-2">
-            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>
-              {t("list.rowSelectedNotice", {
-                label: selectedRowNotice.label,
-                id: selectedRowNotice.id,
-              })}
-            </span>
-          </div>
-          <button
-            type="button"
-            aria-label={t("list.dismissNotice")}
-            onClick={() => setSelectedRowNotice(null)}
             className="rounded p-0.5 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />

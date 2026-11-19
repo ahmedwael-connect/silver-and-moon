@@ -1091,3 +1091,51 @@ Per-task progress reports appended after completing each task.
 - Added `"List Views (M4.2)"` section to `README.md` and updated `docs/decisions.md`, `docs/deferred.md`, and `docs/PROJECT_STATE.md`.
 - **Verified full gate:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
 - **Test totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 18 tests in 4 files (`apps/web` unit), 29 tests in 3 files (`apps/web` E2E).
+
+## M4.3 — T4.3.0 M4.2 carry-overs and branding
+
+- **Final M4.2 Commit SHA:** `6550d70899d41cc0bff47fe27163cfc1066968df` — CI: awaiting owner confirmation.
+- **M4.2 Playwright duration:** `45.4s` (29 tests in 3 files).
+- **Single `API_PREFIXES` source of truth (`X01`, `X03`):** Created `packages/shared/src/routes.ts` exporting `API_PREFIXES` and `BRAND_NAME`. Updated `apps/web/vite.config.ts` and `apps/web/src/test/m4-1.gate.test.tsx` (`X01`) to consume `API_PREFIXES`. Added `onRoute` tracking (`getRegisteredRoutePrefixes`) in `apps/server/src/app.ts` and `apps/server/test/api-prefixes.test.ts` (`X03: every top-level route prefix registered by the server is in API_PREFIXES`). Verified `X03` failed on temporary `/fake-probe` route, then reverted.
+- **Limited rename to Silver & Moon:** Updated root `package.json` (`"silver-moon"`), `apps/web/index.html`, `apps/web/src/lib/i18n/en.json` (`brand.name`), `apps/web/src/features/shell/AppShell.tsx`, `apps/web/src/routes/login.tsx`, `README.md` (with `## Status` trademark/licence reminder), and `docs/PROJECT_STATE.md`. No existing tests required edits for the rename.
+- **Deferred items logged:** Added server blank-required-text rule, text widget variants, "save and new", and internal identifier renaming to `docs/deferred.md`; logged `T4.3.0` decisions in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/api-prefixes.test.ts && pnpm --filter web test`.
+- **Test totals:** 345 tests in 48 files (`apps/server`), 1 test in 1 file (`packages/shared`), 18 tests in 4 files (`apps/web` unit), 29 tests in 3 files (`apps/web` E2E).
+
+## M4.3 — T4.3.1 Shared validators
+
+- Created `packages/shared/src/validators.ts` (`validateTextValue`, `validateSafeInteger`, `validateDecimalString`, `validateBooleanValue`, `validateCalendarDate`, `validateIsoDatetime`, `validateSelectOption`, `validateUuid`, `extractSelectOptions`) and exported from `packages/shared/src/index.ts`.
+- Refactored `apps/server/src/data/field-runtime.ts` to delegate validation to `@erp/shared` and export `SERVER_VALIDATORS`.
+- Added `V07` boundary tests in `apps/web/src/test/m4-3.gate.test.tsx` and the same-implementation identity assertion in `apps/server/test/filter-contract.test.ts` (`D03`–`D07` and `D25` untouched and green).
+- Logged decision in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/filter-contract.test.ts test/data.field-runtime.test.ts test/data.gate.test.ts && pnpm --filter web test`.
+- **Test totals:** 346 tests in 48 files (`apps/server`), 1 test in 1 file (`packages/shared`), 19 tests in 5 files (`apps/web` unit), 29 tests in 3 files (`apps/web` E2E).
+
+## M4.3 — T4.3.2 Optimistic concurrency (server)
+
+- Added `"RECORD_CHANGED"` to `ERROR_CODES` (`packages/shared/src/errors.ts`), HTTP `412` in `DATA_ERROR_STATUS` (`apps/server/src/data/errors.ts`), and `errors.RECORD_CHANGED` in `apps/web/src/lib/i18n/en.json`.
+- Implemented `parseIfMatchHeader` and single-statement compare-and-set `If-Match` checks (via `applyCompanyScope`) plus monotonic `updated_at` in `apps/server/src/data/service.ts` and `apps/server/src/routes/data.ts`.
+- Added `apps/server/test/data.concurrency.test.ts` (`R01`–`R06`).
+- Updated `docs/deferred.md` (replaced optimistic concurrency with record history / audit trail) and logged decision in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/data.concurrency.test.ts test/company.isolation.test.ts test/data.gate.test.ts && pnpm --filter web test`.
+- **Test totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 19 tests in 5 files (`apps/web` unit), 29 tests in 3 files (`apps/web` E2E).
+
+## M4.3 — T4.3.3 Form logic (no UI yet)
+
+- Added `apps/web/src/features/records/datetime.ts` (`utcIsoToLocalInput`, `localInputToUtcIso` with DST gap detection and first-occurrence ambiguous resolution).
+- Added `apps/web/src/features/records/form-schema.ts` (`recordToFormValues`, `buildFormSchema`, `formValuesToCreatePayload`, `formValuesToPatchPayload`).
+- Added `apps/web/src/features/records/form-errors.ts` (`mapServerErrorToForm`).
+- Added M4.3 form/validation/dialog keys to `apps/web/src/lib/i18n/en.json`.
+- Added `V08`–`V13` to `apps/web/src/test/m4-3.gate.test.tsx`.
+- Logged decision in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web test`.
+- **Test totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 tests in 5 files (`apps/web` unit), 29 tests in 3 files (`apps/web` E2E).
+
+## M4.3 — T4.3.4–T4.3.6 Record forms UI, E2E gate, and docs
+
+- Extended `apps/web/src/lib/api/data.ts` with `fetchRecord`, `createRecord`, `updateRecord`, and `deleteRecord` (`If-Match` header support).
+- Created `apps/web/src/features/records/field-widgets.tsx` (`FIELD_WIDGETS: Record<FieldType, FieldWidget>`, verified compile-time `TS2741` exhaustiveness), `UnsavedChangesContext.tsx`, `SystemInfoPanel.tsx`, `RecordDialogs.tsx`, and `apps/web/src/routes/record-form.tsx`.
+- Wired `/c/:companyCode/apps/:app/:model/new` and `/:id` in `apps/web/src/app/router.tsx`, `confirmLeave` into `CompanyContext.tsx` and `AuthContext.tsx`, and row activation navigation in `record-list.tsx` (updating `L13` in `apps/web/e2e/m4-2.gate.spec.ts`).
+- Added `apps/web/e2e/m4-3.gate.spec.ts` (`F01`–`F19`), updated `README.md` (`"Record Forms (M4.3)"`), `docs/decisions.md`, and `docs/PROJECT_STATE.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
+- **Test totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 tests in 5 files (`apps/web` unit), 48 tests in 4 files (`apps/web` E2E).

@@ -9,6 +9,7 @@ import {
   useMemo,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 
 export interface CompanyContextValue {
@@ -33,23 +34,26 @@ export function CompanyProvider({
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  const { confirmLeave } = useUnsavedChanges();
 
   const switchCompany = useCallback(
     async (targetCode: string): Promise<void> => {
       if (targetCode === company.code) {
         return;
       }
-      await queryClient.cancelQueries();
-      queryClient.clear();
-      clearCatalogEtagCache();
+      confirmLeave(async () => {
+        await queryClient.cancelQueries();
+        queryClient.clear();
+        clearCatalogEtagCache();
 
-      const prefix = `/c/${company.code}`;
-      const suffix = location.pathname.startsWith(prefix)
-        ? location.pathname.slice(prefix.length)
-        : "";
-      navigate(`/c/${targetCode}${suffix}${location.search}`);
+        const prefix = `/c/${company.code}`;
+        const suffix = location.pathname.startsWith(prefix)
+          ? location.pathname.slice(prefix.length)
+          : "";
+        navigate(`/c/${targetCode}${suffix}${location.search}`);
+      });
     },
-    [company.code, location.pathname, location.search, navigate, queryClient],
+    [company.code, confirmLeave, location.pathname, location.search, navigate, queryClient],
   );
 
   const value = useMemo<CompanyContextValue>(

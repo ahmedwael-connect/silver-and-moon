@@ -117,7 +117,7 @@ export function AppShell(): ReactElement {
             )}
           </Button>
           <Link to={`/c/${company.code}`} className="text-base font-semibold">
-            {t("app.title")}
+            {t("brand.name")}
           </Link>
           <CompanySwitcher />
         </div>

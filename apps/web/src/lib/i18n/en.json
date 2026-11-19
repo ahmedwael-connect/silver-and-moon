@@ -1,6 +1,9 @@
 {
+  "brand": {
+    "name": "Silver & Moon"
+  },
   "app": {
-    "title": "ERP Platform",
+    "title": "Silver & Moon",
     "skipToContent": "Skip to main content",
     "openMenu": "Open navigation menu",
     "navLabel": "Applications"
@@ -144,6 +147,78 @@
       "boolean_eq": "is"
     }
   },
+  "form": {
+    "createTitle": "New {{model}}",
+    "editTitle": "Edit {{model}}",
+    "viewTitle": "{{model}}",
+    "readOnlyBadge": "Read only",
+    "requiredMarker": "required",
+    "save": "Save",
+    "saving": "Saving...",
+    "discard": "Discard",
+    "delete": "Delete",
+    "deleting": "Deleting...",
+    "backToList": "Back to list",
+    "savedToast": "Record saved.",
+    "createdToast": "Record created.",
+    "deletedToast": "Record deleted.",
+    "validation": {
+      "required": "This field is required.",
+      "integer": "Enter a valid whole number.",
+      "safeInteger": "Number is outside the supported safe integer range.",
+      "decimal": "Enter a valid decimal number.",
+      "decimalPrecision": "Exceeds maximum of {{maxInt}} integer digits.",
+      "decimalScale": "Exceeds maximum of {{scale}} decimal places.",
+      "date": "Enter a valid calendar date (YYYY-MM-DD).",
+      "datetime": "Enter a valid date and time.",
+      "nonexistentLocalTime": "This time does not exist in your timezone.",
+      "selectOption": "Select a valid option.",
+      "uuid": "Select a valid related record."
+    },
+    "errors": {
+      "recordNotFound": "This record no longer exists.",
+      "recordReferenced": "This record cannot be deleted because another record references it.",
+      "permissionDenied": "You no longer have permission to perform this action.",
+      "staleCatalog": "The model schema changed while editing. Your remaining values were kept.",
+      "backgroundChanged": "This record was changed by someone else.",
+      "generic": "Something went wrong while saving. Please try again."
+    },
+    "actions": {
+      "reload": "Reload",
+      "keepEditing": "Keep editing",
+      "overwrite": "Overwrite",
+      "stay": "Stay",
+      "leave": "Leave",
+      "copy": "Copy",
+      "copied": "Copied",
+      "clear": "Clear",
+      "confirmDelete": "Delete record"
+    },
+    "conflict": {
+      "title": "Record changed by someone else",
+      "description": "Another user modified or deleted this record since you opened it. Choose how to proceed."
+    },
+    "deleteDialog": {
+      "title": "Delete this record?",
+      "description": "This action permanently deletes this {{model}} record and cannot be undone."
+    },
+    "unsavedDialog": {
+      "title": "Unsaved changes",
+      "description": "You have unsaved changes. Are you sure you want to leave this page?"
+    },
+    "systemPanel": {
+      "title": "System information",
+      "id": "Record ID",
+      "createdAt": "Created at",
+      "createdBy": "Created by",
+      "updatedAt": "Updated at",
+      "updatedBy": "Updated by",
+      "company": "Company"
+    },
+    "selectPlaceholder": "Select...",
+    "booleanEmpty": "—",
+    "unreadableRelation": "Unreadable reference ({{id}})"
+  },
   "errors": {
     "TIMEOUT": "The request timed out. Please try again.",
     "NETWORK": "Unable to reach the server. Check your connection.",
@@ -173,6 +248,7 @@
     "SCOPE_IMMUTABLE": "A model's company scope cannot be changed after creation.",
     "SHARED_REFERENCES_COMPANY_MODEL": "A shared model cannot reference a company-scoped model.",
     "RECORD_NOT_FOUND": "The requested record was not found.",
+    "RECORD_CHANGED": "This record was modified by someone else.",
     "VALIDATION_FAILED": "One or more fields failed validation.",
     "FILTER_INVALID": "The filter query is invalid.",
     "EXPAND_INVALID": "The requested relation expansion is invalid.",

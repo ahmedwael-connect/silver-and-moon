@@ -76,6 +76,12 @@ const LOG_REDACT_PATHS = [
   "newPassword",
 ];
 
+const registeredPrefixesByApp = new WeakMap<FastifyInstance, Set<string>>();
+
+export function getRegisteredRoutePrefixes(app: FastifyInstance): Set<string> {
+  return registeredPrefixesByApp.get(app) ?? new Set<string>();
+}
+
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const loggerOptions: FastifyServerOptions["logger"] = {
     level: options.logLevel ?? "info",
@@ -90,6 +96,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     logger: loggerOptions,
     requestIdHeader: "x-request-id",
     trustProxy: options.trustProxy ?? false,
+  });
+
+  const routePrefixes = new Set<string>();
+  registeredPrefixesByApp.set(app, routePrefixes);
+  app.addHook("onRoute", (routeOptions) => {
+    const firstSeg = routeOptions.url.split("/").filter(Boolean)[0];
+    if (firstSeg) {
+      routePrefixes.add(`/${firstSeg}`);
+    }
   });
 
   await app.register(fastifyCookie);

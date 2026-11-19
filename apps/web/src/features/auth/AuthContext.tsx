@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { type AuthMeUser, fetchMe, loginRequest, logoutRequest } from "@/lib/api/auth";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { configureApiClient } from "@/lib/api/client";
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  const { confirmLeave } = useUnsavedChanges();
 
   const handleUnauthorized = useCallback(() => {
     setUser(null);
@@ -91,16 +93,18 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   }, []);
 
   const logout = useCallback(async (): Promise<void> => {
-    try {
-      await logoutRequest();
-    } finally {
-      setUser(null);
-      await queryClient.cancelQueries();
-      queryClient.clear();
-      clearCatalogEtagCache();
-      navigate("/login", { replace: true });
-    }
-  }, [navigate, queryClient]);
+    confirmLeave(async () => {
+      try {
+        await logoutRequest();
+      } finally {
+        setUser(null);
+        await queryClient.cancelQueries();
+        queryClient.clear();
+        clearCatalogEtagCache();
+        navigate("/login", { replace: true });
+      }
+    });
+  }, [confirmLeave, navigate, queryClient]);
 
   const refreshUser = useCallback(async (): Promise<AuthMeUser | null> => {
     const me = await fetchMe({ skipUnauthorizedRedirect: true });

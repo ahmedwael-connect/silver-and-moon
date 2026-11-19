@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DataRecord } from "@erp/shared";
+import { type DataRecord, validateIsoDatetime } from "@erp/shared";
 import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
 import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
@@ -14,6 +14,25 @@ export function assertValidUuid(id: string): void {
   if (!UUID_PATTERN.test(id)) {
     throw new DataError("INVALID_QUERY", `Invalid record ID "${id}"`);
   }
+}
+
+export function parseIfMatchHeader(rawHeader: string | string[] | undefined): Date | null {
+  if (rawHeader === undefined) {
+    return null;
+  }
+  if (Array.isArray(rawHeader)) {
+    throw new DataError("INVALID_QUERY", "Malformed If-Match header");
+  }
+  const trimmed = rawHeader.trim();
+  const match = /^"([^"]+)"$/.exec(trimmed);
+  if (!match || !match[1]) {
+    throw new DataError("INVALID_QUERY", "If-Match header must be a quoted ISO timestamp");
+  }
+  const check = validateIsoDatetime(match[1]);
+  if (!check.ok) {
+    throw new DataError("INVALID_QUERY", "Malformed If-Match timestamp");
+  }
+  return new Date(check.value);
 }
 
 export function selectColumnsSql(runtime: ModelRuntime): string {
@@ -251,6 +270,7 @@ export class RecordService {
     userId: string,
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
+    ifMatch: Date | null = null,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -269,17 +289,30 @@ export class RecordService {
         await this.validateCompanyRelations(validation.dbValues, companyId);
 
         const params: unknown[] = [userId];
-        const sets = ['"updated_at" = now()', '"updated_by" = $1'];
+        // Monotonic updated_at guarantees rapid same-millisecond writes never collide
+        const sets = [
+          "\"updated_at\" = greatest(now(), date_trunc('milliseconds', \"updated_at\") + interval '1 millisecond')",
+          '"updated_by" = $1',
+        ];
 
         for (const [field, val] of validation.dbValues.entries()) {
           params.push(val);
           sets.push(`"${field.physicalColumn}" = $${params.length}`);
         }
 
-        const idPlaceholder = `$${params.length + 1}`;
+        params.push(id);
+        const idPlaceholder = `$${params.length}`;
+        let whereCondition = `"id" = ${idPlaceholder}`;
+
+        if (ifMatch !== null) {
+          params.push(ifMatch.toISOString());
+          const ifMatchPlaceholder = `$${params.length}`;
+          whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', ${ifMatchPlaceholder}::timestamptz)`;
+        }
+
         const scoped = applyCompanyScope(rt, companyId, {
-          sql: `"id" = ${idPlaceholder}`,
-          params: [...params, id],
+          sql: whereCondition,
+          params,
         });
         const sqlText = `UPDATE ${tableRefSql(rt)} SET ${sets.join(", ")} WHERE ${scoped.sql} RETURNING ${selectColumnsSql(rt)}`;
         const result = await this.db.executeQuery<Record<string, unknown>>(
@@ -287,6 +320,21 @@ export class RecordService {
         );
         const row = result.rows[0];
         if (!row) {
+          if (ifMatch !== null) {
+            const existScope = applyCompanyScope(rt, companyId, {
+              sql: '"id" = $1',
+              params: [id],
+            });
+            const existRes = await this.db.executeQuery<{ id: string }>(
+              CompiledQuery.raw(
+                `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${existScope.sql}`,
+                existScope.params,
+              ),
+            );
+            if (existRes.rows.length > 0) {
+              throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+            }
+          }
           throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
         }
         return serializeRow(row, rt);
@@ -301,6 +349,7 @@ export class RecordService {
     id: string,
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
+    ifMatch: Date | null = null,
   ): Promise<void> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -311,12 +360,37 @@ export class RecordService {
       runtime,
       "delete",
       async (rt) => {
-        const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+        const params: unknown[] = [id];
+        let whereCondition = '"id" = $1';
+        if (ifMatch !== null) {
+          params.push(ifMatch.toISOString());
+          whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', $2::timestamptz)`;
+        }
+
+        const scoped = applyCompanyScope(rt, companyId, {
+          sql: whereCondition,
+          params,
+        });
         const sqlText = `DELETE FROM ${tableRefSql(rt)} WHERE ${scoped.sql} RETURNING "id"`;
         const result = await this.db.executeQuery<{ id: string }>(
           CompiledQuery.raw(sqlText, scoped.params),
         );
         if (result.rows.length === 0) {
+          if (ifMatch !== null) {
+            const existScope = applyCompanyScope(rt, companyId, {
+              sql: '"id" = $1',
+              params: [id],
+            });
+            const existRes = await this.db.executeQuery<{ id: string }>(
+              CompiledQuery.raw(
+                `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${existScope.sql}`,
+                existScope.params,
+              ),
+            );
+            if (existRes.rows.length > 0) {
+              throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+            }
+          }
           throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
         }
       },

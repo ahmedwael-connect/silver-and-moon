@@ -4,19 +4,22 @@ import { CompanyRouteGuard, DefaultCompanyRedirect, RequireAdmin, RequireAuth } 
 import { ForbiddenPage } from "@/components/state/ForbiddenPage";
 import { NotFoundPage } from "@/components/state/NotFoundPage";
 import { AuthProvider } from "@/features/auth/AuthContext";
+import { UnsavedChangesProvider } from "@/features/records/UnsavedChangesContext";
 import { AppShell } from "@/features/shell/AppShell";
 import { AdminPlaceholderPage } from "@/routes/admin-placeholder";
 import { BuilderPlaceholderPage } from "@/routes/builder-placeholder";
 import { CompanyHomePage } from "@/routes/company-home";
 import { LoginPage } from "@/routes/login";
-import { NewRecordPlaceholderPage } from "@/routes/new-record-placeholder";
+import { RecordFormPage } from "@/routes/record-form";
 import { RecordListPage } from "@/routes/record-list";
 
 function RootProvidersLayout(): ReactElement {
   return (
-    <AuthProvider>
-      <Outlet />
-    </AuthProvider>
+    <UnsavedChangesProvider>
+      <AuthProvider>
+        <Outlet />
+      </AuthProvider>
+    </UnsavedChangesProvider>
   );
 }
 
@@ -27,16 +30,6 @@ export const BROWSER_ROUTE_PREFIXES = [
   "/settings",
   "/403",
   "/404",
-] as const;
-
-export const API_ROUTE_PREFIXES = [
-  "/auth",
-  "/data",
-  "/catalog",
-  "/meta",
-  "/admin",
-  "/health",
-  "/me",
 ] as const;
 
 export const appRoutes: RouteObject[] = [
@@ -59,7 +52,8 @@ export const appRoutes: RouteObject[] = [
                 children: [
                   { index: true, element: <CompanyHomePage /> },
                   { path: "apps/:app/:model", element: <RecordListPage /> },
-                  { path: "apps/:app/:model/new", element: <NewRecordPlaceholderPage /> },
+                  { path: "apps/:app/:model/new", element: <RecordFormPage /> },
+                  { path: "apps/:app/:model/:id", element: <RecordFormPage /> },
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },

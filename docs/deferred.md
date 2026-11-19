@@ -17,6 +17,7 @@
 - **M4.3–M4.6:** Record form views: create/edit/delete/relation picker (M4.3), visual builder UI including explicit per-model display field and default column settings (M4.4), admin screens for users/roles/companies/change log (M4.5), and self-hosting package (M4.6, renamed from M4.5).
   - **Lazy (on-demand) total counts for very large tables:** `M4.2` list views always pass `withTotal=true`; lazy or estimated counts for massive tables and virtualized rows (beyond the 100-row page cap) are deferred.
   - **Bulk list actions & alternative views:** Bulk selection/actions, CSV/Excel import/export, saved views, group by, aggregates, and kanban views are deferred.
+  - **Deferred from M4.3:** Server-side validation rejecting blank (`""` or whitespace-only) required `text` values (M4.3 UI blocks blank required text while server keeps accepting `""`), builder-configured form layouts/sections/tabs and text widget variants (multi-line, rich text, toggles vs radio), "Save and new", duplicate record, inline create in relation picker, and internal identifier renaming (`@erp/*`, `erp_session`, `erp:` localStorage prefix, Docker names — deferred to M4.6/M8).
   - **Known M4.1 UI limitation:** A user with **no company memberships** can still access `shared` models via the HTTP Data API, but the UI routes company views under `/c/:companyCode/...` and displays a "no company access, ask an administrator" page. Shared-model-only UI without a company is deferred.
   - **i18n / RTL & Dark Mode:** Groundwork (`i18next` `t()` keys and logical CSS utilities + `dir` attribute plumbing) lands in M4.1; Arabic translation, RTL visual QA, and dark mode are deferred.
 - **M5:** Sandboxed QuickJS scripting runtime and scripting hooks (`before`/`after` create).
@@ -34,7 +35,7 @@
   - Filtering through relations (`customer.country = "EG"`), full-text search, aggregates, and `GROUP BY`.
   - Bulk create/update/delete and import/export.
   - Soft delete and record history/audit trail (`DELETE` is a hard delete).
-  - Optimistic concurrency / record versioning (last write wins).
+  - Record history / audit trail UI (optimistic concurrency via `If-Match` landed in M4.3).
   - User-defined indexes and keyset (cursor) pagination.
   - Restoring or purging archived `z_` columns and `zm_` tables.
   - Persistent default values on fields (M2 uses transient `backfillValue` only).

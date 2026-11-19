@@ -67,3 +67,15 @@ export function DialogDescription({
     />
   );
 }
+
+export function DialogFooter({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"div">): ReactElement {
+  return (
+    <div
+      className={cn("mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
+      {...props}
+    />
+  );
+}

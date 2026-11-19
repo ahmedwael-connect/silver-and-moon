@@ -1,6 +1,13 @@
-# ERP Platform (M0 — Foundation)
+# Silver & Moon
 
-Blank-canvas, metadata-driven ERP platform. Users will create apps, models, fields, and relations in a visual builder and run logic in a sandboxed script runtime.
+Blank-canvas, metadata-driven ERP platform. Users create apps, models, fields, and relations in a visual builder and run logic in a sandboxed script runtime.
+
+## Status
+
+Silver & Moon is under active milestone-driven development (`M4.3`). Before any public release, the project owner must finalize:
+
+- Open-source licence selection
+- Name availability and trademark checks for **Silver & Moon**
 
 ## Prerequisites
 
@@ -302,3 +309,39 @@ Both server filter validation (`FILTER_OPERATORS_BY_FIELD_TYPE`) and the UI filt
 - Default visible columns are all active user fields in `position` order (capped at the first 8 on viewports under `768px`); system columns (`createdAt`, `updatedAt`, `createdBy`, `updatedBy`) are available in the column chooser and hidden by default.
 - Chosen columns are persisted per user and model in `localStorage` under `erp:columns:<userId>:<app>.<model>`. At least one column must remain visible, and any column removed from the catalog is silently dropped.
 - If a model's schema changes while a list is open (`M2 apply`), the next list error referencing a removed or renamed field triggers a single catalog refetch, prunes missing columns/sorts/filters, and displays a notice without looping.
+
+## Record Forms (M4.3)
+
+Opening `/c/:companyCode/apps/:app/:model/new` or `/c/:companyCode/apps/:app/:model/:id` (including clicking or pressing `Enter` on a row in a list view) renders a metadata-driven record form supporting create, read-only view, edit, and delete across all 8 field types.
+
+### Routes & Widgets
+
+- **Routes:** `/c/:companyCode/apps/:app/:model/new` (create; renders `ForbiddenPage` if `!model.permissions.create`) and `/c/:companyCode/apps/:app/:model/:id` (edit or read-only view; renders `NotFoundPage` on invalid UUID, missing record, or cross-company access).
+- **Exhaustive Widget Registry (`FIELD_WIDGETS`):** Maps every `FieldType` (`text`, `number`, `decimal`, `boolean`, `date`, `datetime`, `select`, `many_to_one`) in a single `Record<FieldType, FieldWidget>` dictionary:
+  - `number` uses `type="text" inputMode="numeric"` (never `<input type="number">`) so invalid strings like `"1.5"`, `"1e3"`, or `"+5"` are preserved and rejected inline.
+  - `decimal` uses monospace `inputMode="decimal"` and never converts to floating-point.
+  - `datetime` converts between UTC ISO strings and `<input type="datetime-local" step="1">` using `utcIsoToLocalInput` / `localInputToUtcIso` (`NONEXISTENT_LOCAL_TIME` on DST spring-forward gaps; ambiguous fall-back repeated hours resolve to the **first occurrence**, i.e. earlier UTC instant).
+  - `many_to_one` uses a 200ms-debounced searchable combobox (`limit=20`) when readable and a read-only shortened-ID display when `!targetReadable`.
+
+### Shared Validation & Blank-Text Note
+
+- Pure value validators live once in `packages/shared/src/validators.ts` and are called identically by both the server (`FIELD_RUNTIME_REGISTRY`) and the browser form schema (`buildFormSchema`).
+- **Blank-text note:** Required `text` fields reject whitespace-only strings (`value.trim().length > 0`) in the form UI without trimming stored values; server-side `text` validation continues to allow non-empty strings per the M3 contract.
+- Removed `select` options remain valid on an existing record only while unchanged; changing away removes the legacy option.
+
+### Optimistic Concurrency (`If-Match`) & Conflict Handling
+
+- `PATCH` and `DELETE /data/:app/:model/:id` accept an optional `If-Match: "<updatedAt>"` header enforced as a single compare-and-set SQL statement through `applyCompanyScope` with monotonic millisecond-precision `updated_at`:
+
+```bash
+curl -X PATCH http://127.0.0.1:3001/data/inv/product/<record-id> \
+  -H "Cookie: erp_session=<session>" \
+  -H "X-Company-Id: <company-id>" \
+  -H "X-CSRF-Token: <csrf>" \
+  -H 'If-Match: "2026-07-15T02:30:45.123Z"' \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Updated Hammer"}'
+```
+
+- **Responses:** `412 RECORD_CHANGED` when the record exists in the active company with a newer `updatedAt`; `404 RECORD_NOT_FOUND` when missing or in another company (no cross-company existence leak); `400` on malformed `If-Match`; absent `If-Match` preserves last-write-wins (used by **Overwrite** in the Conflict dialog).
+- **UI Concurrency & Guards:** A `412` on Save/Delete opens the Conflict dialog (**Reload**, **Overwrite**, **Cancel**). Returning browser focus refetches the record and displays a dismissible **Background Change** banner when dirty. Navigating away, closing the tab (`beforeunload`), switching companies, or logging out while dirty prompts via the Unsaved Changes dialog (**Stay** / **Leave**).

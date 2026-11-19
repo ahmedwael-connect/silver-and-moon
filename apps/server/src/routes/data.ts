@@ -4,7 +4,7 @@ import { DataError } from "../data/errors.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
-import { RecordService } from "../data/service.js";
+import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 
 export interface DataRoutesOptions {
@@ -131,6 +131,7 @@ export async function registerDataRoutes(
     "/data/:app/:model/:id",
     { preHandler: authPreHandler },
     async (request) => {
+      const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
       const { runtime, userId, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
@@ -146,6 +147,7 @@ export async function registerDataRoutes(
         userId,
         runtime,
         companyId,
+        ifMatch,
       );
       return { data: updated };
     },
@@ -155,6 +157,7 @@ export async function registerDataRoutes(
     "/data/:app/:model/:id",
     { preHandler: authPreHandler },
     async (request, reply) => {
+      const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
       const { runtime, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
@@ -168,6 +171,7 @@ export async function registerDataRoutes(
         request.params.id,
         runtime,
         companyId,
+        ifMatch,
       );
       return reply.status(204).send();
     },

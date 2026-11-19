@@ -842,9 +842,10 @@ test.describe("M4.2 Record List Views E2E Gate (L01–L15)", () => {
     // Close column chooser and activate first row with Enter key
     await page.getByTestId("column-chooser-trigger").click();
     const firstRow = page.getByTestId("record-row").first();
+    const recordId = await firstRow.getAttribute("data-record-id");
     await firstRow.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByTestId("row-selected-notice")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/product/${recordId}`));
   });
 
   test("L14: at 375px width table scrolls inside its own labelled focusable region with zero page horizontal overflow", async ({
