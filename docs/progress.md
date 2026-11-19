@@ -679,3 +679,27 @@ Per-task progress reports appended after completing each task.
 - `archiveModel` uses `planModelChange`/`applyModelChange`; `renameApp` is a direct logged transaction.
 
 **Open questions for CTO:** None.
+
+## T2.7 — Routes — 2026-11-19
+
+**Built:**
+
+- Extended `apps/server/src/routes/meta.ts` with `POST /meta/models/:modelId/plan`, `POST /meta/models/:modelId/apply`, `GET /meta/models/:modelId/changes`, and `POST /meta/apps/:appId/rename` (all behind `authPreHandler`).
+- Wired `lockTimeoutMs` and `statementTimeoutMs` through `apps/server/src/app.ts` and `apps/server/src/index.ts`.
+- Added HTTP integration tests in `apps/server/test/metadata.routes.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 55 tests across 19 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] 401 without a valid bearer token on every rebuild/rename route.
+- [x] Full HTTP flow: plan -> inspect -> apply with hash -> verify via `/verify` -> inspect `/changes` -> rename app.
+- [x] M2 error codes (`ACKNOWLEDGEMENT_REQUIRED`, `PLAN_STALE`, `UNSUPPORTED_CONVERSION`) map to expected HTTP status codes and `{ error: { code, message } }`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? no — routes fixed in M2 brief)
+
+**Open questions for CTO:** None.

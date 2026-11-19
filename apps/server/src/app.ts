@@ -13,6 +13,8 @@ export interface BuildAppOptions {
   logLevel?: string;
   devApiToken?: string;
   authProvider?: AuthProvider;
+  lockTimeoutMs?: number;
+  statementTimeoutMs?: number;
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -69,7 +71,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await registerHealthRoutes(app, options.db);
   await registerMeRoutes(app, authPreHandler);
-  await registerMetaRoutes(app, options.db, authPreHandler);
+  await registerMetaRoutes(app, options.db, authPreHandler, {
+    ...(options.lockTimeoutMs !== undefined ? { lockTimeoutMs: options.lockTimeoutMs } : {}),
+    ...(options.statementTimeoutMs !== undefined
+      ? { statementTimeoutMs: options.statementTimeoutMs }
+      : {}),
+  });
 
   return app;
 }

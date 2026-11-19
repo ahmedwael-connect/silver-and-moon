@@ -1,13 +1,29 @@
-import { CreateAppInputSchema, CreateModelInputSchema } from "@erp/shared";
+import {
+  ApplyModelChangeInputSchema,
+  CreateAppInputSchema,
+  CreateModelInputSchema,
+  DesiredModelSpecSchema,
+  RenameAppInputSchema,
+} from "@erp/shared";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import type { DbClient } from "../db/client.js";
+import { applyModelChange } from "../metadata/rebuild/executor.js";
+import { renameApp } from "../metadata/rebuild/modelOps.js";
+import { planModelChange } from "../metadata/rebuild/planner.js";
+import { listChangeLogsByModelId } from "../metadata/repository.js";
 import { MetadataService } from "../metadata/service.js";
 import { verifyModel } from "../metadata/verify.js";
+
+export interface MetaRouteOptions {
+  lockTimeoutMs?: number;
+  statementTimeoutMs?: number;
+}
 
 export async function registerMetaRoutes(
   app: FastifyInstance,
   db: DbClient,
   authPreHandler: preHandlerHookHandler,
+  options?: MetaRouteOptions,
 ): Promise<void> {
   const service = new MetadataService(db);
 
@@ -20,6 +36,15 @@ export async function registerMetaRoutes(
   app.get("/meta/apps", { preHandler: authPreHandler }, async () => {
     return service.listApps();
   });
+
+  app.post<{ Params: { appId: string } }>(
+    "/meta/apps/:appId/rename",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const input = RenameAppInputSchema.parse(request.body);
+      return renameApp(db, request.params.appId, input, request.user?.id ?? null);
+    },
+  );
 
   app.post<{ Params: { appId: string } }>(
     "/meta/apps/:appId/models",
@@ -52,6 +77,46 @@ export async function registerMetaRoutes(
     { preHandler: authPreHandler },
     async (request) => {
       return verifyModel(db, request.params.modelId);
+    },
+  );
+
+  app.post<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/plan",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const spec = DesiredModelSpecSchema.parse(request.body);
+      return planModelChange(db, request.params.modelId, spec);
+    },
+  );
+
+  app.post<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/apply",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const input = ApplyModelChangeInputSchema.parse(request.body);
+      return applyModelChange(
+        db,
+        request.params.modelId,
+        input.desiredSpec,
+        input.planHash,
+        input.acknowledge,
+        {
+          ...(options?.lockTimeoutMs !== undefined ? { lockTimeoutMs: options.lockTimeoutMs } : {}),
+          ...(options?.statementTimeoutMs !== undefined
+            ? { statementTimeoutMs: options.statementTimeoutMs }
+            : {}),
+          appliedBy: request.user?.id ?? null,
+        },
+      );
+    },
+  );
+
+  app.get<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/changes",
+    { preHandler: authPreHandler },
+    async (request) => {
+      await service.getModel(request.params.modelId);
+      return listChangeLogsByModelId(db, request.params.modelId);
     },
   );
 }

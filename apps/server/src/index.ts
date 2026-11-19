@@ -23,6 +23,8 @@ async function main(): Promise<void> {
     db,
     logLevel: config.LOG_LEVEL,
     devApiToken: config.DEV_API_TOKEN,
+    lockTimeoutMs: config.LOCK_TIMEOUT_MS,
+    statementTimeoutMs: config.STATEMENT_TIMEOUT_MS,
   });
 
   const shutdown = async (signal: string): Promise<void> => {
