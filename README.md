@@ -135,3 +135,56 @@ All `/data/:app/:model` endpoints require a valid bearer token (`DEV_API_TOKEN` 
 - `DELETE /data/:app/:model/:id` — hard delete (`204`).
 - `PUT /meta/permissions`, `GET /meta/permissions`, `DELETE /meta/permissions` — admin-only role permission management.
 - `DEV_USERS`: optional JSON array env var of `{ "token", "id", "roles": [...] }` for testing multi-role permissions.
+
+## Authentication (M3.5)
+
+Authentication uses server-side opaque sessions (`erp_session` `HttpOnly` cookie or `Authorization: Bearer <token>`) backed by `_sys_users`, `_sys_user_roles`, and `_sys_sessions` (stored as `sha256(token)`).
+
+### Endpoints
+
+| Method & Path                          | Access  | Purpose                                                                                  |
+| -------------------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `POST /auth/login`                     | Public  | Verify `{ email, password }`, set `erp_session` cookie, return `{ token, user }`         |
+| `POST /auth/logout`                    | Session | Revoke current session and clear cookie                                                  |
+| `POST /auth/logout-all`                | Session | Revoke all sessions for the current user                                                 |
+| `GET /auth/me`                         | Session | Return current authenticated `AuthUser` (`/me` also works)                               |
+| `POST /auth/change-password`           | Session | Verify `{ currentPassword, newPassword }`, update hash, revoke other sessions            |
+| `POST /admin/users`                    | Admin   | Create user `{ email, displayName, password, roles }`                                    |
+| `GET /admin/users`                     | Admin   | List users (never includes password hashes)                                              |
+| `PATCH /admin/users/:id`               | Admin   | Update `displayName`, `isActive`, `roles` (protected against removing last active admin) |
+| `POST /admin/users/:id/reset-password` | Admin   | Set `{ newPassword }` and revoke all sessions of that user                               |
+
+### Cookie vs Bearer
+
+- **Browser clients** use the `erp_session` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` in production). Mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) authenticated via cookie must include an `Origin` header matching `APP_ORIGIN`, or they fail with `403 CSRF_REJECTED`.
+- **CLI / API clients** pass `Authorization: Bearer <token>`. If both cookie and bearer are sent, bearer takes precedence and CSRF origin checks are skipped.
+
+### Production Checklist
+
+- `NODE_ENV=production`
+- `ENABLE_DEV_AUTH=false` (server refuses to start if `true` in production)
+- `APP_ORIGIN=https://your-erp.example.com` (required in production)
+- `COOKIE_SECURE=true` (automatic when `NODE_ENV=production`; serve behind HTTPS)
+- `SCRYPT_N=131072` (OWASP default `2^17`; server refuses lower values in production)
+- Bootstrap the first admin via CLI (never via env or argv password):
+  ```bash
+  printf '%s\n' 'your-strong-password-123' | pnpm --filter server admin:create --email admin@example.com --name "Admin" --password-stdin
+  ```
+
+### Curl Walkthrough
+
+```bash
+# 1. Bootstrap first admin
+printf '%s\n' 'admin-secret-password-123' | pnpm --filter server admin:create --email admin@example.com --name "Admin" --password-stdin
+
+# 2. Login and capture token
+TOKEN=$(curl -s -X POST http://localhost:3001/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@example.com","password":"admin-secret-password-123"}' | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).token)")
+
+# 3. Call /meta and /data APIs
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3001/meta/apps
+
+# 4. Logout
+curl -s -X POST -H "Authorization: Bearer $TOKEN" http://localhost:3001/auth/logout
+```

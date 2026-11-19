@@ -872,3 +872,9 @@ Per-task progress reports appended after completing each task.
 - Logged CSRF decision in `docs/decisions.md`.
 - Added HTTP integration tests `apps/server/test/auth.routes.test.ts` (`A03`, `A09`, `A10`, `A15`, `A16`, `A18`, `A20`, `A21`) — 6 passed.
 - Deferred: none.
+
+## M3.5 — T3.5.7 Integration and documentation
+
+- Added `apps/server/test/auth.integration.test.ts` (`A26`) verifying real session UUID `createdBy` on Data API writes, DB `reader` role write denial, and DB `admin` role full access — 1 passed.
+- Added "Authentication (M3.5)" section to `README.md` with endpoint table, cookie vs bearer guide, production checklist, and curl walkthrough.
+- Deferred: none.
