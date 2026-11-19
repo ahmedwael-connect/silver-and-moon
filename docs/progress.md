@@ -786,3 +786,9 @@ Per-task progress reports appended after completing each task.
 - Logged hard-delete decision in `docs/decisions.md`.
 - Added integration tests `apps/server/test/data.service.test.ts` covering `D01`, `D02`, `D08`–`D12`, `D24`, `D25`, `D35`, `D36` — 9 passed.
 - Deferred: soft delete (recorded in `docs/deferred.md` in T3.8).
+
+## M3 — T3.5 Query service (list, filter, sort, paging, projection, expand)
+
+- Added `apps/server/src/data/query.ts` (`QueryService`) implementing `listRecords` and `getRecord` with parameterized filtering, deterministic sorting + `id` tie-breaker, offset pagination (`hasMore`, optional `withTotal`), `fields` projection, and 1-level batched `expand` (`WHERE id = ANY($1::uuid[])`).
+- Added integration tests `apps/server/test/data.query.test.ts` covering `D13`–`D20` (including query-count assertion for `expand`) and `D22` — 6 passed.
+- Deferred: none.

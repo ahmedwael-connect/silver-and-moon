@@ -1,0 +1,241 @@
+import type { DataPageMeta, DataRecord, ListDataResponse } from "@erp/shared";
+import { CompiledQuery } from "kysely";
+import type { DbExecutor } from "../metadata/repository.js";
+import { DataError } from "./errors.js";
+import {
+  parseAndCompileFilter,
+  parseExpand,
+  parseFieldsProjection,
+  parsePagination,
+  parseSort,
+} from "./filter.js";
+import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
+import {
+  assertValidUuid,
+  selectColumnsSql,
+  serializeRow,
+  tableRefSql,
+  withRebuildRetry,
+} from "./service.js";
+
+export interface ListQueryInput {
+  filter?: string;
+  sort?: string;
+  limit?: unknown;
+  offset?: unknown;
+  withTotal?: unknown;
+  fields?: string;
+  expand?: string;
+}
+
+export type ExpandAuthorizer = (targetModelId: string) => Promise<void>;
+
+export class QueryService {
+  constructor(
+    private readonly db: DbExecutor,
+    private readonly cache: ModelRuntimeCache,
+    private readonly logError?: (err: unknown) => void,
+  ) {}
+
+  async listRecords(
+    appApiName: string,
+    modelApiName: string,
+    query: ListQueryInput,
+    authorizeExpandTarget?: ExpandAuthorizer,
+  ): Promise<ListDataResponse> {
+    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+
+    const { rows, total, limit, offset, selectedFields, expandFields, activeRuntime } =
+      await withRebuildRetry(
+        this.db,
+        this.cache,
+        runtime,
+        "read",
+        async (rt) => {
+          const compiledFilter = parseAndCompileFilter(rt, query.filter, 0);
+          const sortKeys = parseSort(rt, query.sort);
+          const paging = parsePagination(query);
+          const selected = parseFieldsProjection(rt, query.fields);
+          const expand = parseExpand(rt, query.expand);
+
+          if (authorizeExpandTarget) {
+            for (const expField of expand) {
+              if (expField.relation) {
+                await authorizeExpandTarget(expField.relation.targetModelId);
+              }
+            }
+          }
+
+          const whereSql = compiledFilter ? ` WHERE ${compiledFilter.sql}` : "";
+          const orderSql = sortKeys
+            .map((k) => `"${k.physicalColumn}" ${k.direction.toUpperCase()}`)
+            .join(", ");
+
+          const listParams = [...(compiledFilter?.params ?? [])];
+          listParams.push(paging.limit + 1);
+          const limitPlaceholder = `$${listParams.length}`;
+          listParams.push(paging.offset);
+          const offsetPlaceholder = `$${listParams.length}`;
+
+          const listSql = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)}${whereSql} ORDER BY ${orderSql} LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
+          const listRes = await this.db.executeQuery<Record<string, unknown>>(
+            CompiledQuery.raw(listSql, listParams),
+          );
+
+          let totalCount: number | undefined;
+          if (paging.withTotal) {
+            const countSql = `SELECT count(*)::int as total FROM ${tableRefSql(rt)}${whereSql}`;
+            const countRes = await this.db.executeQuery<{ total: number }>(
+              CompiledQuery.raw(countSql, compiledFilter?.params ?? []),
+            );
+            totalCount = countRes.rows[0]?.total ?? 0;
+          }
+
+          return {
+            rows: listRes.rows,
+            total: totalCount,
+            limit: paging.limit,
+            offset: paging.offset,
+            selectedFields: selected,
+            expandFields: expand,
+            activeRuntime: rt,
+          };
+        },
+        this.logError,
+      );
+
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    const records = pageRows.map((row) => serializeRow(row, activeRuntime, selectedFields));
+
+    if (expandFields.length > 0 && records.length > 0) {
+      await this.applyExpand(records, expandFields, selectedFields);
+    }
+
+    const page: DataPageMeta = {
+      limit,
+      offset,
+      hasMore,
+      ...(total !== undefined ? { total } : {}),
+    };
+
+    return { data: records, page };
+  }
+
+  async getRecord(
+    appApiName: string,
+    modelApiName: string,
+    id: string,
+    options?: { fields?: string; expand?: string },
+    authorizeExpandTarget?: ExpandAuthorizer,
+  ): Promise<DataRecord> {
+    assertValidUuid(id);
+    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+
+    const { row, selectedFields, expandFields, activeRuntime } = await withRebuildRetry(
+      this.db,
+      this.cache,
+      runtime,
+      "read",
+      async (rt) => {
+        const selected = parseFieldsProjection(rt, options?.fields);
+        const expand = parseExpand(rt, options?.expand);
+
+        if (authorizeExpandTarget) {
+          for (const expField of expand) {
+            if (expField.relation) {
+              await authorizeExpandTarget(expField.relation.targetModelId);
+            }
+          }
+        }
+
+        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE "id" = $1`;
+        const result = await this.db.executeQuery<Record<string, unknown>>(
+          CompiledQuery.raw(sqlText, [id]),
+        );
+        const found = result.rows[0];
+        if (!found) {
+          throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+        }
+
+        return {
+          row: found,
+          selectedFields: selected,
+          expandFields: expand,
+          activeRuntime: rt,
+        };
+      },
+      this.logError,
+    );
+
+    const record = serializeRow(row, activeRuntime, selectedFields);
+    if (expandFields.length > 0) {
+      await this.applyExpand([record], expandFields, selectedFields);
+    }
+    return record;
+  }
+
+  private async resolveRuntime(appApiName: string, modelApiName: string): Promise<ModelRuntime> {
+    const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+    }
+    return runtime;
+  }
+
+  private async applyExpand(
+    records: DataRecord[],
+    expandFields: readonly RuntimeField[],
+    selectedFields: Set<string> | null,
+  ): Promise<void> {
+    for (const expField of expandFields) {
+      if (selectedFields && !selectedFields.has(expField.apiName)) {
+        continue;
+      }
+      if (!expField.relation) {
+        continue;
+      }
+
+      const targetRt = await this.cache.getById(this.db, expField.relation.targetModelId);
+      if (!targetRt) {
+        for (const rec of records) {
+          rec[expField.apiName] = null;
+        }
+        continue;
+      }
+
+      const idSet = new Set<string>();
+      for (const rec of records) {
+        const val = rec[expField.apiName];
+        if (typeof val === "string") {
+          idSet.add(val);
+        }
+      }
+
+      if (idSet.size === 0) {
+        continue;
+      }
+
+      const ids = Array.from(idSet);
+      const batchSql = `SELECT ${selectColumnsSql(targetRt)} FROM ${tableRefSql(targetRt)} WHERE "id" = ANY($1::uuid[])`;
+      const batchRes = await this.db.executeQuery<Record<string, unknown>>(
+        CompiledQuery.raw(batchSql, [ids]),
+      );
+
+      const targetById = new Map<string, DataRecord>();
+      for (const row of batchRes.rows) {
+        const serialized = serializeRow(row, targetRt);
+        targetById.set(serialized.id, serialized);
+      }
+
+      for (const rec of records) {
+        const rawId = rec[expField.apiName];
+        if (typeof rawId === "string") {
+          rec[expField.apiName] = targetById.get(rawId) ?? null;
+        } else {
+          rec[expField.apiName] = null;
+        }
+      }
+    }
+  }
+}
