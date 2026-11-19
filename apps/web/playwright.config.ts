@@ -17,7 +17,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: "pnpm --filter web dev -- --host 127.0.0.1 --port 5173",
+      command: "pnpm --filter web exec vite --host 127.0.0.1 --port 5173",
       url: "http://127.0.0.1:5173",
       cwd: "../..",
       reuseExistingServer: !process.env.CI,
