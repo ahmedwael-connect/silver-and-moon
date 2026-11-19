@@ -116,3 +116,22 @@ Schema evolutions never run raw DDL directly. Every change passes through three 
    Run `pnpm --filter web exec playwright install chromium` (or `--with-deps chromium` on fresh Linux hosts).
 5. **`pnpm` command not found:**
    Enable Corepack (`corepack enable pnpm`) or use `nvm use` to activate Node 22+.
+
+## Data API (M3)
+
+All `/data/:app/:model` endpoints require a valid bearer token (`DEV_API_TOKEN` or an entry in `DEV_USERS`) and per-model permissions (`admin` role bypasses checks; all `/meta/*` routes require `admin`).
+
+- `GET /data/:app/:model` — list records with optional query parameters:
+  - `filter`: URL-encoded JSON AST (`and`, `or`, `not`, `{ field, op, value }`), depth <= 5, nodes <= 50.
+  - `sort`: comma-separated field names with optional `-` prefix (max 3 keys; `id` is appended as a tie-breaker).
+  - `limit`: default `50`, max `200`.
+  - `offset`: default `0`.
+  - `withTotal`: `true` includes `page.total`.
+  - `fields`: comma-separated projection (`id` always included).
+  - `expand`: comma-separated `many_to_one` field names (1-level batched lookup; requires `read` permission on target model).
+- `POST /data/:app/:model` — create a record (`201`).
+- `GET /data/:app/:model/:id` — read one record (`200`), supports `fields` and `expand`.
+- `PATCH /data/:app/:model/:id` — partial update (`200`).
+- `DELETE /data/:app/:model/:id` — hard delete (`204`).
+- `PUT /meta/permissions`, `GET /meta/permissions`, `DELETE /meta/permissions` — admin-only role permission management.
+- `DEV_USERS`: optional JSON array env var of `{ "token", "id", "roles": [...] }` for testing multi-role permissions.

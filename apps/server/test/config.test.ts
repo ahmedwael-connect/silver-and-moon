@@ -13,6 +13,7 @@ describe("loadConfig", () => {
       LOG_LEVEL: "info",
       DATABASE_URL: "postgresql://erp:erp_dev_password@localhost:5432/erp_dev",
       DEV_API_TOKEN: "dev-secret-token",
+      DEV_USERS: [],
       LOCK_TIMEOUT_MS: 5000,
       STATEMENT_TIMEOUT_MS: 120000,
     });

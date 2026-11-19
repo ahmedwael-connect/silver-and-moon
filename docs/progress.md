@@ -808,3 +808,12 @@ Per-task progress reports appended after completing each task.
 - Wired `registerDataRoutes` in `apps/server/src/app.ts` and added optional `preResolvedRuntime` parameter to `RecordService` and `QueryService` to avoid duplicate catalog lookups per request.
 - Added `apps/server/test/data.routes.test.ts` testing runtime HTTP model creation, CRUD, expand, `D21`, `D23`, `D26`, `D34` over HTTP — 1 passed.
 - Deferred: none.
+
+## M3 — T3.8 M3 Gate test, documentation, and full verification
+
+- Added HTTP-only gate suite `apps/server/test/data.gate.test.ts` with 36 individual named tests (`D01` through `D36`), creating models at runtime via `/meta` and testing all CRUD, typing, query, rebuild-evolution, permission, and error-handling scenarios over HTTP.
+- Updated `apps/server/test/config.test.ts` for `DEV_USERS: []` default.
+- Documented Data API, query parameters, `/meta/permissions`, and `DEV_USERS` in `README.md`, and recorded M3 out-of-scope items in `docs/deferred.md`.
+- Verified full local gate under `TZ=Pacific/Auckland`:
+  - `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — all passed (28 server test files / 181 tests, web build, and 1 Playwright E2E test).
+- Deferred: see `docs/deferred.md` (M3 section).

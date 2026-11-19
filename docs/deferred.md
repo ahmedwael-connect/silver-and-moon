@@ -17,3 +17,15 @@ Items noticed during M0 that intentionally belong to M1+ and are **not** built y
 - Persistent default values on fields (M2 uses transient `backfillValue` only) — deferred beyond M2.
 - Zero-downtime rewrites for very large tables (M2 emits a `> 1,000,000` row warning only) — deferred beyond M2.
 - Moving a model to another app, app archive, and merging models — deferred beyond M2.
+
+## M3 — Out of scope / deferred
+
+- Real authentication (users table, passwords, sessions) — currently stubbed via `DEV_API_TOKEN` and `DEV_USERS`.
+- Field-level and row-level permissions.
+- Filtering through relations (e.g., `customer.country = "EG"`), full-text search, aggregates, and `GROUP BY`.
+- Bulk create/update/delete and import/export.
+- Soft delete and record history/audit trail (`DELETE` is a hard delete in M3).
+- Optimistic concurrency / record versioning (last write wins in M3).
+- User-defined indexes (only PK, unique, and FK indexes exist).
+- Keyset (cursor) pagination.
+- Scripting hooks (`before`/`after` create) and UI.
