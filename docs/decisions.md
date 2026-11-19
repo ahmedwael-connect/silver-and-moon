@@ -89,3 +89,14 @@ Record every stack, tooling, and architectural decision made during the project 
 - **`admin` role does not bypass company membership:** An admin who is not a member of company B receives `403 COMPANY_FORBIDDEN` on B's data (and can manage memberships via `/admin/users/:id/companies`).
 - **Single data-engine choke point (`applyCompanyScope`):** All `/data/*` queries, writes, counts, relation checks, and `expand` lookups pass through `applyCompanyScope`, verified by the `C38` architecture test. Database-level RLS and composite foreign keys remain deferred to a hardening pass.
 - **Auth hardening (`T3.6.1`):** Added `TRUST_PROXY` (default `false`), `PasswordHashLimiter` (default 4 concurrent `scrypt` operations, 5s queue timeout -> `503 SERVER_BUSY`), and per-IP login rate limiting (default 30/min -> `429 TOO_MANY_ATTEMPTS`) using existing `_sys_login_attempts`.
+
+### M4.1 (2026-11-19) — Frontend libraries & conventions
+
+- **`react-router-dom` (v7):** Standard client-side routing (`createBrowserRouter`) for `/c/:companyCode/...`, `/login`, `/builder/*`, and `/admin/*`.
+- **shadcn/ui (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-slot`, `clsx`, `tailwind-merge`):** Accessible, owned UI primitives styled with Tailwind v4 CSS variables.
+- **`lucide-react` & `sonner`:** Crisp icon set and accessible `aria-live` toast notifications.
+- **`react-hook-form` & `@hookform/resolvers`:** Form state and Zod-backed validation (used from M4.1 login/change-password through M4.2+).
+- **`i18next` & `react-i18next`:** Externalized UI copy via `t("key")` (`react/jsx-no-literals`) and `dir` plumbing for future RTL/Arabic support.
+- **`zod` (in `apps/web`):** Boundary validation of all API responses against `@erp/shared` schemas.
+- **`vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`:** Fast DOM unit and component tests for `apps/web` included in `pnpm test` and CI.
+- **`eslint-plugin-react` & `@axe-core/playwright`:** Enforces `react/jsx-no-literals` and automated WCAG AA accessibility audits in Playwright E2E tests.

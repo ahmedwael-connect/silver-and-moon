@@ -25,7 +25,9 @@ export interface AuthUser {
   companies?: UserCompanyMembershipDto[];
 }
 
+export * from "./catalog.js";
 export * from "./companies.js";
 export * from "./data.js";
+export * from "./errors.js";
 export * from "./metadata.js";
 export * from "./rebuild.js";

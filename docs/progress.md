@@ -982,3 +982,49 @@ Per-task progress reports appended after completing each task.
 - Updated `docs/decisions.md`, `docs/deferred.md`, and `docs/PROJECT_STATE.md`.
 - Verified full gate: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
 - Deferred: see `docs/deferred.md` (Still deferred section).
+
+## M4.1 — T4.1.0 M3.6 carry-overs
+
+- Reported M3.6 final commit SHA `6da5d3782d98d4756e25a636aef54e0f04f2911d` (`CI: awaiting owner confirmation`).
+- Added `docs/m3.6-test-edit-audit.md` auditing all 21 pre-existing test files touched in M3.6 (`0` lines removed; zero assertions changed or removed).
+- Updated `docs/PROJECT_STATE.md` (roadmap expanded to `M4.1`–`M4.4`, current test totals `331` tests in `44` server files + `1` shared + `1` E2E).
+- Updated `docs/deferred.md` (no-membership UI limitation and i18n/RTL translation deferral) and `AGENTS.md` (M4.1+ frontend rules).
+- Verified: `pnpm format && pnpm format:check` (331 tests in 44 server files, 1 in 1 shared, 1 E2E unchanged from M3.6).
+- Deferred: see `docs/deferred.md`.
+
+## M4.1 — T4.1.1 Backend runtime catalog and shared ERROR_CODES
+
+- Added `packages/shared/src/errors.ts` (`ERROR_CODES`, `ErrorCode`) and `packages/shared/src/catalog.ts` (`CatalogResponseSchema` and DTO types), exported from `packages/shared/src/index.ts`.
+- Added `CatalogService` (`apps/server/src/data/catalog.ts`) and `GET /catalog` (`apps/server/src/routes/catalog.ts`) registered in `apps/server/src/app.ts`: permission-filtered, active-only, strips internal IDs/physical names, emits strong `ETag` (`304` on `If-None-Match`), and executes `<= 4` DB queries regardless of model count.
+- Added `apps/server/test/catalog.test.ts` (`K01`–`K11`).
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/catalog.test.ts` (11 tests in 1 file) and `pnpm test` (342 tests in 45 server files + 1 test in 1 shared file).
+- Deferred: none.
+
+## M4.1 — T4.1.2 Frontend tooling and conventions
+
+- Installed M4.1 frontend dependencies (`react-router-dom`, `lucide-react`, `sonner`, `react-hook-form`, `@hookform/resolvers`, `i18next`, `react-i18next`, `zod`, `clsx`, `tailwind-merge`, `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-slot`, `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`, `eslint-plugin-react`, `@axe-core/playwright`) and logged each in `docs/decisions.md`.
+- Configured `apps/web/vitest.config.ts`, `apps/web/package.json` (`"test": "vitest run"`), Vite dev proxy (`/auth`, `/data`, `/catalog`, `/meta`, `/admin`, `/health`, `/me`), `.env.example`, `playwright.config.ts`, and `.github/workflows/ci.yml` (`APP_ORIGIN`).
+- Added ESLint `react/jsx-no-literals` and `no-restricted-globals` (`fetch` confined to `apps/web/src/lib/api/`), Tailwind v4 CSS design tokens (`apps/web/src/index.css`), shadcn/ui primitives (`src/components/ui/`), and `i18next` `dir` plumbing.
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter web test && pnpm --filter web build` (and verified deliberately added JSX literal / stray `fetch` fail `pnpm lint` before reverting).
+- Deferred: none.
+
+## M4.1 — T4.1.3 API client and error model
+
+- Added `apps/web/src/lib/errors/index.ts` (`ApiError`, `NetworkError`, `TimeoutError`, `NonJsonResponseError`, `ContractError`, exhaustive `ERROR_MESSAGE_KEYS`, and `getErrorMessage`).
+- Added `apps/web/src/lib/query-keys.ts`, `apps/web/src/lib/api/client.ts` (same-origin, timeout, Zod boundary parsing, `X-Company-Id` on `/data` and `/catalog` only, coalesced `401` handling), `apps/web/src/lib/api/auth.ts`, and `apps/web/src/lib/api/catalog.ts` (`ETag` / `304` cache).
+- Populated `apps/web/src/lib/i18n/en.json` with English strings for all `ERROR_CODES` and UI copy.
+- Added `apps/web/src/test/api-errors.test.ts` (`W01`–`W03`, `W07`, `W08`, `W10`).
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter web test` (7 tests in 2 web files).
+- Deferred: none.
+
+## M4.1 — T4.1.4 to T4.1.8 Auth, Company Switcher, App Shell, E2E Gate, and Docs
+
+- Added shared state kit (`PageLoading`, `EmptyState`, `ErrorState`, `ForbiddenPage`, `NotFoundPage`, `AppErrorBoundary`) in `apps/web/src/components/state/`.
+- Added auth flow (`AuthProvider`, `LoginPage`, `ChangePasswordDialog`) in `apps/web/src/features/auth/` and `apps/web/src/routes/login.tsx`, passing `skipUnauthorizedRedirect: true` on `changePasswordRequest` so wrong current password renders an inline error instead of redirecting.
+- Added company context & switcher (`CompanyProvider`, `CompanySwitcher`, `NoCompanyAccessPage`, `CompanyRouteGuard`) under `/c/:companyCode/...`.
+- Added catalog-driven `AppShell` (skip link, landmarks, responsive `<768px` drawer, user menu, `ETag`-aware `useCatalog`) and guarded placeholder routes (`/c/:companyCode/apps/:app/:model`, `/builder`, `/admin`).
+- Fixed `admin-companies.ts` auth event `userId` for dev users (`request.isDevUser ? null : request.user?.id`) and Vite proxy `Accept: text/html` bypass for direct SPA navigation.
+- Added `apps/web/src/test/m4-1.gate.test.tsx` (`W04`–`W06`, `W09`) and `apps/web/e2e/m4-1.gate.spec.ts` (`E01`–`E13` with `@axe-core/playwright`), and updated `apps/web/e2e/health.spec.ts` for the `/login` redirect.
+- Documented `"Frontend (M4.1)"` in `README.md` and updated `docs/deferred.md` and `docs/PROJECT_STATE.md`.
+- Verified full gate: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` -> 342 server tests in 45 files, 1 shared test in 1 file, 11 web unit tests in 3 files, and 14 Playwright E2E tests in 2 files.
+- Deferred: see `docs/deferred.md` (`M4.2`–`M4.4`, no-membership shared-only UI, Arabic/RTL QA, dark mode).

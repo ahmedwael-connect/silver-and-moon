@@ -19,7 +19,8 @@
 - `apps/server/src/auth/`: M3.5/M3.6 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `stub.ts`)
 - `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`)
 - `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`)
-- `apps/web/`: Vite + React shell and Playwright E2E smoke tests (`e2e/`)
+- `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`)
+- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`)
 - `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`
 
 ## Run & Test
@@ -41,6 +42,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M3        | Done   | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions          |
 | M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI         |
 | M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening |
+| M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit        |
+
+**Current Test Totals:** 342 tests in 45 files (`apps/server`), 1 test in 1 file (`packages/shared`), 11 unit tests in 3 files (`apps/web`), 14 Playwright E2E tests in 2 files (`apps/web`).
 
 ## Architectural Invariants
 
@@ -56,4 +60,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 
 ## Roadmap
 
-`M3.6` (Multi-company & auth hardening) -> `M4` (Builder UI & record views) -> `M4.5` (Self-hosting package) -> `M5` (Scripting + declarative rules) -> `M6` (UI effects/wizards) -> `M7` (Script editor) -> `M7.5` (ERP platform features) -> `M8` (Packaging + locked paid apps) -> `M9` (Dogfood apps).
+`M4.1` (Frontend foundation) -> `M4.2` (Record views: lists & forms) -> `M4.3` (Builder UI) -> `M4.4` (Admin screens) -> `M4.5` (Self-hosting package) -> `M5` (Scripting + declarative rules) -> `M6` (UI effects/wizards) -> `M7` (Script editor) -> `M7.5` (ERP platform features) -> `M8` (Packaging + locked paid apps) -> `M9` (Dogfood apps).

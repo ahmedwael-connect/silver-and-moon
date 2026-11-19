@@ -17,11 +17,16 @@ export async function registerAdminCompanyRoutes(
     const created = await companies.createCompany(request.body);
     await eventLogger.record({
       event: "company_created",
-      userId: request.user?.id ?? null,
+      userId: request.isDevUser ? null : (request.user?.id ?? null),
       email: request.user?.email ?? null,
       ip: request.ip,
       userAgent: request.headers["user-agent"] ?? null,
-      detail: { companyId: created.id, code: created.code, name: created.name },
+      detail: {
+        actorId: request.user?.id ?? null,
+        companyId: created.id,
+        code: created.code,
+        name: created.name,
+      },
     });
     return reply.status(201).send({ data: created });
   });
@@ -33,11 +38,16 @@ export async function registerAdminCompanyRoutes(
       const updated = await companies.updateCompany(request.params.id, request.body);
       await eventLogger.record({
         event: "company_updated",
-        userId: request.user?.id ?? null,
+        userId: request.isDevUser ? null : (request.user?.id ?? null),
         email: request.user?.email ?? null,
         ip: request.ip,
         userAgent: request.headers["user-agent"] ?? null,
-        detail: { companyId: updated.id, code: updated.code, isActive: updated.isActive },
+        detail: {
+          actorId: request.user?.id ?? null,
+          companyId: updated.id,
+          code: updated.code,
+          isActive: updated.isActive,
+        },
       });
       return { data: updated };
     },

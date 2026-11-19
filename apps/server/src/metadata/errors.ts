@@ -22,7 +22,7 @@ export type MetadataErrorCode =
   | "SCOPE_IMMUTABLE"
   | "SHARED_REFERENCES_COMPANY_MODEL";
 
-const ERROR_HTTP_STATUS: Record<MetadataErrorCode, number> = {
+export const ERROR_HTTP_STATUS: Record<MetadataErrorCode, number> = {
   INVALID_API_NAME: 400,
   RESERVED_FIELD_NAME: 400,
   INVALID_FIELD_CONFIG: 400,

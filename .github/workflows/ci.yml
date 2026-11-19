@@ -68,4 +68,8 @@ jobs:
           LOG_LEVEL: info
           DATABASE_URL: postgresql://erp:erp_dev_password@127.0.0.1:5432/erp_dev
           DEV_API_TOKEN: dev-secret-token
+          ENABLE_DEV_AUTH: "true"
+          APP_ORIGIN: http://127.0.0.1:5173
+          SCRYPT_N: "1024"
+          LOGIN_IP_MAX_ATTEMPTS: "200"
         run: pnpm test:e2e

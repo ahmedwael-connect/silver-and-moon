@@ -34,6 +34,7 @@ import { MetadataError } from "./metadata/errors.js";
 import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
 import { registerAdminUserRoutes } from "./routes/admin-users.js";
 import { registerAuthRoutes } from "./routes/auth.js";
+import { registerCatalogRoutes } from "./routes/catalog.js";
 import { registerDataRoutes } from "./routes/data.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerMeRoutes } from "./routes/me.js";
@@ -224,6 +225,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : {}),
   });
   await registerPermissionRoutes(app, options.db, adminPreHandlers);
+  await registerCatalogRoutes(app, options.db, authPreHandler);
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers);
 
   return app;

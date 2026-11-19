@@ -230,3 +230,30 @@ curl -s http://localhost:3001/data/sales/invoice \
 
 - **Guaranteed:** Every `/data/*` CRUD, filter, count, relation write, and batched `expand` passes through `applyCompanyScope` in the data engine. Cross-company reads/writes return `404 RECORD_NOT_FOUND` (or `400 INVALID_REFERENCE` on relation writes), and `admin` users do not bypass company membership.
 - **Not yet guaranteed at the database layer:** PostgreSQL Row-Level Security (RLS) and composite foreign keys `(company_id, target_id)` are deferred to a later hardening pass. Isolation in v1 is enforced by the data engine, verified by the `C38` architecture test.
+
+## Frontend (M4.1)
+
+The web application (`apps/web`) is built with React 19, Vite, React Router v7, TanStack Query, Tailwind CSS v4, shadcn/ui (Radix primitives), `react-hook-form`, `sonner`, and `i18next`.
+
+### Development Proxy & `APP_ORIGIN`
+
+- In development (`pnpm dev`), Vite runs on `http://localhost:5173` and proxies API paths (`/auth`, `/data`, `/catalog`, `/meta`, `/admin`, `/health`, `/me`) to `VITE_API_TARGET` (`http://127.0.0.1:3001`), bypassing `Accept: text/html` browser navigations so SPA routes (`/admin`, `/builder`) still load `index.html`.
+- Because cookie-authenticated mutations check `Origin === APP_ORIGIN`, `.env` must set `APP_ORIGIN` to the exact origin the browser visits (`http://localhost:5173` locally; Playwright E2E sets `http://127.0.0.1:5173`).
+
+### Folder Structure (`apps/web/src/`)
+
+- `app/`: router (`createBrowserRouter`), route guards (`RequireAuth`, `CompanyRouteGuard`, `RequireAdmin`)
+- `features/`: `auth`, `companies`, `catalog`, `shell`
+- `components/ui/`: shadcn/ui primitives styled with Tailwind v4 CSS tokens
+- `components/state/`: `PageLoading`, `EmptyState`, `ErrorState`, `ForbiddenPage`, `NotFoundPage`, `AppErrorBoundary`
+- `lib/api/`: **the only directory allowed to call `fetch`** (enforced by ESLint + unit test)
+- `lib/errors/`: typed errors (`ApiError`, `NetworkError`, `TimeoutError`, `NonJsonResponseError`, `ContractError`) and exhaustive `ERROR_MESSAGE_KEYS`
+- `lib/query-keys.ts`: TanStack Query key factory (company-scoped keys include `companyCode`)
+- `lib/i18n/`: `i18next` setup, `en.json`, and `document.documentElement.dir` plumbing
+- `routes/`: thin route components (`/login`, `/c/:companyCode`, `/c/:companyCode/apps/:app/:model`, `/builder`, `/admin`)
+
+### Company URLs & Conventions
+
+- Every company-scoped view lives under `/c/:companyCode/...`. Switching companies cancels in-flight queries, clears the TanStack Query cache + catalog ETag cache, and navigates to the new `:companyCode` prefix so two browser tabs on different companies never interfere.
+- No secrets, tokens, or passwords are stored in `localStorage` or `sessionStorage` (sessions use `HttpOnly` cookies).
+- All user-visible JSX text uses `t("key")` (`react/jsx-no-literals`), and layout styling uses logical Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`).

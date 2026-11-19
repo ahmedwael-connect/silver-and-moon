@@ -9,10 +9,13 @@
 - **M3:** Generic Data API (`/data/:app/:model` CRUD, filter AST, sort, offset paging, `fields`, `expand`), runtime field registry, per-model role permissions (`_sys_permissions`, `PUT`/`GET`/`DELETE /meta/permissions`, `DEV_USERS`), and `select` option validation at runtime in `FIELD_RUNTIME_REGISTRY` (replacing SQL `CHECK` constraints so historical values remain readable).
 - **M3.5:** Real authentication (`_sys_users`, `_sys_user_roles`, `_sys_sessions`, `_sys_login_attempts`, `_sys_auth_events`, `scrypt` password hashing, CSRF, throttling, Pino redaction, and `admin:create` CLI).
 - **M3.6:** Multi-company foundation (`_sys_companies`, `_sys_user_companies`, `_sys_models.scope`, composite per-company uniqueness, `X-Company-Id` resolution, `applyCompanyScope` choke point, M2 rebuild parity) and auth hardening (`TRUST_PROXY`, `scrypt` concurrency cap, per-IP login rate limit).
+- **M4.1:** Frontend foundation (`GET /catalog`, shared `ERROR_CODES`, typed API client, `HttpOnly` cookie session flow, `/c/:companyCode` switcher, catalog-driven app shell, state kit, and Playwright + axe-core E2E suite).
 
 ## Still deferred
 
-- **M4:** Builder UI, login screen, company switcher UI, and generic record renderers.
+- **M4.2–M4.4:** Record list/form views (M4.2), visual builder UI (M4.3), and admin screens for users/roles/companies/change log (M4.4).
+  - **Known M4.1 UI limitation:** A user with **no company memberships** can still access `shared` models via the HTTP Data API, but the UI routes company views under `/c/:companyCode/...` and displays a "no company access, ask an administrator" page. Shared-model-only UI without a company is deferred.
+  - **i18n / RTL & Dark Mode:** Groundwork (`i18next` `t()` keys and logical CSS utilities + `dir` attribute plumbing) lands in M4.1; Arabic translation, RTL visual QA, and dark mode are deferred.
 - **M5:** Sandboxed QuickJS scripting runtime and scripting hooks (`before`/`after` create).
 - **Beyond M3.6:**
   - Per-company roles (roles remain global in v1), consolidated multi-company views, and intercompany transactions.

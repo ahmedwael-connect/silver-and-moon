@@ -1,0 +1,51 @@
+import { z } from "zod";
+import { FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
+
+export const CatalogPermissionsSchema = z.object({
+  read: z.boolean(),
+  create: z.boolean(),
+  update: z.boolean(),
+  delete: z.boolean(),
+});
+export type CatalogPermissions = z.infer<typeof CatalogPermissionsSchema>;
+
+export const CatalogRelationSchema = z.object({
+  app: z.string(),
+  model: z.string(),
+  targetReadable: z.boolean(),
+});
+export type CatalogRelation = z.infer<typeof CatalogRelationSchema>;
+
+export const CatalogFieldSchema = z.object({
+  apiName: z.string(),
+  label: z.string(),
+  type: FieldTypeSchema,
+  required: z.boolean(),
+  unique: z.boolean(),
+  position: z.number().int(),
+  config: z.record(z.string(), z.unknown()),
+  relation: CatalogRelationSchema.optional(),
+});
+export type CatalogField = z.infer<typeof CatalogFieldSchema>;
+
+export const CatalogModelSchema = z.object({
+  apiName: z.string(),
+  label: z.string(),
+  scope: ModelScopeSchema,
+  revision: z.number().int(),
+  permissions: CatalogPermissionsSchema,
+  fields: z.array(CatalogFieldSchema),
+});
+export type CatalogModel = z.infer<typeof CatalogModelSchema>;
+
+export const CatalogAppSchema = z.object({
+  apiName: z.string(),
+  label: z.string(),
+  models: z.array(CatalogModelSchema),
+});
+export type CatalogApp = z.infer<typeof CatalogAppSchema>;
+
+export const CatalogResponseSchema = z.object({
+  apps: z.array(CatalogAppSchema),
+});
+export type CatalogResponse = z.infer<typeof CatalogResponseSchema>;

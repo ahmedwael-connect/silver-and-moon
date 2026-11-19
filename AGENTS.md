@@ -29,6 +29,13 @@ in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
 - Schema changes are PLANS (diff, classify, dry-run), never raw commands.
 - Server-authoritative scripting; all script calls go through a permission-checked SDK.
 
+## Frontend rules (apply from M4.1 onward)
+
+- `fetch` is called **only** inside `apps/web/src/lib/api/`.
+- Never store secrets, tokens, hashes, or passwords in `localStorage` or `sessionStorage`.
+- Use logical Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) — never `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`.
+- All user-visible JSX text must go through `t("key")` (`react/jsx-no-literals`).
+
 ## Reporting
 
 After every task, append to docs/progress.md: what you built, what you tested

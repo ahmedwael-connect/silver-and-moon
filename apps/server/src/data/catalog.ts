@@ -1,0 +1,185 @@
+import { createHash } from "node:crypto";
+import type {
+  AuthUser,
+  CatalogApp,
+  CatalogField,
+  CatalogModel,
+  CatalogPermissions,
+  CatalogResponse,
+} from "@erp/shared";
+import type { DbClient } from "../db/client.js";
+
+function sanitizeFieldConfig(
+  type: string,
+  config: Record<string, unknown>,
+): Record<string, unknown> {
+  if (type !== "many_to_one") {
+    return config;
+  }
+  const rest: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(config)) {
+    if (k !== "targetModelId") {
+      rest[k] = v;
+    }
+  }
+  return rest;
+}
+
+export class CatalogService {
+  constructor(private readonly db: DbClient) {}
+
+  async getCatalog(user: AuthUser): Promise<{ catalog: CatalogResponse; etag: string }> {
+    const isAdmin = user.roles.includes("admin");
+
+    const apps = await this.db
+      .selectFrom("_sys_apps")
+      .select(["id", "api_name", "label"])
+      .orderBy("created_at", "asc")
+      .orderBy("id", "asc")
+      .execute();
+
+    const activeModels = await this.db
+      .selectFrom("_sys_models")
+      .select(["id", "app_id", "api_name", "label", "scope", "revision"])
+      .where("status", "=", "active")
+      .orderBy("created_at", "asc")
+      .orderBy("id", "asc")
+      .execute();
+
+    const activeFields = await this.db
+      .selectFrom("_sys_fields as f")
+      .leftJoin("_sys_relations as r", "r.field_id", "f.id")
+      .select([
+        "f.model_id",
+        "f.api_name",
+        "f.label",
+        "f.type",
+        "f.required",
+        "f.is_unique",
+        "f.config",
+        "f.position",
+        "r.target_model_id",
+      ])
+      .where("f.status", "=", "active")
+      .orderBy("f.position", "asc")
+      .orderBy("f.id", "asc")
+      .execute();
+
+    const permsByModel = new Map<string, CatalogPermissions>();
+    if (!isAdmin && user.roles.length > 0) {
+      const permRows = await this.db
+        .selectFrom("_sys_permissions")
+        .select(["model_id", "can_read", "can_create", "can_update", "can_delete"])
+        .where("role", "in", user.roles)
+        .execute();
+
+      for (const row of permRows) {
+        const current = permsByModel.get(row.model_id) ?? {
+          read: false,
+          create: false,
+          update: false,
+          delete: false,
+        };
+        permsByModel.set(row.model_id, {
+          read: current.read || row.can_read,
+          create: current.create || row.can_create,
+          update: current.update || row.can_update,
+          delete: current.delete || row.can_delete,
+        });
+      }
+    }
+
+    const appById = new Map(apps.map((a) => [a.id, a]));
+    const activeModelInfoById = new Map<string, { appApiName: string; modelApiName: string }>();
+    for (const m of activeModels) {
+      const parentApp = appById.get(m.app_id);
+      if (parentApp) {
+        activeModelInfoById.set(m.id, { appApiName: parentApp.api_name, modelApiName: m.api_name });
+      }
+    }
+
+    const readableModelIds = new Set<string>();
+    const modelPermissions = new Map<string, CatalogPermissions>();
+    for (const m of activeModels) {
+      const perms: CatalogPermissions = isAdmin
+        ? { read: true, create: true, update: true, delete: true }
+        : (permsByModel.get(m.id) ?? {
+            read: false,
+            create: false,
+            update: false,
+            delete: false,
+          });
+      if (perms.read) {
+        readableModelIds.add(m.id);
+        modelPermissions.set(m.id, perms);
+      }
+    }
+
+    const fieldsByModel = new Map<string, CatalogField[]>();
+    for (const f of activeFields) {
+      if (!readableModelIds.has(f.model_id)) {
+        continue;
+      }
+      const list = fieldsByModel.get(f.model_id) ?? [];
+      const targetInfo =
+        f.target_model_id !== null ? activeModelInfoById.get(f.target_model_id) : undefined;
+
+      list.push({
+        apiName: f.api_name,
+        label: f.label,
+        type: f.type,
+        required: f.required,
+        unique: f.is_unique,
+        position: f.position,
+        config: sanitizeFieldConfig(f.type, f.config),
+        ...(f.target_model_id !== null && targetInfo !== undefined
+          ? {
+              relation: {
+                app: targetInfo.appApiName,
+                model: targetInfo.modelApiName,
+                targetReadable: readableModelIds.has(f.target_model_id),
+              },
+            }
+          : {}),
+      });
+      fieldsByModel.set(f.model_id, list);
+    }
+
+    const modelsByApp = new Map<string, CatalogModel[]>();
+    for (const m of activeModels) {
+      const perms = modelPermissions.get(m.id);
+      if (!perms) {
+        continue;
+      }
+      const list = modelsByApp.get(m.app_id) ?? [];
+      list.push({
+        apiName: m.api_name,
+        label: m.label,
+        scope: m.scope,
+        revision: m.revision,
+        permissions: perms,
+        fields: fieldsByModel.get(m.id) ?? [],
+      });
+      modelsByApp.set(m.app_id, list);
+    }
+
+    const catalogApps: CatalogApp[] = [];
+    for (const a of apps) {
+      const models = modelsByApp.get(a.id);
+      if (!models || models.length === 0) {
+        continue;
+      }
+      catalogApps.push({
+        apiName: a.api_name,
+        label: a.label,
+        models,
+      });
+    }
+
+    const catalog: CatalogResponse = { apps: catalogApps };
+    const hash = createHash("sha256").update(JSON.stringify(catalog)).digest("hex");
+    const etag = `"${hash}"`;
+
+    return { catalog, etag };
+  }
+}

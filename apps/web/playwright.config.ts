@@ -15,6 +15,13 @@ export default defineConfig({
       cwd: "../..",
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
+      env: {
+        ...process.env,
+        APP_ORIGIN: "http://127.0.0.1:5173",
+        ENABLE_DEV_AUTH: "true",
+        SCRYPT_N: "1024",
+        LOGIN_IP_MAX_ATTEMPTS: "200",
+      },
     },
     {
       command: "pnpm --filter web exec vite --host 127.0.0.1 --port 5173",
