@@ -71,6 +71,15 @@ export interface SysChangeLogTable {
   applied_at: Generated<Date>;
 }
 
+export interface SysPermissionsTable {
+  role: string;
+  model_id: string;
+  can_read: boolean;
+  can_create: boolean;
+  can_update: boolean;
+  can_delete: boolean;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -79,6 +88,7 @@ export interface Database {
   _sys_relations: SysRelationsTable;
   _sys_archives: SysArchivesTable;
   _sys_change_log: SysChangeLogTable;
+  _sys_permissions: SysPermissionsTable;
 }
 
 export type DbClient = Kysely<Database>;

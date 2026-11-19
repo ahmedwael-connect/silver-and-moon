@@ -1,6 +1,7 @@
 import type { AuthUser, ErrorResponse } from "@erp/shared";
 import type { FastifyReply, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { timingSafeEqual } from "node:crypto";
+import type { DevUserConfig } from "../config.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -12,12 +13,30 @@ export interface AuthProvider {
   authenticate(request: FastifyRequest): Promise<AuthUser | null>;
 }
 
+interface TokenEntry {
+  tokenBuffer: Buffer;
+  user: AuthUser;
+}
+
+function tokensMatch(a: Buffer, b: Buffer): boolean {
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 // STUB: replace before any non-dev use
 export class DevTokenAuthProvider implements AuthProvider {
-  private readonly expectedToken: Buffer;
+  private readonly entries: TokenEntry[];
 
-  constructor(devApiToken: string) {
-    this.expectedToken = Buffer.from(devApiToken, "utf8");
+  constructor(devApiToken: string, devUsers: DevUserConfig[] = []) {
+    this.entries = [
+      {
+        tokenBuffer: Buffer.from(devApiToken, "utf8"),
+        user: { id: "dev-admin", roles: ["admin"] },
+      },
+      ...devUsers.map((u) => ({
+        tokenBuffer: Buffer.from(u.token, "utf8"),
+        user: { id: u.id, roles: [...u.roles] },
+      })),
+    ];
   }
 
   async authenticate(request: FastifyRequest): Promise<AuthUser | null> {
@@ -28,15 +47,14 @@ export class DevTokenAuthProvider implements AuthProvider {
 
     const token = header.slice("Bearer ".length).trim();
     const tokenBuffer = Buffer.from(token, "utf8");
-    if (tokenBuffer.length !== this.expectedToken.length) {
-      return null;
+
+    for (const entry of this.entries) {
+      if (tokensMatch(tokenBuffer, entry.tokenBuffer)) {
+        return entry.user;
+      }
     }
 
-    if (!timingSafeEqual(tokenBuffer, this.expectedToken)) {
-      return null;
-    }
-
-    return { id: "dev-admin", roles: ["admin"] };
+    return null;
   }
 }
 
@@ -53,5 +71,19 @@ export function createAuthPreHandler(provider: AuthProvider): preHandlerHookHand
       return reply.status(401).send(body);
     }
     request.user = user;
+  };
+}
+
+export function requireRole(role: string): preHandlerHookHandler {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!request.user || !request.user.roles.includes(role)) {
+      const body: ErrorResponse = {
+        error: {
+          code: "PERMISSION_DENIED",
+          message: `Role "${role}" is required`,
+        },
+      };
+      return reply.status(403).send(body);
+    }
   };
 }

@@ -792,3 +792,12 @@ Per-task progress reports appended after completing each task.
 - Added `apps/server/src/data/query.ts` (`QueryService`) implementing `listRecords` and `getRecord` with parameterized filtering, deterministic sorting + `id` tie-breaker, offset pagination (`hasMore`, optional `withTotal`), `fields` projection, and 1-level batched `expand` (`WHERE id = ANY($1::uuid[])`).
 - Added integration tests `apps/server/test/data.query.test.ts` covering `D13`–`D20` (including query-count assertion for `expand`) and `D22` — 6 passed.
 - Deferred: none.
+
+## M3 — T3.6 Permissions, DEV_USERS, and `/meta/permissions` admin routes
+
+- Added migration `apps/server/src/db/migrations/004_permissions.ts` (`_sys_permissions`), registered in `migrate.ts` and typed in `db/client.ts`.
+- Extended `config.ts` and `auth/stub.ts` with Zod-validated `DEV_USERS` and `requireRole("admin")` pre-handler; guarded all `/meta/*` routes with `requireRole("admin")`.
+- Added `apps/server/src/data/permissions.ts` (`PermissionService` with default-deny, role union, immediate effect, admin bypass) and `apps/server/src/routes/permissions.ts` (`PUT`/`GET`/`DELETE /meta/permissions`).
+- Wired `DataError`, `devUsers`, `adminPreHandlers`, and `registerPermissionRoutes` in `apps/server/src/app.ts` and `apps/server/src/index.ts`.
+- Added `apps/server/test/data.permissions.test.ts` covering `DEV_USERS` config validation, `D26`–`D33` — 3 passed.
+- Deferred: none.

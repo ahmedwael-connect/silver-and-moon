@@ -22,7 +22,7 @@ export interface MetaRouteOptions {
 export async function registerMetaRoutes(
   app: FastifyInstance,
   db: DbClient,
-  authPreHandler: preHandlerHookHandler,
+  authPreHandler: preHandlerHookHandler | preHandlerHookHandler[],
   options?: MetaRouteOptions,
 ): Promise<void> {
   const service = new MetadataService(db);
