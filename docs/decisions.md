@@ -65,3 +65,12 @@ Record every stack, tooling, and architectural decision made during the project 
 ### M3.5 (T3.5.6) — CSRF protection (`SameSite=Strict` + `Origin` header check)
 
 - **Decision:** Protect cookie-authenticated mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) using `SameSite=Strict` on `erp_session` combined with a strict `Origin === APP_ORIGIN` check in `createCsrfPreHandler` (403 `CSRF_REJECTED` on mismatch/missing), rather than issuing and round-tripping separate CSRF tokens. `GET` requests and `Authorization: Bearer` requests are exempt.
+
+### Product (2026-11-19) — Architecture, Scripting, Packaging, Target Audience, and Licensing
+
+- **Single-tenant deployments:** Single tenant per deployment; one database per customer.
+- **v1 scripting & declarative rules:** v1 scripting is restricted TypeScript with an English-like SDK, plus a declarative rules layer for common cases. Custom syntax is reviewed after dogfooding and, if needed, added as a translator onto the same engine.
+- **Open-source, self-hosted extensibility:** The project is open source and self-hosted. Customers customize through apps and scripts, not by editing engine code.
+- **Paid pre-built apps:** Paid pre-built apps are locked packages (signed, with a locked flag enforced by the official engine). Customers can still build their own apps from scratch.
+- **Target audience & UX focus:** The builder targets developers and functional consultants; end-user list and form screens get the most polish.
+- **Licensing:** The licence is not chosen yet. It must be decided before the first public push.
