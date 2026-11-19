@@ -35,12 +35,16 @@ describe("MetadataService.createModel (integration)", () => {
     const category = await service.createModel(coreApp.id, {
       apiName: "category",
       label: "Category",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true, unique: true }],
     });
 
     const product = await service.createModel(invApp.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "sku", label: "SKU", type: "text", required: true, unique: true },
         { apiName: "qty", label: "Qty", type: "number" },
@@ -161,6 +165,8 @@ describe("MetadataService.createModel (integration)", () => {
       service.createModel(app.id, {
         apiName: "bad_rel",
         label: "Bad Rel",
+        scope: "shared",
+        scope: "shared",
         fields: [
           {
             apiName: "missing_id",
@@ -177,6 +183,8 @@ describe("MetadataService.createModel (integration)", () => {
     await service.createModel(app.id, {
       apiName: "dup_model",
       label: "Dup Model",
+      scope: "shared",
+      scope: "shared",
       fields: [],
     });
 
@@ -184,6 +192,8 @@ describe("MetadataService.createModel (integration)", () => {
       service.createModel(app.id, {
         apiName: "dup_model",
         label: "Dup Model 2",
+        scope: "shared",
+        scope: "shared",
         fields: [],
       }),
     ).rejects.toMatchObject({ code: "MODEL_NAME_TAKEN" });
@@ -192,6 +202,8 @@ describe("MetadataService.createModel (integration)", () => {
       service.createModel(app.id, {
         apiName: "dup_fields",
         label: "Dup Fields",
+        scope: "shared",
+        scope: "shared",
         fields: [
           { apiName: "title", label: "Title 1", type: "text" },
           { apiName: "title", label: "Title 2", type: "text" },
@@ -209,6 +221,8 @@ describe("MetadataService.createModel (integration)", () => {
         {
           apiName: "broken_model",
           label: "Broken",
+          scope: "shared",
+          scope: "shared",
           fields: [
             {
               apiName: "self_id",
@@ -242,11 +256,15 @@ describe("MetadataService.createModel (integration)", () => {
       service.createModel(app.id, {
         apiName: "model_a",
         label: "Model A",
+        scope: "shared",
+        scope: "shared",
         fields: [{ apiName: "name", label: "Name", type: "text" }],
       }),
       service.createModel(app.id, {
         apiName: "model_b",
         label: "Model B",
+        scope: "shared",
+        scope: "shared",
         fields: [{ apiName: "count", label: "Count", type: "number" }],
       }),
     ]);
@@ -262,6 +280,7 @@ describe("MetadataService.createModel (integration)", () => {
     const model = await service.createModel(app.id, {
       apiName: "safe_model",
       label: hostileLabel,
+      scope: "shared",
       fields: [{ apiName: "note", label: hostileLabel, type: "text" }],
     });
 

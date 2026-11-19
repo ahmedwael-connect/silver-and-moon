@@ -71,6 +71,7 @@ describe("meta admin routes (integration)", () => {
         url: `/meta/apps/${createdApp.id}/models`,
         headers: AUTH_HEADER,
         payload: {
+          scope: "shared",
           apiName: "account",
           label: "Account",
           fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
@@ -84,6 +85,7 @@ describe("meta admin routes (integration)", () => {
         url: `/meta/apps/${createdApp.id}/models`,
         headers: AUTH_HEADER,
         payload: {
+          scope: "shared",
           apiName: "contact",
           label: "Contact",
           fields: [
@@ -228,6 +230,7 @@ describe("rebuild admin routes (integration)", () => {
         url: `/meta/apps/${createdApp.id}/models`,
         headers: AUTH_HEADER,
         payload: {
+          scope: "shared",
           apiName: "employee",
           label: "Employee",
           fields: [{ apiName: "badge", label: "Badge", type: "text", required: true }],

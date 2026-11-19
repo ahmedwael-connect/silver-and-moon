@@ -120,6 +120,12 @@ export async function applyModelChange(
         if (firstReason.startsWith("MODEL_REFERENCED")) {
           throw new MetadataError("MODEL_REFERENCED", firstReason);
         }
+        if (firstReason.startsWith("SCOPE_IMMUTABLE")) {
+          throw new MetadataError("SCOPE_IMMUTABLE", firstReason);
+        }
+        if (firstReason.startsWith("SHARED_REFERENCES_COMPANY_MODEL")) {
+          throw new MetadataError("SHARED_REFERENCES_COMPANY_MODEL", firstReason);
+        }
         throw new MetadataError("PLAN_BLOCKED", firstReason);
       }
 

@@ -166,6 +166,9 @@ Authentication uses server-side opaque sessions (`erp_session` `HttpOnly` cookie
 - `APP_ORIGIN=https://your-erp.example.com` (required in production)
 - `COOKIE_SECURE=true` (automatic when `NODE_ENV=production`; serve behind HTTPS)
 - `SCRYPT_N=131072` (OWASP default `2^17`; server refuses lower values in production)
+- `TRUST_PROXY=false` (set to `true` only when running behind a trusted reverse proxy; when `false`, `X-Forwarded-For` headers are ignored so clients cannot spoof their IP for login rate limits)
+- `SCRYPT_MAX_CONCURRENT=4` & `SCRYPT_QUEUE_TIMEOUT_MS=5000` (caps concurrent `scrypt` operations to prevent memory exhaustion; excess logins wait up to 5s before returning `503 SERVER_BUSY` with `Retry-After`)
+- `LOGIN_IP_MAX_ATTEMPTS=30` & `LOGIN_IP_WINDOW_MINUTES=1` (per-IP rate limit independent of email; returns `429 TOO_MANY_ATTEMPTS` with `Retry-After`)
 - Bootstrap the first admin via CLI (never via env or argv password):
   ```bash
   printf '%s\n' 'your-strong-password-123' | pnpm --filter server admin:create --email admin@example.com --name "Admin" --password-stdin
@@ -188,3 +191,42 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:3001/meta/apps
 # 4. Logout
 curl -s -X POST -H "Authorization: Bearer $TOKEN" http://localhost:3001/auth/logout
 ```
+
+## Multi-company (M3.6)
+
+A single deployment (one PostgreSQL database) can hold multiple legal entities (`_sys_companies`, seeded with `MAIN`). Every model declares an immutable `scope`:
+
+- **`shared`**: global data shared across all companies (for example, currencies, units of measure, or global tags). Shared models have no `company_id` column and cannot have `many_to_one` relations targeting `company`-scoped models.
+- **`company`**: isolated per-company data (for example, invoices, partners, or journals). Company models include a `company_id` column, `fkc_<model>` foreign key, `ixc_<model>` index, and composite `UNIQUE (company_id, <col>)` constraints.
+
+### Selecting the Active Company (`X-Company-Id`)
+
+The active company is selected **per HTTP request** via the `X-Company-Id: <uuid>` header (never stored in the server session so two browser tabs on different companies never interfere). When `X-Company-Id` is omitted, the user's default active membership is used.
+
+```bash
+# Create two companies (admin)
+CAIRO=$(curl -s -X POST http://localhost:3001/admin/companies \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"Cairo Branch","code":"CAIRO"}' | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).data.id)")
+
+DUBAI=$(curl -s -X POST http://localhost:3001/admin/companies \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"Dubai Branch","code":"DUBAI"}' | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).data.id)")
+
+# Write and read isolated records per company
+curl -s -X POST http://localhost:3001/data/sales/invoice \
+  -H "Authorization: Bearer $TOKEN" -H "X-Company-Id: $CAIRO" -H 'Content-Type: application/json' \
+  -d '{"number":"INV-001"}'
+
+curl -s http://localhost:3001/data/sales/invoice \
+  -H "Authorization: Bearer $TOKEN" -H "X-Company-Id: $DUBAI"
+```
+
+### Per-Company Settings-Model Pattern
+
+`_sys_companies` intentionally stays minimal (`id`, `name`, `code`, `is_active`, `parent_id`). Apps that need company-specific configuration (such as default currency, tax ID, or fiscal settings) define a `company`-scoped settings model (one record per company).
+
+### What Isolation Does and Does Not Guarantee
+
+- **Guaranteed:** Every `/data/*` CRUD, filter, count, relation write, and batched `expand` passes through `applyCompanyScope` in the data engine. Cross-company reads/writes return `404 RECORD_NOT_FOUND` (or `400 INVALID_REFERENCE` on relation writes), and `admin` users do not bypass company membership.
+- **Not yet guaranteed at the database layer:** PostgreSQL Row-Level Security (RLS) and composite foreign keys `(company_id, target_id)` are deferred to a later hardening pass. Isolation in v1 is enforced by the data engine, verified by the `C38` architecture test.

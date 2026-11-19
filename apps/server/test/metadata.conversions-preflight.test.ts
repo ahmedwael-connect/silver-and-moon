@@ -40,6 +40,8 @@ describe("conversion registry and preflight queries", () => {
     const model = await service.createModel(app.id, {
       apiName: "sample",
       label: "Sample",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "txt_num", label: "TxtNum", type: "text" },
         {

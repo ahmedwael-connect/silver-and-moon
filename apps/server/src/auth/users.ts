@@ -10,6 +10,8 @@ export const CreateUserInputSchema = z.object({
   displayName: z.string().trim().min(1, "Display name is required").max(120),
   password: z.string(),
   roles: z.array(RoleNameSchema).default([]),
+  companyIds: z.array(z.string().uuid("Invalid company ID")).optional(),
+  defaultCompanyId: z.string().uuid("Invalid defaultCompanyId").optional(),
 });
 export type CreateUserInput = z.input<typeof CreateUserInputSchema>;
 
@@ -82,6 +84,15 @@ export class UserService {
 
     const passwordHash = await passwordCrypto.hashPassword(input.password, this.scryptN);
     const uniqueRoles = Array.from(new Set(input.roles));
+    const uniqueCompanyIds =
+      input.companyIds !== undefined ? Array.from(new Set(input.companyIds)) : undefined;
+
+    if (
+      input.defaultCompanyId !== undefined &&
+      (uniqueCompanyIds === undefined || !uniqueCompanyIds.includes(input.defaultCompanyId))
+    ) {
+      throw new AuthError("INVALID_INPUT", "defaultCompanyId must be included in companyIds");
+    }
 
     try {
       return await this.db.transaction().execute(async (trx) => {
@@ -108,6 +119,52 @@ export class UserService {
           await trx
             .insertInto("_sys_user_roles")
             .values(uniqueRoles.map((role) => ({ user_id: user.id, role })))
+            .execute();
+        }
+
+        if (uniqueCompanyIds === undefined) {
+          const oldestActive = await trx
+            .selectFrom("_sys_companies")
+            .select("id")
+            .where("is_active", "=", true)
+            .orderBy("created_at", "asc")
+            .orderBy("id", "asc")
+            .limit(1)
+            .executeTakeFirst();
+
+          if (oldestActive) {
+            await trx
+              .insertInto("_sys_user_companies")
+              .values({
+                user_id: user.id,
+                company_id: oldestActive.id,
+                is_default: true,
+              })
+              .execute();
+          }
+        } else if (uniqueCompanyIds.length > 0) {
+          const companies = await trx
+            .selectFrom("_sys_companies")
+            .select(["id", "name"])
+            .where("id", "in", uniqueCompanyIds)
+            .orderBy("name", "asc")
+            .orderBy("id", "asc")
+            .execute();
+
+          if (companies.length !== uniqueCompanyIds.length) {
+            throw new AuthError("COMPANY_NOT_FOUND", "One or more companies were not found");
+          }
+
+          const effectiveDefaultId = input.defaultCompanyId ?? companies[0]?.id;
+          await trx
+            .insertInto("_sys_user_companies")
+            .values(
+              uniqueCompanyIds.map((companyId) => ({
+                user_id: user.id,
+                company_id: companyId,
+                is_default: companyId === effectiveDefaultId,
+              })),
+            )
             .execute();
         }
 

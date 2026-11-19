@@ -38,6 +38,8 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     await meta.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "group_key", label: "Group", type: "text", required: true },
         { apiName: "seq", label: "Seq", type: "number", required: true },
@@ -85,6 +87,8 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     await meta.createModel(app.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "cat", label: "Cat", type: "text", required: true },
         { apiName: "price", label: "Price", type: "number", required: true },
@@ -118,6 +122,8 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     const model = await meta.createModel(app.id, {
       apiName: "note",
       label: "Note",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "title", label: "Title", type: "text", required: true },
         { apiName: "score", label: "Score", type: "number", required: true },
@@ -169,6 +175,8 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     await meta.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "a", label: "A", type: "text", required: true },
         { apiName: "b", label: "B", type: "text", required: true },
@@ -190,11 +198,15 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     const cat = await meta.createModel(app.id, {
       apiName: "category",
       label: "Category",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     await meta.createModel(app.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "name", label: "Name", type: "text", required: true },
         {
@@ -246,6 +258,8 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     const model = await meta.createModel(app.id, {
       apiName: "entry",
       label: "Entry",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "code", label: "Code", type: "text", required: true },
         { apiName: "drop_me", label: "Drop Me", type: "text" },

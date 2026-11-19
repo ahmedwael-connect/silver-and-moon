@@ -6,6 +6,7 @@ export async function seedRows(
   db: DbExecutor,
   model: ModelWithFieldsDto,
   rows: Array<Record<string, unknown>>,
+  companyId?: string,
 ): Promise<string[]> {
   const fieldByApiName = new Map(model.fields.map((f) => [f.apiName, f]));
   const ids: string[] = [];
@@ -13,6 +14,10 @@ export async function seedRows(
   for (const row of rows) {
     const colIdents = [];
     const valueParams = [];
+    if (companyId !== undefined) {
+      colIdents.push(sql.id("company_id"));
+      valueParams.push(sql`${companyId}`);
+    }
     for (const [apiName, val] of Object.entries(row)) {
       const field = fieldByApiName.get(apiName);
       if (!field) {

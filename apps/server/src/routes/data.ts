@@ -1,4 +1,5 @@
-import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
+import { resolveActiveCompany } from "../data/company-context.js";
 import { DataError } from "../data/errors.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
@@ -25,11 +26,17 @@ export async function registerDataRoutes(
   const queries = new QueryService(db, cache, logError);
 
   async function resolveAndAuthorize(
+    request: FastifyRequest,
     appApiName: string,
     modelApiName: string,
-    user: { id: string; roles: string[] } | undefined,
     action: DataAction,
-  ): Promise<{ runtime: ModelRuntime; userId: string; authUser: { id: string; roles: string[] } }> {
+  ): Promise<{
+    runtime: ModelRuntime;
+    userId: string;
+    authUser: { id: string; roles: string[] };
+    companyId: string | null;
+  }> {
+    const user = request.user;
     if (!user) {
       throw new DataError("PERMISSION_DENIED", "Authentication required");
     }
@@ -38,17 +45,29 @@ export async function registerDataRoutes(
       throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
     }
     await permissions.assertPermission(user, runtime.modelId, action);
-    return { runtime, userId: user.id, authUser: user };
+    const activeCompany = await resolveActiveCompany(db, request);
+    if (runtime.scope === "company" && !activeCompany) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+    return {
+      runtime,
+      userId: user.id,
+      authUser: user,
+      companyId: activeCompany?.id ?? null,
+    };
   }
 
   app.get<{
     Params: { app: string; model: string };
     Querystring: ListQueryInput;
   }>("/data/:app/:model", { preHandler: authPreHandler }, async (request) => {
-    const { runtime, authUser } = await resolveAndAuthorize(
+    const { runtime, authUser, companyId } = await resolveAndAuthorize(
+      request,
       request.params.app,
       request.params.model,
-      request.user,
       "read",
     );
 
@@ -58,6 +77,7 @@ export async function registerDataRoutes(
       request.query,
       (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
       runtime,
+      companyId,
     );
   });
 
@@ -65,10 +85,10 @@ export async function registerDataRoutes(
     "/data/:app/:model",
     { preHandler: authPreHandler },
     async (request, reply) => {
-      const { runtime, userId } = await resolveAndAuthorize(
+      const { runtime, userId, companyId } = await resolveAndAuthorize(
+        request,
         request.params.app,
         request.params.model,
-        request.user,
         "create",
       );
 
@@ -78,6 +98,7 @@ export async function registerDataRoutes(
         request.body,
         userId,
         runtime,
+        companyId,
       );
       return reply.status(201).send({ data: created });
     },
@@ -87,10 +108,10 @@ export async function registerDataRoutes(
     Params: { app: string; model: string; id: string };
     Querystring: { fields?: string; expand?: string };
   }>("/data/:app/:model/:id", { preHandler: authPreHandler }, async (request) => {
-    const { runtime, authUser } = await resolveAndAuthorize(
+    const { runtime, authUser, companyId } = await resolveAndAuthorize(
+      request,
       request.params.app,
       request.params.model,
-      request.user,
       "read",
     );
 
@@ -101,6 +122,7 @@ export async function registerDataRoutes(
       { fields: request.query.fields, expand: request.query.expand },
       (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
       runtime,
+      companyId,
     );
     return { data: record };
   });
@@ -109,10 +131,10 @@ export async function registerDataRoutes(
     "/data/:app/:model/:id",
     { preHandler: authPreHandler },
     async (request) => {
-      const { runtime, userId } = await resolveAndAuthorize(
+      const { runtime, userId, companyId } = await resolveAndAuthorize(
+        request,
         request.params.app,
         request.params.model,
-        request.user,
         "update",
       );
 
@@ -123,6 +145,7 @@ export async function registerDataRoutes(
         request.body,
         userId,
         runtime,
+        companyId,
       );
       return { data: updated };
     },
@@ -132,10 +155,10 @@ export async function registerDataRoutes(
     "/data/:app/:model/:id",
     { preHandler: authPreHandler },
     async (request, reply) => {
-      const { runtime } = await resolveAndAuthorize(
+      const { runtime, companyId } = await resolveAndAuthorize(
+        request,
         request.params.app,
         request.params.model,
-        request.user,
         "delete",
       );
 
@@ -144,6 +167,7 @@ export async function registerDataRoutes(
         request.params.model,
         request.params.id,
         runtime,
+        companyId,
       );
       return reply.status(204).send();
     },

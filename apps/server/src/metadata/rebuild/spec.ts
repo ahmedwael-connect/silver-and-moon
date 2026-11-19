@@ -1,6 +1,7 @@
 import {
   type DesiredModelSpec,
   DesiredModelSpecSchema,
+  type ModelScope,
   type ModelWithFieldsDto,
   type ParsedDesiredFieldSpec,
 } from "@erp/shared";
@@ -33,6 +34,7 @@ export type ValidatedDesiredSpec =
       kind: "update";
       apiName: string;
       label: string;
+      scope?: ModelScope;
       fields: ValidatedDesiredField[];
     };
 
@@ -129,6 +131,7 @@ export function validateDesiredModelSpec(
     kind: "update",
     apiName: updateSpec.apiName,
     label: updateSpec.label,
+    ...(updateSpec.scope !== undefined ? { scope: updateSpec.scope } : {}),
     fields,
   };
 }

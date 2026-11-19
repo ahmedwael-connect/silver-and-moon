@@ -41,6 +41,8 @@ describe("M1 Gate: metadata catalog -> physical Postgres tables", () => {
     const product = await service.createModel(inventory.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "sku", label: "SKU", type: "text", required: true, unique: true },
         { apiName: "reorder_qty", label: "Reorder Qty", type: "number" },
@@ -80,6 +82,8 @@ describe("M1 Gate: metadata catalog -> physical Postgres tables", () => {
     const stockMove = await service.createModel(inventory.id, {
       apiName: "stock_move",
       label: "Stock Move",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "product_id",

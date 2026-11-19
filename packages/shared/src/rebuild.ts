@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiNameSchema, FieldTypeSchema } from "./metadata.js";
+import { ApiNameSchema, FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
 
 export const STEP_CLASSES = [
   "metadata_only",
@@ -39,6 +39,7 @@ export const DesiredModelUpdateSpecSchema = z
     archive: z.literal(false).optional(),
     apiName: ApiNameSchema,
     label: z.string().trim().min(1, "Label is required").max(120),
+    scope: ModelScopeSchema.optional(),
     fields: z.array(DesiredFieldSpecSchema),
   })
   .strict();

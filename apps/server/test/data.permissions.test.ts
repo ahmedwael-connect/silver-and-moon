@@ -68,6 +68,8 @@ describe("Permissions & /meta/permissions admin routes (integration)", () => {
     const model = await meta.createModel(erpApp.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
 
@@ -196,11 +198,15 @@ describe("Permissions & /meta/permissions admin routes (integration)", () => {
     const product = await meta.createModel(erpApp.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     const stockMove = await meta.createModel(erpApp.id, {
       apiName: "stock_move",
       label: "Stock Move",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "ref", label: "Ref", type: "text", required: true }],
     });
 

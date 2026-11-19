@@ -52,6 +52,8 @@ describe("M2 Gate: end-to-end model evolution on seeded data", () => {
     let product = await service.createModel(inventory.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "sku", label: "SKU", type: "text", required: true, unique: true },
         { apiName: "qty_text", label: "Qty Text", type: "text" },
@@ -62,6 +64,8 @@ describe("M2 Gate: end-to-end model evolution on seeded data", () => {
     const unusedModel = await service.createModel(inventory.id, {
       apiName: "legacy_note",
       label: "Legacy Note",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "body", label: "Body", type: "text" }],
     });
 

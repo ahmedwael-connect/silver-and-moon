@@ -184,6 +184,7 @@ describe("pure DDL planner", () => {
     const plan = planCreateModel({
       appId: "aaaaaaaaaaaaaaaa",
       modelId: "bbbbbbbbbbbbbbbb",
+      scope: "shared",
       fields: [
         { id: "0000000000000001", sqlType: "text", required: true, unique: true },
         { id: "0000000000000002", sqlType: "bigint", required: false, unique: false },
@@ -228,6 +229,7 @@ describe("pure DDL planner", () => {
     const plan = planCreateModel({
       appId: "aaaaaaaaaaaaaaaa",
       modelId: "bbbbbbbbbbbbbbbb",
+      scope: "shared",
       fields: [{ id: "0000000000000001", sqlType: "text", required: false, unique: false }],
     });
     for (const stmt of plan) {

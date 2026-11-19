@@ -10,6 +10,8 @@ export const SYSTEM_FIELD_KEYS = new Set([
   "updatedAt",
   "createdBy",
   "updatedBy",
+  "companyId",
+  "company_id",
 ]);
 
 export type ValidationResult =

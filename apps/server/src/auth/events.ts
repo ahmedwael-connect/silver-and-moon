@@ -10,7 +10,10 @@ export type AuthEventType =
   | "password_reset"
   | "user_created"
   | "user_updated"
-  | "session_revoked";
+  | "session_revoked"
+  | "company_created"
+  | "company_updated"
+  | "membership_changed";
 
 export interface RecordAuthEventInput {
   event: AuthEventType;

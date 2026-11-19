@@ -2,7 +2,12 @@ import type { AuthUser } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 import { AuthError } from "./errors.js";
 import type { AuthEventLogger } from "./events.js";
-import { DEFAULT_SCRYPT_N, passwordCrypto } from "./password.js";
+import {
+  DEFAULT_SCRYPT_N,
+  defaultPasswordHashLimiter,
+  type PasswordHashLimiter,
+  passwordCrypto,
+} from "./password.js";
 import type { SessionService } from "./sessions.js";
 import type { LoginThrottleService } from "./throttle.js";
 
@@ -24,6 +29,7 @@ export class AuthLoginService {
     private readonly throttle: LoginThrottleService,
     private readonly events: AuthEventLogger,
     private readonly scryptN: number = DEFAULT_SCRYPT_N,
+    private readonly limiter: PasswordHashLimiter = defaultPasswordHashLimiter,
   ) {}
 
   private async getDummyHash(): Promise<string> {
@@ -38,6 +44,7 @@ export class AuthLoginService {
     const generated = await passwordCrypto.hashPassword(
       "dummy-constant-time-password",
       this.scryptN,
+      this.limiter,
     );
     this.dummyHashes.set(this.scryptN, generated);
     return generated;
@@ -49,6 +56,7 @@ export class AuthLoginService {
     meta: { ip: string; userAgent?: string | null },
   ): Promise<LoginResult> {
     const email = rawEmail.trim().toLowerCase();
+    await this.throttle.checkAndRecordIpAttempt(meta.ip);
     await this.throttle.assertNotLocked(email, meta.ip);
 
     const userRow = await this.db
@@ -59,7 +67,7 @@ export class AuthLoginService {
 
     if (!userRow || !userRow.is_active) {
       const dummy = await this.getDummyHash();
-      await passwordCrypto.verifyPassword(password, dummy);
+      await passwordCrypto.verifyPassword(password, dummy, this.limiter);
       const { locked } = await this.throttle.recordFailure(email, meta.ip);
       await this.events.record({
         event: locked ? "login_locked" : "login_failed",
@@ -71,7 +79,7 @@ export class AuthLoginService {
       throw new AuthError("INVALID_CREDENTIALS", "Invalid email or password");
     }
 
-    const ok = await passwordCrypto.verifyPassword(password, userRow.password_hash);
+    const ok = await passwordCrypto.verifyPassword(password, userRow.password_hash, this.limiter);
     if (!ok) {
       const { locked } = await this.throttle.recordFailure(email, meta.ip);
       await this.events.record({
@@ -87,7 +95,7 @@ export class AuthLoginService {
     await this.throttle.reset(email, meta.ip);
 
     if (passwordCrypto.needsRehash(userRow.password_hash, this.scryptN)) {
-      const upgraded = await passwordCrypto.hashPassword(password, this.scryptN);
+      const upgraded = await passwordCrypto.hashPassword(password, this.scryptN, this.limiter);
       await this.db
         .updateTable("_sys_users")
         .set({ password_hash: upgraded, updated_at: new Date() })

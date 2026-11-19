@@ -52,6 +52,7 @@ describe("HTTP Data API routes (integration)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "category",
         label: "Category",
         fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
@@ -65,6 +66,7 @@ describe("HTTP Data API routes (integration)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "product",
         label: "Product",
         fields: [

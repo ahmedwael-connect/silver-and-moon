@@ -13,12 +13,12 @@
 ## Repository Layout
 
 - `packages/shared/src/`: Shared Zod schemas and DTOs (`index.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`)
-- `apps/server/src/db/`: Kysely client and migrations (`001`–`005`; `M3.6` adds `006`)
+- `apps/server/src/db/`: Kysely client and migrations (`001`–`006`)
 - `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner, drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
-- `apps/server/src/data/`: M3 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`)
-- `apps/server/src/auth/`: M3.5 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `stub.ts`)
-- `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/meta/*`, `/data/*`)
-- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`)
+- `apps/server/src/data/`: M3/M3.6 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`)
+- `apps/server/src/auth/`: M3.5/M3.6 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `stub.ts`)
+- `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`)
+- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`)
 - `apps/web/`: Vite + React shell and Playwright E2E smoke tests (`e2e/`)
 - `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`
 
@@ -33,14 +33,14 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 
 ## Milestone Status
 
-| Milestone | Status      | Summary                                                                                                       |
-| --------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| M0        | Done        | Monorepo, CI, health route, config, migrations runner                                                         |
-| M1        | Done        | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier      |
-| M2        | Done        | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops   |
-| M3        | Done        | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions            |
-| M3.5      | Done        | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI           |
-| M3.6      | In Progress | Multi-company foundation (`_sys_companies`, memberships, model scope, data-engine isolation) + auth hardening |
+| Milestone | Status | Summary                                                                                                     |
+| --------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| M0        | Done   | Monorepo, CI, health route, config, migrations runner                                                       |
+| M1        | Done   | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier    |
+| M2        | Done   | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops |
+| M3        | Done   | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions          |
+| M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI         |
+| M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening |
 
 ## Architectural Invariants
 

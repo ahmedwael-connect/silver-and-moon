@@ -1,5 +1,6 @@
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import { z } from "zod";
+import type { CompanyService } from "../auth/companies.js";
 import type { AuthEventLogger } from "../auth/events.js";
 import type { AuthLoginService } from "../auth/login.js";
 import { SESSION_COOKIE_NAME } from "../auth/provider.js";
@@ -23,6 +24,7 @@ export interface AuthRoutesDeps {
   userService: UserService;
   throttleService: LoginThrottleService;
   eventLogger: AuthEventLogger;
+  companyService: CompanyService;
   cookieSecure: boolean;
 }
 
@@ -90,7 +92,17 @@ export async function registerAuthRoutes(
   });
 
   app.get("/auth/me", { preHandler: authReadOnlyPreHandler }, async (request) => {
-    return request.user;
+    const user = request.user;
+    if (!user) {
+      return user;
+    }
+    const companies = request.isDevUser
+      ? await deps.companyService.listDevUserCompanies(request.devCompanyCodes)
+      : await deps.companyService.listUserCompanies(user.id);
+    return {
+      ...user,
+      companies,
+    };
   });
 
   app.post("/auth/change-password", { preHandler: authPreHandlers }, async (request, reply) => {

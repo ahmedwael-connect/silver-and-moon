@@ -1,4 +1,4 @@
-import type { FieldType, OnDeleteAction } from "@erp/shared";
+import type { FieldType, ModelScope, OnDeleteAction } from "@erp/shared";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
 
@@ -21,6 +21,7 @@ export interface SysModelsTable {
   app_id: string;
   api_name: string;
   label: string;
+  scope: Generated<ModelScope>;
   status: Generated<string>;
   revision: Generated<number>;
   created_at: Generated<Date>;
@@ -124,6 +125,21 @@ export interface SysAuthEventsTable {
   detail: Generated<Record<string, unknown>>;
 }
 
+export interface SysCompaniesTable {
+  id: Generated<string>;
+  name: string;
+  code: string;
+  is_active: Generated<boolean>;
+  parent_id: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface SysUserCompaniesTable {
+  user_id: string;
+  company_id: string;
+  is_default: Generated<boolean>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -138,6 +154,8 @@ export interface Database {
   _sys_sessions: SysSessionsTable;
   _sys_login_attempts: SysLoginAttemptsTable;
   _sys_auth_events: SysAuthEventsTable;
+  _sys_companies: SysCompaniesTable;
+  _sys_user_companies: SysUserCompaniesTable;
 }
 
 export type DbClient = Kysely<Database>;

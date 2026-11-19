@@ -10,6 +10,7 @@ import {
   parseSort,
 } from "./filter.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
+import { applyCompanyScope } from "./scope.js";
 import {
   assertValidUuid,
   selectColumnsSql,
@@ -43,6 +44,7 @@ export class QueryService {
     query: ListQueryInput,
     authorizeExpandTarget?: ExpandAuthorizer,
     preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
   ): Promise<ListDataResponse> {
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
@@ -67,12 +69,17 @@ export class QueryService {
             }
           }
 
-          const whereSql = compiledFilter ? ` WHERE ${compiledFilter.sql}` : "";
+          const scoped = applyCompanyScope(
+            rt,
+            companyId,
+            compiledFilter ? { sql: compiledFilter.sql, params: compiledFilter.params } : undefined,
+          );
+          const whereSql = scoped.sql.length > 0 ? ` WHERE ${scoped.sql}` : "";
           const orderSql = sortKeys
             .map((k) => `"${k.physicalColumn}" ${k.direction.toUpperCase()}`)
             .join(", ");
 
-          const listParams = [...(compiledFilter?.params ?? [])];
+          const listParams = [...scoped.params];
           listParams.push(paging.limit + 1);
           const limitPlaceholder = `$${listParams.length}`;
           listParams.push(paging.offset);
@@ -87,7 +94,7 @@ export class QueryService {
           if (paging.withTotal) {
             const countSql = `SELECT count(*)::int as total FROM ${tableRefSql(rt)}${whereSql}`;
             const countRes = await this.db.executeQuery<{ total: number }>(
-              CompiledQuery.raw(countSql, compiledFilter?.params ?? []),
+              CompiledQuery.raw(countSql, scoped.params),
             );
             totalCount = countRes.rows[0]?.total ?? 0;
           }
@@ -110,7 +117,7 @@ export class QueryService {
     const records = pageRows.map((row) => serializeRow(row, activeRuntime, selectedFields));
 
     if (expandFields.length > 0 && records.length > 0) {
-      await this.applyExpand(records, expandFields, selectedFields);
+      await this.applyExpand(records, expandFields, selectedFields, companyId);
     }
 
     const page: DataPageMeta = {
@@ -130,6 +137,7 @@ export class QueryService {
     options?: { fields?: string; expand?: string },
     authorizeExpandTarget?: ExpandAuthorizer,
     preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -151,9 +159,10 @@ export class QueryService {
           }
         }
 
-        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE "id" = $1`;
+        const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
         const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, [id]),
+          CompiledQuery.raw(sqlText, scoped.params),
         );
         const found = result.rows[0];
         if (!found) {
@@ -172,7 +181,7 @@ export class QueryService {
 
     const record = serializeRow(row, activeRuntime, selectedFields);
     if (expandFields.length > 0) {
-      await this.applyExpand([record], expandFields, selectedFields);
+      await this.applyExpand([record], expandFields, selectedFields, companyId);
     }
     return record;
   }
@@ -189,6 +198,7 @@ export class QueryService {
     records: DataRecord[],
     expandFields: readonly RuntimeField[],
     selectedFields: Set<string> | null,
+    companyId: string | null = null,
   ): Promise<void> {
     for (const expField of expandFields) {
       if (selectedFields && !selectedFields.has(expField.apiName)) {
@@ -219,9 +229,13 @@ export class QueryService {
       }
 
       const ids = Array.from(idSet);
-      const batchSql = `SELECT ${selectColumnsSql(targetRt)} FROM ${tableRefSql(targetRt)} WHERE "id" = ANY($1::uuid[])`;
+      const scoped = applyCompanyScope(targetRt, companyId, {
+        sql: '"id" = ANY($1::uuid[])',
+        params: [ids],
+      });
+      const batchSql = `SELECT ${selectColumnsSql(targetRt)} FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`;
       const batchRes = await this.db.executeQuery<Record<string, unknown>>(
-        CompiledQuery.raw(batchSql, [ids]),
+        CompiledQuery.raw(batchSql, scoped.params),
       );
 
       const targetById = new Map<string, DataRecord>();

@@ -4,7 +4,8 @@ import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
 import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
-import type { ModelRuntime, ModelRuntimeCache } from "./runtime.js";
+import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
+import { applyCompanyScope } from "./scope.js";
 import { validateCreatePayload, validatePatchPayload } from "./validate.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,7 +17,14 @@ export function assertValidUuid(id: string): void {
 }
 
 export function selectColumnsSql(runtime: ModelRuntime): string {
-  const cols = ['"id"', '"created_at"', '"updated_at"', '"created_by"', '"updated_by"'];
+  const cols = [
+    '"id"',
+    '"created_at"',
+    '"updated_at"',
+    '"created_by"',
+    '"updated_by"',
+    ...(runtime.scope === "company" ? ['"company_id"'] : []),
+  ];
   for (const field of runtime.fields) {
     cols.push(FIELD_RUNTIME_REGISTRY[field.type].selectExpr(field.physicalColumn));
   }
@@ -41,6 +49,7 @@ export function serializeRow(
 ): DataRecord {
   const full: Record<string, unknown> = {
     id: String(row.id),
+    ...(runtime.scope === "company" ? { companyId: String(row.company_id) } : {}),
     createdAt: toIsoTimestamp(row.created_at),
     updatedAt: toIsoTimestamp(row.updated_at),
     createdBy:
@@ -113,12 +122,42 @@ export class RecordService {
     return runtime;
   }
 
+  private async validateCompanyRelations(
+    dbValues: Map<RuntimeField, unknown>,
+    companyId: string | null,
+  ): Promise<void> {
+    for (const [field, val] of dbValues.entries()) {
+      if (val === null || val === undefined || !field.relation) {
+        continue;
+      }
+      const targetRt = await this.cache.getById(this.db, field.relation.targetModelId);
+      if (!targetRt || targetRt.scope !== "company") {
+        continue;
+      }
+      const scoped = applyCompanyScope(targetRt, companyId, {
+        sql: '"id" = $1',
+        params: [val],
+      });
+      const checkSql = `SELECT "id" FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`;
+      const res = await this.db.executeQuery<{ id: string }>(
+        CompiledQuery.raw(checkSql, scoped.params),
+      );
+      if (res.rows.length === 0) {
+        throw new DataError(
+          "INVALID_REFERENCE",
+          `Referenced record for "${field.apiName}" does not exist in the active company`,
+        );
+      }
+    }
+  }
+
   async createRecord(
     appApiName: string,
     modelApiName: string,
     body: unknown,
     userId: string,
     preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
   ): Promise<DataRecord> {
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
@@ -128,15 +167,30 @@ export class RecordService {
       runtime,
       "insert",
       async (rt) => {
+        if (rt.scope === "company" && !companyId) {
+          throw new DataError(
+            "NO_COMPANY_ACCESS",
+            "An active company membership is required to create records in this model",
+          );
+        }
+
         const validation = validateCreatePayload(rt, body);
         if (!validation.ok) {
           throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
         }
 
+        await this.validateCompanyRelations(validation.dbValues, companyId);
+
         const id = randomUUID();
         const cols = ['"id"', '"created_at"', '"updated_at"', '"created_by"', '"updated_by"'];
         const placeholders = ["$1", "now()", "now()", "$2", "$2"];
         const params: unknown[] = [id, userId];
+
+        if (rt.scope === "company") {
+          cols.push('"company_id"');
+          params.push(companyId);
+          placeholders.push(`$${params.length}`);
+        }
 
         for (const [field, val] of validation.dbValues.entries()) {
           cols.push(`"${field.physicalColumn}"`);
@@ -163,6 +217,7 @@ export class RecordService {
     modelApiName: string,
     id: string,
     preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -173,9 +228,10 @@ export class RecordService {
       runtime,
       "read",
       async (rt) => {
-        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE "id" = $1`;
+        const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
         const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, [id]),
+          CompiledQuery.raw(sqlText, scoped.params),
         );
         const row = result.rows[0];
         if (!row) {
@@ -194,6 +250,7 @@ export class RecordService {
     body: unknown,
     userId: string,
     preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -209,6 +266,8 @@ export class RecordService {
           throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
         }
 
+        await this.validateCompanyRelations(validation.dbValues, companyId);
+
         const params: unknown[] = [userId];
         const sets = ['"updated_at" = now()', '"updated_by" = $1'];
 
@@ -217,11 +276,14 @@ export class RecordService {
           sets.push(`"${field.physicalColumn}" = $${params.length}`);
         }
 
-        params.push(id);
-        const idParam = `$${params.length}`;
-        const sqlText = `UPDATE ${tableRefSql(rt)} SET ${sets.join(", ")} WHERE "id" = ${idParam} RETURNING ${selectColumnsSql(rt)}`;
+        const idPlaceholder = `$${params.length + 1}`;
+        const scoped = applyCompanyScope(rt, companyId, {
+          sql: `"id" = ${idPlaceholder}`,
+          params: [...params, id],
+        });
+        const sqlText = `UPDATE ${tableRefSql(rt)} SET ${sets.join(", ")} WHERE ${scoped.sql} RETURNING ${selectColumnsSql(rt)}`;
         const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, params),
+          CompiledQuery.raw(sqlText, scoped.params),
         );
         const row = result.rows[0];
         if (!row) {
@@ -238,6 +300,7 @@ export class RecordService {
     modelApiName: string,
     id: string,
     preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
   ): Promise<void> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -248,8 +311,11 @@ export class RecordService {
       runtime,
       "delete",
       async (rt) => {
-        const sqlText = `DELETE FROM ${tableRefSql(rt)} WHERE "id" = $1 RETURNING "id"`;
-        const result = await this.db.executeQuery<{ id: string }>(CompiledQuery.raw(sqlText, [id]));
+        const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+        const sqlText = `DELETE FROM ${tableRefSql(rt)} WHERE ${scoped.sql} RETURNING "id"`;
+        const result = await this.db.executeQuery<{ id: string }>(
+          CompiledQuery.raw(sqlText, scoped.params),
+        );
         if (result.rows.length === 0) {
           throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
         }

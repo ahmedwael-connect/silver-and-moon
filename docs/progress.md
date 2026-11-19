@@ -895,3 +895,90 @@ Per-task progress reports appended after completing each task.
 - Added pointer to `docs/PROJECT_STATE.md` in `AGENTS.md`.
 - Verified: `pnpm format && pnpm format:check`.
 - Deferred: none.
+
+## M3.6 — T3.6.1 Auth hardening
+
+- Added `TRUST_PROXY` (default `false`), `SCRYPT_MAX_CONCURRENT` (default `4`), `SCRYPT_QUEUE_TIMEOUT_MS` (default `5000`), `LOGIN_IP_MAX_ATTEMPTS` (default `30`), and `LOGIN_IP_WINDOW_MINUTES` (default `1`) to `apps/server/src/config.ts`, `apps/server/src/app.ts`, and `apps/server/src/index.ts`.
+- Added `PasswordHashLimiter` in `apps/server/src/auth/password.ts` returning `503 SERVER_BUSY` with `Retry-After` when queued past timeout.
+- Added per-IP sliding-window rate limiting (`checkAndRecordIpAttempt`) to `LoginThrottleService` and `AuthLoginService`, preserving existing `(email, ip)` lockout behavior.
+- Updated `README.md` Production Checklist with `TRUST_PROXY` and hardening limits.
+- Added `apps/server/test/auth.hardening.test.ts` (`H01`–`H05`) and updated `apps/server/test/config.test.ts`.
+- Verified: `pnpm typecheck && pnpm lint && pnpm format && pnpm format:check` and `vitest run test/auth.hardening.test.ts test/auth.gate.test.ts test/config.test.ts` (38/38 passed).
+- Deferred: none.
+
+## M3.6 — T3.6.2 Migration 006 and shared types
+
+- Added `apps/server/src/db/migrations/006_multi_company.ts` (`_sys_companies` with `Main Company` / `MAIN` seed, `_sys_user_companies` with `idx_sys_user_companies_default` partial unique index and user backfill, `_sys_models.scope` defaulting pre-existing models to `shared` then dropping the default).
+- Registered `006_multi_company` in `apps/server/src/db/migrate.ts` and updated `Database` types in `apps/server/src/db/client.ts`.
+- Added `packages/shared/src/companies.ts` (`CompanyDto`, `UserCompanyMembershipDto`, Zod input schemas, `M36_ERROR_CODES`), updated `AuthUser` in `packages/shared/src/index.ts`, and added `ModelScope` / `scope` to `packages/shared/src/metadata.ts` and `apps/server/src/metadata/repository.ts`.
+- Added `apps/server/test/company.migration006.test.ts` (`C06`, `C14`).
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/company.migration006.test.ts` and full test suite.
+- Deferred: making `scope` required in `CreateModelInputSchema` (scheduled for `T3.6.4` alongside the mechanical existing-test updates).
+
+## M3.6 — T3.6.3 Companies and memberships
+
+- Added `CompanyService` in `apps/server/src/auth/companies.ts` (`listCompanies`, `createCompany`, `updateCompany` with `LAST_COMPANY` protection, `listUserCompanies`, `setUserCompanies`, `listDevUserCompanies`).
+- Added `apps/server/src/routes/admin-companies.ts` (`GET`/`POST /admin/companies`, `PATCH /admin/companies/:id`, `PUT /admin/users/:id/companies`) with `company_created`, `company_updated`, `membership_changed` auth events.
+- Updated `UserService.createUser` to assign the oldest active company as default when `companyIds` is omitted, or honor explicit `companyIds`/`defaultCompanyId`.
+- Extended `GET /auth/me` to return `companies: [{ id, code, name, isDefault }]` and added `DEV_USERS.companies` support in `config.ts` and `auth/stub.ts`.
+- Added `apps/server/test/company.admin.test.ts` (`C15`–`C20`, `C28`).
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/company.admin.test.ts`.
+- Deferred: none.
+
+## M3.6 — T3.6.4 Scope in the metadata engine (M1 side)
+
+- Made `scope` required in `CreateModelInputSchema` (`packages/shared/src/metadata.ts`) and added `scope` (optional, for immutability check) to `DesiredModelUpdateSpecSchema` (`packages/shared/src/rebuild.ts`), plus `unique_scope_mismatch` to `DriftDiscrepancy`.
+- Added `fkCompanyConstraintName` (`fkc_<modelId>`) and `ixCompanyIndexName` (`ixc_<modelId>`) in `apps/server/src/metadata/ids.ts`, and `SCOPE_IMMUTABLE` / `SHARED_REFERENCES_COMPANY_MODEL` (`400`) in `apps/server/src/metadata/errors.ts`.
+- Updated `planCreateModel` (`ddl.ts`), `MetadataService.createModel` (`service.ts`), and `verifyModel` (`verify.ts`) for `company` scope (`company_id` NOT NULL, FK to `public._sys_companies`, index `ixc_`, composite `UNIQUE (company_id, col)`, and `SHARED_REFERENCES_COMPANY_MODEL` validation).
+- Mechanical test updates (`scope: "shared"` and optional `companyId` in `seedRows`):
+  - `apps/server/test/helpers/seed.ts`
+  - `apps/server/test/auth.gate.test.ts`
+  - `apps/server/test/auth.integration.test.ts`
+  - `apps/server/test/company.migration006.test.ts`
+  - `apps/server/test/data.gate.test.ts`
+  - `apps/server/test/data.permissions.test.ts`
+  - `apps/server/test/data.query.test.ts`
+  - `apps/server/test/data.routes.test.ts`
+  - `apps/server/test/data.runtime.test.ts`
+  - `apps/server/test/data.service.test.ts`
+  - `apps/server/test/metadata.conversions-preflight.test.ts`
+  - `apps/server/test/metadata.create-model.test.ts`
+  - `apps/server/test/metadata.ddl.test.ts`
+  - `apps/server/test/metadata.executor.test.ts`
+  - `apps/server/test/metadata.gate.test.ts`
+  - `apps/server/test/metadata.migration003.test.ts`
+  - `apps/server/test/metadata.model-ops.test.ts`
+  - `apps/server/test/metadata.planner.test.ts`
+  - `apps/server/test/metadata.rebuild.gate.test.ts`
+  - `apps/server/test/metadata.routes.test.ts`
+  - `apps/server/test/metadata.verify.test.ts`
+- Added `apps/server/test/company.metadata.test.ts` (`C01`–`C04`, `C13`).
+- Verified: `pnpm --filter server exec vitest run test/company.metadata.test.ts` and `pnpm test` (41 test files, 259 tests passed).
+- Deferred: M2 `add_field` / `change_scope` rebuild parity (scheduled for `T3.6.5`).
+
+## M3.6 — T3.6.5 M2 rebuild parity for company models
+
+- Added `change_scope` diff op in `apps/server/src/metadata/rebuild/differ.ts` and `validatedSpec.scope` in `spec.ts`, mapped to a `blocked` step (`SCOPE_IMMUTABLE`) in `planner.ts` and `400 SCOPE_IMMUTABLE` in `executor.ts`.
+- Enforced `SHARED_REFERENCES_COMPANY_MODEL` (`400`) in `planner.ts` (`add_field` and `change_relation`) and `executor.ts`.
+- Updated `checkDuplicateValues` in `apps/server/src/metadata/rebuild/preflight.ts` to group by `(company_id, col)` for `company`-scoped models.
+- Updated `planner.ts` (`add_field`, `change_type`, `change_unique`) to emit `UNIQUE ("company_id", "f_<id>")` for `company`-scoped models while leaving `shared` models and their plan hashes untouched.
+- Added `apps/server/test/company.rebuild.test.ts` (`C04` M2 add_field, `C05`, `C07`–`C12`).
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/company.rebuild.test.ts test/metadata.rebuild.gate.test.ts`.
+- Deferred: none.
+
+## M3.6 — T3.6.6 Active company and isolation in the data engine
+
+- Added `apps/server/src/data/scope.ts` (`applyCompanyScope` choke point) and `apps/server/src/data/company-context.ts` (`resolveActiveCompany` via `X-Company-Id` or default membership; admin does not bypass membership; identical `403 COMPANY_FORBIDDEN` for unknown or non-member).
+- Extended `ModelRuntime` with `scope`, rejected `companyId`/`company_id` in `SYSTEM_FIELD_KEYS`, included `companyId` in serialized company-model records, and added M3.6 error codes to `apps/server/src/data/errors.ts`.
+- Wired `applyCompanyScope`, cross-company relation validation (`400 INVALID_REFERENCE`), and company-scoped batched `expand` into `RecordService`, `QueryService`, and `apps/server/src/routes/data.ts`.
+- Added `apps/server/test/company.isolation.test.ts` (`C21`–`C27`, `C29`–`C40`, including `C37` matrix and `C38` architecture test).
+- Verified: `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/company.isolation.test.ts test/data.gate.test.ts`.
+- Deferred: none.
+
+## M3.6 — T3.6.7 Gate suite, docs, handover
+
+- Added `apps/server/test/company.gate.test.ts` with individual named tests for `C01`–`C40` and `H01`–`H05` (45 scenarios).
+- Added "Multi-company (M3.6)" section to `README.md` (`scope`, `X-Company-Id` curl walkthrough with two companies, per-company settings-model pattern, and honest isolation guarantees).
+- Updated `docs/decisions.md`, `docs/deferred.md`, and `docs/PROJECT_STATE.md`.
+- Verified full gate: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
+- Deferred: see `docs/deferred.md` (Still deferred section).

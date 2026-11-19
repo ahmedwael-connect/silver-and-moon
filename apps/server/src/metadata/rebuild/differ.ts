@@ -1,8 +1,15 @@
-import type { FieldDto, ModelWithFieldsDto, OnDeleteAction, SelectOption } from "@erp/shared";
+import type {
+  FieldDto,
+  ModelScope,
+  ModelWithFieldsDto,
+  OnDeleteAction,
+  SelectOption,
+} from "@erp/shared";
 import type { ValidatedDesiredField, ValidatedDesiredSpec } from "./spec.js";
 
 export type ChangeOp =
   | { kind: "archive_model"; modelId: string }
+  | { kind: "change_scope"; from: ModelScope; to: ModelScope }
   | { kind: "rename_model_api_name"; from: string; to: string }
   | { kind: "rename_model_label"; from: string; to: string }
   | { kind: "archive_field"; field: FieldDto }
@@ -88,6 +95,14 @@ export function diffModel(
   }
 
   const operations: ChangeOp[] = [];
+
+  if (desiredSpec.scope !== undefined && desiredSpec.scope !== currentModel.scope) {
+    operations.push({
+      kind: "change_scope",
+      from: currentModel.scope,
+      to: desiredSpec.scope,
+    });
+  }
 
   if (desiredSpec.apiName !== currentModel.apiName) {
     operations.push({

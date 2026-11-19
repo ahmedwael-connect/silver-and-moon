@@ -31,11 +31,15 @@ describe("ModelRuntimeCache (integration)", () => {
     const category = await service.createModel(app.id, {
       apiName: "category",
       label: "Category",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     const product = await service.createModel(app.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "title", label: "Title", type: "text", required: true },
         {
@@ -77,6 +81,8 @@ describe("ModelRuntimeCache (integration)", () => {
     const item = await service.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "sku", label: "SKU", type: "text", required: true },
         { apiName: "legacy", label: "Legacy", type: "text" },

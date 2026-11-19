@@ -1,11 +1,16 @@
 import { RoleNameSchema } from "@erp/shared";
 import { z } from "zod";
-import { DEFAULT_SCRYPT_N } from "./auth/password.js";
+import {
+  DEFAULT_SCRYPT_MAX_CONCURRENT,
+  DEFAULT_SCRYPT_N,
+  DEFAULT_SCRYPT_QUEUE_TIMEOUT_MS,
+} from "./auth/password.js";
 
 export const DevUserSchema = z.object({
   token: z.string().min(1),
   id: z.string().min(1),
   roles: z.array(RoleNameSchema).min(1),
+  companies: z.array(z.string().min(1)).optional(),
 });
 export type DevUserConfig = z.infer<typeof DevUserSchema>;
 
@@ -64,11 +69,26 @@ const envSchema = z
     APP_ORIGIN: z.string().url().optional(),
     COOKIE_SECURE: z.enum(["true", "false"]).optional(),
     SCRYPT_N: z.coerce.number().int().min(1024).default(DEFAULT_SCRYPT_N),
+    TRUST_PROXY: booleanEnvSchema,
+    SCRYPT_MAX_CONCURRENT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(128)
+      .default(DEFAULT_SCRYPT_MAX_CONCURRENT),
+    SCRYPT_QUEUE_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(50)
+      .max(60000)
+      .default(DEFAULT_SCRYPT_QUEUE_TIMEOUT_MS),
     SESSION_IDLE_HOURS: z.coerce.number().positive().default(12),
     SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(14),
     LOGIN_MAX_FAILURES: z.coerce.number().int().min(1).default(5),
     LOGIN_WINDOW_MINUTES: z.coerce.number().positive().default(15),
     LOGIN_LOCK_MINUTES: z.coerce.number().positive().default(15),
+    LOGIN_IP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10000).default(30),
+    LOGIN_IP_WINDOW_MINUTES: z.coerce.number().positive().max(1440).default(1),
     LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
     STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
   })

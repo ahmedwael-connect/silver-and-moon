@@ -6,6 +6,8 @@ import type { DevUserConfig } from "../config.js";
 declare module "fastify" {
   interface FastifyRequest {
     user?: AuthUser;
+    isDevUser?: boolean;
+    devCompanyCodes?: string[];
   }
 }
 
@@ -16,6 +18,7 @@ export interface AuthProvider {
 interface TokenEntry {
   tokenBuffer: Buffer;
   user: AuthUser;
+  companies?: string[];
 }
 
 function tokensMatch(a: Buffer, b: Buffer): boolean {
@@ -35,6 +38,7 @@ export class DevTokenAuthProvider implements AuthProvider {
       ...devUsers.map((u) => ({
         tokenBuffer: Buffer.from(u.token, "utf8"),
         user: { id: u.id, roles: [...u.roles] },
+        ...(u.companies !== undefined ? { companies: [...u.companies] } : {}),
       })),
     ];
   }
@@ -50,6 +54,10 @@ export class DevTokenAuthProvider implements AuthProvider {
 
     for (const entry of this.entries) {
       if (tokensMatch(tokenBuffer, entry.tokenBuffer)) {
+        request.isDevUser = true;
+        if (entry.companies !== undefined) {
+          request.devCompanyCodes = entry.companies;
+        }
         return entry.user;
       }
     }

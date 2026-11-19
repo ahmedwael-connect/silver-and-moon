@@ -1,6 +1,7 @@
 import type {
   DesiredModelSpec,
   FieldType,
+  ModelScope,
   ModelWithFieldsDto,
   OnDeleteAction,
   Plan,
@@ -202,9 +203,13 @@ async function resolveRelationTarget(
   db: DbExecutor,
   currentModel: ModelWithFieldsDto,
   targetModelId: string,
-): Promise<{ targetAppId: string; targetModelId: string }> {
+): Promise<{ targetAppId: string; targetModelId: string; targetScope: ModelScope }> {
   if (targetModelId === "self") {
-    return { targetAppId: currentModel.appId, targetModelId: currentModel.id };
+    return {
+      targetAppId: currentModel.appId,
+      targetModelId: currentModel.id,
+      targetScope: currentModel.scope,
+    };
   }
   const target = await findModelById(db, targetModelId);
   if (!target || target.status !== "active") {
@@ -213,7 +218,22 @@ async function resolveRelationTarget(
       `Relation target model "${targetModelId}" not found`,
     );
   }
-  return { targetAppId: target.appId, targetModelId: target.id };
+  return { targetAppId: target.appId, targetModelId: target.id, targetScope: target.scope };
+}
+
+function buildAddUniqueSql(
+  tbl: ReturnType<typeof sql>,
+  fieldId: string,
+  col: ReturnType<typeof sql.id>,
+  scope: ModelScope,
+): string {
+  const uq = sql.id(uqConstraintName(fieldId));
+  if (scope === "company") {
+    return compileSql(
+      sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${uq} UNIQUE (${sql.id("company_id")}, ${col})`,
+    );
+  }
+  return compileSql(sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${uq} UNIQUE (${col})`);
 }
 
 function buildFkAddSql(
@@ -328,6 +348,18 @@ async function planOperation(
   out: InternalStep[],
 ): Promise<void> {
   switch (op.kind) {
+    case "change_scope": {
+      out.push({
+        phase: 1,
+        op: "change_scope",
+        class: "blocked",
+        description: `Change model scope from "${op.from}" to "${op.to}"`,
+        sql: [],
+        blockedReason: `SCOPE_IMMUTABLE: Model scope cannot be changed from "${op.from}" to "${op.to}"`,
+      });
+      return;
+    }
+
     case "archive_model": {
       const refs = await findReferencingFields(db, currentModel.id);
       if (refs.length > 0) {
@@ -464,7 +496,8 @@ async function planOperation(
       const f = op.field;
       const colName = physicalColumnName(f.id);
       const col = sql.id(colName);
-      let relationTarget: { targetAppId: string; targetModelId: string } | undefined;
+      let relationTarget:
+        { targetAppId: string; targetModelId: string; targetScope: ModelScope } | undefined;
 
       if (f.validated.relation) {
         relationTarget = await resolveRelationTarget(
@@ -472,6 +505,18 @@ async function planOperation(
           currentModel,
           f.validated.relation.targetModelId,
         );
+        if (currentModel.scope === "shared" && relationTarget.targetScope === "company") {
+          out.push({
+            phase: 4,
+            op: "add_field",
+            targetFieldId: f.id,
+            class: "blocked",
+            description: `Add relation field "${f.input.apiName}" targeting company-scoped model`,
+            sql: [],
+            blockedReason: `SHARED_REFERENCES_COMPANY_MODEL: Shared model "${currentModel.apiName}" cannot reference a company-scoped model`,
+          });
+          return;
+        }
       }
 
       if (!f.input.required) {
@@ -541,11 +586,7 @@ async function planOperation(
           targetFieldId: f.id,
           class: "safe",
           description: `Add unique constraint on "${f.input.apiName}"`,
-          sql: [
-            compileSql(
-              sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${sql.id(uqConstraintName(f.id))} UNIQUE (${col})`,
-            ),
-          ],
+          sql: [buildAddUniqueSql(tbl, f.id, col, currentModel.scope)],
         });
       }
 
@@ -625,7 +666,12 @@ async function planOperation(
       }
 
       if (desired.input.unique && !current.unique) {
-        const dupCheck = await checkDuplicateValues(db, ref, current.physicalColumn);
+        const dupCheck = await checkDuplicateValues(
+          db,
+          ref,
+          current.physicalColumn,
+          currentModel.scope === "company",
+        );
         if (!dupCheck.passed) {
           out.push({
             phase: 5,
@@ -714,11 +760,7 @@ async function planOperation(
           targetFieldId: current.id,
           class: "safe",
           description: `Add unique constraint on "${desired.input.apiName}"`,
-          sql: [
-            compileSql(
-              sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${sql.id(uqConstraintName(current.id))} UNIQUE (${col})`,
-            ),
-          ],
+          sql: [buildAddUniqueSql(tbl, current.id, col, currentModel.scope)],
         });
       }
       return;
@@ -802,7 +844,12 @@ async function planOperation(
         return;
       }
 
-      const preflight = await checkDuplicateValues(db, ref, physicalColumnName(op.fieldId));
+      const preflight = await checkDuplicateValues(
+        db,
+        ref,
+        physicalColumnName(op.fieldId),
+        currentModel.scope === "company",
+      );
       if (!preflight.passed) {
         out.push({
           phase: 5,
@@ -823,7 +870,7 @@ async function planOperation(
         targetFieldId: op.fieldId,
         class: "safe",
         description: `Add unique constraint on "${op.apiName}"`,
-        sql: [compileSql(sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${uq} UNIQUE (${col})`)],
+        sql: [buildAddUniqueSql(tbl, op.fieldId, col, currentModel.scope)],
         preflight,
       });
       return;
@@ -863,6 +910,18 @@ async function planOperation(
 
     case "change_relation": {
       const target = await resolveRelationTarget(db, currentModel, op.toTargetModelId);
+      if (currentModel.scope === "shared" && target.targetScope === "company") {
+        out.push({
+          phase: 3,
+          op: "change_relation",
+          targetFieldId: op.fieldId,
+          class: "blocked",
+          description: `Change relation "${op.apiName}" target`,
+          sql: [],
+          blockedReason: `SHARED_REFERENCES_COMPANY_MODEL: Shared model "${currentModel.apiName}" cannot reference a company-scoped model`,
+        });
+        return;
+      }
       const colName = physicalColumnName(op.fieldId);
       const fk = sql.id(fkConstraintName(op.fieldId));
       const ix = sql.id(ixIndexName(op.fieldId));

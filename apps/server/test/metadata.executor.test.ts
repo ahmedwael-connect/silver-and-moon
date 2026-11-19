@@ -74,6 +74,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     await seedRows(db, model, [{ name: "r1" }]);
@@ -96,6 +98,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     await seedRows(db, model, [{ name: "r1" }]);
@@ -119,6 +123,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     await seedRows(db, model, [{ name: "r1" }, { name: "r2" }]);
@@ -147,6 +153,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     model = await applyWithLog(model.id, {
@@ -165,6 +173,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Old Label", type: "text" }],
     });
     await seedRows(db, model, [{ name: "r1" }]);
@@ -184,6 +194,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "a", label: "A", type: "text" },
         { apiName: "b", label: "B", type: "text" },
@@ -220,6 +232,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "first", label: "First", type: "text" },
         { apiName: "second", label: "Second", type: "text" },
@@ -244,6 +258,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "filled", label: "Filled", type: "text" },
         { apiName: "nullable", label: "Nullable", type: "text" },
@@ -290,6 +306,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     await seedRows(db, model, [{ name: "r1" }]);
@@ -308,6 +326,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "uniq_ok", label: "Uniq OK", type: "text" },
         { apiName: "dup_col", label: "Dup Col", type: "text" },
@@ -351,6 +371,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "code", label: "Code", type: "text", unique: true }],
     });
     await seedRows(db, model, [{ code: "A" }]);
@@ -369,6 +391,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "qty", label: "Qty", type: "text" }],
     });
     await seedRows(db, model, [{ qty: " 42 " }]);
@@ -392,6 +416,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "qty", label: "Qty", type: "text" }],
     });
     await seedRows(db, model, [{ qty: "abc" }]);
@@ -412,6 +438,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "n", label: "N", type: "number" },
         { apiName: "d", label: "D", type: "decimal", config: { precision: 8, scale: 2 } },
@@ -448,6 +476,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "dt", label: "Dt", type: "datetime" }],
     });
     await seedRows(db, model, [{ dt: "2026-11-19T15:30:00Z" }]);
@@ -469,6 +499,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "d", label: "D", type: "decimal", config: { precision: 8, scale: 2 } }],
     });
     await seedRows(db, model, [{ d: "123.45" }]);
@@ -517,6 +549,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "sel",
@@ -564,6 +598,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "keep", label: "Keep", type: "text" },
         { apiName: "obsolete", label: "Obsolete", type: "text" },
@@ -601,11 +637,15 @@ describe("rebuild executor (one test per scenario)", () => {
     const target = await service.createModel(app.id, {
       apiName: "target",
       label: "Target",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     let source = await service.createModel(app.id, {
       apiName: "source",
       label: "Source",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "label", label: "Label", type: "text" },
         {
@@ -636,11 +676,15 @@ describe("rebuild executor (one test per scenario)", () => {
     const target = await service.createModel(app.id, {
       apiName: "target",
       label: "Target",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     let source = await service.createModel(app.id, {
       apiName: "source",
       label: "Source",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "target_id",
@@ -672,16 +716,22 @@ describe("rebuild executor (one test per scenario)", () => {
     const tA = await service.createModel(app.id, {
       apiName: "ta",
       label: "TA",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const tB = await service.createModel(app.id, {
       apiName: "tb",
       label: "TB",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     let source = await service.createModel(app.id, {
       apiName: "source",
       label: "Source",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "t_id",
@@ -738,6 +788,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const f = requireField(model, "name");
@@ -765,6 +817,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "txt", label: "Txt", type: "text" }],
     });
     const f = requireField(model, "txt");
@@ -784,6 +838,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     await seedRows(db, model, [{ name: "r1" }]);
@@ -812,6 +868,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const spec = {
@@ -846,6 +904,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const spec = {
@@ -875,6 +935,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "title", label: "Title", type: "text" },
         { apiName: "qty", label: "Qty", type: "text" },
@@ -907,6 +969,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const spec = { apiName: "m", label: "M", fields: toDesiredFields(model) };
@@ -921,6 +985,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const specA = { apiName: "m", label: "M A", fields: toDesiredFields(model) };
@@ -946,6 +1012,8 @@ describe("rebuild executor (one test per scenario)", () => {
     const model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     const f = requireField(model, "name");
@@ -973,6 +1041,8 @@ describe("rebuild executor (one test per scenario)", () => {
     let model = await service.createModel(app.id, {
       apiName: "m",
       label: "M",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     await seedRows(db, model, [{ name: "r1" }]);

@@ -82,3 +82,10 @@ Record every stack, tooling, and architectural decision made during the project 
 - **Active company resolution:** The active company comes from an `X-Company-Id` header validated against the user's company memberships.
 - **Uniqueness & roles:** Uniqueness constraints on per-company models are composite with `company_id`. Roles remain global in v1.
 - **Settings & hardening:** Company-specific app settings live in per-company settings models. Database-level row security (RLS) is deferred to a later hardening pass.
+
+### M3.6 (2026-11-19) — Multi-company foundation & auth hardening
+
+- **Active company in `X-Company-Id` header, never in session:** Resolving the active company per HTTP request prevents two browser tabs on different companies from overwriting each other's context.
+- **`admin` role does not bypass company membership:** An admin who is not a member of company B receives `403 COMPANY_FORBIDDEN` on B's data (and can manage memberships via `/admin/users/:id/companies`).
+- **Single data-engine choke point (`applyCompanyScope`):** All `/data/*` queries, writes, counts, relation checks, and `expand` lookups pass through `applyCompanyScope`, verified by the `C38` architecture test. Database-level RLS and composite foreign keys remain deferred to a hardening pass.
+- **Auth hardening (`T3.6.1`):** Added `TRUST_PROXY` (default `false`), `PasswordHashLimiter` (default 4 concurrent `scrypt` operations, 5s queue timeout -> `503 SERVER_BUSY`), and per-IP login rate limiting (default 30/min -> `429 TOO_MANY_ATTEMPTS`) using existing `_sys_login_attempts`.

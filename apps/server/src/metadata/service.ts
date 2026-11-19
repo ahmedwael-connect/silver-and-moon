@@ -188,6 +188,7 @@ export class MetadataService {
         appId,
         apiName: parsed.data.apiName,
         label: parsed.data.label,
+        scope: parsed.data.scope,
         revision: 1,
       });
 
@@ -214,6 +215,12 @@ export class MetadataService {
               throw new MetadataError(
                 "RELATION_TARGET_NOT_FOUND",
                 `Relation target model "${requestedTargetId}" not found`,
+              );
+            }
+            if (parsed.data.scope === "shared" && targetModel.scope === "company") {
+              throw new MetadataError(
+                "SHARED_REFERENCES_COMPANY_MODEL",
+                `Shared model "${parsed.data.apiName}" cannot have a relation targeting company-scoped model "${targetModel.apiName}"`,
               );
             }
             targetAppId = targetModel.appId;
@@ -260,6 +267,7 @@ export class MetadataService {
       const ddl = planCreateModel({
         appId,
         modelId,
+        scope: parsed.data.scope,
         fields: ddlFields,
       });
       await executeDdlStatements(trx, ddl, hooks?.onBeforeDdlStatement);

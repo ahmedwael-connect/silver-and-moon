@@ -9,6 +9,105 @@ export const SCRYPT_KEY_BYTES = 64;
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 128;
 
+export const DEFAULT_SCRYPT_MAX_CONCURRENT = 4;
+export const DEFAULT_SCRYPT_QUEUE_TIMEOUT_MS = 5000;
+
+export interface PasswordHashLimiterOptions {
+  maxConcurrent?: number;
+  queueTimeoutMs?: number;
+  onStart?: (activeCount: number) => void;
+  onFinish?: (activeCount: number) => void;
+}
+
+/**
+ * Bounds concurrent scrypt operations (~128 MiB each at N=2^17) to prevent OOM
+ * under parallel login bursts, queuing excess callers up to queueTimeoutMs.
+ */
+export class PasswordHashLimiter {
+  private readonly maxConcurrent: number;
+  private readonly queueTimeoutMs: number;
+  private readonly onStart?: (activeCount: number) => void;
+  private readonly onFinish?: (activeCount: number) => void;
+  private active = 0;
+  private readonly waitQueue: Array<{
+    resolve: () => void;
+    timer: NodeJS.Timeout;
+  }> = [];
+
+  constructor(options?: PasswordHashLimiterOptions) {
+    this.maxConcurrent = options?.maxConcurrent ?? DEFAULT_SCRYPT_MAX_CONCURRENT;
+    this.queueTimeoutMs = options?.queueTimeoutMs ?? DEFAULT_SCRYPT_QUEUE_TIMEOUT_MS;
+    if (options?.onStart) {
+      this.onStart = options.onStart;
+    }
+    if (options?.onFinish) {
+      this.onFinish = options.onFinish;
+    }
+  }
+
+  get activeCount(): number {
+    return this.active;
+  }
+
+  get queuedCount(): number {
+    return this.waitQueue.length;
+  }
+
+  private async acquire(): Promise<void> {
+    if (this.active < this.maxConcurrent) {
+      this.active += 1;
+      this.onStart?.(this.active);
+      return;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const entry = {
+        resolve: (): void => {
+          clearTimeout(entry.timer);
+          resolve();
+        },
+        timer: setTimeout(() => {
+          const idx = this.waitQueue.indexOf(entry);
+          if (idx !== -1) {
+            this.waitQueue.splice(idx, 1);
+          }
+          const retryAfter = Math.max(1, Math.ceil(this.queueTimeoutMs / 1000));
+          reject(
+            new AuthError(
+              "SERVER_BUSY",
+              "Authentication service is busy; please try again shortly",
+              retryAfter,
+            ),
+          );
+        }, this.queueTimeoutMs),
+      };
+      this.waitQueue.push(entry);
+    });
+  }
+
+  private release(): void {
+    this.active = Math.max(0, this.active - 1);
+    this.onFinish?.(this.active);
+    const next = this.waitQueue.shift();
+    if (next) {
+      this.active += 1;
+      this.onStart?.(this.active);
+      next.resolve();
+    }
+  }
+
+  async run<T>(fn: () => Promise<T>): Promise<T> {
+    await this.acquire();
+    try {
+      return await fn();
+    } finally {
+      this.release();
+    }
+  }
+}
+
+export const defaultPasswordHashLimiter = new PasswordHashLimiter();
+
 function scryptAsync(
   password: string,
   salt: Buffer,
@@ -16,17 +115,21 @@ function scryptAsync(
   N: number,
   r: number,
   p: number,
+  limiter: PasswordHashLimiter = defaultPasswordHashLimiter,
 ): Promise<Buffer> {
   const maxmem = Math.max(256 * 1024 * 1024, 256 * N * r * p);
-  return new Promise((resolve, reject) => {
-    scrypt(password, salt, keylen, { N, r, p, maxmem }, (err, derivedKey) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve(derivedKey);
-      }
-    });
-  });
+  return limiter.run(
+    () =>
+      new Promise((resolve, reject) => {
+        scrypt(password, salt, keylen, { N, r, p, maxmem }, (err, derivedKey) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(derivedKey);
+          }
+        });
+      }),
+  );
 }
 
 export function validatePasswordPolicy(password: string, email: string): void {
@@ -45,10 +148,19 @@ export function validatePasswordPolicy(password: string, email: string): void {
 export async function hashPassword(
   password: string,
   N: number = DEFAULT_SCRYPT_N,
+  limiter: PasswordHashLimiter = defaultPasswordHashLimiter,
 ): Promise<string> {
   const normalized = password.normalize("NFKC");
   const salt = randomBytes(SCRYPT_SALT_BYTES);
-  const derived = await scryptAsync(normalized, salt, SCRYPT_KEY_BYTES, N, SCRYPT_R, SCRYPT_P);
+  const derived = await scryptAsync(
+    normalized,
+    salt,
+    SCRYPT_KEY_BYTES,
+    N,
+    SCRYPT_R,
+    SCRYPT_P,
+    limiter,
+  );
   return `scrypt$${N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString("base64")}$${derived.toString("base64")}`;
 }
 
@@ -86,7 +198,11 @@ function parseScryptHash(stored: string): ParsedScryptHash | null {
   return { N, r, p, salt, hash };
 }
 
-export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
+export async function verifyPassword(
+  password: string,
+  storedHash: string,
+  limiter: PasswordHashLimiter = defaultPasswordHashLimiter,
+): Promise<boolean> {
   const parsed = parseScryptHash(storedHash);
   if (!parsed) {
     return false;
@@ -99,6 +215,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
     parsed.N,
     parsed.r,
     parsed.p,
+    limiter,
   );
   return derived.length === parsed.hash.length && timingSafeEqual(derived, parsed.hash);
 }

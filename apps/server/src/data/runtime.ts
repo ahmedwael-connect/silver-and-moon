@@ -1,4 +1,4 @@
-import type { FieldDto, FieldType, OnDeleteAction } from "@erp/shared";
+import type { FieldDto, FieldType, ModelScope, OnDeleteAction } from "@erp/shared";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "../metadata/ids.js";
 import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
 
@@ -26,6 +26,7 @@ export interface ModelRuntime {
   appId: string;
   appApiName: string;
   modelApiName: string;
+  scope: ModelScope;
   revision: number;
   physicalSchema: string;
   physicalTable: string;
@@ -141,6 +142,7 @@ export class ModelRuntimeCache {
       appId: full.appId,
       appApiName,
       modelApiName: full.apiName,
+      scope: full.scope,
       revision: full.revision,
       physicalSchema: physicalSchemaName(full.appId),
       physicalTable: physicalTableName(full.id),

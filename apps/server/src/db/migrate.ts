@@ -5,6 +5,7 @@ import { metadataCatalogMigration } from "./migrations/002_metadata_catalog.js";
 import { rebuildSupportMigration } from "./migrations/003_rebuild_support.js";
 import { permissionsMigration } from "./migrations/004_permissions.js";
 import { authMigration } from "./migrations/005_auth.js";
+import { multiCompanyMigration } from "./migrations/006_multi_company.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -12,6 +13,7 @@ const migrations: Record<string, Migration> = {
   "003_rebuild_support": rebuildSupportMigration,
   "004_permissions": permissionsMigration,
   "005_auth": authMigration,
+  "006_multi_company": multiCompanyMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

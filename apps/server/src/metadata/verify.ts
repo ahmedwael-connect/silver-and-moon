@@ -3,7 +3,14 @@ import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { MetadataError } from "./errors.js";
 import { validateFieldDefinition } from "./field-types.js";
-import { fkConstraintName, ixIndexName, physicalColumnName, uqConstraintName } from "./ids.js";
+import {
+  fkCompanyConstraintName,
+  fkConstraintName,
+  ixCompanyIndexName,
+  ixIndexName,
+  physicalColumnName,
+  uqConstraintName,
+} from "./ids.js";
 import { type DbExecutor, getModelWithFields, listAllModels } from "./repository.js";
 
 interface LiveColumnRow {
@@ -18,6 +25,7 @@ interface LiveConstraintRow {
   conname: string;
   contype: string;
   confdeltype: string;
+  col_names: string[];
 }
 
 function expectedColumnSpec(field: FieldDto): {
@@ -158,6 +166,9 @@ export async function verifyModel(
     { name: "updated_at", dataType: "timestamp with time zone", nullable: false },
     { name: "created_by", dataType: "text", nullable: true },
     { name: "updated_by", dataType: "text", nullable: true },
+    ...(model.scope === "company"
+      ? [{ name: "company_id", dataType: "uuid", nullable: false }]
+      : []),
   ];
 
   for (const sysCol of systemColumns) {
@@ -191,12 +202,22 @@ export async function verifyModel(
   }
 
   const constraintsRes = await sql<LiveConstraintRow>`
-    SELECT c.conname, c.contype::text, c.confdeltype::text
+    SELECT
+      c.conname,
+      c.contype::text,
+      c.confdeltype::text,
+      COALESCE(
+        array_agg(a.attname::text ORDER BY u.ord) FILTER (WHERE a.attname IS NOT NULL),
+        ARRAY[]::text[]
+      ) AS col_names
     FROM pg_constraint c
     JOIN pg_class t ON t.oid = c.conrelid
     JOIN pg_namespace n ON n.oid = t.relnamespace
+    LEFT JOIN LATERAL unnest(c.conkey) WITH ORDINALITY AS u(attnum, ord) ON true
+    LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = u.attnum
     WHERE n.nspname = ${model.physicalSchema}
       AND t.relname = ${model.physicalTable}
+    GROUP BY c.conname, c.contype, c.confdeltype
   `.execute(db);
 
   const liveConstraints = new Map(constraintsRes.rows.map((c) => [c.conname, c]));
@@ -209,6 +230,30 @@ export async function verifyModel(
   `.execute(db);
 
   const liveIndexes = new Set(indexesRes.rows.map((i) => i.indexname));
+
+  if (model.scope === "company") {
+    const fkcName = fkCompanyConstraintName(model.id);
+    const fkc = liveConstraints.get(fkcName);
+    if (!fkc || fkc.contype !== "f" || fkc.confdeltype !== "r") {
+      discrepancies.push({
+        kind: "missing_fk_constraint",
+        target: `company_id (${fkcName})`,
+        expected:
+          "FOREIGN KEY (company_id) REFERENCES public._sys_companies(id) ON DELETE RESTRICT",
+        actual: fkc ? `${fkc.contype}:${fkc.confdeltype}` : "missing",
+      });
+    }
+
+    const ixcName = ixCompanyIndexName(model.id);
+    if (!liveIndexes.has(ixcName)) {
+      discrepancies.push({
+        kind: "missing_fk_index",
+        target: `company_id (${ixcName})`,
+        expected: "INDEX (company_id)",
+        actual: "missing",
+      });
+    }
+  }
 
   for (const field of model.fields) {
     const colName = physicalColumnName(field.id);
@@ -249,13 +294,27 @@ export async function verifyModel(
     if (field.unique) {
       const uqName = uqConstraintName(field.id);
       const uq = liveConstraints.get(uqName);
+      const expectedUniqueCols = model.scope === "company" ? ["company_id", colName] : [colName];
       if (!uq || uq.contype !== "u") {
         discrepancies.push({
           kind: "missing_unique_constraint",
           target: `${field.apiName} (${uqName})`,
-          expected: "UNIQUE",
+          expected: `UNIQUE (${expectedUniqueCols.join(", ")})`,
           actual: "missing",
         });
+      } else {
+        const actualCols = uq.col_names;
+        const matches =
+          actualCols.length === expectedUniqueCols.length &&
+          expectedUniqueCols.every((c) => actualCols.includes(c));
+        if (!matches) {
+          discrepancies.push({
+            kind: "unique_scope_mismatch",
+            target: `${field.apiName} (${uqName})`,
+            expected: `UNIQUE (${expectedUniqueCols.join(", ")})`,
+            actual: `UNIQUE (${actualCols.join(", ")})`,
+          });
+        }
       }
     }
 

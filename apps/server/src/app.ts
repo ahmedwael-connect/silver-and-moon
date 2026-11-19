@@ -6,11 +6,17 @@ import Fastify, {
   type FastifyServerOptions,
 } from "fastify";
 import { ZodError } from "zod";
+import { CompanyService } from "./auth/companies.js";
 import { createCsrfPreHandler } from "./auth/csrf.js";
 import { AuthError } from "./auth/errors.js";
 import { AuthEventLogger } from "./auth/events.js";
 import { AuthLoginService } from "./auth/login.js";
-import { DEFAULT_SCRYPT_N } from "./auth/password.js";
+import {
+  DEFAULT_SCRYPT_MAX_CONCURRENT,
+  DEFAULT_SCRYPT_N,
+  DEFAULT_SCRYPT_QUEUE_TIMEOUT_MS,
+  PasswordHashLimiter,
+} from "./auth/password.js";
 import { CompositeAuthProvider, SessionAuthProvider } from "./auth/provider.js";
 import { SessionService } from "./auth/sessions.js";
 import {
@@ -25,6 +31,7 @@ import type { DevUserConfig } from "./config.js";
 import { DataError } from "./data/errors.js";
 import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
+import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
 import { registerAdminUserRoutes } from "./routes/admin-users.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerDataRoutes } from "./routes/data.js";
@@ -43,6 +50,12 @@ export interface BuildAppOptions {
   appOrigin?: string;
   cookieSecure?: boolean;
   scryptN?: number;
+  trustProxy?: boolean;
+  scryptMaxConcurrent?: number;
+  scryptQueueTimeoutMs?: number;
+  loginIpMaxAttempts?: number;
+  loginIpWindowMinutes?: number;
+  passwordHashLimiter?: PasswordHashLimiter;
   authProvider?: AuthProvider;
   sessionService?: SessionService;
   throttleService?: LoginThrottleService;
@@ -75,6 +88,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const app = Fastify({
     logger: loggerOptions,
     requestIdHeader: "x-request-id",
+    trustProxy: options.trustProxy ?? false,
   });
 
   await app.register(fastifyCookie);
@@ -149,8 +163,24 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const scryptN =
     options.scryptN ??
     (process.env.SCRYPT_N !== undefined ? Number(process.env.SCRYPT_N) : DEFAULT_SCRYPT_N);
-  const throttleService = options.throttleService ?? new LoginThrottleService(options.db);
+  const hashLimiter =
+    options.passwordHashLimiter ??
+    new PasswordHashLimiter({
+      maxConcurrent: options.scryptMaxConcurrent ?? DEFAULT_SCRYPT_MAX_CONCURRENT,
+      queueTimeoutMs: options.scryptQueueTimeoutMs ?? DEFAULT_SCRYPT_QUEUE_TIMEOUT_MS,
+    });
+  const throttleService =
+    options.throttleService ??
+    new LoginThrottleService(options.db, {
+      ...(options.loginIpMaxAttempts !== undefined
+        ? { ipMaxAttempts: options.loginIpMaxAttempts }
+        : {}),
+      ...(options.loginIpWindowMinutes !== undefined
+        ? { ipWindowMs: options.loginIpWindowMinutes * 60 * 1000 }
+        : {}),
+    });
   const eventLogger = new AuthEventLogger(options.db);
+  const companyService = new CompanyService(options.db);
   const userService = new UserService(options.db, scryptN);
   const loginService = new AuthLoginService(
     options.db,
@@ -158,6 +188,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     throttleService,
     eventLogger,
     scryptN,
+    hashLimiter,
   );
   const devAuthEnabled =
     options.enableDevAuth ??
@@ -181,8 +212,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     userService,
     throttleService,
     eventLogger,
+    companyService,
     cookieSecure: options.cookieSecure ?? process.env.NODE_ENV === "production",
   });
+  await registerAdminCompanyRoutes(app, adminPreHandlers, companyService, eventLogger);
   await registerAdminUserRoutes(app, adminPreHandlers, userService, eventLogger);
   await registerMetaRoutes(app, options.db, adminPreHandlers, {
     ...(options.lockTimeoutMs !== undefined ? { lockTimeoutMs: options.lockTimeoutMs } : {}),

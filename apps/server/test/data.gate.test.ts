@@ -53,6 +53,7 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "category",
         label: "Category",
         fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
@@ -65,6 +66,7 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "product",
         label: "Product",
         fields: [
@@ -275,6 +277,7 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "tree_node",
         label: "Tree Node",
         fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
@@ -450,6 +453,7 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "pg_item",
         label: "PG Item",
         fields: [{ apiName: "grp", label: "Group", type: "text", required: true }],
@@ -622,6 +626,7 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "d21_model",
         label: "D21 Model",
         fields: [{ apiName: "old_name", label: "Old Name", type: "text", required: true }],
@@ -683,6 +688,7 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
       url: `/meta/apps/${appId}/models`,
       headers: ADMIN,
       payload: {
+        scope: "shared",
         apiName: "evolving",
         label: "Evolving",
         fields: [

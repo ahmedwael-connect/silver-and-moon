@@ -29,6 +29,8 @@ describe("drift verifier (integration)", () => {
     const model = await service.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "code", label: "Code", type: "text", required: true, unique: true },
         {
@@ -63,6 +65,8 @@ describe("drift verifier (integration)", () => {
     const model = await service.createModel(app.id, {
       apiName: "widget",
       label: "Widget",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "name", label: "Name", type: "text", required: true },
         { apiName: "count", label: "Count", type: "number" },

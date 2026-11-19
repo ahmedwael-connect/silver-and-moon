@@ -50,9 +50,14 @@ export const CreateFieldInputSchema = z.object({
 export type CreateFieldInput = z.input<typeof CreateFieldInputSchema>;
 export type ParsedCreateFieldInput = z.infer<typeof CreateFieldInputSchema>;
 
+export const MODEL_SCOPES = ["shared", "company"] as const;
+export const ModelScopeSchema = z.enum(MODEL_SCOPES);
+export type ModelScope = z.infer<typeof ModelScopeSchema>;
+
 export const CreateModelInputSchema = z.object({
   apiName: ApiNameSchema,
   label: z.string().trim().min(1, "Label is required").max(120),
+  scope: ModelScopeSchema,
   fields: z.array(CreateFieldInputSchema).default([]),
 });
 export type CreateModelInput = z.input<typeof CreateModelInputSchema>;
@@ -94,6 +99,7 @@ export interface ModelDto {
   appId: string;
   apiName: string;
   label: string;
+  scope: ModelScope;
   status: string;
   revision: number;
   physicalSchema: string;
@@ -113,6 +119,7 @@ export interface DriftDiscrepancy {
     | "type_mismatch"
     | "nullability_mismatch"
     | "missing_unique_constraint"
+    | "unique_scope_mismatch"
     | "missing_fk_constraint"
     | "fk_on_delete_mismatch"
     | "missing_fk_index";

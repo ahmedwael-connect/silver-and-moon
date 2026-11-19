@@ -36,11 +36,15 @@ describe("modelOps: archiveModel and renameApp (integration)", () => {
     const parent = await service.createModel(app.id, {
       apiName: "parent",
       label: "Parent",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     const child = await service.createModel(app.id, {
       apiName: "child",
       label: "Child",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "parent_id",
@@ -93,6 +97,8 @@ describe("modelOps: archiveModel and renameApp (integration)", () => {
     const model = await service.createModel(app1.id, {
       apiName: "old_model",
       label: "Old Model",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "title", label: "Title", type: "text" }],
     });
 

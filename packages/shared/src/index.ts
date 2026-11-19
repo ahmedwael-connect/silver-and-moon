@@ -6,6 +6,7 @@ export interface HealthResponse {
   version: string;
 }
 
+import type { UserCompanyMembershipDto } from "./companies.js";
 import type { ErrorDetail } from "./data.js";
 
 export interface ErrorResponse {
@@ -21,8 +22,10 @@ export interface AuthUser {
   roles: string[];
   email?: string;
   displayName?: string;
+  companies?: UserCompanyMembershipDto[];
 }
 
+export * from "./companies.js";
 export * from "./data.js";
 export * from "./metadata.js";
 export * from "./rebuild.js";

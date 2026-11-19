@@ -4,6 +4,7 @@ import type {
   FieldDto,
   FieldType,
   ModelDto,
+  ModelScope,
   ModelWithFieldsDto,
   OnDeleteAction,
   PlanStep,
@@ -27,6 +28,7 @@ export interface InsertModelParams {
   appId: string;
   apiName: string;
   label: string;
+  scope?: ModelScope;
   revision?: number;
 }
 
@@ -70,6 +72,7 @@ function toModelDto(row: {
   app_id: string;
   api_name: string;
   label: string;
+  scope: ModelScope;
   status: string;
   revision: number;
   created_at: Date;
@@ -79,6 +82,7 @@ function toModelDto(row: {
     appId: row.app_id,
     apiName: row.api_name,
     label: row.label,
+    scope: row.scope,
     status: row.status,
     revision: row.revision,
     physicalSchema: physicalSchemaName(row.app_id),
@@ -135,6 +139,7 @@ export async function insertModel(db: DbExecutor, params: InsertModelParams): Pr
       app_id: params.appId,
       api_name: params.apiName,
       label: params.label,
+      scope: params.scope ?? "shared",
       ...(params.revision !== undefined ? { revision: params.revision } : {}),
     })
     .returningAll()
@@ -161,7 +166,16 @@ export async function findModelByApiName(
   const row = await db
     .selectFrom("_sys_models as m")
     .innerJoin("_sys_apps as a", "a.id", "m.app_id")
-    .select(["m.id", "m.app_id", "m.api_name", "m.label", "m.status", "m.revision", "m.created_at"])
+    .select([
+      "m.id",
+      "m.app_id",
+      "m.api_name",
+      "m.label",
+      "m.scope",
+      "m.status",
+      "m.revision",
+      "m.created_at",
+    ])
     .where("a.api_name", "=", appApiName)
     .where("m.api_name", "=", modelApiName)
     .where("m.status", "=", "active")

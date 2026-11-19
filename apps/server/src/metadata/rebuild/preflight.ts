@@ -63,39 +63,65 @@ export async function checkDuplicateValues(
   db: DbExecutor,
   ref: TableRef,
   columnName: string,
+  isCompanyScoped: boolean = false,
 ): Promise<PreflightResult> {
   const table = qualifiedTable(ref);
   const col = sql.id(columnName);
 
-  const countRes = await sql<{ count: string }>`
-    SELECT COALESCE(sum(dup_count), 0)::text AS count
-    FROM (
-      SELECT count(*) AS dup_count
-      FROM ${table}
-      WHERE ${col} IS NOT NULL
-      GROUP BY ${col}
-      HAVING count(*) > 1
-    ) sub
-  `.execute(db);
+  const countRes = isCompanyScoped
+    ? await sql<{ count: string }>`
+        SELECT COALESCE(sum(dup_count), 0)::text AS count
+        FROM (
+          SELECT count(*) AS dup_count
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY company_id, ${col}
+          HAVING count(*) > 1
+        ) sub
+      `.execute(db)
+    : await sql<{ count: string }>`
+        SELECT COALESCE(sum(dup_count), 0)::text AS count
+        FROM (
+          SELECT count(*) AS dup_count
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY ${col}
+          HAVING count(*) > 1
+        ) sub
+      `.execute(db);
 
   const affectedRows = Number(countRes.rows[0]?.count ?? "0");
   if (affectedRows === 0) {
     return { check: "duplicate_values", passed: true, affectedRows: 0, sampleRecordIds: [] };
   }
 
-  const sampleRes = await sql<{ id: string }>`
-    SELECT t.id::text AS id
-    FROM ${table} t
-    WHERE t.${col} IN (
-      SELECT ${col}
-      FROM ${table}
-      WHERE ${col} IS NOT NULL
-      GROUP BY ${col}
-      HAVING count(*) > 1
-    )
-    ORDER BY t.created_at ASC, t.id ASC
-    LIMIT 5
-  `.execute(db);
+  const sampleRes = isCompanyScoped
+    ? await sql<{ id: string }>`
+        SELECT t.id::text AS id
+        FROM ${table} t
+        WHERE (t.company_id, t.${col}) IN (
+          SELECT company_id, ${col}
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY company_id, ${col}
+          HAVING count(*) > 1
+        )
+        ORDER BY t.created_at ASC, t.id ASC
+        LIMIT 5
+      `.execute(db)
+    : await sql<{ id: string }>`
+        SELECT t.id::text AS id
+        FROM ${table} t
+        WHERE t.${col} IN (
+          SELECT ${col}
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY ${col}
+          HAVING count(*) > 1
+        )
+        ORDER BY t.created_at ASC, t.id ASC
+        LIMIT 5
+      `.execute(db);
 
   return {
     check: "duplicate_values",

@@ -53,21 +53,29 @@ describe("rebuild planner and dry run (one test per scenario)", () => {
     targetA = await service.createModel(appId, {
       apiName: "target_a",
       label: "Target A",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     targetB = await service.createModel(appId, {
       apiName: "target_b",
       label: "Target B",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text" }],
     });
     emptyModel = await service.createModel(appId, {
       apiName: "empty_model",
       label: "Empty",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "title", label: "Title", type: "text" }],
     });
     seeded = await service.createModel(appId, {
       apiName: "seeded",
       label: "Seeded",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "txt", label: "Txt", type: "text" },
         { apiName: "valid_num_txt", label: "Valid Num Txt", type: "text" },
@@ -450,6 +458,8 @@ describe("rebuild planner and dry run (one test per scenario)", () => {
     const refModel = await service.createModel(appId, {
       apiName: "ref_model",
       label: "Ref",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "t_id",

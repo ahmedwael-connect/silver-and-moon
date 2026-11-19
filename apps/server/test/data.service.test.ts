@@ -36,11 +36,15 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     const cat = await meta.createModel(app.id, {
       apiName: "category",
       label: "Category",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     await meta.createModel(app.id, {
       apiName: "product",
       label: "Product",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "title", label: "Title", type: "text", required: true },
         { apiName: "qty", label: "Qty", type: "number" },
@@ -110,6 +114,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     await meta.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "sku", label: "SKU", type: "text", required: true, unique: true }],
     });
 
@@ -138,6 +144,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     const nodeModel = await meta.createModel(app.id, {
       apiName: "node",
       label: "Node",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
 
@@ -222,6 +230,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     await meta.createModel(app.id, {
       apiName: "task",
       label: "Task",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "title", label: "Title", type: "text", required: true },
         { apiName: "notes", label: "Notes", type: "text", required: false },
@@ -265,11 +275,15 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     const parentModel = await meta.createModel(app.id, {
       apiName: "dept",
       label: "Dept",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
     await meta.createModel(app.id, {
       apiName: "emp_restrict",
       label: "Emp Restrict",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "name", label: "Name", type: "text", required: true },
         {
@@ -283,6 +297,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     await meta.createModel(app.id, {
       apiName: "emp_set_null",
       label: "Emp Set Null",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "name", label: "Name", type: "text", required: true },
         {
@@ -330,6 +346,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     await meta.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
 
@@ -348,6 +366,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     await meta.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
 
@@ -389,6 +409,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     const model = await meta.createModel(app.id, {
       apiName: "ticket",
       label: "Ticket",
+      scope: "shared",
+      scope: "shared",
       fields: [
         {
           apiName: "priority",
@@ -435,6 +457,8 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     await meta.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
 

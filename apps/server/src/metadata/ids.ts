@@ -30,3 +30,11 @@ export function uqConstraintName(fieldId: string): string {
 export function ixIndexName(fieldId: string): string {
   return `ix_${fieldId}`;
 }
+
+export function fkCompanyConstraintName(modelId: string): string {
+  return `fkc_${modelId}`;
+}
+
+export function ixCompanyIndexName(modelId: string): string {
+  return `ixc_${modelId}`;
+}

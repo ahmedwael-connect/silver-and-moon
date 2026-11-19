@@ -529,6 +529,7 @@ describe("M3.5 Gate Suite (A01–A30)", () => {
       url: `/meta/apps/${aId}/models`,
       headers: { authorization: `Bearer ${sAdmin.token}` },
       payload: {
+        scope: "shared",
         apiName: "deal",
         label: "Deal",
         fields: [{ apiName: "title", label: "Title", type: "text", required: true }],

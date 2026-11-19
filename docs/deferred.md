@@ -8,12 +8,17 @@
 - **M2:** Circular / cross-model relation creation via `addField` in `applyModelChange`.
 - **M3:** Generic Data API (`/data/:app/:model` CRUD, filter AST, sort, offset paging, `fields`, `expand`), runtime field registry, per-model role permissions (`_sys_permissions`, `PUT`/`GET`/`DELETE /meta/permissions`, `DEV_USERS`), and `select` option validation at runtime in `FIELD_RUNTIME_REGISTRY` (replacing SQL `CHECK` constraints so historical values remain readable).
 - **M3.5:** Real authentication (`_sys_users`, `_sys_user_roles`, `_sys_sessions`, `_sys_login_attempts`, `_sys_auth_events`, `scrypt` password hashing, CSRF, throttling, Pino redaction, and `admin:create` CLI).
+- **M3.6:** Multi-company foundation (`_sys_companies`, `_sys_user_companies`, `_sys_models.scope`, composite per-company uniqueness, `X-Company-Id` resolution, `applyCompanyScope` choke point, M2 rebuild parity) and auth hardening (`TRUST_PROXY`, `scrypt` concurrency cap, per-IP login rate limit).
 
 ## Still deferred
 
-- **M4:** Builder UI, login screen, and generic record renderers.
+- **M4:** Builder UI, login screen, company switcher UI, and generic record renderers.
 - **M5:** Sandboxed QuickJS scripting runtime and scripting hooks (`before`/`after` create).
-- **Beyond M3.5:**
+- **Beyond M3.6:**
+  - Per-company roles (roles remain global in v1), consolidated multi-company views, and intercompany transactions.
+  - Company hierarchy (`_sys_companies.parent_id` is reserved and unused) and hard-deleting companies (deactivate only).
+  - Changing a model's `scope` after creation (`SCOPE_IMMUTABLE`).
+  - PostgreSQL Row-Level Security (RLS) and composite foreign keys `(company_id, target_id)` (deferred to a hardening pass).
   - Multi-factor authentication (MFA), SSO / OAuth / OIDC / SAML.
   - Email flows (verification, "forgot password" links, invitations).
   - API keys / personal access tokens, self-registration, breached-password lists, CAPTCHA, IP allow lists.

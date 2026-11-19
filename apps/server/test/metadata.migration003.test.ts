@@ -53,6 +53,8 @@ describe("003_rebuild_support migration and verifier refactor (integration)", ()
     const model = await service.createModel(app.id, {
       apiName: "item",
       label: "Item",
+      scope: "shared",
+      scope: "shared",
       fields: [{ apiName: "code", label: "Code", type: "text" }],
     });
 
@@ -107,6 +109,8 @@ describe("003_rebuild_support migration and verifier refactor (integration)", ()
     const model = await service.createModel(app.id, {
       apiName: "entry",
       label: "Entry",
+      scope: "shared",
+      scope: "shared",
       fields: [
         { apiName: "keep_me", label: "Keep", type: "text" },
         { apiName: "archive_me", label: "Archive", type: "text" },

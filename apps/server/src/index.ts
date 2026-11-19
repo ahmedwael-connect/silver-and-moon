@@ -28,6 +28,11 @@ async function main(): Promise<void> {
     appOrigin: config.APP_ORIGIN,
     cookieSecure: config.COOKIE_SECURE,
     scryptN: config.SCRYPT_N,
+    trustProxy: config.TRUST_PROXY,
+    scryptMaxConcurrent: config.SCRYPT_MAX_CONCURRENT,
+    scryptQueueTimeoutMs: config.SCRYPT_QUEUE_TIMEOUT_MS,
+    loginIpMaxAttempts: config.LOGIN_IP_MAX_ATTEMPTS,
+    loginIpWindowMinutes: config.LOGIN_IP_WINDOW_MINUTES,
     lockTimeoutMs: config.LOCK_TIMEOUT_MS,
     statementTimeoutMs: config.STATEMENT_TIMEOUT_MS,
   });

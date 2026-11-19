@@ -65,6 +65,7 @@ describe("Auth + Data API integration", () => {
       url: `/meta/apps/${appId}/models`,
       headers: { authorization: `Bearer ${adminAuth.token}` },
       payload: {
+        scope: "shared",
         apiName: "lead",
         label: "Lead",
         fields: [{ apiName: "name", label: "Name", type: "text", required: true }],

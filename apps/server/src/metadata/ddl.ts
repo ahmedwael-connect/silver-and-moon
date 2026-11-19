@@ -1,4 +1,4 @@
-import type { OnDeleteAction } from "@erp/shared";
+import type { ModelScope, OnDeleteAction } from "@erp/shared";
 import {
   DummyDriver,
   Kysely,
@@ -10,7 +10,9 @@ import {
 } from "kysely";
 import { MetadataError } from "./errors.js";
 import {
+  fkCompanyConstraintName,
   fkConstraintName,
+  ixCompanyIndexName,
   ixIndexName,
   physicalColumnName,
   physicalSchemaName,
@@ -57,6 +59,7 @@ export interface DdlFieldPlanInput {
 export interface DdlModelPlanInput {
   appId: string;
   modelId: string;
+  scope: ModelScope;
   fields: DdlFieldPlanInput[];
 }
 
@@ -93,6 +96,23 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
   const tableConstraints: RawBuilder<unknown>[] = [];
   const indexStatements: DdlStatement[] = [];
 
+  if (spec.scope === "company") {
+    columnDefs.push(sql`${sql.id("company_id")} uuid NOT NULL`);
+    tableConstraints.push(
+      sql`CONSTRAINT ${sql.id(fkCompanyConstraintName(spec.modelId))} FOREIGN KEY (${sql.id("company_id")}) REFERENCES ${sql.id("public")}.${sql.id("_sys_companies")} (${sql.id("id")}) ON DELETE RESTRICT`,
+    );
+    const companyIdxName = ixCompanyIndexName(spec.modelId);
+    const compiledCompanyIdx =
+      sql`CREATE INDEX ${sql.id(companyIdxName)} ON ${qualifiedTable} (${sql.id("company_id")})`.compile(
+        ddlCompilerDb,
+      );
+    indexStatements.push({
+      kind: "create_index",
+      sql: compiledCompanyIdx.sql,
+      description: `Create index ${companyIdxName} on ${schemaName}.${tableName}`,
+    });
+  }
+
   for (const field of spec.fields) {
     assertHexId(field.id, "field");
     const colName = physicalColumnName(field.id);
@@ -102,9 +122,15 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
     columnDefs.push(sql`${colIdent} ${sql.raw(field.sqlType)}${notNullClause}`);
 
     if (field.unique) {
-      tableConstraints.push(
-        sql`CONSTRAINT ${sql.id(uqConstraintName(field.id))} UNIQUE (${colIdent})`,
-      );
+      if (spec.scope === "company") {
+        tableConstraints.push(
+          sql`CONSTRAINT ${sql.id(uqConstraintName(field.id))} UNIQUE (${sql.id("company_id")}, ${colIdent})`,
+        );
+      } else {
+        tableConstraints.push(
+          sql`CONSTRAINT ${sql.id(uqConstraintName(field.id))} UNIQUE (${colIdent})`,
+        );
+      }
     }
 
     if (field.relation) {
