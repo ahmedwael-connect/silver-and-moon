@@ -549,3 +549,31 @@ Per-task progress reports appended after completing each task.
 - `_sys_change_log` includes nullable `model_id` and `app_id` to support both model changes and app renames.
 
 **Open questions for CTO:** None.
+
+## T2.2 — Desired-state spec and differ (pure) — 2026-11-19
+
+**Built:**
+
+- Created `packages/shared/src/rebuild.ts` (Zod schemas and DTOs for `DesiredModelSpec`, `Plan`, `PlanStep`, `ApplyModelChangeInput`, `ChangeLogEntryDto`, `RenameAppInput`) and re-exported from `packages/shared/src/index.ts`.
+- Extended `apps/server/src/metadata/errors.ts` with all M2 error codes and HTTP status mappings.
+- Created `apps/server/src/metadata/rebuild/spec.ts` (deterministic new-field IDs, duplicate `clientKey`/`apiName`/unknown `id` checks) and `apps/server/src/metadata/rebuild/differ.ts` (pure semantic `ChangeSet` differ).
+- Added unit tests in `apps/server/test/metadata.differ.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 46 tests across 15 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Deterministic new-field ID: same inputs give same ID; different `clientKey` or `baseRevision` gives a different ID.
+- [x] Differ detects add, remove, rename `api_name`, rename `label`, reorder, `required`/`unique` flip, type change, option add/remove, relation change, model rename, and no-op.
+- [x] Renamed field is one rename op, not drop + add.
+- [x] Invalid specs (duplicate `clientKey`, duplicate `api_name`, unknown `id`, `archive: true` with fields) are rejected.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Deterministic new-field IDs (`sha256`) and M2 `MetadataError` HTTP status mapping.
+
+**Open questions for CTO:** None.

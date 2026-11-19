@@ -19,3 +19,4 @@ export interface AuthUser {
 }
 
 export * from "./metadata.js";
+export * from "./rebuild.js";

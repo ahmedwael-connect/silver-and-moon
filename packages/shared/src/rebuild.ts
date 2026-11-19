@@ -1,0 +1,112 @@
+import { z } from "zod";
+import { ApiNameSchema, FieldTypeSchema } from "./metadata.js";
+
+export const STEP_CLASSES = [
+  "metadata_only",
+  "safe",
+  "needs_confirmation",
+  "destructive",
+  "blocked",
+] as const;
+
+export const StepClassSchema = z.enum(STEP_CLASSES);
+export type StepClass = z.infer<typeof StepClassSchema>;
+
+export const AcknowledgeLevelSchema = z.enum(["needs_confirmation", "destructive"]);
+export type AcknowledgeLevel = z.infer<typeof AcknowledgeLevelSchema>;
+
+export const DesiredFieldSpecSchema = z
+  .object({
+    id: z.string().min(1).optional(),
+    clientKey: z.string().min(1).max(80).optional(),
+    apiName: ApiNameSchema,
+    label: z.string().trim().min(1, "Label is required").max(120),
+    type: FieldTypeSchema,
+    required: z.boolean().optional().default(false),
+    unique: z.boolean().optional().default(false),
+    config: z.record(z.string(), z.unknown()).optional().default({}),
+    backfillValue: z.unknown().optional(),
+  })
+  .refine((f) => Boolean(f.id) !== Boolean(f.clientKey), {
+    message: "Each field must specify exactly one of 'id' (existing) or 'clientKey' (new)",
+  });
+
+export type DesiredFieldSpec = z.input<typeof DesiredFieldSpecSchema>;
+export type ParsedDesiredFieldSpec = z.infer<typeof DesiredFieldSpecSchema>;
+
+export const DesiredModelUpdateSpecSchema = z
+  .object({
+    archive: z.literal(false).optional(),
+    apiName: ApiNameSchema,
+    label: z.string().trim().min(1, "Label is required").max(120),
+    fields: z.array(DesiredFieldSpecSchema),
+  })
+  .strict();
+
+export const DesiredModelArchiveSpecSchema = z
+  .object({
+    archive: z.literal(true),
+  })
+  .strict();
+
+export const DesiredModelSpecSchema = z.union([
+  DesiredModelArchiveSpecSchema,
+  DesiredModelUpdateSpecSchema,
+]);
+
+export type DesiredModelSpec = z.input<typeof DesiredModelSpecSchema>;
+export type ParsedDesiredModelSpec = z.infer<typeof DesiredModelSpecSchema>;
+
+export interface PreflightResult {
+  check: string;
+  passed: boolean;
+  affectedRows: number;
+  sampleRecordIds: string[];
+}
+
+export interface PlanStep {
+  id: string;
+  op: string;
+  targetFieldId?: string;
+  class: StepClass;
+  description: string;
+  sql: string[];
+  preflight?: PreflightResult;
+  blockedReason?: string;
+}
+
+export interface Plan {
+  modelId: string;
+  baseRevision: number;
+  planHash: string;
+  highestClass: StepClass;
+  steps: PlanStep[];
+  warnings: string[];
+  isNoop: boolean;
+}
+
+export const ApplyModelChangeInputSchema = z.object({
+  desiredSpec: DesiredModelSpecSchema,
+  planHash: z.string().min(1, "planHash is required"),
+  acknowledge: AcknowledgeLevelSchema.optional(),
+});
+export type ApplyModelChangeInput = z.input<typeof ApplyModelChangeInputSchema>;
+
+export const RenameAppInputSchema = z.object({
+  apiName: ApiNameSchema.optional(),
+  label: z.string().trim().min(1, "Label is required").max(120).optional(),
+});
+export type RenameAppInput = z.infer<typeof RenameAppInputSchema>;
+
+export interface ChangeLogEntryDto {
+  id: string;
+  appId: string | null;
+  modelId: string | null;
+  revisionFrom: number;
+  revisionTo: number;
+  planHash: string;
+  highestClass: StepClass;
+  steps: PlanStep[];
+  appliedBy: string | null;
+  appliedAt: string;
+}
