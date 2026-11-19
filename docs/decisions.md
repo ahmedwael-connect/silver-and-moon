@@ -56,3 +56,8 @@ Record every stack, tooling, and architectural decision made during the project 
 - **Decision:** Use Node's built-in `crypto.scrypt` with no external password-hashing dependency.
 - **Parameters & Source:** Following the OWASP Password Storage Cheat Sheet recommendation for `scrypt` (`N=2^17` = `131072`, `r=8`, `p=1`, 16-byte random salt, 64-byte derived key), stored as `scrypt$N$r$p$<salt_b64>$<hash_b64>` and verified with `crypto.timingSafeEqual`. `maxmem` is set to `max(256 MiB, 256 * N * r * p)` so Node does not reject the 128 MiB working memory required by `N=2^17, r=8, p=1`.
 - **Normalization & Policy:** Passwords are normalized with Unicode `NFKC` (never trimmed), must be 12–128 characters, and must not equal the user's email. Login automatically rehashes stored passwords when `N < SCRYPT_N`.
+
+### M3.5 (T3.5.4) — Opaque SHA-256 sessions & `AuthUser` identity shape
+
+- **Decision (Opaque sessions):** Use opaque 32-byte `base64url` session tokens stored as `sha256(token)` hex in `_sys_sessions`, rather than JWTs, so sessions can be revoked immediately on logout, user deactivation, password change, or admin reset, and a database leak does not expose usable tokens.
+- **Decision (`AuthUser` shape):** Extend `AuthUser` with optional `email?: string` and `displayName?: string`. User IDs are UUIDs stored in `_sys_users.id`, while `created_by` / `updated_by` in dynamic model tables remain `text` so both session UUIDs and M0–M3 dev-user string IDs (`dev-admin`, etc.) work without breaking existing data.

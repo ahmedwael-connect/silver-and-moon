@@ -1,5 +1,6 @@
 import { RoleNameSchema } from "@erp/shared";
 import { z } from "zod";
+import { DEFAULT_SCRYPT_N } from "./auth/password.js";
 
 export const DevUserSchema = z.object({
   token: z.string().min(1),
@@ -38,22 +39,71 @@ const devUsersEnvSchema = z
     return res.data;
   });
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  DATABASE_URL: z
-    .string()
-    .min(1, "DATABASE_URL is required")
-    .refine(
-      (val) => val.startsWith("postgres://") || val.startsWith("postgresql://"),
-      "DATABASE_URL must be a valid PostgreSQL connection string",
-    ),
-  DEV_API_TOKEN: z.string().min(1, "DEV_API_TOKEN is required").default("dev-secret-token"),
-  DEV_USERS: devUsersEnvSchema,
-  LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
-  STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
-});
+const booleanEnvSchema = z
+  .enum(["true", "false"])
+  .optional()
+  .transform((v) => v === "true");
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+    DATABASE_URL: z
+      .string()
+      .min(1, "DATABASE_URL is required")
+      .refine(
+        (val) => val.startsWith("postgres://") || val.startsWith("postgresql://"),
+        "DATABASE_URL must be a valid PostgreSQL connection string",
+      ),
+    DEV_API_TOKEN: z.string().min(1, "DEV_API_TOKEN is required").default("dev-secret-token"),
+    DEV_USERS: devUsersEnvSchema,
+    ENABLE_DEV_AUTH: booleanEnvSchema,
+    APP_ORIGIN: z.string().url().optional(),
+    COOKIE_SECURE: z.enum(["true", "false"]).optional(),
+    SCRYPT_N: z.coerce.number().int().min(1024).default(DEFAULT_SCRYPT_N),
+    SESSION_IDLE_HOURS: z.coerce.number().positive().default(12),
+    SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(14),
+    LOGIN_MAX_FAILURES: z.coerce.number().int().min(1).default(5),
+    LOGIN_WINDOW_MINUTES: z.coerce.number().positive().default(15),
+    LOGIN_LOCK_MINUTES: z.coerce.number().positive().default(15),
+    LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
+    STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
+  })
+  .transform((data) => ({
+    ...data,
+    COOKIE_SECURE:
+      data.COOKIE_SECURE !== undefined
+        ? data.COOKIE_SECURE === "true"
+        : data.NODE_ENV === "production",
+  }))
+  .superRefine((data, ctx) => {
+    if (data.NODE_ENV === "production") {
+      if (data.ENABLE_DEV_AUTH) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["ENABLE_DEV_AUTH"],
+          message: "ENABLE_DEV_AUTH cannot be true in production",
+        });
+      }
+      if (!data.APP_ORIGIN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["APP_ORIGIN"],
+          message: "APP_ORIGIN is required in production",
+        });
+      }
+      if (data.SCRYPT_N < DEFAULT_SCRYPT_N) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["SCRYPT_N"],
+          message: `SCRYPT_N must be at least ${DEFAULT_SCRYPT_N} in production`,
+        });
+      }
+    }
+  });
 
 export type AppConfig = z.infer<typeof envSchema>;
 

@@ -1,6 +1,10 @@
+import fastifyCookie from "@fastify/cookie";
 import type { ErrorResponse } from "@erp/shared";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import { ZodError } from "zod";
+import { AuthError } from "./auth/errors.js";
+import { CompositeAuthProvider, SessionAuthProvider } from "./auth/provider.js";
+import { SessionService } from "./auth/sessions.js";
 import {
   type AuthProvider,
   createAuthPreHandler,
@@ -22,7 +26,9 @@ export interface BuildAppOptions {
   logLevel?: string;
   devApiToken?: string;
   devUsers?: DevUserConfig[];
+  enableDevAuth?: boolean;
   authProvider?: AuthProvider;
+  sessionService?: SessionService;
   lockTimeoutMs?: number;
   statementTimeoutMs?: number;
 }
@@ -35,8 +41,23 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     requestIdHeader: "x-request-id",
   });
 
+  await app.register(fastifyCookie);
+
   app.setErrorHandler(
-    (error: FastifyError | MetadataError | DataError | ZodError, request, reply) => {
+    (error: FastifyError | MetadataError | DataError | AuthError | ZodError, request, reply) => {
+      if (error instanceof AuthError) {
+        if (error.retryAfterSeconds !== undefined) {
+          reply.header("Retry-After", String(error.retryAfterSeconds));
+        }
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+
       if (error instanceof DataError) {
         const body: ErrorResponse = {
           error: {
@@ -88,9 +109,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     },
   );
 
+  const sessionService = options.sessionService ?? new SessionService(options.db);
+  const devAuthEnabled =
+    options.enableDevAuth ??
+    (process.env.ENABLE_DEV_AUTH === "true" && process.env.NODE_ENV !== "production");
+  const devProvider = devAuthEnabled
+    ? new DevTokenAuthProvider(options.devApiToken ?? "dev-secret-token", options.devUsers ?? [])
+    : null;
   const authProvider =
     options.authProvider ??
-    new DevTokenAuthProvider(options.devApiToken ?? "dev-secret-token", options.devUsers ?? []);
+    new CompositeAuthProvider(devProvider, new SessionAuthProvider(sessionService));
   const authPreHandler = createAuthPreHandler(authProvider);
   const adminPreHandlers = [authPreHandler, requireRole("admin")];
 

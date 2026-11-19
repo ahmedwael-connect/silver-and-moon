@@ -24,6 +24,7 @@ async function main(): Promise<void> {
     logLevel: config.LOG_LEVEL,
     devApiToken: config.DEV_API_TOKEN,
     devUsers: config.DEV_USERS,
+    enableDevAuth: config.ENABLE_DEV_AUTH,
     lockTimeoutMs: config.LOCK_TIMEOUT_MS,
     statementTimeoutMs: config.STATEMENT_TIMEOUT_MS,
   });

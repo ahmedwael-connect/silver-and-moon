@@ -6,6 +6,8 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     env: {
       TZ: "Pacific/Auckland",
+      ENABLE_DEV_AUTH: "true",
+      SCRYPT_N: "1024",
     },
   },
 });

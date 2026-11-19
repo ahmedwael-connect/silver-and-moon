@@ -19,6 +19,8 @@ export interface ErrorResponse {
 export interface AuthUser {
   id: string;
   roles: string[];
+  email?: string;
+  displayName?: string;
 }
 
 export * from "./data.js";

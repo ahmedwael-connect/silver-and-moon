@@ -846,3 +846,12 @@ Per-task progress reports appended after completing each task.
 - Added `apps/server/scripts/admin-create.ts` and `admin:create` script in `apps/server/package.json` (reads password via `--password-stdin` or hidden TTY prompt, never in argv/env/logs).
 - Added integration tests `apps/server/test/auth.users.test.ts` (`A17`, `A19`, `A22`) — 3 passed.
 - Deferred: none.
+
+## M3.5 — T3.5.4 Sessions, AuthProvider, and config production guard
+
+- Extended `AuthUser` in `packages/shared/src/index.ts` with optional `email` and `displayName`.
+- Added `apps/server/src/auth/sessions.ts` (`SessionService` with injected clock, SHA-256 token storage, idle/absolute expiry, 1-minute sliding touch, DB role lookup per request) and `apps/server/src/auth/provider.ts` (`SessionAuthProvider`, `CompositeAuthProvider`).
+- Updated `apps/server/src/config.ts` with `ENABLE_DEV_AUTH`, `APP_ORIGIN`, `COOKIE_SECURE`, `SCRYPT_N`, session/throttle config, and `NODE_ENV=production` startup guards; registered `@fastify/cookie` and `AuthError` handling in `apps/server/src/app.ts`.
+- Logged opaque-session and `AuthUser` decisions in `docs/decisions.md`.
+- Added `apps/server/test/auth.sessions.test.ts` (`A04`, `A08`/`A09`, `A11`–`A14`, `A23`, `A27`, `A28`, `A30`) and updated `apps/server/test/config.test.ts` — 13 passed.
+- Deferred: none.
