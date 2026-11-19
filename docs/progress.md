@@ -655,3 +655,27 @@ Per-task progress reports appended after completing each task.
 - Parameterized `backfillValue` execution and configurable `LOCK_TIMEOUT_MS` / `STATEMENT_TIMEOUT_MS`.
 
 **Open questions for CTO:** None.
+
+## T2.6 — Model archive and app rename — 2026-11-19
+
+**Built:**
+
+- Created `apps/server/src/metadata/rebuild/modelOps.ts` (`planArchiveModel`, `applyArchiveModel`, `renameApp`).
+- Added Testcontainers integration tests in `apps/server/test/metadata.model-ops.test.ts` (S22 referenced/unreferenced model archive, S23 model rename, app rename + collision).
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 53 tests across 19 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Referenced model blocked with `MODEL_REFERENCED` and referencing field list; unreferenced model archived to `zm_<hex>_<rev>` with data intact.
+- [x] App rename updates `_sys_apps` metadata only (Postgres schema unchanged) and logs to `_sys_change_log`; collisions throw `APP_NAME_TAKEN`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- `archiveModel` uses `planModelChange`/`applyModelChange`; `renameApp` is a direct logged transaction.
+
+**Open questions for CTO:** None.
