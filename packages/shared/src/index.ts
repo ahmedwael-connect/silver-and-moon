@@ -6,10 +6,13 @@ export interface HealthResponse {
   version: string;
 }
 
+import type { ErrorDetail } from "./data.js";
+
 export interface ErrorResponse {
   error: {
     code: string;
     message: string;
+    details?: ErrorDetail[];
   };
 }
 
@@ -18,5 +21,6 @@ export interface AuthUser {
   roles: string[];
 }
 
+export * from "./data.js";
 export * from "./metadata.js";
 export * from "./rebuild.js";

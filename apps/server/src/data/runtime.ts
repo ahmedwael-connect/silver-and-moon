@@ -1,0 +1,156 @@
+import type { FieldDto, FieldType, OnDeleteAction } from "@erp/shared";
+import { physicalColumnName, physicalSchemaName, physicalTableName } from "../metadata/ids.js";
+import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
+
+export interface RuntimeRelation {
+  fieldId: string;
+  targetModelId: string;
+  onDelete: OnDeleteAction;
+}
+
+export interface RuntimeField {
+  id: string;
+  apiName: string;
+  label: string;
+  type: FieldType;
+  required: boolean;
+  unique: boolean;
+  config: Record<string, unknown>;
+  position: number;
+  physicalColumn: string;
+  relation?: RuntimeRelation;
+}
+
+export interface ModelRuntime {
+  modelId: string;
+  appId: string;
+  appApiName: string;
+  modelApiName: string;
+  revision: number;
+  physicalSchema: string;
+  physicalTable: string;
+  fields: readonly RuntimeField[];
+  fieldsByApiName: ReadonlyMap<string, RuntimeField>;
+  fieldsByPhysicalColumn: ReadonlyMap<string, RuntimeField>;
+  fieldsById: ReadonlyMap<string, RuntimeField>;
+}
+
+function toRuntimeField(field: FieldDto): RuntimeField {
+  return {
+    id: field.id,
+    apiName: field.apiName,
+    label: field.label,
+    type: field.type,
+    required: field.required,
+    unique: field.unique,
+    config: field.config,
+    position: field.position,
+    physicalColumn: physicalColumnName(field.id),
+    ...(field.relation ? { relation: field.relation } : {}),
+  };
+}
+
+export class ModelRuntimeCache {
+  private readonly byModelId = new Map<string, ModelRuntime>();
+
+  async resolveByApiName(
+    db: DbExecutor,
+    appApiName: string,
+    modelApiName: string,
+  ): Promise<ModelRuntime | null> {
+    const head = await db
+      .selectFrom("_sys_models as m")
+      .innerJoin("_sys_apps as a", "a.id", "m.app_id")
+      .select(["m.id", "m.revision"])
+      .where("a.api_name", "=", appApiName)
+      .where("m.api_name", "=", modelApiName)
+      .where("m.status", "=", "active")
+      .executeTakeFirst();
+
+    if (!head) {
+      return null;
+    }
+
+    const cached = this.byModelId.get(head.id);
+    if (
+      cached &&
+      cached.revision === head.revision &&
+      cached.appApiName === appApiName &&
+      cached.modelApiName === modelApiName
+    ) {
+      return cached;
+    }
+
+    return this.loadAndCache(db, head.id, appApiName);
+  }
+
+  async getById(db: DbExecutor, modelId: string): Promise<ModelRuntime | null> {
+    const head = await db
+      .selectFrom("_sys_models as m")
+      .innerJoin("_sys_apps as a", "a.id", "m.app_id")
+      .select(["m.id", "m.revision", "a.api_name as app_api_name"])
+      .where("m.id", "=", modelId)
+      .where("m.status", "=", "active")
+      .executeTakeFirst();
+
+    if (!head) {
+      this.byModelId.delete(modelId);
+      return null;
+    }
+
+    const cached = this.byModelId.get(head.id);
+    if (cached && cached.revision === head.revision) {
+      return cached;
+    }
+
+    return this.loadAndCache(db, head.id, head.app_api_name);
+  }
+
+  invalidate(modelId: string): void {
+    this.byModelId.delete(modelId);
+  }
+
+  clear(): void {
+    this.byModelId.clear();
+  }
+
+  private async loadAndCache(
+    db: DbExecutor,
+    modelId: string,
+    appApiName: string,
+  ): Promise<ModelRuntime | null> {
+    const full = await getModelWithFields(db, modelId);
+    if (!full || full.status !== "active") {
+      this.byModelId.delete(modelId);
+      return null;
+    }
+
+    const fields = full.fields.map(toRuntimeField);
+    const fieldsByApiName = new Map<string, RuntimeField>();
+    const fieldsByPhysicalColumn = new Map<string, RuntimeField>();
+    const fieldsById = new Map<string, RuntimeField>();
+
+    for (const f of fields) {
+      fieldsByApiName.set(f.apiName, f);
+      fieldsByPhysicalColumn.set(f.physicalColumn, f);
+      fieldsById.set(f.id, f);
+    }
+
+    const runtime: ModelRuntime = {
+      modelId: full.id,
+      appId: full.appId,
+      appApiName,
+      modelApiName: full.apiName,
+      revision: full.revision,
+      physicalSchema: physicalSchemaName(full.appId),
+      physicalTable: physicalTableName(full.id),
+      fields,
+      fieldsByApiName,
+      fieldsByPhysicalColumn,
+      fieldsById,
+    };
+
+    this.byModelId.set(modelId, runtime);
+    return runtime;
+  }
+}

@@ -755,3 +755,11 @@ Per-task progress reports appended after completing each task.
 - Verified git hygiene (`git ls-files | grep -E '(^|/)\.env'` only `.env.example`, no `.env` in git history).
 - Tested: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — 20 test files, 112 tests passed.
 - Deferred: none.
+
+## M3 — T3.1 Model runtime and cache
+
+- Added `packages/shared/src/data.ts` with `ErrorDetail`, `FilterOperator`, `FilterNode`, `PermissionInput`, `PermissionDto`, `DataRecord`, `ListDataResponse`, and `SingleDataResponse`; updated `ErrorResponse` in `packages/shared/src/index.ts` to support optional `details`.
+- Added `apps/server/src/data/runtime.ts` implementing `ModelRuntime` and `ModelRuntimeCache` (single-query resolution + revision check, active fields only, physical names, relation targets, instant invalidation on M2 revision bump or archive).
+- Added `apps/server/test/data.runtime.test.ts` (Testcontainers) verifying resolution, cache hit with 1 query, M2 apply invalidation, and archived model exclusion.
+- Tested: `pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/data.runtime.test.ts` — 2 passed.
+- Deferred: none.
