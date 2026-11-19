@@ -771,3 +771,10 @@ Per-task progress reports appended after completing each task.
 - Logged decisions in `docs/decisions.md`.
 - Added unit tests `apps/server/test/data.field-runtime.test.ts` covering `D02`, `D03`–`D07`, and `D25` (validation side) — 7 passed.
 - Deferred: none.
+
+## M3 — T3.3 Filter, sort, and pagination compiler
+
+- Added `apps/server/src/data/errors.ts` defining `DataError` and HTTP status mappings for all M3 error codes.
+- Added `apps/server/src/data/filter.ts` implementing `compileFilterAst`, `parseAndCompileFilter`, `parseSort`, `parsePagination`, `parseFieldsProjection`, and `parseExpand` with depth<=5, nodes<=50, `ILIKE` literal escaping (`\`, `%`, `_`), bound `$1..$N` parameters, sort max 3 keys + `id` tie-breaker, and pagination default 50 / max 200.
+- Added unit tests `apps/server/test/data.filter.test.ts` covering `D15`–`D18` and sort/pagination parsing — 5 passed.
+- Deferred: none.
