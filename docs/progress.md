@@ -855,3 +855,11 @@ Per-task progress reports appended after completing each task.
 - Logged opaque-session and `AuthUser` decisions in `docs/decisions.md`.
 - Added `apps/server/test/auth.sessions.test.ts` (`A04`, `A08`/`A09`, `A11`–`A14`, `A23`, `A27`, `A28`, `A30`) and updated `apps/server/test/config.test.ts` — 13 passed.
 - Deferred: none.
+
+## M3.5 — T3.5.5 Throttling, auth events, and Pino redaction
+
+- Added `apps/server/src/auth/throttle.ts` (`LoginThrottleService` with `(email, ip)` DB tracking, 5 failures / 15m lock, `429 TOO_MANY_ATTEMPTS` + `Retry-After`, reset on success).
+- Added `apps/server/src/auth/events.ts` (`AuthEventLogger` for `_sys_auth_events`) and `apps/server/src/auth/login.ts` (`AuthLoginService` with constant-work dummy `scrypt` verification on unknown/inactive accounts and automatic rehash on login).
+- Configured Fastify Pino `redact` in `apps/server/src/app.ts` to strip `authorization`, `cookie`, `set-cookie`, and `password`/`currentPassword`/`newPassword` fields.
+- Added `apps/server/test/auth.throttle-events.test.ts` (`A05`, `A06`, `A07`, `A25`, `A29`) — 5 passed.
+- Deferred: none.

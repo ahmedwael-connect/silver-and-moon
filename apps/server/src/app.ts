@@ -1,6 +1,10 @@
 import fastifyCookie from "@fastify/cookie";
 import type { ErrorResponse } from "@erp/shared";
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import Fastify, {
+  type FastifyError,
+  type FastifyInstance,
+  type FastifyServerOptions,
+} from "fastify";
 import { ZodError } from "zod";
 import { AuthError } from "./auth/errors.js";
 import { CompositeAuthProvider, SessionAuthProvider } from "./auth/provider.js";
@@ -24,6 +28,7 @@ import { registerPermissionRoutes } from "./routes/permissions.js";
 export interface BuildAppOptions {
   db: DbClient;
   logLevel?: string;
+  logStream?: NodeJS.WritableStream;
   devApiToken?: string;
   devUsers?: DevUserConfig[];
   enableDevAuth?: boolean;
@@ -33,11 +38,30 @@ export interface BuildAppOptions {
   statementTimeoutMs?: number;
 }
 
+const LOG_REDACT_PATHS = [
+  "req.headers.authorization",
+  "req.headers.cookie",
+  "res.headers['set-cookie']",
+  "*.password",
+  "*.currentPassword",
+  "*.newPassword",
+  "password",
+  "currentPassword",
+  "newPassword",
+];
+
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
-  const app = Fastify({
-    logger: {
-      level: options.logLevel ?? "info",
+  const loggerOptions: FastifyServerOptions["logger"] = {
+    level: options.logLevel ?? "info",
+    redact: {
+      paths: LOG_REDACT_PATHS,
+      censor: "[REDACTED]",
     },
+    ...(options.logStream ? { stream: options.logStream } : {}),
+  };
+
+  const app = Fastify({
+    logger: loggerOptions,
     requestIdHeader: "x-request-id",
   });
 
