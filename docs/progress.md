@@ -878,3 +878,11 @@ Per-task progress reports appended after completing each task.
 - Added `apps/server/test/auth.integration.test.ts` (`A26`) verifying real session UUID `createdBy` on Data API writes, DB `reader` role write denial, and DB `admin` role full access — 1 passed.
 - Added "Authentication (M3.5)" section to `README.md` with endpoint table, cookie vs bearer guide, production checklist, and curl walkthrough.
 - Deferred: none.
+
+## M3.5 — T3.5.8 Gate suite, docs, and handover
+
+- Added `apps/server/test/auth.gate.test.ts` with 30 individual named tests (`A01`–`A30`).
+- Updated `apps/server/src/auth/sessions.ts` (`SESSION_TOKEN_PATTERN`) to reject short/malformed tokens before hitting the database.
+- Updated `docs/deferred.md` moving M3.5 authentication to **Done**.
+- Verified full local gate: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — 37 server test files (240 tests), web build, and Playwright E2E all passed under `TZ=Pacific/Auckland`.
+- Deferred: see `docs/deferred.md` (Still deferred section).

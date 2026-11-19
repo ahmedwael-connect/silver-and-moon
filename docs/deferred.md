@@ -7,10 +7,10 @@
 - **M2:** Editing, renaming, dropping/archiving, and rebuilding models/fields (`planModelChange`, `applyModelChange`, `planArchiveModel`, `applyArchiveModel`, `renameApp`).
 - **M2:** Circular / cross-model relation creation via `addField` in `applyModelChange`.
 - **M3:** `select` option validation at runtime in `FIELD_RUNTIME_REGISTRY` (replacing SQL `CHECK` constraints so historical values remain readable).
+- **M3.5:** Real authentication (`_sys_users`, `_sys_user_roles`, `_sys_sessions`, `_sys_login_attempts`, `_sys_auth_events`, `scrypt` password hashing, CSRF, throttling, Pino redaction, and `admin:create` CLI).
 
 ## Still deferred
 
-- **M3.5 (in progress):** Real authentication (users table, passwords, sessions, throttling, auth events) — replacing `DEV_API_TOKEN` / `DEV_USERS`.
 - **M4:** Builder UI, login screen, and generic record renderers.
 - **M5:** Sandboxed QuickJS scripting runtime and scripting hooks (`before`/`after` create).
 - **Beyond M3.5:**

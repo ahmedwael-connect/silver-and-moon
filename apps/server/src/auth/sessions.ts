@@ -5,7 +5,7 @@ import type { DbClient } from "../db/client.js";
 export const DEFAULT_IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
 export const DEFAULT_ABSOLUTE_TIMEOUT_MS = 14 * 24 * 60 * 60 * 1000;
 export const SLIDING_TOUCH_INTERVAL_MS = 60 * 1000;
-const MAX_RAW_TOKEN_LENGTH = 512;
+const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 
 export function hashSessionToken(rawToken: string): string {
   return createHash("sha256").update(rawToken, "utf8").digest("hex");
@@ -71,7 +71,7 @@ export class SessionService {
   }
 
   async lookupSession(rawToken: string): Promise<SessionLookupResult | null> {
-    if (!rawToken || rawToken.length > MAX_RAW_TOKEN_LENGTH) {
+    if (!SESSION_TOKEN_PATTERN.test(rawToken)) {
       return null;
     }
 
