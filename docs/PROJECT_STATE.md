@@ -1,0 +1,59 @@
+# Project State
+
+**Product:** Open-source, self-hosted, blank-canvas metadata-driven ERP platform. Single tenant per deployment (one Postgres database per customer), with multiple companies per deployment (`M3.6`). Customers customize through apps and scripts, never by editing engine code.
+
+## Stack
+
+- **Language:** TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`, no `any`)
+- **Runtime & Monorepo:** Node 22 LTS, `pnpm` workspaces (`apps/server`, `apps/web`, `packages/shared`)
+- **Backend:** Fastify, Zod, Kysely, PostgreSQL 17
+- **Frontend:** React, Vite, Tailwind CSS v4, TanStack Query
+- **Testing & CI:** Vitest + Testcontainers (`TZ=Pacific/Auckland`), Playwright, GitHub Actions
+
+## Repository Layout
+
+- `packages/shared/src/`: Shared Zod schemas and DTOs (`index.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`)
+- `apps/server/src/db/`: Kysely client and migrations (`001`–`005`; `M3.6` adds `006`)
+- `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner, drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
+- `apps/server/src/data/`: M3 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`)
+- `apps/server/src/auth/`: M3.5 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `stub.ts`)
+- `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/meta/*`, `/data/*`)
+- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`)
+- `apps/web/`: Vite + React shell and Playwright E2E smoke tests (`e2e/`)
+- `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`
+
+## Run & Test
+
+```bash
+docker compose up -d --wait
+pnpm dev
+# Full gate:
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e
+```
+
+## Milestone Status
+
+| Milestone | Status      | Summary                                                                                                       |
+| --------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| M0        | Done        | Monorepo, CI, health route, config, migrations runner                                                         |
+| M1        | Done        | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier      |
+| M2        | Done        | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops   |
+| M3        | Done        | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions            |
+| M3.5      | Done        | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI           |
+| M3.6      | In Progress | Multi-company foundation (`_sys_companies`, memberships, model scope, data-engine isolation) + auth hardening |
+
+## Architectural Invariants
+
+1. User input never becomes SQL text; values are bound parameters; names resolve through the catalog.
+2. Physical names derive from immutable IDs; renames are metadata-only.
+3. Schema changes happen only through plan, acknowledge, apply. A rebuild never deletes user data (it archives).
+4. All record access goes through the data engine. (From M3.6: that engine is the **only** enforcement point for company isolation.)
+5. Clients never see raw Postgres errors, SQL, or physical names.
+6. Secrets (passwords, tokens, cookies, hashes) never appear in logs, events, responses, or git.
+7. Dev auth can never run in production.
+8. One named test per scenario ID; tests are never skipped, weakened, or deleted to get green.
+9. Every decision is logged in `docs/decisions.md` in the same task that makes it.
+
+## Roadmap
+
+`M3.6` (Multi-company & auth hardening) -> `M4` (Builder UI & record views) -> `M4.5` (Self-hosting package) -> `M5` (Scripting + declarative rules) -> `M6` (UI effects/wizards) -> `M7` (Script editor) -> `M7.5` (ERP platform features) -> `M8` (Packaging + locked paid apps) -> `M9` (Dogfood apps).

@@ -6,7 +6,7 @@
 - **M1 / CI:** GitHub remote connected and GitHub Actions CI pipeline running `typecheck`, `lint`, `format:check`, `test`, `web build`, and Playwright E2E.
 - **M2:** Editing, renaming, dropping/archiving, and rebuilding models/fields (`planModelChange`, `applyModelChange`, `planArchiveModel`, `applyArchiveModel`, `renameApp`).
 - **M2:** Circular / cross-model relation creation via `addField` in `applyModelChange`.
-- **M3:** `select` option validation at runtime in `FIELD_RUNTIME_REGISTRY` (replacing SQL `CHECK` constraints so historical values remain readable).
+- **M3:** Generic Data API (`/data/:app/:model` CRUD, filter AST, sort, offset paging, `fields`, `expand`), runtime field registry, per-model role permissions (`_sys_permissions`, `PUT`/`GET`/`DELETE /meta/permissions`, `DEV_USERS`), and `select` option validation at runtime in `FIELD_RUNTIME_REGISTRY` (replacing SQL `CHECK` constraints so historical values remain readable).
 - **M3.5:** Real authentication (`_sys_users`, `_sys_user_roles`, `_sys_sessions`, `_sys_login_attempts`, `_sys_auth_events`, `scrypt` password hashing, CSRF, throttling, Pino redaction, and `admin:create` CLI).
 
 ## Still deferred

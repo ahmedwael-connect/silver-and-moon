@@ -33,3 +33,4 @@ in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
 
 After every task, append to docs/progress.md: what you built, what you tested
 (with commands), what you deferred, and any open questions.
+Update docs/PROJECT_STATE.md at the end of every milestone.

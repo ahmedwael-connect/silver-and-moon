@@ -886,3 +886,12 @@ Per-task progress reports appended after completing each task.
 - Updated `docs/deferred.md` moving M3.5 authentication to **Done**.
 - Verified full local gate: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — 37 server test files (240 tests), web build, and Playwright E2E all passed under `TZ=Pacific/Auckland`.
 - Deferred: see `docs/deferred.md` (Still deferred section).
+
+## M3.6 — T3.6.0 Carry-overs and context files
+
+- Confirmed reading `AGENTS.md`, `README.md`, `docs/decisions.md`, `docs/deferred.md`, and the last entries of `docs/progress.md`.
+- Updated `docs/deferred.md` Done section with M3 Data API and per-model permissions items.
+- Created `docs/PROJECT_STATE.md` with stack, repo layout, run/test commands, milestone status, the 9 architectural invariants, and roadmap.
+- Added pointer to `docs/PROJECT_STATE.md` in `AGENTS.md`.
+- Verified: `pnpm format && pnpm format:check`.
+- Deferred: none.
