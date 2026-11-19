@@ -24,19 +24,28 @@ export interface RecordAuthEventInput {
   detail?: Record<string, unknown>;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export class AuthEventLogger {
   constructor(private readonly db: DbClient) {}
 
   async record(input: RecordAuthEventInput): Promise<void> {
+    const rawUserId = input.userId ?? null;
+    const isUuid = rawUserId !== null && UUID_REGEX.test(rawUserId);
+    const detail: Record<string, unknown> = { ...(input.detail ?? {}) };
+    if (rawUserId !== null && !isUuid && detail.actorId === undefined) {
+      detail.actorId = rawUserId;
+    }
+
     await this.db
       .insertInto("_sys_auth_events")
       .values({
         event: input.event,
-        user_id: input.userId ?? null,
+        user_id: isUuid ? rawUserId : null,
         email: input.email ?? null,
         ip: input.ip ?? null,
         user_agent: input.userAgent ?? null,
-        detail: input.detail ?? {},
+        detail,
       })
       .execute();
   }

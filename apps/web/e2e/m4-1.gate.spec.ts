@@ -255,14 +255,14 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
     await expect(tab2.getByRole("heading", { name: /Welcome to Main Company/ })).toBeVisible();
   });
 
-  test("E09: non-admin gets 403 on /admin and /builder while admin reaches placeholders", async ({
+  test("E09: non-admin gets 403 on /settings and /builder while admin reaches placeholders", async ({
     page,
   }) => {
     await page.goto("/login");
     await loginViaUi(page, readerEmail, basePassword);
     await expect(page).toHaveURL(/\/c\/MAIN/);
 
-    await page.goto("/admin");
+    await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 
     await page.goto("/builder");
@@ -275,7 +275,7 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
     await loginViaUi(page, adminEmail, basePassword);
     await expect(page).toHaveURL(/\/c\/MAIN/);
 
-    await page.goto("/admin");
+    await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
 
     await page.goto("/builder");

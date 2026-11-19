@@ -10,10 +10,13 @@
 - **M3.5:** Real authentication (`_sys_users`, `_sys_user_roles`, `_sys_sessions`, `_sys_login_attempts`, `_sys_auth_events`, `scrypt` password hashing, CSRF, throttling, Pino redaction, and `admin:create` CLI).
 - **M3.6:** Multi-company foundation (`_sys_companies`, `_sys_user_companies`, `_sys_models.scope`, composite per-company uniqueness, `X-Company-Id` resolution, `applyCompanyScope` choke point, M2 rebuild parity) and auth hardening (`TRUST_PROXY`, `scrypt` concurrency cap, per-IP login rate limit).
 - **M4.1:** Frontend foundation (`GET /catalog`, shared `ERROR_CODES`, typed API client, `HttpOnly` cookie session flow, `/c/:companyCode` switcher, catalog-driven app shell, state kit, and Playwright + axe-core E2E suite).
+- **M4.2:** Record list views (`FILTER_OPERATORS_BY_FIELD_TYPE` shared contract, `getDisplayField` heuristic, exhaustive `CELL_RENDERERS` and `FILTER_VALUE_EDITORS`, string-exact decimal formatting, timezone-safe calendar date formatting, URL-driven list state with Zod + catalog validation, `@tanstack/react-table` manual-mode `DataTable`, quick search, filter builder with 20-result relation picker, column chooser with `localStorage` persistence, and single-shot stale-catalog recovery).
 
 ## Still deferred
 
-- **M4.2–M4.4:** Record list/form views (M4.2), visual builder UI (M4.3), and admin screens for users/roles/companies/change log (M4.4).
+- **M4.3–M4.6:** Record form views: create/edit/delete/relation picker (M4.3), visual builder UI including explicit per-model display field and default column settings (M4.4), admin screens for users/roles/companies/change log (M4.5), and self-hosting package (M4.6, renamed from M4.5).
+  - **Lazy (on-demand) total counts for very large tables:** `M4.2` list views always pass `withTotal=true`; lazy or estimated counts for massive tables and virtualized rows (beyond the 100-row page cap) are deferred.
+  - **Bulk list actions & alternative views:** Bulk selection/actions, CSV/Excel import/export, saved views, group by, aggregates, and kanban views are deferred.
   - **Known M4.1 UI limitation:** A user with **no company memberships** can still access `shared` models via the HTTP Data API, but the UI routes company views under `/c/:companyCode/...` and displays a "no company access, ask an administrator" page. Shared-model-only UI without a company is deferred.
   - **i18n / RTL & Dark Mode:** Groundwork (`i18next` `t()` keys and logical CSS utilities + `dir` attribute plumbing) lands in M4.1; Arabic translation, RTL visual QA, and dark mode are deferred.
 - **M5:** Sandboxed QuickJS scripting runtime and scripting hooks (`before`/`after` create).

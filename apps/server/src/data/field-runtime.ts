@@ -1,4 +1,4 @@
-import type { FieldType, FilterOperator } from "@erp/shared";
+import { type FieldType, FILTER_OPERATORS_BY_FIELD_TYPE, type FilterOperator } from "@erp/shared";
 import type { RuntimeField } from "./runtime.js";
 
 export interface FieldValidationFailure {
@@ -14,10 +14,6 @@ export interface FieldRuntime {
   selectExpr: (physicalColumn: string) => string;
   fromDb: (raw: unknown, field: RuntimeField) => unknown;
 }
-
-const COMMON_OPS: readonly FilterOperator[] = ["eq", "ne", "in", "nin", "isnull"];
-const ORDERED_OPS: readonly FilterOperator[] = [...COMMON_OPS, "gt", "gte", "lt", "lte"];
-const TEXT_OPS: readonly FilterOperator[] = [...COMMON_OPS, "contains", "startswith", "endswith"];
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATETIME_PATTERN =
@@ -75,7 +71,7 @@ function normalizeDecimalString(value: unknown): string | null {
 export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
   text: {
     type: "text",
-    allowedFilterOps: TEXT_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.text,
     validateInput(value) {
       if (typeof value !== "string") {
         return { code: "INVALID_TYPE", message: "Expected a string" };
@@ -95,7 +91,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   number: {
     type: "number",
-    allowedFilterOps: ORDERED_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.number,
     validateInput(value) {
       if (typeof value !== "number" || !Number.isInteger(value)) {
         return { code: "INVALID_TYPE", message: "Expected an integer" };
@@ -121,7 +117,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   decimal: {
     type: "decimal",
-    allowedFilterOps: ORDERED_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.decimal,
     validateInput(value, field) {
       const normalized = normalizeDecimalString(value);
       if (normalized === null) {
@@ -159,7 +155,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   boolean: {
     type: "boolean",
-    allowedFilterOps: COMMON_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.boolean,
     validateInput(value) {
       if (typeof value !== "boolean") {
         return { code: "INVALID_TYPE", message: "Expected a boolean" };
@@ -179,7 +175,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   date: {
     type: "date",
-    allowedFilterOps: ORDERED_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.date,
     validateInput(value) {
       if (typeof value !== "string") {
         return { code: "INVALID_TYPE", message: "Expected a YYYY-MM-DD date string" };
@@ -209,7 +205,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   datetime: {
     type: "datetime",
-    allowedFilterOps: ORDERED_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.datetime,
     validateInput(value) {
       if (typeof value !== "string") {
         return {
@@ -257,7 +253,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   select: {
     type: "select",
-    allowedFilterOps: COMMON_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.select,
     validateInput(value, field) {
       if (typeof value !== "string") {
         return { code: "INVALID_TYPE", message: "Expected a string option value" };
@@ -284,7 +280,7 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
 
   many_to_one: {
     type: "many_to_one",
-    allowedFilterOps: COMMON_OPS,
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.many_to_one,
     validateInput(value) {
       if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
         return { code: "INVALID_TYPE", message: "Expected a valid UUID string" };

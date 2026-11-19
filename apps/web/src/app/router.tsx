@@ -9,7 +9,8 @@ import { AdminPlaceholderPage } from "@/routes/admin-placeholder";
 import { BuilderPlaceholderPage } from "@/routes/builder-placeholder";
 import { CompanyHomePage } from "@/routes/company-home";
 import { LoginPage } from "@/routes/login";
-import { ModelPlaceholderPage } from "@/routes/model-placeholder";
+import { NewRecordPlaceholderPage } from "@/routes/new-record-placeholder";
+import { RecordListPage } from "@/routes/record-list";
 
 function RootProvidersLayout(): ReactElement {
   return (
@@ -18,6 +19,25 @@ function RootProvidersLayout(): ReactElement {
     </AuthProvider>
   );
 }
+
+export const BROWSER_ROUTE_PREFIXES = [
+  "/login",
+  "/c",
+  "/builder",
+  "/settings",
+  "/403",
+  "/404",
+] as const;
+
+export const API_ROUTE_PREFIXES = [
+  "/auth",
+  "/data",
+  "/catalog",
+  "/meta",
+  "/admin",
+  "/health",
+  "/me",
+] as const;
 
 export const appRoutes: RouteObject[] = [
   {
@@ -38,7 +58,8 @@ export const appRoutes: RouteObject[] = [
                 element: <AppShell />,
                 children: [
                   { index: true, element: <CompanyHomePage /> },
-                  { path: "apps/:app/:model", element: <ModelPlaceholderPage /> },
+                  { path: "apps/:app/:model", element: <RecordListPage /> },
+                  { path: "apps/:app/:model/new", element: <NewRecordPlaceholderPage /> },
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },
@@ -49,8 +70,8 @@ export const appRoutes: RouteObject[] = [
             children: [
               { path: "/builder/*", element: <BuilderPlaceholderPage /> },
               { path: "/builder", element: <BuilderPlaceholderPage /> },
-              { path: "/admin/*", element: <AdminPlaceholderPage /> },
-              { path: "/admin", element: <AdminPlaceholderPage /> },
+              { path: "/settings/*", element: <AdminPlaceholderPage /> },
+              { path: "/settings", element: <AdminPlaceholderPage /> },
             ],
           },
         ],
@@ -59,6 +80,27 @@ export const appRoutes: RouteObject[] = [
     ],
   },
 ];
+
+export function collectBrowserTopLevelPrefixes(routes: RouteObject[] = appRoutes): Set<string> {
+  const prefixes = new Set<string>();
+  function visit(nodes: RouteObject[], parentHasPrefix: boolean): void {
+    for (const node of nodes) {
+      let hasTopPrefix = parentHasPrefix;
+      if (!parentHasPrefix && typeof node.path === "string" && node.path.startsWith("/")) {
+        const firstSegment = node.path.split("/").filter(Boolean)[0];
+        if (firstSegment && firstSegment !== "*") {
+          prefixes.add(`/${firstSegment}`);
+          hasTopPrefix = true;
+        }
+      }
+      if (node.children) {
+        visit(node.children, hasTopPrefix);
+      }
+    }
+  }
+  visit(routes, false);
+  return prefixes;
+}
 
 export function createAppRouter(): ReturnType<typeof createBrowserRouter> {
   return createBrowserRouter(appRoutes);

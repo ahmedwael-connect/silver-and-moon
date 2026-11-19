@@ -4,6 +4,8 @@ import {
   type FilterNode,
   FilterNodeSchema,
   type FilterOperator,
+  SYSTEM_COLUMN_FILTER_OPERATORS,
+  type SystemColumnName,
 } from "@erp/shared";
 import { DataError } from "./errors.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
@@ -18,20 +20,17 @@ export const MAX_LIMIT = 200;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface SystemColumnSpec {
+export interface SystemColumnSpec {
   physicalColumn: string;
   allowedOps: readonly FilterOperator[];
   validateValue: (value: unknown) => string | null;
   toParam: (value: unknown) => unknown;
 }
 
-const COMMON_OPS: readonly FilterOperator[] = ["eq", "ne", "in", "nin", "isnull"];
-const ORDERED_OPS: readonly FilterOperator[] = [...COMMON_OPS, "gt", "gte", "lt", "lte"];
-
-const SYSTEM_COLUMNS: Record<string, SystemColumnSpec> = {
+export const SYSTEM_COLUMNS: Record<SystemColumnName, SystemColumnSpec> = {
   id: {
     physicalColumn: "id",
-    allowedOps: COMMON_OPS,
+    allowedOps: SYSTEM_COLUMN_FILTER_OPERATORS.id,
     validateValue(value) {
       return typeof value === "string" && UUID_PATTERN.test(value)
         ? null
@@ -41,7 +40,7 @@ const SYSTEM_COLUMNS: Record<string, SystemColumnSpec> = {
   },
   createdAt: {
     physicalColumn: "created_at",
-    allowedOps: ORDERED_OPS,
+    allowedOps: SYSTEM_COLUMN_FILTER_OPERATORS.createdAt,
     validateValue(value) {
       const dummyField = {
         id: "createdAt",
@@ -61,7 +60,7 @@ const SYSTEM_COLUMNS: Record<string, SystemColumnSpec> = {
   },
   updatedAt: {
     physicalColumn: "updated_at",
-    allowedOps: ORDERED_OPS,
+    allowedOps: SYSTEM_COLUMN_FILTER_OPERATORS.updatedAt,
     validateValue(value) {
       const dummyField = {
         id: "updatedAt",
@@ -81,7 +80,7 @@ const SYSTEM_COLUMNS: Record<string, SystemColumnSpec> = {
   },
   createdBy: {
     physicalColumn: "created_by",
-    allowedOps: COMMON_OPS,
+    allowedOps: SYSTEM_COLUMN_FILTER_OPERATORS.createdBy,
     validateValue(value) {
       return typeof value === "string" ? null : "Expected a string";
     },
@@ -89,13 +88,17 @@ const SYSTEM_COLUMNS: Record<string, SystemColumnSpec> = {
   },
   updatedBy: {
     physicalColumn: "updated_by",
-    allowedOps: COMMON_OPS,
+    allowedOps: SYSTEM_COLUMN_FILTER_OPERATORS.updatedBy,
     validateValue(value) {
       return typeof value === "string" ? null : "Expected a string";
     },
     toParam: (v) => v,
   },
 };
+
+function getSystemColumn(fieldName: string): SystemColumnSpec | undefined {
+  return (SYSTEM_COLUMNS as Record<string, SystemColumnSpec | undefined>)[fieldName];
+}
 
 export interface CompiledFilter {
   sql: string;
@@ -125,7 +128,7 @@ interface TargetColumn {
 }
 
 function resolveFilterTarget(runtime: ModelRuntime, fieldName: string): TargetColumn | null {
-  const sys = SYSTEM_COLUMNS[fieldName];
+  const sys = getSystemColumn(fieldName);
   if (sys) {
     return {
       physicalColumn: sys.physicalColumn,
@@ -377,7 +380,7 @@ export function parseSort(runtime: ModelRuntime, rawSort: string | undefined): S
       throw new DataError("INVALID_QUERY", "Empty sort field name");
     }
 
-    const sys = SYSTEM_COLUMNS[fieldName];
+    const sys = getSystemColumn(fieldName);
     if (sys) {
       if (sys.physicalColumn === "id") {
         hasId = true;
@@ -452,7 +455,7 @@ export function parseFieldsProjection(
     if (token === "") {
       throw new DataError("INVALID_QUERY", "Empty field name in fields parameter");
     }
-    if (!SYSTEM_COLUMNS[token] && !runtime.fieldsByApiName.has(token)) {
+    if (!getSystemColumn(token) && !runtime.fieldsByApiName.has(token)) {
       throw new DataError("INVALID_QUERY", `Unknown field "${token}" in fields parameter`);
     }
     selected.add(token);

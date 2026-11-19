@@ -57,10 +57,11 @@ export async function registerAuthRoutes(
     }
     await deps.eventLogger.record({
       event: "logout",
-      userId: request.user?.id ?? null,
+      userId: request.isDevUser ? null : (request.user?.id ?? null),
       email: request.user?.email ?? null,
       ip: request.ip,
       userAgent: request.headers["user-agent"] ?? null,
+      ...(request.isDevUser ? { detail: { actorId: request.user?.id ?? null } } : {}),
     });
     reply.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,
@@ -72,15 +73,16 @@ export async function registerAuthRoutes(
   });
 
   app.post("/auth/logout-all", { preHandler: authPreHandlers }, async (request, reply) => {
-    if (request.user) {
+    if (request.user && !request.isDevUser) {
       await deps.sessionService.revokeAllUserSessions(request.user.id);
     }
     await deps.eventLogger.record({
       event: "logout_all",
-      userId: request.user?.id ?? null,
+      userId: request.isDevUser ? null : (request.user?.id ?? null),
       email: request.user?.email ?? null,
       ip: request.ip,
       userAgent: request.headers["user-agent"] ?? null,
+      ...(request.isDevUser ? { detail: { actorId: request.user?.id ?? null } } : {}),
     });
     reply.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,
@@ -108,7 +110,7 @@ export async function registerAuthRoutes(
   app.post("/auth/change-password", { preHandler: authPreHandlers }, async (request, reply) => {
     const body = ChangePasswordBodySchema.parse(request.body);
     const user = request.user;
-    if (!user) {
+    if (!user || request.isDevUser) {
       return reply.status(401).send({ error: { code: "UNAUTHORIZED", message: "Unauthorized" } });
     }
 

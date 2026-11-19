@@ -237,7 +237,7 @@ The web application (`apps/web`) is built with React 19, Vite, React Router v7, 
 
 ### Development Proxy & `APP_ORIGIN`
 
-- In development (`pnpm dev`), Vite runs on `http://localhost:5173` and proxies API paths (`/auth`, `/data`, `/catalog`, `/meta`, `/admin`, `/health`, `/me`) to `VITE_API_TARGET` (`http://127.0.0.1:3001`), bypassing `Accept: text/html` browser navigations so SPA routes (`/admin`, `/builder`) still load `index.html`.
+- In development (`pnpm dev`), Vite runs on `http://localhost:5173` and proxies API paths (`/auth`, `/data`, `/catalog`, `/meta`, `/admin`, `/health`, `/me`) to `VITE_API_TARGET` (`http://127.0.0.1:3001`). Browser top-level route prefixes (`/login`, `/c`, `/builder`, `/settings`, `/403`, `/404`) are strictly disjoint from API route prefixes (`X01`).
 - Because cookie-authenticated mutations check `Origin === APP_ORIGIN`, `.env` must set `APP_ORIGIN` to the exact origin the browser visits (`http://localhost:5173` locally; Playwright E2E sets `http://127.0.0.1:5173`).
 
 ### Folder Structure (`apps/web/src/`)
@@ -250,10 +250,55 @@ The web application (`apps/web`) is built with React 19, Vite, React Router v7, 
 - `lib/errors/`: typed errors (`ApiError`, `NetworkError`, `TimeoutError`, `NonJsonResponseError`, `ContractError`) and exhaustive `ERROR_MESSAGE_KEYS`
 - `lib/query-keys.ts`: TanStack Query key factory (company-scoped keys include `companyCode`)
 - `lib/i18n/`: `i18next` setup, `en.json`, and `document.documentElement.dir` plumbing
-- `routes/`: thin route components (`/login`, `/c/:companyCode`, `/c/:companyCode/apps/:app/:model`, `/builder`, `/admin`)
+- `routes/`: thin route components (`/login`, `/c/:companyCode`, `/c/:companyCode/apps/:app/:model`, `/builder`, `/settings`)
 
 ### Company URLs & Conventions
 
 - Every company-scoped view lives under `/c/:companyCode/...`. Switching companies cancels in-flight queries, clears the TanStack Query cache + catalog ETag cache, and navigates to the new `:companyCode` prefix so two browser tabs on different companies never interfere.
 - No secrets, tokens, or passwords are stored in `localStorage` or `sessionStorage` (sessions use `HttpOnly` cookies).
 - All user-visible JSX text uses `t("key")` (`react/jsx-no-literals`), and layout styling uses logical Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`).
+
+## List Views (M4.2)
+
+Opening `/c/:companyCode/apps/:app/:model` for any runtime model renders a metadata-driven record list view powered by TanStack Table (manual server-side sorting and paging), TanStack Query (`keepPreviousData`), and the shared filter-operator contract (`@erp/shared`).
+
+### URL Parameters (Single Source of Truth)
+
+| Parameter | Description                                                                                                                                                                                                          |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `q`       | Quick search text (builds an `or` of case-insensitive `contains` across at most the first 5 `text` fields by position; combined with `f` via `and`)                                                                  |
+| `f`       | URL-encoded JSON of the single-level UI filter state `{ match: "all" \| "any", conditions: [{ field, op, value }] }` (validated with Zod and against the live catalog; capped at 4,000 characters and 20 conditions) |
+| `sort`    | Comma-separated sort keys (`-price,name`, at most 3 keys; click cycles `asc` -> `desc` -> `none`, Shift-click adds secondary keys; relation columns are not sortable)                                                |
+| `page`    | 1-based page number (default `1`)                                                                                                                                                                                    |
+| `size`    | Page size: `25`, `50`, or `100` (default `50`)                                                                                                                                                                       |
+
+Any malformed JSON, unknown field, disallowed operator, wrong value type, or oversized parameter in the URL is rejected on the client before any request reaches the API; the view falls back to safe defaults and displays a dismissible notice.
+
+### Display-Field Heuristic (`getDisplayField`)
+
+Until explicit per-model display fields are configured in the builder (`M4.4`), relation columns (`many_to_one` expanded via `expand`) and record pickers choose a target model's display field deterministically:
+
+1. A `text` field with `apiName === "name"`
+2. Else the first **required** `text` field by `position` (tie-broken by `apiName`)
+3. Else the first `text` field by `position` (tie-broken by `apiName`)
+4. Else none (falls back to the first 8 characters of the record `id`)
+
+### Operators by Field Type (`@erp/shared`)
+
+Both server filter validation (`FILTER_OPERATORS_BY_FIELD_TYPE`) and the UI filter builder (`UI_FILTER_OPERATORS_BY_FIELD_TYPE`) derive from `packages/shared/src/data.ts`:
+
+| Field Type          | UI Filter Operators                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `text`              | `contains`, `starts with` (`startswith`), `ends with` (`endswith`), `equals` (`eq`), `not equals` (`ne`), `is empty`, `is not empty`             |
+| `number`, `decimal` | `equals` (`eq`), `not equals` (`ne`), `>` (`gt`), `>=` (`gte`), `<` (`lt`), `<=` (`lte`), `is empty`, `is not empty`                             |
+| `boolean`           | `is` (`eq`), `is empty`                                                                                                                          |
+| `date`              | `equals` (`eq`), `not equals` (`ne`), `before` (`lt`), `on or before` (`lte`), `after` (`gt`), `on or after` (`gte`), `is empty`, `is not empty` |
+| `datetime`          | `before` (`lt`), `after` (`gt`), `is empty`, `is not empty`                                                                                      |
+| `select`            | `is` (`eq`), `is not` (`ne`), `is empty`, `is not empty`                                                                                         |
+| `many_to_one`       | `is` (`eq`), `is not` (`ne`), `is empty`, `is not empty` (with a 20-result searchable record picker)                                             |
+
+### Column Persistence & Stale-Catalog Recovery
+
+- Default visible columns are all active user fields in `position` order (capped at the first 8 on viewports under `768px`); system columns (`createdAt`, `updatedAt`, `createdBy`, `updatedBy`) are available in the column chooser and hidden by default.
+- Chosen columns are persisted per user and model in `localStorage` under `erp:columns:<userId>:<app>.<model>`. At least one column must remain visible, and any column removed from the catalog is silently dropped.
+- If a model's schema changes while a list is open (`M2 apply`), the next list error referencing a removed or renamed field triggers a single catalog refetch, prunes missing columns/sorts/filters, and displays a notice without looping.

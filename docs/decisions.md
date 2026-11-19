@@ -100,3 +100,24 @@ Record every stack, tooling, and architectural decision made during the project 
 - **`zod` (in `apps/web`):** Boundary validation of all API responses against `@erp/shared` schemas.
 - **`vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`:** Fast DOM unit and component tests for `apps/web` included in `pnpm test` and CI.
 - **`eslint-plugin-react` & `@axe-core/playwright`:** Enforces `react/jsx-no-literals` and automated WCAG AA accessibility audits in Playwright E2E tests.
+
+### M4.2 (T4.2.0) — Disjoint browser and API route prefixes (`/settings/*` vs `/admin/*`)
+
+- **Decision:** Rename browser admin routes from `/admin/*` to `/settings/*` and remove the Vite `Accept: text/html` proxy bypass, keeping browser top-level prefixes (`/login`, `/c`, `/builder`, `/settings`, `/403`, `/404`) strictly disjoint from server API prefixes (`/auth`, `/data`, `/catalog`, `/meta`, `/admin`, `/health`, `/me`), verified by `X01`.
+
+### M4.2 (T4.2.1) — Shared filter-operator contract in `@erp/shared`
+
+- **Decision:** Define `FILTER_OPERATORS_BY_FIELD_TYPE`, `SYSTEM_COLUMN_FILTER_OPERATORS`, `UI_FILTER_OPERATORS_BY_FIELD_TYPE`, and `UI_SYSTEM_COLUMN_FILTER_OPERATORS` in `packages/shared/src/data.ts` so both the server's `FIELD_RUNTIME_REGISTRY` / `SYSTEM_COLUMNS` and the browser filter builder derive from a single source of truth without drifting.
+
+### M4.2 (T4.2.2) — String-only decimal formatting, timezone-safe calendar dates, `getDisplayField` heuristic, and `TZ=Pacific/Auckland` web tests
+
+- **Decision:** Format decimal strings directly with regex grouping (`formatDecimalString`) without ever calling `Number()` or `parseFloat()`; format `YYYY-MM-DD` calendar dates in UTC from their parsed calendar components (`formatCalendarDate`) so they never shift a day across timezones; resolve relation display labels with the 4-rule `getDisplayField(model)` heuristic; and run `apps/web` Vitest unit tests under `TZ=Pacific/Auckland`.
+
+### M4.2 (T4.2.3) — URL query parameters (`q`, `f`, `sort`, `page`, `size`) as single source of truth with Zod + catalog validation
+
+- **Decision:** Encode list view state in URL query parameters (`q`, `f`, `sort`, `page`, `size`), where `f` is a single-level UI filter JSON `{ match: "all" | "any", conditions: [{ field, op, value }] }` (max 4,000 chars, max 20 conditions) validated against Zod and the live catalog before building the server filter AST, rejecting any malformed or hostile URL input with safe defaults and a dismissible notice before any request reaches the API.
+
+### M4.2 (T4.2.4–T4.2.6) — `@tanstack/react-table` manual-mode `DataTable`, per-user column preferences, and single-shot stale-catalog recovery
+
+- **Decision (`@tanstack/react-table`):** Add `@tanstack/react-table` (`^8`) to `apps/web` for headless manual-mode table column, header, and row rendering while keeping sorting, filtering, and offset pagination server-authoritative.
+- **Decision (Column preferences & stale-catalog recovery):** Persist visible column choices in `localStorage` under `erp:columns:<userId>:<app>.<model>` (dropping any field absent from the catalog and requiring at least 1 visible column), and recover from schema drift (`MODEL_CHANGED`, unknown `fields`/`sort`/`filter`/`expand`) by clearing the catalog ETag cache and refetching `/catalog` at most once per model revision.

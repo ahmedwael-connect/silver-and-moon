@@ -14,5 +14,8 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
+    env: {
+      TZ: "Pacific/Auckland",
+    },
   },
 });

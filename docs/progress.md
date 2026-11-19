@@ -1028,3 +1028,66 @@ Per-task progress reports appended after completing each task.
 - Documented `"Frontend (M4.1)"` in `README.md` and updated `docs/deferred.md` and `docs/PROJECT_STATE.md`.
 - Verified full gate: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` -> 342 server tests in 45 files, 1 shared test in 1 file, 11 web unit tests in 3 files, and 14 Playwright E2E tests in 2 files.
 - Deferred: see `docs/deferred.md` (`M4.2`–`M4.4`, no-membership shared-only UI, Arabic/RTL QA, dark mode).
+
+## M4.2 — T4.2.0 M4.1 carry-overs
+
+- **Final M4.1 Commit SHA:** `2d6ab8850df298400e2fc805953319baa748fa22` (`CI: awaiting owner confirmation`).
+- **Route collision fix (`X01`):** Renamed browser admin routes from `/admin` and `/admin/*` to `/settings` and `/settings/*` in `apps/web/src/app/router.tsx` and `apps/web/src/features/shell/AppShell.tsx`, removed the `Accept: text/html` proxy bypass in `apps/web/vite.config.ts`, added `overflow-y-auto` to the navigation drawer in `AppShell.tsx`, and added `X01: no browser route prefix equals an API route prefix` in `apps/web/src/test/m4-1.gate.test.tsx`.
+- **Pre-existing M4.1 tests updated for `/admin` -> `/settings`:**
+  - `apps/web/src/test/m4-1.gate.test.tsx` (`W06`):
+    - `-  it("W06: route guards redirect unauthenticated to /login, show 403 for non-admin on /admin, and 404 for unknown company", async () => {`
+    - `+  it("W06: route guards redirect unauthenticated to /login, show 403 for non-admin on /settings, and 404 for unknown company", async () => {`
+    - `-    const r2 = createMemoryRouter(appRoutes, { initialEntries: ["/admin"] });`
+    - `+    const r2 = createMemoryRouter(appRoutes, { initialEntries: ["/settings"] });`
+  - `apps/web/e2e/m4-1.gate.spec.ts` (`E09`):
+    - `-  test("E09: non-admin gets 403 on /admin and /builder while admin reaches placeholders", async ({`
+    - `+  test("E09: non-admin gets 403 on /settings and /builder while admin reaches placeholders", async ({`
+    - `-    await page.goto("/admin");` (2 occurrences)
+    - `+    await page.goto("/settings");` (2 occurrences)
+- **Dev-user audit ID sweep & regression test (`X02`):** Hardened `AuthEventLogger.record` (`apps/server/src/auth/events.ts`) and `apps/server/src/routes/auth.ts` (`/auth/logout`, `/auth/logout-all`, `/auth/change-password`) against non-UUID dev user IDs, and added `apps/server/test/dev-user-audit.test.ts` (`X02: company admin actions by a dev user write auth events without error`).
+- **Updated `docs/PROJECT_STATE.md` & `docs/deferred.md`:** Added `companies.ts`, `catalog.ts`, `errors.ts` to the `packages/shared/src/` file list and updated the roadmap to `M4.2` (Record lists), `M4.3` (Record forms), `M4.4` (Builder UI), `M4.5` (Admin screens), `M4.6` (Self-hosting package).
+- **Decisions logged:** Added disjoint browser/API route prefix decision to `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/dev-user-audit.test.ts && pnpm --filter web test && pnpm test:e2e`.
+- **Test totals:** 343 tests in 46 files (`apps/server`), 1 test in 1 file (`packages/shared`), 12 tests in 3 files (`apps/web` unit), 14 tests in 2 files (`apps/web` E2E).
+
+## M4.2 — T4.2.1 Shared filter-operator contract
+
+- Added `FILTER_OPERATORS_BY_FIELD_TYPE`, `SYSTEM_COLUMN_FILTER_OPERATORS`, `UI_FILTER_OPERATORS_BY_FIELD_TYPE`, `UI_SYSTEM_COLUMN_FILTER_OPERATORS`, `uiOperatorToApiOperator`, and `ListDataResponseSchema` in `packages/shared/src/data.ts`.
+- Refactored `apps/server/src/data/field-runtime.ts` and `apps/server/src/data/filter.ts` (`SYSTEM_COLUMNS`) to derive allowed operators directly from `@erp/shared`.
+- Added `apps/server/test/filter-contract.test.ts` verifying server and UI operator contract agreement while leaving `D15`–`D18` in `apps/server/test/data.filter.test.ts` unchanged.
+- Logged decision in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/data.filter.test.ts test/filter-contract.test.ts`.
+- **Test totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 12 tests in 3 files (`apps/web` unit), 14 tests in 2 files (`apps/web` E2E).
+
+## M4.2 — T4.2.2 Formatting, display field, cell registry
+
+- Configured `apps/web/vitest.config.ts` with `test.env.TZ = "Pacific/Auckland"` and verified it inside `V02`.
+- Added `apps/web/src/features/records/format.ts` (`formatDecimalString`, `formatIntegerNumber`, `formatCalendarDate`, `formatDateTime`, `shortenId`).
+- Added `apps/web/src/features/records/display-field.ts` (`getDisplayField`, `getRecordDisplayLabel`).
+- Added `apps/web/src/features/records/cell-renderers.tsx` with exhaustive `CELL_RENDERERS: Record<FieldType, CellRenderer>`; verified compile-time exhaustiveness (`TS2741` when `many_to_one` was removed, then restored).
+- Added `V01`, `V02`, `V03` to `apps/web/src/test/m4-2.gate.test.tsx`.
+- Logged decision in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web test`.
+- **Test totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 15 tests in 4 files (`apps/web` unit), 14 tests in 2 files (`apps/web` E2E).
+
+## M4.2 — T4.2.3 List state: URL codec, AST builder, quick search
+
+- Added `apps/web/src/features/records/list-state.ts` (`decodeListUrlState`, `encodeListUrlState`, `buildUiFilterAst`, `buildQuickSearchAst`, `buildCombinedFilterAst`, `toggleSortColumn`, `parseSortParam`, `validateAndNormalizeConditionValue`).
+- Added `V04`, `V05`, `V06` to `apps/web/src/test/m4-2.gate.test.tsx` covering operator contract parity, AST compilation, URL round-trip, 10 hostile URL input cases, and 5-field quick search + filter combination.
+- Logged decision in `docs/decisions.md`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web test`.
+- **Test totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 18 tests in 4 files (`apps/web` unit), 14 tests in 2 files (`apps/web` E2E).
+
+## M4.2 — T4.2.4 to T4.2.7 DataTable, Filter Bar, Column Chooser, E2E Gate Suite (L01–L15), and Docs
+
+- Installed `@tanstack/react-table` (`^8`) in `apps/web` and logged the decision in `docs/decisions.md`.
+- Added `apps/web/src/lib/api/data.ts` (`fetchRecordList` with `ListDataResponseSchema` boundary validation) and made `createdAt`/`updatedAt`/`createdBy`/`updatedBy` optional on `DataRecordSchema` when `fields` projection omits system columns.
+- Added `apps/web/src/features/records/useRecordList.ts` (`keepPreviousData`, inline `FILTER_INVALID` handling retaining last good rows, and single-shot stale-catalog recovery).
+- Added `apps/web/src/components/table/DataTable.tsx` (manual sorting up to 3 keys, non-sortable relation headers, `aria-sort`, skeleton loading on initial fetch, keyboard row activation with `Enter`, focusable `<768px` scroll region, and offset-accurate range summary).
+- Added `apps/web/src/features/records/filter-editors.tsx` (exhaustive `FILTER_VALUE_EDITORS: Record<FieldType, FilterValueEditor>` including 20-result searchable `RelationRecordPicker`) and `apps/web/src/features/records/FilterBar.tsx` (quick search, filter builder, match all/any, removable chips, inline `FILTER_INVALID` alert).
+- Added `apps/web/src/features/records/column-preferences.ts` and `apps/web/src/features/records/ColumnChooser.tsx` (per-user/per-model `localStorage` persistence, system columns, minimum 1 visible column guard, and silent pruning of removed fields).
+- Replaced `ModelPlaceholderPage` on `/c/:companyCode/apps/:app/:model` with `RecordListPage` (`apps/web/src/routes/record-list.tsx`) and added `/c/:companyCode/apps/:app/:model/new` (`apps/web/src/routes/new-record-placeholder.tsx`).
+- Added `apps/web/e2e/m4-2.gate.spec.ts` covering all 15 named E2E scenarios (`L01`–`L15`).
+- Added `"List Views (M4.2)"` section to `README.md` and updated `docs/decisions.md`, `docs/deferred.md`, and `docs/PROJECT_STATE.md`.
+- **Verified full gate:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
+- **Test totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 18 tests in 4 files (`apps/web` unit), 29 tests in 3 files (`apps/web` E2E).

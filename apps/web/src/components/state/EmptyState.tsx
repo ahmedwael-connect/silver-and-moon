@@ -1,12 +1,13 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface EmptyStateProps {
   title?: string;
   description?: string;
+  action?: ReactNode;
 }
 
-export function EmptyState({ title, description }: EmptyStateProps): ReactElement {
+export function EmptyState({ title, description, action }: EmptyStateProps): ReactElement {
   const { t } = useTranslation();
 
   return (
@@ -15,6 +16,7 @@ export function EmptyState({ title, description }: EmptyStateProps): ReactElemen
       <p className="mt-1 max-w-md text-sm text-muted-foreground">
         {description ?? t("common.emptyDescription")}
       </p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

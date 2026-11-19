@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiNameSchema } from "./metadata.js";
+import { ApiNameSchema, type FieldType } from "./metadata.js";
 
 export interface ErrorDetail {
   field?: string;
@@ -24,6 +24,105 @@ export const FILTER_OPERATORS = [
 
 export const FilterOperatorSchema = z.enum(FILTER_OPERATORS);
 export type FilterOperator = z.infer<typeof FilterOperatorSchema>;
+
+export const COMMON_FILTER_OPERATORS: readonly FilterOperator[] = [
+  "eq",
+  "ne",
+  "in",
+  "nin",
+  "isnull",
+] as const;
+
+export const ORDERED_FILTER_OPERATORS: readonly FilterOperator[] = [
+  ...COMMON_FILTER_OPERATORS,
+  "gt",
+  "gte",
+  "lt",
+  "lte",
+] as const;
+
+export const TEXT_FILTER_OPERATORS: readonly FilterOperator[] = [
+  ...COMMON_FILTER_OPERATORS,
+  "contains",
+  "startswith",
+  "endswith",
+] as const;
+
+export const FILTER_OPERATORS_BY_FIELD_TYPE: Record<FieldType, readonly FilterOperator[]> = {
+  text: TEXT_FILTER_OPERATORS,
+  number: ORDERED_FILTER_OPERATORS,
+  decimal: ORDERED_FILTER_OPERATORS,
+  boolean: COMMON_FILTER_OPERATORS,
+  date: ORDERED_FILTER_OPERATORS,
+  datetime: ORDERED_FILTER_OPERATORS,
+  select: COMMON_FILTER_OPERATORS,
+  many_to_one: COMMON_FILTER_OPERATORS,
+};
+
+export const SYSTEM_COLUMN_NAMES = [
+  "id",
+  "createdAt",
+  "updatedAt",
+  "createdBy",
+  "updatedBy",
+] as const;
+export type SystemColumnName = (typeof SYSTEM_COLUMN_NAMES)[number];
+
+export const SYSTEM_COLUMN_FILTER_OPERATORS: Record<SystemColumnName, readonly FilterOperator[]> = {
+  id: COMMON_FILTER_OPERATORS,
+  createdAt: ORDERED_FILTER_OPERATORS,
+  updatedAt: ORDERED_FILTER_OPERATORS,
+  createdBy: COMMON_FILTER_OPERATORS,
+  updatedBy: COMMON_FILTER_OPERATORS,
+};
+
+export const UI_FILTER_OPERATORS = [
+  "contains",
+  "startswith",
+  "endswith",
+  "eq",
+  "ne",
+  "gt",
+  "gte",
+  "lt",
+  "lte",
+  "is_empty",
+  "is_not_empty",
+] as const;
+
+export const UiFilterOperatorSchema = z.enum(UI_FILTER_OPERATORS);
+export type UiFilterOperator = z.infer<typeof UiFilterOperatorSchema>;
+
+export const UI_FILTER_OPERATORS_BY_FIELD_TYPE: Record<FieldType, readonly UiFilterOperator[]> = {
+  text: ["contains", "startswith", "endswith", "eq", "ne", "is_empty", "is_not_empty"],
+  number: ["eq", "ne", "gt", "gte", "lt", "lte", "is_empty", "is_not_empty"],
+  decimal: ["eq", "ne", "gt", "gte", "lt", "lte", "is_empty", "is_not_empty"],
+  boolean: ["eq", "is_empty"],
+  date: ["eq", "ne", "lt", "lte", "gt", "gte", "is_empty", "is_not_empty"],
+  datetime: ["lt", "gt", "is_empty", "is_not_empty"],
+  select: ["eq", "ne", "is_empty", "is_not_empty"],
+  many_to_one: ["eq", "ne", "is_empty", "is_not_empty"],
+};
+
+export const UI_SYSTEM_COLUMN_NAMES = ["createdAt", "updatedAt", "createdBy", "updatedBy"] as const;
+export type UiSystemColumnName = (typeof UI_SYSTEM_COLUMN_NAMES)[number];
+
+export const UI_SYSTEM_COLUMN_FILTER_OPERATORS: Record<
+  UiSystemColumnName,
+  readonly UiFilterOperator[]
+> = {
+  createdAt: ["lt", "gt", "is_empty", "is_not_empty"],
+  updatedAt: ["lt", "gt", "is_empty", "is_not_empty"],
+  createdBy: ["eq", "ne", "is_empty", "is_not_empty"],
+  updatedBy: ["eq", "ne", "is_empty", "is_not_empty"],
+};
+
+export function uiOperatorToApiOperator(op: UiFilterOperator): FilterOperator {
+  if (op === "is_empty" || op === "is_not_empty") {
+    return "isnull";
+  }
+  return op;
+}
 
 export interface FilterLeaf {
   field: string;
@@ -81,18 +180,40 @@ export interface DataPageMeta {
   total?: number;
 }
 
+export const DataPageMetaSchema = z.object({
+  limit: z.number().int(),
+  offset: z.number().int(),
+  hasMore: z.boolean(),
+  total: z.number().int().optional(),
+});
+
 export interface DataRecord extends Record<string, unknown> {
   id: string;
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string | null;
-  updatedBy: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  createdBy?: string | null;
+  updatedBy?: string | null;
 }
+
+export const DataRecordSchema = z
+  .object({
+    id: z.string(),
+    createdAt: z.string().optional(),
+    updatedAt: z.string().optional(),
+    createdBy: z.string().nullable().optional(),
+    updatedBy: z.string().nullable().optional(),
+  })
+  .passthrough();
 
 export interface ListDataResponse<T = DataRecord> {
   data: T[];
   page: DataPageMeta;
 }
+
+export const ListDataResponseSchema = z.object({
+  data: z.array(DataRecordSchema),
+  page: DataPageMetaSchema,
+});
 
 export interface SingleDataResponse<T = DataRecord> {
   data: T;

@@ -3,7 +3,12 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appRoutes } from "@/app/router";
+import {
+  API_ROUTE_PREFIXES,
+  appRoutes,
+  BROWSER_ROUTE_PREFIXES,
+  collectBrowserTopLevelPrefixes,
+} from "@/app/router";
 import { CompanySwitcher } from "@/features/companies/CompanySwitcher";
 import { CompanyProvider } from "@/features/companies/CompanyContext";
 import { apiRequest, resetUnauthorizedCoalescer } from "@/lib/api/client";
@@ -138,7 +143,7 @@ describe("M4.1 Unit Gate (W04, W05, W06, W09)", () => {
     });
   });
 
-  it("W06: route guards redirect unauthenticated to /login, show 403 for non-admin on /admin, and 404 for unknown company", async () => {
+  it("W06: route guards redirect unauthenticated to /login, show 403 for non-admin on /settings, and 404 for unknown company", async () => {
     // 1. Unauthenticated -> /login
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(JSON.stringify({ error: { code: "UNAUTHORIZED", message: "No session" } }), {
@@ -160,7 +165,7 @@ describe("M4.1 Unit Gate (W04, W05, W06, W09)", () => {
     cleanup();
     vi.restoreAllMocks();
 
-    // 2. Non-admin on /admin -> 403 ForbiddenPage
+    // 2. Non-admin on /settings -> 403 ForbiddenPage
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -173,7 +178,7 @@ describe("M4.1 Unit Gate (W04, W05, W06, W09)", () => {
       ),
     );
     const qc2 = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const r2 = createMemoryRouter(appRoutes, { initialEntries: ["/admin"] });
+    const r2 = createMemoryRouter(appRoutes, { initialEntries: ["/settings"] });
     render(
       <QueryClientProvider client={qc2}>
         <RouterProvider router={r2} />
@@ -285,5 +290,15 @@ describe("M4.1 Unit Gate (W04, W05, W06, W09)", () => {
     expect(ssDump).not.toContain("super-secret-password-123");
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it("X01: no browser route prefix equals an API route prefix", () => {
+    const actualBrowserPrefixes = collectBrowserTopLevelPrefixes(appRoutes);
+    expect([...actualBrowserPrefixes].sort()).toEqual([...BROWSER_ROUTE_PREFIXES].sort());
+
+    const apiPrefixSet = new Set<string>(API_ROUTE_PREFIXES);
+    for (const browserPrefix of actualBrowserPrefixes) {
+      expect(apiPrefixSet.has(browserPrefix)).toBe(false);
+    }
   });
 });

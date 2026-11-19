@@ -30,7 +30,7 @@ export function AppShell(): ReactElement {
   const isAdmin = user?.roles.includes("admin") ?? false;
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between overflow-y-auto p-4">
       <div className="space-y-6">
         {catalogQuery.isPending && <PageLoading />}
         {catalogQuery.isError && (
@@ -79,7 +79,7 @@ export function AppShell(): ReactElement {
             <span>{t("shell.builder")}</span>
           </NavLink>
           <NavLink
-            to="/admin"
+            to="/settings"
             onClick={() => setMobileNavOpen(false)}
             className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-accent"
           >
@@ -170,7 +170,7 @@ export function AppShell(): ReactElement {
             <nav
               aria-label={t("app.navLabel")}
               data-testid="mobile-drawer-nav"
-              className="w-64 border-e border-border bg-card shadow-lg"
+              className="h-full w-64 overflow-y-auto border-e border-border bg-card shadow-lg"
             >
               {navContent}
             </nav>
@@ -182,7 +182,7 @@ export function AppShell(): ReactElement {
           </div>
         )}
 
-        <main id="main-content" className="flex-1 p-6">
+        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

@@ -7,21 +7,21 @@
 - **Language:** TypeScript (`strict: true`, `noUncheckedIndexedAccess: true`, no `any`)
 - **Runtime & Monorepo:** Node 22 LTS, `pnpm` workspaces (`apps/server`, `apps/web`, `packages/shared`)
 - **Backend:** Fastify, Zod, Kysely, PostgreSQL 17
-- **Frontend:** React, Vite, Tailwind CSS v4, TanStack Query
+- **Frontend:** React, Vite, Tailwind CSS v4, TanStack Query, TanStack Table
 - **Testing & CI:** Vitest + Testcontainers (`TZ=Pacific/Auckland`), Playwright, GitHub Actions
 
 ## Repository Layout
 
-- `packages/shared/src/`: Shared Zod schemas and DTOs (`index.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`)
+- `packages/shared/src/`: Shared Zod schemas and DTOs (`index.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `errors.ts`)
 - `apps/server/src/db/`: Kysely client and migrations (`001`–`006`)
 - `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner, drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
-- `apps/server/src/data/`: M3/M3.6 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`)
+- `apps/server/src/data/`: M3/M3.6/M4.1 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`, `catalog.ts`)
 - `apps/server/src/auth/`: M3.5/M3.6 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `stub.ts`)
-- `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`)
-- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`)
-- `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`)
-- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`)
-- `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`
+- `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`, `/catalog`)
+- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`, `K01`–`K11`, `X02`)
+- `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + TanStack Table + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`)
+- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`)
+- `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`, `m3.6-test-edit-audit.md`
 
 ## Run & Test
 
@@ -43,8 +43,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI         |
 | M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening |
 | M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit        |
+| M4.2      | Done   | Record list views: shared filter contract, typed cells, manual DataTable, URL state, filters, column choice |
 
-**Current Test Totals:** 342 tests in 45 files (`apps/server`), 1 test in 1 file (`packages/shared`), 11 unit tests in 3 files (`apps/web`), 14 Playwright E2E tests in 2 files (`apps/web`).
+**Current Test Totals:** 344 tests in 47 files (`apps/server`), 1 test in 1 file (`packages/shared`), 18 unit tests in 4 files (`apps/web`), 29 Playwright E2E tests in 3 files (`apps/web`).
 
 ## Architectural Invariants
 
@@ -60,4 +61,15 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 
 ## Roadmap
 
-`M4.1` (Frontend foundation) -> `M4.2` (Record views: lists & forms) -> `M4.3` (Builder UI) -> `M4.4` (Admin screens) -> `M4.5` (Self-hosting package) -> `M5` (Scripting + declarative rules) -> `M6` (UI effects/wizards) -> `M7` (Script editor) -> `M7.5` (ERP platform features) -> `M8` (Packaging + locked paid apps) -> `M9` (Dogfood apps).
+- `M4.1` — Foundation (done)
+- `M4.2` — Record lists (done)
+- `M4.3` — Record forms: create, edit, delete, all field types, relation picker
+- `M4.4` — Builder UI: apps, models, fields, plan/apply flow
+- `M4.5` — Admin screens: users, roles/permissions, companies, change log
+- `M4.6` — Self-hosting package (renamed from M4.5)
+- `M5` — Scripting + declarative rules
+- `M6` — UI effects/wizards
+- `M7` — Script editor
+- `M7.5` — ERP platform features
+- `M8` — Packaging + locked paid apps
+- `M9` — Dogfood apps
