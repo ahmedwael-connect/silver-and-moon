@@ -6,7 +6,11 @@ import Fastify, {
   type FastifyServerOptions,
 } from "fastify";
 import { ZodError } from "zod";
+import { createCsrfPreHandler } from "./auth/csrf.js";
 import { AuthError } from "./auth/errors.js";
+import { AuthEventLogger } from "./auth/events.js";
+import { AuthLoginService } from "./auth/login.js";
+import { DEFAULT_SCRYPT_N } from "./auth/password.js";
 import { CompositeAuthProvider, SessionAuthProvider } from "./auth/provider.js";
 import { SessionService } from "./auth/sessions.js";
 import {
@@ -15,10 +19,14 @@ import {
   DevTokenAuthProvider,
   requireRole,
 } from "./auth/stub.js";
+import { LoginThrottleService } from "./auth/throttle.js";
+import { UserService } from "./auth/users.js";
 import type { DevUserConfig } from "./config.js";
 import { DataError } from "./data/errors.js";
 import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
+import { registerAdminUserRoutes } from "./routes/admin-users.js";
+import { registerAuthRoutes } from "./routes/auth.js";
 import { registerDataRoutes } from "./routes/data.js";
 import { registerHealthRoutes } from "./routes/health.js";
 import { registerMeRoutes } from "./routes/me.js";
@@ -32,8 +40,12 @@ export interface BuildAppOptions {
   devApiToken?: string;
   devUsers?: DevUserConfig[];
   enableDevAuth?: boolean;
+  appOrigin?: string;
+  cookieSecure?: boolean;
+  scryptN?: number;
   authProvider?: AuthProvider;
   sessionService?: SessionService;
+  throttleService?: LoginThrottleService;
   lockTimeoutMs?: number;
   statementTimeoutMs?: number;
 }
@@ -134,6 +146,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
 
   const sessionService = options.sessionService ?? new SessionService(options.db);
+  const scryptN =
+    options.scryptN ??
+    (process.env.SCRYPT_N !== undefined ? Number(process.env.SCRYPT_N) : DEFAULT_SCRYPT_N);
+  const throttleService = options.throttleService ?? new LoginThrottleService(options.db);
+  const eventLogger = new AuthEventLogger(options.db);
+  const userService = new UserService(options.db, scryptN);
+  const loginService = new AuthLoginService(
+    options.db,
+    sessionService,
+    throttleService,
+    eventLogger,
+    scryptN,
+  );
   const devAuthEnabled =
     options.enableDevAuth ??
     (process.env.ENABLE_DEV_AUTH === "true" && process.env.NODE_ENV !== "production");
@@ -144,10 +169,21 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     options.authProvider ??
     new CompositeAuthProvider(devProvider, new SessionAuthProvider(sessionService));
   const authPreHandler = createAuthPreHandler(authProvider);
-  const adminPreHandlers = [authPreHandler, requireRole("admin")];
+  const csrfPreHandler = createCsrfPreHandler(options.appOrigin ?? process.env.APP_ORIGIN);
+  const authedCsrfPreHandlers = [authPreHandler, csrfPreHandler];
+  const adminPreHandlers = [authPreHandler, requireRole("admin"), csrfPreHandler];
 
   await registerHealthRoutes(app, options.db);
   await registerMeRoutes(app, authPreHandler);
+  await registerAuthRoutes(app, authedCsrfPreHandlers, authPreHandler, {
+    loginService,
+    sessionService,
+    userService,
+    throttleService,
+    eventLogger,
+    cookieSecure: options.cookieSecure ?? process.env.NODE_ENV === "production",
+  });
+  await registerAdminUserRoutes(app, adminPreHandlers, userService, eventLogger);
   await registerMetaRoutes(app, options.db, adminPreHandlers, {
     ...(options.lockTimeoutMs !== undefined ? { lockTimeoutMs: options.lockTimeoutMs } : {}),
     ...(options.statementTimeoutMs !== undefined
@@ -155,7 +191,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : {}),
   });
   await registerPermissionRoutes(app, options.db, adminPreHandlers);
-  await registerDataRoutes(app, options.db, authPreHandler);
+  await registerDataRoutes(app, options.db, authedCsrfPreHandlers);
 
   return app;
 }

@@ -61,3 +61,7 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Decision (Opaque sessions):** Use opaque 32-byte `base64url` session tokens stored as `sha256(token)` hex in `_sys_sessions`, rather than JWTs, so sessions can be revoked immediately on logout, user deactivation, password change, or admin reset, and a database leak does not expose usable tokens.
 - **Decision (`AuthUser` shape):** Extend `AuthUser` with optional `email?: string` and `displayName?: string`. User IDs are UUIDs stored in `_sys_users.id`, while `created_by` / `updated_by` in dynamic model tables remain `text` so both session UUIDs and M0–M3 dev-user string IDs (`dev-admin`, etc.) work without breaking existing data.
+
+### M3.5 (T3.5.6) — CSRF protection (`SameSite=Strict` + `Origin` header check)
+
+- **Decision:** Protect cookie-authenticated mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) using `SameSite=Strict` on `erp_session` combined with a strict `Origin === APP_ORIGIN` check in `createCsrfPreHandler` (403 `CSRF_REJECTED` on mismatch/missing), rather than issuing and round-tripping separate CSRF tokens. `GET` requests and `Authorization: Bearer` requests are exempt.

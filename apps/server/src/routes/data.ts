@@ -13,7 +13,7 @@ export interface DataRoutesOptions {
 export async function registerDataRoutes(
   app: FastifyInstance,
   db: DbClient,
-  authPreHandler: preHandlerHookHandler,
+  authPreHandler: preHandlerHookHandler | preHandlerHookHandler[],
   options?: DataRoutesOptions,
 ): Promise<void> {
   const cache = options?.runtimeCache ?? new ModelRuntimeCache();

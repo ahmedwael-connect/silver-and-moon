@@ -25,6 +25,9 @@ async function main(): Promise<void> {
     devApiToken: config.DEV_API_TOKEN,
     devUsers: config.DEV_USERS,
     enableDevAuth: config.ENABLE_DEV_AUTH,
+    appOrigin: config.APP_ORIGIN,
+    cookieSecure: config.COOKIE_SECURE,
+    scryptN: config.SCRYPT_N,
     lockTimeoutMs: config.LOCK_TIMEOUT_MS,
     statementTimeoutMs: config.STATEMENT_TIMEOUT_MS,
   });

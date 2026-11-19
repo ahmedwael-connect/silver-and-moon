@@ -863,3 +863,12 @@ Per-task progress reports appended after completing each task.
 - Configured Fastify Pino `redact` in `apps/server/src/app.ts` to strip `authorization`, `cookie`, `set-cookie`, and `password`/`currentPassword`/`newPassword` fields.
 - Added `apps/server/test/auth.throttle-events.test.ts` (`A05`, `A06`, `A07`, `A25`, `A29`) — 5 passed.
 - Deferred: none.
+
+## M3.5 — T3.5.6 Routes and CSRF
+
+- Added `apps/server/src/auth/csrf.ts` (`createCsrfPreHandler`) enforcing `Origin === APP_ORIGIN` on cookie-authenticated mutations (`POST`, `PUT`, `PATCH`, `DELETE`), exempting `GET` and `Authorization: Bearer`.
+- Added `apps/server/src/routes/auth.ts` (`/auth/login`, `/auth/logout`, `/auth/logout-all`, `/auth/me`, `/auth/change-password`) and `apps/server/src/routes/admin-users.ts` (`/admin/users`, `/admin/users/:id`, `/admin/users/:id/reset-password`).
+- Wired CSRF and auth/admin routes into `apps/server/src/app.ts` and `apps/server/src/index.ts`.
+- Logged CSRF decision in `docs/decisions.md`.
+- Added HTTP integration tests `apps/server/test/auth.routes.test.ts` (`A03`, `A09`, `A10`, `A15`, `A16`, `A18`, `A20`, `A21`) — 6 passed.
+- Deferred: none.

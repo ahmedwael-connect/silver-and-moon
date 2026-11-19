@@ -1,0 +1,135 @@
+import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import { z } from "zod";
+import type { AuthEventLogger } from "../auth/events.js";
+import type { AuthLoginService } from "../auth/login.js";
+import { SESSION_COOKIE_NAME } from "../auth/provider.js";
+import type { SessionService } from "../auth/sessions.js";
+import type { LoginThrottleService } from "../auth/throttle.js";
+import type { UserService } from "../auth/users.js";
+
+const LoginBodySchema = z.object({
+  email: z.string().trim().email("Valid email is required"),
+  password: z.string().min(1, "Password is required"),
+});
+
+const ChangePasswordBodySchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string(),
+});
+
+export interface AuthRoutesDeps {
+  loginService: AuthLoginService;
+  sessionService: SessionService;
+  userService: UserService;
+  throttleService: LoginThrottleService;
+  eventLogger: AuthEventLogger;
+  cookieSecure: boolean;
+}
+
+export async function registerAuthRoutes(
+  app: FastifyInstance,
+  authPreHandlers: preHandlerHookHandler[],
+  authReadOnlyPreHandler: preHandlerHookHandler,
+  deps: AuthRoutesDeps,
+): Promise<void> {
+  app.post("/auth/login", async (request, reply) => {
+    const body = LoginBodySchema.parse(request.body);
+    const result = await deps.loginService.login(body.email, body.password, {
+      ip: request.ip,
+      userAgent: request.headers["user-agent"] ?? null,
+    });
+
+    reply.setCookie(SESSION_COOKIE_NAME, result.token, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/",
+      secure: deps.cookieSecure,
+    });
+
+    return reply.status(200).send(result);
+  });
+
+  app.post("/auth/logout", { preHandler: authPreHandlers }, async (request, reply) => {
+    if (request.sessionTokenHash) {
+      await deps.sessionService.revokeSession(request.sessionTokenHash);
+    }
+    await deps.eventLogger.record({
+      event: "logout",
+      userId: request.user?.id ?? null,
+      email: request.user?.email ?? null,
+      ip: request.ip,
+      userAgent: request.headers["user-agent"] ?? null,
+    });
+    reply.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/",
+      secure: deps.cookieSecure,
+    });
+    return reply.status(200).send({ ok: true });
+  });
+
+  app.post("/auth/logout-all", { preHandler: authPreHandlers }, async (request, reply) => {
+    if (request.user) {
+      await deps.sessionService.revokeAllUserSessions(request.user.id);
+    }
+    await deps.eventLogger.record({
+      event: "logout_all",
+      userId: request.user?.id ?? null,
+      email: request.user?.email ?? null,
+      ip: request.ip,
+      userAgent: request.headers["user-agent"] ?? null,
+    });
+    reply.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: "strict",
+      path: "/",
+      secure: deps.cookieSecure,
+    });
+    return reply.status(200).send({ ok: true });
+  });
+
+  app.get("/auth/me", { preHandler: authReadOnlyPreHandler }, async (request) => {
+    return request.user;
+  });
+
+  app.post("/auth/change-password", { preHandler: authPreHandlers }, async (request, reply) => {
+    const body = ChangePasswordBodySchema.parse(request.body);
+    const user = request.user;
+    if (!user) {
+      return reply.status(401).send({ error: { code: "UNAUTHORIZED", message: "Unauthorized" } });
+    }
+
+    const throttleEmail = user.email ?? user.id;
+    await deps.throttleService.assertNotLocked(throttleEmail, request.ip);
+
+    try {
+      await deps.userService.changePassword(
+        user.id,
+        body.currentPassword,
+        body.newPassword,
+        request.sessionTokenHash,
+      );
+    } catch (err) {
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        (err as { code: unknown }).code === "INVALID_CREDENTIALS"
+      ) {
+        await deps.throttleService.recordFailure(throttleEmail, request.ip);
+      }
+      throw err;
+    }
+
+    await deps.throttleService.reset(throttleEmail, request.ip);
+    await deps.eventLogger.record({
+      event: "password_changed",
+      userId: user.id,
+      email: user.email ?? null,
+      ip: request.ip,
+      userAgent: request.headers["user-agent"] ?? null,
+    });
+    return reply.status(200).send({ ok: true });
+  });
+}
