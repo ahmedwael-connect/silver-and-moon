@@ -801,3 +801,10 @@ Per-task progress reports appended after completing each task.
 - Wired `DataError`, `devUsers`, `adminPreHandlers`, and `registerPermissionRoutes` in `apps/server/src/app.ts` and `apps/server/src/index.ts`.
 - Added `apps/server/test/data.permissions.test.ts` covering `DEV_USERS` config validation, `D26`–`D33` — 3 passed.
 - Deferred: none.
+
+## M3 — T3.7 HTTP data routes (`/data/:app/:model`)
+
+- Added `apps/server/src/routes/data.ts` (`registerDataRoutes`) exposing `GET`, `POST` on `/data/:app/:model` and `GET`, `PATCH`, `DELETE` on `/data/:app/:model/:id` with single-resolve+permission pre-check and `expand` target read permission enforcement.
+- Wired `registerDataRoutes` in `apps/server/src/app.ts` and added optional `preResolvedRuntime` parameter to `RecordService` and `QueryService` to avoid duplicate catalog lookups per request.
+- Added `apps/server/test/data.routes.test.ts` testing runtime HTTP model creation, CRUD, expand, `D21`, `D23`, `D26`, `D34` over HTTP — 1 passed.
+- Deferred: none.

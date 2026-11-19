@@ -42,8 +42,9 @@ export class QueryService {
     modelApiName: string,
     query: ListQueryInput,
     authorizeExpandTarget?: ExpandAuthorizer,
+    preResolvedRuntime?: ModelRuntime,
   ): Promise<ListDataResponse> {
-    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     const { rows, total, limit, offset, selectedFields, expandFields, activeRuntime } =
       await withRebuildRetry(
@@ -128,9 +129,10 @@ export class QueryService {
     id: string,
     options?: { fields?: string; expand?: string },
     authorizeExpandTarget?: ExpandAuthorizer,
+    preResolvedRuntime?: ModelRuntime,
   ): Promise<DataRecord> {
     assertValidUuid(id);
-    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     const { row, selectedFields, expandFields, activeRuntime } = await withRebuildRetry(
       this.db,

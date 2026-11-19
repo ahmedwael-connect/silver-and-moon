@@ -118,8 +118,9 @@ export class RecordService {
     modelApiName: string,
     body: unknown,
     userId: string,
+    preResolvedRuntime?: ModelRuntime,
   ): Promise<DataRecord> {
-    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     return withRebuildRetry(
       this.db,
@@ -157,9 +158,14 @@ export class RecordService {
     );
   }
 
-  async getRecord(appApiName: string, modelApiName: string, id: string): Promise<DataRecord> {
+  async getRecord(
+    appApiName: string,
+    modelApiName: string,
+    id: string,
+    preResolvedRuntime?: ModelRuntime,
+  ): Promise<DataRecord> {
     assertValidUuid(id);
-    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     return withRebuildRetry(
       this.db,
@@ -187,9 +193,10 @@ export class RecordService {
     id: string,
     body: unknown,
     userId: string,
+    preResolvedRuntime?: ModelRuntime,
   ): Promise<DataRecord> {
     assertValidUuid(id);
-    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     return withRebuildRetry(
       this.db,
@@ -226,9 +233,14 @@ export class RecordService {
     );
   }
 
-  async deleteRecord(appApiName: string, modelApiName: string, id: string): Promise<void> {
+  async deleteRecord(
+    appApiName: string,
+    modelApiName: string,
+    id: string,
+    preResolvedRuntime?: ModelRuntime,
+  ): Promise<void> {
     assertValidUuid(id);
-    const runtime = await this.resolveRuntime(appApiName, modelApiName);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     await withRebuildRetry(
       this.db,
