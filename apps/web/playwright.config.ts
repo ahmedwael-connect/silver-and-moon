@@ -14,14 +14,14 @@ export default defineConfig({
       url: "http://127.0.0.1:3001/health",
       cwd: "../..",
       reuseExistingServer: !process.env.CI,
-      timeout: 30_000,
+      timeout: 60_000,
     },
     {
       command: "pnpm --filter web dev -- --host 127.0.0.1 --port 5173",
       url: "http://127.0.0.1:5173",
       cwd: "../..",
       reuseExistingServer: !process.env.CI,
-      timeout: 30_000,
+      timeout: 60_000,
     },
   ],
 });
