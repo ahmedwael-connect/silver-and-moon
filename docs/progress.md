@@ -703,3 +703,38 @@ Per-task progress reports appended after completing each task.
 **Decisions made:** (also added to decisions.md? no — routes fixed in M2 brief)
 
 **Open questions for CTO:** None.
+
+## T2.8 — Gate suite, docs, handover (M2 Gate) — 2026-11-19
+
+**GitHub Remote Status:** **STILL NO GITHUB REMOTE CONFIGURED** (`git remote -v` is empty). Live GitHub Actions CI run remains pending owner attaching a remote.
+
+**Built:**
+
+- Created `apps/server/test/metadata.rebuild.gate.test.ts` running a 5-cycle `inventory` evolution on seeded data (`product` backfill -> text-to-number -> rename -> drop/archive -> archive `legacy_note`).
+- Added "How Rebuilds Work" section to `README.md`.
+- Updated `docs/deferred.md` with M2 deferred items.
+
+**Tested (M2 Gate Verification):**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` — all passed.
+
+**Acceptance checklist (M2 Gate):**
+
+- [x] `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` all pass.
+- [x] All 34 scenarios (S01–S34) verified against tables with existing data.
+- [x] Dry run writes nothing (S26) and atomicity holds (S27).
+- [x] No executed SQL deletes user data; archives preserve it.
+- [x] Drift verifier is clean after every applied scenario.
+- [ ] CI green on GitHub Actions — pending owner connecting a GitHub remote.
+- [x] No record CRUD, no UI, no scripting code exists.
+- [x] Decisions logged in the same tasks that made them.
+
+**Deferred / noticed:**
+
+- Archive restore/purge, field defaults, large-table zero-downtime rewrites, and model moves recorded in `docs/deferred.md`.
+
+**Decisions made:** (also added to decisions.md? no — all M2 decisions logged in T2.0–T2.6)
+
+**Open questions for CTO:**
+
+- Connect a GitHub remote to run the live GitHub Actions CI gate check.

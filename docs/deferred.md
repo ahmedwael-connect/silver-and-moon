@@ -13,3 +13,7 @@ Items noticed during M0 that intentionally belong to M1+ and are **not** built y
 - Circular model creation (Model A -> B and B -> A in one call) — deferred to M2 (`addField`).
 - `CHECK` constraints / runtime validation for `select` option values — deferred to M3.
 - `created_by` / `updated_by` UUID foreign keys to a users table — deferred until real auth (after M3).
+- Restoring or purging archived `z_` columns and `zm_` tables — deferred beyond M2.
+- Persistent default values on fields (M2 uses transient `backfillValue` only) — deferred beyond M2.
+- Zero-downtime rewrites for very large tables (M2 emits a `> 1,000,000` row warning only) — deferred beyond M2.
+- Moving a model to another app, app archive, and merging models — deferred beyond M2.

@@ -56,6 +56,30 @@ Every app, model, and field receives a permanent 16-character lowercase hex ID a
 - **Relations:** `many_to_one` fields target existing models (same app, cross-app, or `"self"` for self-relations). Circular creation between two new models in a single call is not supported in M1; add the second relation in M2.
 - **Transactional DDL:** `createApp` and `createModel` execute catalog inserts and DDL in a single transaction under `pg_advisory_xact_lock`.
 
+## How Rebuilds Work
+
+Schema evolutions never run raw DDL directly. Every change passes through three stages:
+
+1. **Differ:** Compares the live catalog against the complete desired model spec (`fields` matched by `id`, new fields identified by `clientKey`) to produce a semantic `ChangeSet`.
+2. **Planner (Dry Run):** Orders steps deterministically, runs read-only preflight checks against live rows, classifies each step, and computes a `planHash` (excluding live row counts). Nothing is written during planning.
+3. **Executor (Atomic Apply):** Re-acquires `pg_advisory_xact_lock`, enforces `lock_timeout` and `statement_timeout`, recomputes the plan to detect staleness (`PLAN_STALE`), checks acknowledgement, runs DDL with bound parameters (e.g. `backfillValue`), updates `_sys_archives` and `_sys_change_log`, and runs the drift verifier before committing.
+
+### Step Classifications
+
+| Class                | Meaning                                                                                  | Acknowledgement Required |
+| -------------------- | ---------------------------------------------------------------------------------------- | ------------------------ |
+| `metadata_only`      | Catalog-only change (`label`, `api_name`, `position`, add select options)                | None                     |
+| `safe`               | Non-destructive DDL (add nullable column, add required with backfill, relax constraints) | None                     |
+| `needs_confirmation` | Data conversion, rounding, truncation, or removing in-use select options                 | `"needs_confirmation"`   |
+| `destructive`        | Archiving a field or model                                                               | `"destructive"`          |
+| `blocked`            | Preflight failed, referenced model archive, or unsupported conversion                    | Cannot be applied        |
+
+### Archiving (Never Deleting)
+
+- **Dropped fields** are renamed from `f_<id>` to `z_<id>_<revision>` (with `NOT NULL`, `UNIQUE`, and `FK` constraints dropped) and recorded in `_sys_archives`.
+- **Type conversions** archive the old column to `z_<id>_<revision>`, create a fresh `f_<id>` column with the new type, and cast existing values.
+- **Archived models** rename `m_<id>` to `zm_<id>_<revision>` (blocked if any active field references the model).
+
 ## Repository Structure
 
 ```text
