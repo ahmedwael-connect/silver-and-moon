@@ -745,3 +745,13 @@ Per-task progress reports appended after completing each task.
 - Fixed Playwright `webServer` command in `apps/web/playwright.config.ts` (`pnpm --filter web exec vite --host 127.0.0.1 --port 5173`) and `DATABASE_URL` (`127.0.0.1:5432`) in `.github/workflows/ci.yml`.
 - **CI Green:** Run `44482180180` on commit `16d99b2` completed with `status: completed, conclusion: success` (`https://github.com/ahmedwael-connect/silver-and-moon/actions/runs/44482180180`).
 - **M2 Gate Status:** **ALL GATE ITEMS PASSED.**
+
+## M3 — T3.0 Pre-M3 cleanup (TZ=Pacific/Auckland, STATEMENT_TIMEOUT=504, M2 scenario split)
+
+- Set `process.env.TZ = "Pacific/Auckland"` in `apps/server/vitest.config.ts` so all server tests run in non-UTC timezone.
+- Changed `STATEMENT_TIMEOUT` HTTP status from `408` to `504` in `apps/server/src/metadata/errors.ts` and logged the decision in `docs/decisions.md`.
+- Split `apps/server/test/metadata.planner.test.ts` (28 tests) and `apps/server/test/metadata.executor.test.ts` (31 tests) into one named `it("Sxx: ...")` test per scenario, adding previously missing apply-level `S05`, `S06`, `S07`, `S09`, `S11` tests.
+- Created `docs/m2-scenario-matrix.md` mapping `S01`–`S34` to plan-level and apply-level test names.
+- Verified git hygiene (`git ls-files | grep -E '(^|/)\.env'` only `.env.example`, no `.env` in git history).
+- Tested: `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — 20 test files, 112 tests passed.
+- Deferred: none.
