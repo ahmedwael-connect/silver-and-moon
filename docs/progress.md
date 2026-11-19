@@ -603,3 +603,28 @@ Per-task progress reports appended after completing each task.
 - Single conversion registry using Postgres 17 `pg_input_is_valid()` for preflight.
 
 **Open questions for CTO:** None.
+
+## T2.4 — Planner and dry run — 2026-11-19
+
+**Built:**
+
+- Created `apps/server/src/metadata/rebuild/planner.ts` (`planModelChange`, 6-phase deterministic ordering, classification, preflight integration, `> 1,000,000` reltuples warning, `planHash`, `validateBackfillValue`, `z_` / `zm_` archive naming).
+- Added Testcontainers integration tests in `apps/server/test/metadata.planner.test.ts` covering S01–S04, S08–S11, S13–S17, S20–S23, S26 (read-only dry run), S31 (no-op), S33 (`UNSUPPORTED_CONVERSION`), and hash determinism.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 49 tests across 17 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Listed plan-level scenarios pass.
+- [x] Same inputs always produce the same `planHash`; any step change produces a different hash.
+- [x] S26 passes: planning runs cleanly inside `SET TRANSACTION READ ONLY`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- 6-phase deterministic step ordering and excluding preflight counts from `planHash`.
+
+**Open questions for CTO:** None.
