@@ -577,3 +577,29 @@ Per-task progress reports appended after completing each task.
 - Deterministic new-field IDs (`sha256`) and M2 `MetadataError` HTTP status mapping.
 
 **Open questions for CTO:** None.
+
+## T2.3 — Conversion registry and preflight queries — 2026-11-19
+
+**Built:**
+
+- Created `apps/server/src/metadata/rebuild/preflight.ts` (read-only preflight queries returning `{ check, passed, affectedRows, sampleRecordIds }` capped at 5 IDs, using `sql.id()`).
+- Created `apps/server/src/metadata/rebuild/conversions.ts` (single conversion registry for all allowed pairs in Section 2.7; unlisted pairs throw `UNSUPPORTED_CONVERSION`).
+- Added unit and Testcontainers tests in `apps/server/test/metadata.conversions-preflight.test.ts`.
+
+**Tested:**
+
+- `pnpm --filter @erp/server test && pnpm lint && pnpm format:check` — all passed (`apps/server`: 48 tests across 16 files).
+
+**Acceptance checklist:**
+
+- [x] Every allowed pair has a registry entry; unlisted pairs return `UNSUPPORTED_CONVERSION`.
+- [x] Preflight queries tested against seeded good and bad data (text->number, decimal->number rounding, decimal narrowing overflow, datetime->date truncation, nulls, duplicates).
+- [x] Preflight verified strictly read-only inside `SET TRANSACTION READ ONLY`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Single conversion registry using Postgres 17 `pg_input_is_valid()` for preflight.
+
+**Open questions for CTO:** None.
