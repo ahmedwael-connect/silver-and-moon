@@ -523,3 +523,29 @@ Per-task progress reports appended after completing each task.
 **Open questions for CTO:**
 
 - Please attach a GitHub remote URL so we can push `main` and verify CI before closing M2.
+
+## T2.1 — Migration 003 and verifier refactor — 2026-11-19
+
+**Built:**
+
+- Created `apps/server/src/db/migrations/003_rebuild_support.ts` (`_sys_models.revision`, partial unique indexes `WHERE status = 'active'`, `_sys_archives`, `_sys_change_log`).
+- Updated `client.ts`, `migrate.ts`, `packages/shared/src/metadata.ts` (`ModelDto.revision`), `repository.ts`, `service.ts` (`createModel` sets `revision: 1` and logs initial change-log entry), and `verify.ts` (skips archived models/fields, works inside transactions).
+- Added Testcontainers integration tests in `apps/server/test/metadata.migration003.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 42 tests across 14 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] New columns, tables, and partial unique indexes exist; archived field `api_name` reuse works.
+- [x] Existing M1 tests pass untouched.
+- [x] Verifier accepts a transaction, ignores archived objects, and remains read-only (`SET TRANSACTION READ ONLY`).
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- `_sys_change_log` includes nullable `model_id` and `app_id` to support both model changes and app renames.
+
+**Open questions for CTO:** None.

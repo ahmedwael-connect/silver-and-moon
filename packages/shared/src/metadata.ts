@@ -95,6 +95,7 @@ export interface ModelDto {
   apiName: string;
   label: string;
   status: string;
+  revision: number;
   physicalSchema: string;
   physicalTable: string;
   createdAt: string;

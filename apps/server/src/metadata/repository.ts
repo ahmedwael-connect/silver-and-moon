@@ -24,6 +24,7 @@ export interface InsertModelParams {
   appId: string;
   apiName: string;
   label: string;
+  revision?: number;
 }
 
 export interface InsertFieldParams {
@@ -67,6 +68,7 @@ function toModelDto(row: {
   api_name: string;
   label: string;
   status: string;
+  revision: number;
   created_at: Date;
 }): ModelDto {
   return {
@@ -75,6 +77,7 @@ function toModelDto(row: {
     apiName: row.api_name,
     label: row.label,
     status: row.status,
+    revision: row.revision,
     physicalSchema: physicalSchemaName(row.app_id),
     physicalTable: physicalTableName(row.id),
     createdAt: row.created_at.toISOString(),
@@ -129,6 +132,7 @@ export async function insertModel(db: DbExecutor, params: InsertModelParams): Pr
       app_id: params.appId,
       api_name: params.apiName,
       label: params.label,
+      ...(params.revision !== undefined ? { revision: params.revision } : {}),
     })
     .returningAll()
     .executeTakeFirstOrThrow();
@@ -154,9 +158,10 @@ export async function findModelByApiName(
   const row = await db
     .selectFrom("_sys_models as m")
     .innerJoin("_sys_apps as a", "a.id", "m.app_id")
-    .select(["m.id", "m.app_id", "m.api_name", "m.label", "m.status", "m.created_at"])
+    .select(["m.id", "m.app_id", "m.api_name", "m.label", "m.status", "m.revision", "m.created_at"])
     .where("a.api_name", "=", appApiName)
     .where("m.api_name", "=", modelApiName)
+    .where("m.status", "=", "active")
     .executeTakeFirst();
 
   return row ? toModelDto(row) : null;
@@ -167,6 +172,7 @@ export async function listModelsByAppId(db: DbExecutor, appId: string): Promise<
     .selectFrom("_sys_models")
     .selectAll()
     .where("app_id", "=", appId)
+    .where("status", "=", "active")
     .orderBy("created_at", "asc")
     .execute();
 
@@ -177,6 +183,7 @@ export async function listAllModels(db: DbExecutor): Promise<ModelDto[]> {
   const rows = await db
     .selectFrom("_sys_models")
     .selectAll()
+    .where("status", "=", "active")
     .orderBy("created_at", "asc")
     .execute();
 
@@ -254,6 +261,7 @@ export async function getModelWithFields(
       "r.on_delete",
     ])
     .where("f.model_id", "=", modelId)
+    .where("f.status", "=", "active")
     .orderBy("f.position", "asc")
     .execute();
 
@@ -285,4 +293,63 @@ export async function getModelWithFields(
     ...model,
     fields,
   };
+}
+
+export interface InsertArchiveParams {
+  id: string;
+  kind: "field" | "model";
+  modelId: string;
+  fieldId: string | null;
+  physicalName: string;
+  originalType: string | null;
+  reason: string;
+  revision: number;
+}
+
+export async function insertArchive(db: DbExecutor, params: InsertArchiveParams): Promise<void> {
+  await db
+    .insertInto("_sys_archives")
+    .values({
+      id: params.id,
+      kind: params.kind,
+      model_id: params.modelId,
+      field_id: params.fieldId,
+      physical_name: params.physicalName,
+      original_type: params.originalType,
+      reason: params.reason,
+      revision: params.revision,
+    })
+    .execute();
+}
+
+export interface InsertChangeLogParams {
+  id: string;
+  appId: string | null;
+  modelId: string | null;
+  revisionFrom: number;
+  revisionTo: number;
+  planHash: string;
+  highestClass: string;
+  steps: unknown;
+  appliedBy: string | null;
+}
+
+export async function insertChangeLog(
+  db: DbExecutor,
+  params: InsertChangeLogParams,
+): Promise<void> {
+  await db
+    .insertInto("_sys_change_log")
+    .values({
+      id: params.id,
+      app_id: params.appId,
+      model_id: params.modelId,
+      revision_from: params.revisionFrom,
+      revision_to: params.revisionTo,
+      plan_hash: params.planHash,
+      highest_class: params.highestClass,
+      steps: JSON.stringify(params.steps),
+      applied_by: params.appliedBy,
+    })
+    .execute();
 }

@@ -28,6 +28,7 @@ import {
   type InsertFieldParams,
   type InsertRelationParams,
   insertApp,
+  insertChangeLog,
   insertFields,
   insertModel,
   insertRelations,
@@ -171,6 +172,7 @@ export class MetadataService {
         .select("id")
         .where("app_id", "=", appId)
         .where("api_name", "=", parsed.data.apiName)
+        .where("status", "=", "active")
         .executeTakeFirst();
 
       if (existingModel) {
@@ -186,6 +188,7 @@ export class MetadataService {
         appId,
         apiName: parsed.data.apiName,
         label: parsed.data.label,
+        revision: 1,
       });
 
       const fieldRows: InsertFieldParams[] = [];
@@ -260,6 +263,24 @@ export class MetadataService {
         fields: ddlFields,
       });
       await executeDdlStatements(trx, ddl, hooks?.onBeforeDdlStatement);
+
+      await insertChangeLog(trx, {
+        id: generateId(),
+        appId,
+        modelId,
+        revisionFrom: 0,
+        revisionTo: 1,
+        planHash: "create_model",
+        highestClass: "safe",
+        steps: ddl.map((s, idx) => ({
+          id: `s${idx + 1}`,
+          op: "create_model",
+          class: "safe",
+          description: s.description,
+          sql: [s.sql],
+        })),
+        appliedBy: null,
+      });
 
       const created = await getModelWithFields(trx, modelId);
       if (!created) {

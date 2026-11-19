@@ -82,6 +82,18 @@ export async function verifyModel(
     throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
   }
 
+  // Archived models are preserved as zm_* tables and intentionally excluded from live drift checks.
+  if (model.status === "archived") {
+    return {
+      modelId: model.id,
+      apiName: model.apiName,
+      physicalSchema: model.physicalSchema,
+      physicalTable: model.physicalTable,
+      clean: true,
+      discrepancies: [],
+    };
+  }
+
   const discrepancies: DriftDiscrepancy[] = [];
 
   const schemaRes = await sql<{ schema_name: string }>`

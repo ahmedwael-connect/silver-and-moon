@@ -22,6 +22,7 @@ export interface SysModelsTable {
   api_name: string;
   label: string;
   status: Generated<string>;
+  revision: Generated<number>;
   created_at: Generated<Date>;
 }
 
@@ -45,12 +46,39 @@ export interface SysRelationsTable {
   on_delete: OnDeleteAction;
 }
 
+export interface SysArchivesTable {
+  id: string;
+  kind: "field" | "model";
+  model_id: string;
+  field_id: string | null;
+  physical_name: string;
+  original_type: string | null;
+  reason: string;
+  revision: number;
+  archived_at: Generated<Date>;
+}
+
+export interface SysChangeLogTable {
+  id: string;
+  app_id: string | null;
+  model_id: string | null;
+  revision_from: number;
+  revision_to: number;
+  plan_hash: string;
+  highest_class: string;
+  steps: unknown;
+  applied_by: string | null;
+  applied_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
   _sys_models: SysModelsTable;
   _sys_fields: SysFieldsTable;
   _sys_relations: SysRelationsTable;
+  _sys_archives: SysArchivesTable;
+  _sys_change_log: SysChangeLogTable;
 }
 
 export type DbClient = Kysely<Database>;
