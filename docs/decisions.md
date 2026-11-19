@@ -46,3 +46,7 @@ Record every stack, tooling, and architectural decision made during the project 
 - **Decision (`page.hasMore`):** `GET /data/:app/:model` fetches `limit + 1` rows and returns `page.hasMore: boolean` alongside `limit` and `offset`, avoiding an extra `COUNT(*)` query unless `withTotal=true` is explicitly requested.
 - **Decision (`preResolvedRuntime`):** `RecordService` and `QueryService` methods accept an optional `preResolvedRuntime?: ModelRuntime` so HTTP data routes resolve `(app, model)` and check permissions once per request without issuing a second catalog lookup.
 - **Decision (`DEV_USERS` shape):** `DEV_USERS` is a JSON-encoded array of `{ token: string, id: string, roles: RoleName[] }` (each `role` matching `ApiNameSchema`), validated by Zod at startup in `loadConfig`.
+
+### M3.5 (T3.5.1) — `@fastify/cookie` dependency
+
+- **Decision:** Add `@fastify/cookie` to `apps/server` to parse and set the `erp_session` `HttpOnly`, `SameSite=Strict` cookie cleanly using Fastify's official plugin rather than hand-rolling `Cookie` / `Set-Cookie` header parsing.

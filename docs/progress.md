@@ -825,3 +825,10 @@ Per-task progress reports appended after completing each task.
 - Reorganized `docs/deferred.md` into **Done** (by milestone) and **Still deferred**.
 - Tested: `pnpm typecheck && pnpm lint && pnpm --filter server exec vitest run test/timezone.test.ts` — 1 passed.
 - Note: GitHub Actions CI run URL for `b530363` is pending confirmation because `gh` CLI is not installed locally and unauthenticated REST API queries returned 404 (private repository).
+
+## M3.5 — T3.5.1 Migration 005_auth and `@fastify/cookie`
+
+- Added `@fastify/cookie` to `apps/server` and logged the dependency decision in `docs/decisions.md`.
+- Added migration `apps/server/src/db/migrations/005_auth.ts` (`_sys_users`, `_sys_user_roles`, `_sys_sessions` with `idx_sys_sessions_user_id`, `_sys_login_attempts`, `_sys_auth_events`), registered in `migrate.ts` and typed in `db/client.ts`.
+- Added `apps/server/test/auth.migration005.test.ts` verifying tables, lowercase email CHECK, index, and cascade delete — 1 passed.
+- Deferred: none.

@@ -80,6 +80,50 @@ export interface SysPermissionsTable {
   can_delete: boolean;
 }
 
+export interface SysUsersTable {
+  id: Generated<string>;
+  email: string;
+  display_name: string;
+  password_hash: string;
+  is_active: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+  last_login_at: Date | null;
+}
+
+export interface SysUserRolesTable {
+  user_id: string;
+  role: string;
+}
+
+export interface SysSessionsTable {
+  token_hash: string;
+  user_id: string;
+  created_at: Generated<Date>;
+  last_used_at: Generated<Date>;
+  expires_at: Date;
+  ip: string | null;
+  user_agent: string | null;
+}
+
+export interface SysLoginAttemptsTable {
+  key: string;
+  failures: number;
+  first_failure_at: Date;
+  locked_until: Date | null;
+}
+
+export interface SysAuthEventsTable {
+  id: Generated<string>;
+  at: Generated<Date>;
+  event: string;
+  user_id: string | null;
+  email: string | null;
+  ip: string | null;
+  user_agent: string | null;
+  detail: Generated<Record<string, unknown>>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -89,6 +133,11 @@ export interface Database {
   _sys_archives: SysArchivesTable;
   _sys_change_log: SysChangeLogTable;
   _sys_permissions: SysPermissionsTable;
+  _sys_users: SysUsersTable;
+  _sys_user_roles: SysUserRolesTable;
+  _sys_sessions: SysSessionsTable;
+  _sys_login_attempts: SysLoginAttemptsTable;
+  _sys_auth_events: SysAuthEventsTable;
 }
 
 export type DbClient = Kysely<Database>;
