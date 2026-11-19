@@ -628,3 +628,30 @@ Per-task progress reports appended after completing each task.
 - 6-phase deterministic step ordering and excluding preflight counts from `planHash`.
 
 **Open questions for CTO:** None.
+
+## T2.5 — Executor — 2026-11-19
+
+**Built:**
+
+- Added `LOCK_TIMEOUT_MS` (default `5000`) and `STATEMENT_TIMEOUT_MS` (default `120000`) to `apps/server/src/config.ts` and `.env.example`.
+- Added `listChangeLogsByModelId` to `apps/server/src/metadata/repository.ts`.
+- Created `apps/server/src/metadata/rebuild/executor.ts` (`applyModelChange`: advisory lock, `SET LOCAL` timeouts, hash/blocked/acknowledgement checks, parameterized `backfillValue`, catalog + archive + change-log updates, and in-transaction `verifyModel`).
+- Created `apps/server/test/helpers/seed.ts` and `apps/server/test/metadata.executor.test.ts`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` — all passed (`apps/server`: 51 tests across 18 files, `packages/shared`: 1 test).
+
+**Acceptance checklist:**
+
+- [x] Seeded-data apply scenarios (S03, S12, S14, S15, S18, S19, S24, S25, S27, S28, S29, S30, S32, S34) pass.
+- [x] Atomicity (S27), lock timeout (S28), post-apply drift (S29), and concurrency (S32) pass.
+- [x] SQL execution scan confirms zero `DROP COLUMN` or `DROP TABLE` statements ever run on user data.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes)
+
+- Parameterized `backfillValue` execution and configurable `LOCK_TIMEOUT_MS` / `STATEMENT_TIMEOUT_MS`.
+
+**Open questions for CTO:** None.

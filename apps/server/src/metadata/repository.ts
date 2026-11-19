@@ -1,10 +1,13 @@
 import type {
   AppDto,
+  ChangeLogEntryDto,
   FieldDto,
   FieldType,
   ModelDto,
   ModelWithFieldsDto,
   OnDeleteAction,
+  PlanStep,
+  StepClass,
 } from "@erp/shared";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/client.js";
@@ -352,4 +355,29 @@ export async function insertChangeLog(
       applied_by: params.appliedBy,
     })
     .execute();
+}
+
+export async function listChangeLogsByModelId(
+  db: DbExecutor,
+  modelId: string,
+): Promise<ChangeLogEntryDto[]> {
+  const rows = await db
+    .selectFrom("_sys_change_log")
+    .selectAll()
+    .where("model_id", "=", modelId)
+    .orderBy("revision_to", "desc")
+    .execute();
+
+  return rows.map((row) => ({
+    id: row.id,
+    appId: row.app_id,
+    modelId: row.model_id,
+    revisionFrom: row.revision_from,
+    revisionTo: row.revision_to,
+    planHash: row.plan_hash,
+    highestClass: row.highest_class as StepClass,
+    steps: (typeof row.steps === "string" ? JSON.parse(row.steps) : row.steps) as PlanStep[],
+    appliedBy: row.applied_by,
+    appliedAt: row.applied_at.toISOString(),
+  }));
 }

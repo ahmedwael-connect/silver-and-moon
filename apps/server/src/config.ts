@@ -12,6 +12,8 @@ const envSchema = z.object({
       "DATABASE_URL must be a valid PostgreSQL connection string",
     ),
   DEV_API_TOKEN: z.string().min(1, "DEV_API_TOKEN is required").default("dev-secret-token"),
+  LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
+  STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
