@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
+import { TEST_DEV_TOKEN } from "@erp/shared/routes";
 import { expect, type Page, test } from "@playwright/test";
 
 const API_BASE = "http://127.0.0.1:3001";
 const DEV_HEADERS = {
-  Authorization: "Bearer dev-secret-token",
+  Authorization: `Bearer ${TEST_DEV_TOKEN}`,
   "Content-Type": "application/json",
 };
 
@@ -151,7 +152,7 @@ test.describe("M4.4a Builder UI Part 1 E2E Gate (G01–G20)", () => {
 
     // Runtime URL follows newApi, oldApi returns 404 page
     await page.goto(`/c/MAIN/apps/${newApi}/note`);
-    await expect(page.getByRole("heading", { name: "Note" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Note", exact: true })).toBeVisible();
 
     await page.goto(`/c/MAIN/apps/${oldApi}/note`);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

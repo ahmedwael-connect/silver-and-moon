@@ -1,4 +1,4 @@
-import { RoleNameSchema } from "@erp/shared";
+import { FORBIDDEN_DEV_TOKENS, RoleNameSchema, TEST_DEV_TOKEN } from "@erp/shared";
 import { z } from "zod";
 import {
   DEFAULT_SCRYPT_MAX_CONCURRENT,
@@ -49,10 +49,13 @@ const booleanEnvSchema = z
   .optional()
   .transform((v) => v === "true");
 
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    HOST: z.string().trim().min(1).default("127.0.0.1"),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
@@ -63,9 +66,10 @@ const envSchema = z
         (val) => val.startsWith("postgres://") || val.startsWith("postgresql://"),
         "DATABASE_URL must be a valid PostgreSQL connection string",
       ),
-    DEV_API_TOKEN: z.string().min(1, "DEV_API_TOKEN is required").default("dev-secret-token"),
+    DEV_API_TOKEN: z.string().min(1).optional(),
     DEV_USERS: devUsersEnvSchema,
     ENABLE_DEV_AUTH: booleanEnvSchema,
+    DEV_AUTH_ALLOW_REMOTE: booleanEnvSchema,
     APP_ORIGIN: z.string().url().optional(),
     COOKIE_SECURE: z.enum(["true", "false"]).optional(),
     SCRYPT_N: z.coerce.number().int().min(1024).default(DEFAULT_SCRYPT_N),
@@ -94,18 +98,60 @@ const envSchema = z
   })
   .transform((data) => ({
     ...data,
+    DEV_API_TOKEN: data.DEV_API_TOKEN ?? (data.NODE_ENV === "test" ? TEST_DEV_TOKEN : undefined),
     COOKIE_SECURE:
       data.COOKIE_SECURE !== undefined
         ? data.COOKIE_SECURE === "true"
         : data.NODE_ENV === "production",
   }))
   .superRefine((data, ctx) => {
+    if (data.ENABLE_DEV_AUTH) {
+      if (!data.DEV_API_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["DEV_API_TOKEN"],
+          message: "DEV_API_TOKEN is required when ENABLE_DEV_AUTH=true",
+        });
+      } else {
+        if (data.DEV_API_TOKEN.length < 24) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["DEV_API_TOKEN"],
+            message: "DEV_API_TOKEN must be at least 24 characters",
+          });
+        }
+        if ((FORBIDDEN_DEV_TOKENS as readonly string[]).includes(data.DEV_API_TOKEN)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["DEV_API_TOKEN"],
+            message: "DEV_API_TOKEN must not use a published or placeholder token",
+          });
+        }
+      }
+
+      if (!LOOPBACK_HOSTS.has(data.HOST) && !data.DEV_AUTH_ALLOW_REMOTE) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["HOST"],
+          message:
+            "ENABLE_DEV_AUTH=true on a non-loopback HOST requires DEV_AUTH_ALLOW_REMOTE=true",
+        });
+      }
+    }
+
     if (data.NODE_ENV === "production") {
       if (data.ENABLE_DEV_AUTH) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["ENABLE_DEV_AUTH"],
           message: "ENABLE_DEV_AUTH cannot be true in production",
+        });
+      }
+      if (data.DEV_AUTH_ALLOW_REMOTE) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["DEV_AUTH_ALLOW_REMOTE"],
+          message: "DEV_AUTH_ALLOW_REMOTE cannot be true in production",
         });
       }
       if (!data.APP_ORIGIN) {

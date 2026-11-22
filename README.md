@@ -33,7 +33,12 @@ pnpm dev
 
 - Web UI: `http://localhost:5173` (displays `API: ok, DB: up`)
 - API Health: `http://localhost:3001/health`
-- Auth-stubbed endpoint: `GET http://localhost:3001/me` with header `Authorization: Bearer dev-secret-token`
+
+## Security Defaults
+
+- **Dev auth disabled by default:** `ENABLE_DEV_AUTH` defaults to `false` both in code and in `.env.example`. When enabling `ENABLE_DEV_AUTH=true` locally, you must provide a random `DEV_API_TOKEN` of at least 24 characters (published placeholder tokens are rejected at startup).
+- **Loopback binding:** The API server binds to `HOST=127.0.0.1` by default, and `docker-compose.yml` publishes PostgreSQL on `127.0.0.1` only. Binding dev auth to a non-loopback `HOST` is refused unless `DEV_AUTH_ALLOW_REMOTE=true` (and both `ENABLE_DEV_AUTH` and `DEV_AUTH_ALLOW_REMOTE` are unconditionally rejected in `production`).
+- **Physical identifier guard:** `ModelRuntimeCache` validates every schema, table, and column identifier via `assertPhysicalIdentifier` before building runtime queries.
 
 ## Common Commands
 
@@ -373,3 +378,12 @@ Every structural mutation (`POST /meta/models/:id/plan` -> `POST /meta/models/:i
 | `needs_confirmation`    | Tick the confirmation checkbox               |
 | `destructive`           | Type the model's exact `apiName`             |
 | `blocked`               | Apply stays disabled; blocking reasons shown |
+
+## Evolving Models (M4.4b)
+
+Administrators can evolve existing models safely from the model detail page (`/builder/apps/:app/models/:model`) via **Edit structure**:
+
+- **Edit Mode & Operations:** Structure edits accumulate as typed operations (`add_field`, `edit_field`, `remove_field`, `reorder`) with a **Pending changes bar** (added/changed/removed/reordered counts, per-change **Undo**, **Discard all**, and **Review changes**). Pending-removal fields display struck through with an archive explanation; model Rename and Archive are disabled while editing; leaving with pending edits prompts via `UnsavedChangesContext`.
+- **Safe Field Editing:** Editing an existing field warns when changing its `apiName` (scripts/URLs/integrations), disables unsupported type conversions (`FIELD_CONVERSIONS`), and locks existing `select` option values (allowing relabeling, reordering, and adding new options).
+- **Blocked Remedies & Re-plan Loop:** `PlanReviewDialog` maps every `PlanBlockedCode` through `BLOCKED_REMEDIES` (`BlockedRemedyPanel`) — rendering type-validated `"Value for existing records"` backfill inputs for `REQUIRED_NEEDS_BACKFILL` / `NULLS_EXIST`, affected counts + copyable sample IDs (no links), and `"Undo this change"`, automatically re-planning as inputs change. Per-company models display an explicit notice that schema changes and pre-flight checks span all companies.
+- **Concurrent Edits (`PLAN_STALE`):** If another admin updates the model while edits are pending, a conflict banner offers **Reload latest and re-apply my changes** (`rebaseOperations`), replaying non-conflicting operations and listing any property/name conflicts or dropped reorders.

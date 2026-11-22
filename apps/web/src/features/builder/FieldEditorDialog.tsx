@@ -1,4 +1,11 @@
-import { FIELD_TYPES, type FieldType, type ModelScope, type OverviewAppDto } from "@erp/shared";
+import {
+  extractSelectOptions,
+  FIELD_TYPES,
+  type FieldDto,
+  type FieldType,
+  type ModelScope,
+  type OverviewAppDto,
+} from "@erp/shared";
 import { type FormEvent, type ReactElement, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -16,6 +23,10 @@ import {
   type DraftField,
   validateDraftField,
 } from "@/features/builder/draft";
+import {
+  getAllowedConversionTargets,
+  validateExistingSelectOptions,
+} from "@/features/builder/edit-operations";
 import { FIELD_CONFIG_EDITORS } from "@/features/builder/field-config-editors";
 import { slugifyApiName } from "@/features/builder/slugify";
 
@@ -24,6 +35,8 @@ export interface FieldEditorDialogProps {
   onOpenChange: (open: boolean) => void;
   initialField: DraftField | null;
   isEditing: boolean;
+  mode?: "create" | "edit_existing";
+  originalField?: FieldDto | null;
   modelScope: ModelScope;
   existingApiNames: string[];
   overviewApps: OverviewAppDto[];
@@ -35,6 +48,8 @@ export function FieldEditorDialog({
   onOpenChange,
   initialField,
   isEditing,
+  mode = "create",
+  originalField = null,
   modelScope,
   existingApiNames,
   overviewApps,
@@ -61,16 +76,51 @@ export function FieldEditorDialog({
     return map;
   }, [overviewApps]);
 
-  const allErrors = useMemo(
-    () =>
-      validateDraftField(draft, {
+  const isExistingPersistedField = mode === "edit_existing" && originalField !== null;
+
+  const allowedTypes = useMemo(() => {
+    if (!isExistingPersistedField || !originalField) {
+      return new Set<FieldType>(FIELD_TYPES);
+    }
+    return new Set<FieldType>(getAllowedConversionTargets(originalField.type));
+  }, [isExistingPersistedField, originalField]);
+
+  const lockedSelectValues = useMemo(() => {
+    if (!isExistingPersistedField || !originalField || originalField.type !== "select") {
+      return undefined;
+    }
+    return new Set(extractSelectOptions(originalField.config).map((o) => o.value));
+  }, [isExistingPersistedField, originalField]);
+
+  const allErrors = useMemo(() => {
+    const base: Record<string, string> = {
+      ...validateDraftField(draft, {
         modelScope,
         existingApiNames,
         targetScopeByModelId,
         t,
       }),
-    [draft, modelScope, existingApiNames, targetScopeByModelId, t],
-  );
+    };
+    if (isExistingPersistedField && originalField && draft.type === "select" && !base.options) {
+      const selectRes = validateExistingSelectOptions(
+        extractSelectOptions(originalField.config),
+        draft.selectOptions,
+        t,
+      );
+      if (selectRes.error) {
+        base.options = selectRes.error;
+      }
+    }
+    return base;
+  }, [
+    draft,
+    modelScope,
+    existingApiNames,
+    targetScopeByModelId,
+    t,
+    isExistingPersistedField,
+    originalField,
+  ]);
 
   const visibleErrors = submitted ? allErrors : {};
   const ConfigEditor = FIELD_CONFIG_EDITORS[draft.type];
@@ -155,6 +205,17 @@ export function FieldEditorDialog({
                 ? t("builder.names.arabicGuidance")
                 : t("builder.names.apiNameHelp")}
             </p>
+            {isExistingPersistedField &&
+              originalField &&
+              draft.apiName.trim() !== originalField.apiName && (
+                <p
+                  role="status"
+                  data-testid="field-api-name-break-warning"
+                  className="rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-950"
+                >
+                  {t("builder.fieldEditor.apiNameBreakWarning")}
+                </p>
+              )}
             {visibleErrors.apiName && (
               <p
                 id="field-editor-api-name-err"
@@ -180,14 +241,23 @@ export function FieldEditorDialog({
               }
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {FIELD_TYPES.map((ft) => (
-                <option key={ft} value={ft}>
-                  {t(`builder.fieldEditor.types.${ft}`)}
-                </option>
-              ))}
+              {FIELD_TYPES.map((ft) => {
+                const enabled = allowedTypes.has(ft);
+                const label =
+                  !enabled && originalField
+                    ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.conversionUnsupported", { from: t(`builder.fieldEditor.types.${originalField.type}`) })}`
+                    : t(`builder.fieldEditor.types.${ft}`);
+                return (
+                  <option key={ft} value={ft} disabled={!enabled}>
+                    {label}
+                  </option>
+                );
+              })}
             </select>
             <p className="text-xs text-muted-foreground">
-              {t(`builder.fieldEditor.hints.${draft.type}`)}
+              {isExistingPersistedField
+                ? t("builder.fieldEditor.typeConversionNote")
+                : t(`builder.fieldEditor.hints.${draft.type}`)}
             </p>
           </div>
 
@@ -230,6 +300,7 @@ export function FieldEditorDialog({
             modelScope={modelScope}
             overviewApps={overviewApps}
             errors={visibleErrors}
+            lockedSelectValues={lockedSelectValues}
             onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
           />
 

@@ -211,7 +211,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     options.enableDevAuth ??
     (process.env.ENABLE_DEV_AUTH === "true" && process.env.NODE_ENV !== "production");
   const devProvider = devAuthEnabled
-    ? new DevTokenAuthProvider(options.devApiToken ?? "dev-secret-token", options.devUsers ?? [])
+    ? new DevTokenAuthProvider(options.devApiToken ?? "", options.devUsers ?? [])
     : null;
   const authProvider =
     options.authProvider ??

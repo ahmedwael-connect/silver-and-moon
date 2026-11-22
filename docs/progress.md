@@ -1244,3 +1244,89 @@ Per-task progress reports appended after completing each task.
   - [x] `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` all pass; all 30 named scenarios (`B01`–`B04`, `V14`–`V19`, `G01`–`G20`) pass with zero earlier test edits.
 - **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
 - **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 68 tests in 5 files (`apps/web` E2E).
+
+## M4.4b — T4.4b.0 M4.4a carry-overs and security hardening (`P01`–`P07`)
+
+- **Final M4.4a Commit SHA:** `f16165b7a147c27b827c92954631abd765ee0693` — CI: awaiting owner confirmation.
+- **Backfilled M4.4a decisions & roadmap:** Logged the 5 missing M4.4a decisions in `docs/decisions.md` (archived relation target guard, `x-request-id` / `ApiError.requestId`, sanitized change-log summaries, `FIELD_CONFIG_EDITORS`, and `PlanReviewDialog` contract) plus `T4.4b.0` security decisions; updated `docs/PROJECT_STATE.md` and `docs/deferred.md` roadmap (`M4.4b`, `M4.4c`, `M4.5`, `M4.6`).
+- **Security hardening (`P01`–`P07`):**
+  - Exported `TEST_DEV_TOKEN` and `FORBIDDEN_DEV_TOKENS` from `packages/shared/src/routes.ts`.
+  - Updated `.env.example` (`ENABLE_DEV_AUTH=false`, `HOST=127.0.0.1`, placeholder `DEV_API_TOKEN`) and `docker-compose.yml` (`127.0.0.1:${POSTGRES_PORT:-5432}:5432`).
+  - Hardened `apps/server/src/config.ts`, `index.ts`, and `app.ts` (`HOST` default `127.0.0.1`, `DEV_AUTH_ALLOW_REMOTE` rejected in production, `DEV_API_TOKEN` >= 24 chars & rejecting published tokens, no default outside `NODE_ENV=test`).
+  - Added `assertPhysicalIdentifier` in `apps/server/src/data/runtime.ts` (`ModelRuntimeCache.loadAndCache`).
+  - Added `"## Security Defaults"` section to `README.md` and `apps/server/test/security.hardening.test.ts` (`P01`–`P07`).
+- **Exact token-constant diffs in existing test files:**
+  - `apps/server/test/auth.sessions.test.ts`: replaced `"dev-secret-token"` with `TEST_DEV_TOKEN`.
+  - `apps/server/test/config.test.ts`: updated expected defaults (`HOST: "127.0.0.1"`, `DEV_API_TOKEN: undefined`, `DEV_AUTH_ALLOW_REMOTE: false`).
+  - `apps/web/playwright.config.ts`: added `DEV_API_TOKEN: TEST_DEV_TOKEN` to `webServer[0].env`.
+  - `apps/web/e2e/m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`, `m4-3.gate.spec.ts`, `m4-4a.gate.spec.ts`: replaced `"Bearer dev-secret-token"` with `` `Bearer ${TEST_DEV_TOKEN}` ``.
+- **Acceptance:**
+  - [x] `P01`–`P07` pass as named tests; copying `.env.example` unchanged with `NODE_ENV` unset keeps dev auth disabled.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/security.hardening.test.ts test/config.test.ts test/auth.sessions.test.ts`.
+- **Test totals:** 363 tests in 51 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 68 tests in 5 files (`apps/web` E2E).
+
+## M4.4b — T4.4b.1 Shared contracts and planner codes (`N01`–`N04`)
+
+- Exported `FIELD_CONVERSIONS`, `PLAN_BLOCKED_CODES`, `PlanBlockedCodeSchema`, `PlanBlockedCode`, and `PlanStep.blockedCode` in `packages/shared/src/rebuild.ts`.
+- Exported `getRegisteredConversionPairs` in `apps/server/src/metadata/rebuild/conversions.ts` and populated `blockedCode` on all 12 blocked sites in `apps/server/src/metadata/rebuild/planner.ts` without touching `computePlanHash`.
+- Added `apps/server/test/rebuild.contracts.test.ts` (`N01`–`N04`).
+- Logged decision in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] `N01`–`N04` pass as named tests; `metadata.rebuild.gate.test.ts` (all S-suite hash tests) passes unchanged.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/rebuild.contracts.test.ts test/metadata.rebuild.gate.test.ts`.
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 68 tests in 5 files (`apps/web` E2E).
+
+## M4.4b — T4.4b.2 Pure edit logic, rebase, and remedy mapping (`V20`–`V26`)
+
+- Created `apps/web/src/features/builder/edit-operations.ts` (`EditOperation`, `applyOperations`, `draftToDesiredSpec`, `summarizeOperations`, `getAllowedConversionTargets`, `validateExistingSelectOptions`, `validateBackfillValue`, `fieldDtoToDraftField`).
+- Created `apps/web/src/features/builder/rebase.ts` (`rebaseOperations`, `RebaseConflict`, `RebaseResult`).
+- Created `apps/web/src/features/builder/remedies.ts` (`BLOCKED_REMEDIES: Record<PlanBlockedCode, RemedyDescriptor>` — compile-time exhaustive across all `PlanBlockedCode` values).
+- Created `apps/web/src/test/m4-4b.gate.test.tsx` (`V20`–`V26`, run under `TZ=Pacific/Auckland`).
+- Logged `T4.4b.2` decisions in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] `V20`–`V26` pass as named tests under `TZ=Pacific/Auckland`; `BLOCKED_REMEDIES` exhaustiveness verified at compile time.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && TZ=Pacific/Auckland pnpm --filter web test`.
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 68 tests in 5 files (`apps/web` E2E).
+
+## M4.4b — T4.4b.3 Edit mode and field editing (`J01`, `J04`, `J05`, `J09`)
+
+- Extended `apps/web/src/features/builder/field-config-editors.tsx` with `lockedSelectValues` to lock existing select option values and disable removing existing options while allowing relabel, reorder, and adding new options.
+- Extended `apps/web/src/features/builder/FieldEditorDialog.tsx` with `mode="edit_existing"` + `originalField`: shows `apiName` break warning when editing an existing field's API name, disables unsupported type conversions via `getAllowedConversionTargets` with explanation, and validates existing select options via `validateExistingSelectOptions`.
+- Updated `apps/web/src/routes/builder-model-detail.tsx` with **Edit structure** mode, operation state (`add_field`, `edit_field`, `remove_field`, `reorder`), **Pending changes bar** (counts, Discard all, Review changes, per-change Undo), struck-through pending-removal rows with archive explanation & Undo, Move up / Move down buttons, disabled Rename/Archive while editing, and `UnsavedChangesContext` + `useBlocker` / `beforeunload` leave guard.
+- Added `builder.fieldEditor.*`, `builder.editMode.*`, `builder.remedies.*`, and `builder.rebase.*` keys to `apps/web/src/lib/i18n/en.json`.
+- Created `apps/web/e2e/m4-4b.gate.spec.ts` (`J01`, `J04`, `J05`, `J09`).
+- **Acceptance:**
+  - [x] `J01`, `J04`, `J05`, `J09` pass as named Playwright E2E tests; `typecheck`, `lint`, and `format:check` pass.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-4b.gate.spec.ts`.
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 72 tests in 6 files (`apps/web` E2E — 4 new in `m4-4b.gate.spec.ts`).
+
+## M4.4b — T4.4b.4 Plan review loop and blocked-step remedies (`J02`, `J03`, `J06`–`J08`, `J10`–`J14`)
+
+- Created `apps/web/src/features/builder/BlockedRemedyPanel.tsx` mapping `PlanBlockedCode` via `BLOCKED_REMEDIES` to remedy guidance, type-aware `"Value for existing records"` backfill inputs validated via `validateBackfillValue`, and `"Undo this change"`.
+- Extended `apps/web/src/features/builder/PlanReviewDialog.tsx` with optional `modelScope` (showing `"Includes records of all companies"` notice for `company` scope), `draftFields`, `onBackfillChange`, `onUndoStep`, `onPlanStale`, and debounced auto-replan on `desiredSpec` updates.
+- Wired live `editDesiredSpec`, `handleBackfillChange`, and `handleUndoStepByFieldKey` in `apps/web/src/routes/builder-model-detail.tsx`.
+- Added `J02`, `J03`, `J06`–`J08`, `J10`–`J14` to `apps/web/e2e/m4-4b.gate.spec.ts`.
+- **Acceptance:**
+  - [x] `J01`–`J14` pass as named Playwright E2E tests; `typecheck`, `lint`, and `format:check` pass.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-4b.gate.spec.ts`.
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 82 tests in 6 files (`apps/web` E2E — 14 in `m4-4b.gate.spec.ts`).
+
+## M4.4b — T4.4b.5 Conflicts, errors, and company-scoped pre-flight (`J15`–`J17`)
+
+- Added stale-revision / `PLAN_STALE` conflict detection (`model-conflict-banner`), **"Reload latest and re-apply my changes"** (`rebaseOperations`), and conflict/dropped-reorder reporting (`rebase-conflicts-list`) to `apps/web/src/routes/builder-model-detail.tsx`.
+- Added `J15` (two-admin collision + rebase), `J16` (company-scoped model pre-flight across companies + scope notice), and `J17` (`LOCK_TIMEOUT` with Retry + `POST_APPLY_DRIFT` with `requestId` and no Retry) to `apps/web/e2e/m4-4b.gate.spec.ts`.
+- **Acceptance:**
+  - [x] `J01`–`J17` pass as named Playwright E2E tests; `typecheck`, `lint`, and `format:check` pass.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-4b.gate.spec.ts`.
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 85 tests in 6 files (`apps/web` E2E — 17 in `m4-4b.gate.spec.ts`).
+
+## M4.4b — T4.4b.6 Accessibility, full verification gate, and docs (`J18`)
+
+- Added `J18` (`@axe-core/playwright` zero violations across edit mode, existing-field editor, and plan review with blocked remedies; keyboard-only edit flow; `375px` mobile layout with zero horizontal overflow) to `apps/web/e2e/m4-4b.gate.spec.ts`.
+- Fixed `apps/server/scripts/admin-create.ts` (`loadLocalEnvFile` skips `.env` when `NODE_ENV === "test"` so `auth.users.test.ts` / `auth.gate.test.ts` remain hermetic regardless of local `.env`).
+- Disambiguated `m4-4a.gate.spec.ts` `G03` heading locator (`{ name: "Note", exact: true }`) to avoid strict-mode collision with `"No Note records yet"`.
+- Added `"## Evolving Models (M4.4b)"` to `README.md` and updated `docs/PROJECT_STATE.md` (`M4.4b | Done`, roadmap, and test totals).
+- **Acceptance:**
+  - [x] All 7 carry-overs (`P01`–`P07`) and 29 M4.4b scenarios (`N01`–`N04`, `V20`–`V26`, `J01`–`J18`) pass; full verification gate passes cleanly.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && TZ=Pacific/Auckland pnpm --filter web test && pnpm --filter web build && pnpm test:e2e`.
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 86 tests in 6 files (`apps/web` E2E — 1.1m).

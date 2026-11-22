@@ -4,13 +4,33 @@ import {
   type DriftDiscrepancy,
   type FieldDto,
   type ModelVerificationReport,
+  type ModelWithFieldsDto,
 } from "@erp/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { CheckCircle2, ExternalLink, Pencil, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
-import { type FormEvent, type ReactElement, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  ExternalLink,
+  Pencil,
+  Plus,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import {
+  type FormEvent,
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
 import { ErrorState } from "@/components/state/ErrorState";
 import { NotFoundPage } from "@/components/state/NotFoundPage";
 import { PageLoading } from "@/components/state/PageLoading";
@@ -28,9 +48,23 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/AuthContext";
-import { archiveModelDesiredSpec, modelToDesiredSpec } from "@/features/builder/draft";
+import {
+  archiveModelDesiredSpec,
+  type DraftField,
+  modelToDesiredSpec,
+} from "@/features/builder/draft";
+import {
+  applyOperations,
+  draftToDesiredSpec,
+  type EditOperation,
+  fieldDtoToDraftField,
+  summarizeOperations,
+} from "@/features/builder/edit-operations";
+import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
+import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
+import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { fetchModelChanges, fetchModelDetail, verifyModel } from "@/lib/api/meta";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -68,8 +102,10 @@ export function BuilderModelDetailPage(): ReactElement {
   const { app: appApiName = "", model: modelApiName = "" } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const overviewQuery = useMetaOverview();
+  const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
 
   const [verifyReport, setVerifyReport] = useState<ModelVerificationReport | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -80,9 +116,38 @@ export function BuilderModelDetailPage(): ReactElement {
   const [renameApiName, setRenameApiName] = useState("");
   const [renameErrors, setRenameErrors] = useState<{ label?: string; apiName?: string }>({});
 
+  const [editMode, setEditMode] = useState(false);
+  const [editingBase, setEditingBase] = useState<ModelWithFieldsDto | null>(null);
+  const [staleConflictDetected, setStaleConflictDetected] = useState(false);
+  const [rebaseReport, setRebaseReport] = useState<{
+    conflicts: RebaseConflict[];
+    droppedReorder: boolean;
+  } | null>(null);
+  const [operations, setOperations] = useState<EditOperation[]>([]);
+  const [backfills, setBackfills] = useState<Record<string, unknown>>({});
+  const opCounterRef = useRef(0);
+  const nextOpId = useCallback((): string => {
+    opCounterRef.current += 1;
+    return `op_${opCounterRef.current}`;
+  }, []);
+
+  const [fieldDialogState, setFieldDialogState] = useState<{
+    open: boolean;
+    editingKey: string | null;
+    isNew: boolean;
+    initialField: DraftField | null;
+    originalField: FieldDto | null;
+  }>({
+    open: false,
+    editingKey: null,
+    isNew: false,
+    initialField: null,
+    originalField: null,
+  });
+
   const [planDialogState, setPlanDialogState] = useState<{
     open: boolean;
-    mode: "rename" | "archive";
+    mode: "rename" | "archive" | "edit";
     title: string;
     desiredSpec: DesiredModelSpec | null;
   }>({ open: false, mode: "rename", title: "", desiredSpec: null });
@@ -103,6 +168,105 @@ export function BuilderModelDetailPage(): ReactElement {
     enabled: modelId.length > 0,
   });
 
+  const model = detailQuery.data ?? null;
+  const hasPendingChanges = editMode && operations.length > 0;
+
+  useEffect(() => {
+    setFormDirty(hasPendingChanges);
+    return () => {
+      setFormDirty(false);
+    };
+  }, [hasPendingChanges, setFormDirty]);
+
+  useEffect(() => {
+    if (!hasPendingChanges) {
+      return;
+    }
+    const handleBeforeUnload = (e: BeforeUnloadEvent): void => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasPendingChanges]);
+
+  const blocker = useBlocker(
+    useCallback(
+      ({
+        currentLocation,
+        nextLocation,
+      }: {
+        currentLocation: { pathname: string };
+        nextLocation: { pathname: string };
+      }) => {
+        if (!hasPendingChanges || isGuardBypassed()) {
+          return false;
+        }
+        return currentLocation.pathname !== nextLocation.pathname;
+      },
+      [hasPendingChanges, isGuardBypassed],
+    ),
+  );
+
+  const draftModel = useMemo(
+    () =>
+      model
+        ? applyOperations(model, operations)
+        : { fields: [], removedFieldIds: new Set<string>() },
+    [model, operations],
+  );
+
+  const changeSummary = useMemo(
+    () =>
+      model
+        ? summarizeOperations(model, operations)
+        : { addedCount: 0, changedCount: 0, removedCount: 0, reordered: false, items: [] },
+    [model, operations],
+  );
+
+  const handleBackfillChange = useCallback((fieldKey: string, value: unknown): void => {
+    setBackfills((prev) => {
+      if (value === undefined) {
+        return Object.fromEntries(Object.entries(prev).filter(([k]) => k !== fieldKey));
+      }
+      return { ...prev, [fieldKey]: value };
+    });
+  }, []);
+
+  const handleUndoStepByFieldKey = useCallback((fieldKey: string): void => {
+    setOperations((prev) => {
+      const next = prev
+        .filter((op) => {
+          if (op.kind === "add_field" && op.clientKey === fieldKey) return false;
+          if (op.kind === "edit_field" && op.fieldId === fieldKey) return false;
+          if (op.kind === "remove_field" && op.fieldId === fieldKey) return false;
+          return true;
+        })
+        .map((op) =>
+          op.kind === "reorder"
+            ? { ...op, order: op.order.filter((item) => item !== fieldKey) }
+            : op,
+        );
+      if (next.length === 0) {
+        setPlanDialogState((p) => ({ ...p, open: false }));
+      }
+      return next;
+    });
+    setBackfills((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([k]) => k !== fieldKey)),
+    );
+  }, []);
+
+  const editDesiredSpec = useMemo(() => {
+    if (!model || planDialogState.mode !== "edit" || !planDialogState.open) {
+      return null;
+    }
+    return draftToDesiredSpec(model, operations, new Map(Object.entries(backfills)));
+  }, [model, planDialogState.mode, planDialogState.open, operations, backfills]);
+
+  const activePlanDesiredSpec =
+    planDialogState.mode === "edit" ? editDesiredSpec : planDialogState.desiredSpec;
+
   if (overviewQuery.isPending) {
     return <PageLoading />;
   }
@@ -119,11 +283,9 @@ export function BuilderModelDetailPage(): ReactElement {
     return <PageLoading />;
   }
 
-  if (detailQuery.isError) {
+  if (detailQuery.isError || !model) {
     return <ErrorState error={detailQuery.error} onRetry={() => void detailQuery.refetch()} />;
   }
-
-  const model = detailQuery.data;
   const companies = user?.companies ?? [];
   const defaultCompany = companies.find((c) => c.isDefault) ?? companies[0];
 
@@ -138,6 +300,149 @@ export function BuilderModelDetailPage(): ReactElement {
     } finally {
       setVerifying(false);
     }
+  };
+
+  const handleDiscardAll = (): void => {
+    setOperations([]);
+    setBackfills({});
+    setEditingBase(null);
+    setStaleConflictDetected(false);
+    setRebaseReport(null);
+    setEditMode(false);
+  };
+
+  const handleReloadAndReapply = async (): Promise<void> => {
+    const refreshed = await detailQuery.refetch();
+    const latest = refreshed.data ?? model;
+    if (editingBase) {
+      const result = rebaseOperations(editingBase, latest, operations);
+      setOperations(result.rebasedOperations);
+      setEditingBase(latest);
+      setStaleConflictDetected(false);
+      if (result.conflicts.length > 0 || result.droppedReorder) {
+        setRebaseReport({
+          conflicts: result.conflicts,
+          droppedReorder: result.droppedReorder,
+        });
+      } else {
+        setRebaseReport(null);
+      }
+    } else {
+      setEditingBase(latest);
+      setStaleConflictDetected(false);
+    }
+  };
+
+  const handleUndoOperation = (operationId: string): void => {
+    setOperations((prev) => prev.filter((op) => op.id !== operationId));
+  };
+
+  const handleUndoRemoveByFieldId = (fieldId: string): void => {
+    setOperations((prev) =>
+      prev.filter((op) => !(op.kind === "remove_field" && op.fieldId === fieldId)),
+    );
+  };
+
+  const handleMoveField = (index: number, delta: -1 | 1): void => {
+    const target = index + delta;
+    if (target < 0 || target >= draftModel.fields.length) {
+      return;
+    }
+    const keys = draftModel.fields.map((entry) => entry.key);
+    const [moved] = keys.splice(index, 1);
+    if (moved) {
+      keys.splice(target, 0, moved);
+    }
+    setOperations((prev) => [
+      ...prev.filter((op) => op.kind !== "reorder"),
+      { id: nextOpId(), kind: "reorder", order: keys },
+    ]);
+  };
+
+  const handleSaveFieldDialog = (saved: DraftField): void => {
+    if (!fieldDialogState.editingKey) {
+      const clientKey = saved.clientKey || `c_${Date.now()}`;
+      setOperations((prev) => [
+        ...prev,
+        { id: nextOpId(), kind: "add_field", clientKey, field: { ...saved, clientKey } },
+      ]);
+      return;
+    }
+
+    const editingKey = fieldDialogState.editingKey;
+    if (fieldDialogState.isNew) {
+      setOperations((prev) =>
+        prev.map((op) =>
+          op.kind === "add_field" && op.clientKey === editingKey
+            ? { ...op, field: { ...saved, clientKey: editingKey } }
+            : op,
+        ),
+      );
+      return;
+    }
+
+    const original = fieldDialogState.originalField;
+    if (!original) {
+      return;
+    }
+    const originalDraft = fieldDtoToDraftField(original);
+    const patch: Partial<DraftField> = {};
+    if (saved.label !== originalDraft.label) patch.label = saved.label;
+    if (saved.apiName !== originalDraft.apiName) patch.apiName = saved.apiName;
+    if (saved.type !== originalDraft.type) patch.type = saved.type;
+    if (saved.required !== originalDraft.required) patch.required = saved.required;
+    if (saved.unique !== originalDraft.unique) patch.unique = saved.unique;
+    if (saved.decimalPrecision !== originalDraft.decimalPrecision) {
+      patch.decimalPrecision = saved.decimalPrecision;
+    }
+    if (saved.decimalScale !== originalDraft.decimalScale) {
+      patch.decimalScale = saved.decimalScale;
+    }
+    if (JSON.stringify(saved.selectOptions) !== JSON.stringify(originalDraft.selectOptions)) {
+      patch.selectOptions = saved.selectOptions;
+    }
+    if (saved.targetModelId !== originalDraft.targetModelId) {
+      patch.targetModelId = saved.targetModelId;
+    }
+    if (saved.onDelete !== originalDraft.onDelete) {
+      patch.onDelete = saved.onDelete;
+    }
+
+    setOperations((prev) => {
+      const withoutPrevEdit = prev.filter(
+        (op) => !(op.kind === "edit_field" && op.fieldId === editingKey),
+      );
+      if (Object.keys(patch).length === 0) {
+        return withoutPrevEdit;
+      }
+      return [
+        ...withoutPrevEdit,
+        { id: nextOpId(), kind: "edit_field", fieldId: editingKey, patch },
+      ];
+    });
+  };
+
+  const handleRemoveField = (key: string, isNew: boolean): void => {
+    if (isNew) {
+      setOperations((prev) =>
+        prev
+          .filter((op) => !(op.kind === "add_field" && op.clientKey === key))
+          .map((op) =>
+            op.kind === "reorder" ? { ...op, order: op.order.filter((item) => item !== key) } : op,
+          ),
+      );
+      return;
+    }
+    setOperations((prev) => [...prev, { id: nextOpId(), kind: "remove_field", fieldId: key }]);
+  };
+
+  const handleReviewChanges = (): void => {
+    setPlanDialogState({
+      open: true,
+      mode: "edit",
+      title: t("builder.editMode.reviewDialogTitle"),
+      desiredSpec: null,
+    });
   };
 
   return (
@@ -177,6 +482,7 @@ export function BuilderModelDetailPage(): ReactElement {
             type="button"
             variant="outline"
             data-testid="rename-model-btn"
+            disabled={editMode}
             onClick={() => {
               setRenameLabel(model.label);
               setRenameApiName(model.apiName);
@@ -191,6 +497,7 @@ export function BuilderModelDetailPage(): ReactElement {
             type="button"
             variant="destructive"
             data-testid="archive-model-btn"
+            disabled={editMode}
             onClick={() => {
               setPlanDialogState({
                 open: true,
@@ -270,10 +577,208 @@ export function BuilderModelDetailPage(): ReactElement {
       )}
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>{t("builder.modelDetail.structureHeading")}</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            {!editMode ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="edit-structure-btn"
+                onClick={() => {
+                  setEditingBase(model);
+                  setStaleConflictDetected(false);
+                  setRebaseReport(null);
+                  setEditMode(true);
+                }}
+              >
+                <Pencil className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("builder.editMode.editStructure")}</span>
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="edit-add-field-btn"
+                  onClick={() =>
+                    setFieldDialogState({
+                      open: true,
+                      editingKey: null,
+                      isNew: true,
+                      initialField: null,
+                      originalField: null,
+                    })
+                  }
+                >
+                  <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("builder.editMode.addField")}</span>
+                </Button>
+                {operations.length === 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="done-editing-btn"
+                    onClick={() => setEditMode(false)}
+                  >
+                    <span>{t("builder.editMode.doneEditing")}</span>
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {editMode &&
+            (staleConflictDetected ||
+              (editingBase !== null && model.revision !== editingBase.revision)) && (
+              <div
+                role="alert"
+                data-testid="model-conflict-banner"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
+              >
+                <div className="space-y-0.5">
+                  <div className="font-semibold">{t("builder.rebase.conflictTitle")}</div>
+                  <p className="text-xs">
+                    {t("builder.rebase.conflictBody", { revision: model.revision })}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="reload-and-reapply-btn"
+                  onClick={() => void handleReloadAndReapply()}
+                >
+                  {t("builder.rebase.reloadAndReapply")}
+                </Button>
+              </div>
+            )}
+
+          {editMode && rebaseReport && (
+            <div
+              role="status"
+              data-testid="rebase-conflicts-list"
+              className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs"
+            >
+              <div className="font-semibold text-destructive">
+                {t("builder.rebase.conflictsHeading")}
+              </div>
+              <ul className="list-disc space-y-1 ps-5">
+                {rebaseReport.conflicts.map((c) => (
+                  <li key={c.operationId}>
+                    {c.kind === "add_name_taken"
+                      ? t("builder.rebase.conflictAddTaken", { field: c.fieldLabel })
+                      : c.kind === "field_removed"
+                        ? t("builder.rebase.conflictFieldRemoved", { field: c.fieldLabel })
+                        : t("builder.rebase.conflictProperty", { field: c.fieldLabel })}
+                  </li>
+                ))}
+                {rebaseReport.droppedReorder && <li>{t("builder.rebase.droppedReorder")}</li>}
+              </ul>
+            </div>
+          )}
+
+          {editMode && (
+            <div
+              data-testid="pending-changes-bar"
+              className="space-y-3 rounded-md border border-border bg-muted/30 p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">{t("builder.editMode.pendingChanges")}</span>
+                  {operations.length === 0 ? (
+                    <span className="text-muted-foreground">{t("builder.editMode.noChanges")}</span>
+                  ) : (
+                    <>
+                      {changeSummary.addedCount > 0 && (
+                        <Badge variant="secondary" data-testid="pending-added-count">
+                          {t("builder.editMode.summaryAdded", { count: changeSummary.addedCount })}
+                        </Badge>
+                      )}
+                      {changeSummary.changedCount > 0 && (
+                        <Badge variant="secondary" data-testid="pending-changed-count">
+                          {t("builder.editMode.summaryChanged", {
+                            count: changeSummary.changedCount,
+                          })}
+                        </Badge>
+                      )}
+                      {changeSummary.removedCount > 0 && (
+                        <Badge
+                          variant="outline"
+                          className="border-destructive/50 bg-destructive/10 text-destructive"
+                          data-testid="pending-removed-count"
+                        >
+                          {t("builder.editMode.summaryRemoved", {
+                            count: changeSummary.removedCount,
+                          })}
+                        </Badge>
+                      )}
+                      {changeSummary.reordered && (
+                        <Badge variant="outline" data-testid="pending-reordered-badge">
+                          {t("builder.editMode.summaryReordered")}
+                        </Badge>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="discard-all-btn"
+                    onClick={handleDiscardAll}
+                  >
+                    {t("builder.editMode.discardAll")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    data-testid="review-changes-btn"
+                    disabled={operations.length === 0}
+                    onClick={handleReviewChanges}
+                  >
+                    {t("builder.editMode.reviewChanges")}
+                  </Button>
+                </div>
+              </div>
+
+              {changeSummary.items.length > 0 && (
+                <ul data-testid="pending-changes-list" className="space-y-1.5 text-xs">
+                  {changeSummary.items.map((item) => (
+                    <li
+                      key={item.operationId}
+                      data-testid={`pending-item-${item.operationId}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-border/60 bg-background px-2.5 py-1.5"
+                    >
+                      <span>
+                        <span className="font-medium">{item.label}</span>
+                        {item.changedProps && item.changedProps.length > 0 && (
+                          <span className="ms-2 text-muted-foreground">
+                            {item.changedProps.join(", ")}
+                          </span>
+                        )}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        data-testid={`undo-op-${item.operationId}`}
+                        onClick={() => handleUndoOperation(item.operationId)}
+                      >
+                        <Undo2 className="me-1 h-3 w-3" aria-hidden="true" />
+                        <span>{t("builder.editMode.undo")}</span>
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-start text-sm">
               <thead>
@@ -294,42 +799,177 @@ export function BuilderModelDetailPage(): ReactElement {
                   <th className="py-2 pe-4 font-medium">
                     {t("builder.modelDetail.columns.config")}
                   </th>
-                  <th className="py-2 font-medium">{t("builder.modelDetail.columns.target")}</th>
+                  <th className="py-2 pe-4 font-medium">
+                    {t("builder.modelDetail.columns.target")}
+                  </th>
+                  {editMode && (
+                    <th className="py-2 font-medium">{t("builder.editMode.actionsColumn")}</th>
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {model.fields.map((field) => (
-                  <tr
-                    key={field.id}
-                    data-testid={`structure-field-row-${field.apiName}`}
-                    className="border-b border-border/60 last:border-b-0"
-                  >
-                    <td className="py-2.5 pe-4 font-medium">{field.label}</td>
-                    <td className="py-2.5 pe-4 font-mono text-xs">{field.apiName}</td>
-                    <td className="py-2.5 pe-4">{t(`builder.fieldEditor.types.${field.type}`)}</td>
-                    <td className="py-2.5 pe-4">
-                      {field.required ? t("common.yes") : t("common.no")}
-                    </td>
-                    <td className="py-2.5 pe-4">
-                      {field.unique ? t("common.yes") : t("common.no")}
-                    </td>
-                    <td className="py-2.5 pe-4 font-mono text-xs">
-                      {formatFieldConfigSummary(field)}
-                    </td>
-                    <td className="py-2.5">
-                      {field.relation?.targetAppApiName && field.relation?.targetModelApiName ? (
-                        <Link
-                          to={`/builder/apps/${field.relation.targetAppApiName}/models/${field.relation.targetModelApiName}`}
-                          className="text-primary underline-offset-4 hover:underline"
-                        >
-                          {field.relation.targetModelLabel ?? field.relation.targetModelApiName}
-                        </Link>
-                      ) : (
-                        <span className="text-muted-foreground">{t("form.booleanEmpty")}</span>
+                {(editMode
+                  ? draftModel.fields
+                  : model.fields.map((f) => ({
+                      key: f.id,
+                      isNew: false,
+                      original: f,
+                      field: fieldDtoToDraftField(f),
+                    }))
+                ).map((entry, idx, arr) => {
+                  const isRemoved = !entry.isNew && draftModel.removedFieldIds.has(entry.key);
+                  const isModified =
+                    !entry.isNew &&
+                    !isRemoved &&
+                    operations.some((op) => op.kind === "edit_field" && op.fieldId === entry.key);
+                  const origField = entry.original;
+                  const configSummary = entry.isNew
+                    ? entry.field.type === "decimal"
+                      ? `${entry.field.decimalPrecision}, ${entry.field.decimalScale}`
+                      : entry.field.type === "select"
+                        ? `${entry.field.selectOptions.length}`
+                        : entry.field.type === "many_to_one"
+                          ? entry.field.onDelete
+                          : "—"
+                    : origField
+                      ? formatFieldConfigSummary(origField)
+                      : "—";
+
+                  return (
+                    <tr
+                      key={entry.key}
+                      data-testid={`structure-field-row-${entry.field.apiName}`}
+                      className={`border-b border-border/60 last:border-b-0 ${
+                        isRemoved ? "bg-destructive/5 opacity-65" : ""
+                      }`}
+                    >
+                      <td className="py-2.5 pe-4 font-medium">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={isRemoved ? "line-through" : ""}>
+                            {entry.field.label}
+                          </span>
+                          {entry.isNew && (
+                            <Badge variant="secondary">{t("builder.editMode.newBadge")}</Badge>
+                          )}
+                          {isModified && (
+                            <Badge variant="outline">{t("builder.editMode.modifiedBadge")}</Badge>
+                          )}
+                          {isRemoved && (
+                            <Badge
+                              variant="outline"
+                              className="border-destructive/50 bg-destructive/10 text-destructive"
+                            >
+                              {t("builder.editMode.willBeArchived")}
+                            </Badge>
+                          )}
+                        </div>
+                        {isRemoved && (
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {t("builder.editMode.archiveExplain")}
+                          </p>
+                        )}
+                      </td>
+                      <td
+                        className={`py-2.5 pe-4 font-mono text-xs ${isRemoved ? "line-through" : ""}`}
+                      >
+                        {entry.field.apiName}
+                      </td>
+                      <td className="py-2.5 pe-4">
+                        {t(`builder.fieldEditor.types.${entry.field.type}`)}
+                      </td>
+                      <td className="py-2.5 pe-4">
+                        {entry.field.required ? t("common.yes") : t("common.no")}
+                      </td>
+                      <td className="py-2.5 pe-4">
+                        {entry.field.unique ? t("common.yes") : t("common.no")}
+                      </td>
+                      <td className="py-2.5 pe-4 font-mono text-xs">{configSummary}</td>
+                      <td className="py-2.5 pe-4">
+                        {origField?.relation?.targetAppApiName &&
+                        origField?.relation?.targetModelApiName &&
+                        entry.field.type === "many_to_one" ? (
+                          <Link
+                            to={`/builder/apps/${origField.relation.targetAppApiName}/models/${origField.relation.targetModelApiName}`}
+                            className="text-primary underline-offset-4 hover:underline"
+                          >
+                            {origField.relation.targetModelLabel ??
+                              origField.relation.targetModelApiName}
+                          </Link>
+                        ) : (
+                          <span className="text-muted-foreground">{t("form.booleanEmpty")}</span>
+                        )}
+                      </td>
+                      {editMode && (
+                        <td className="py-2.5">
+                          {isRemoved ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              data-testid={`undo-remove-${entry.field.apiName}`}
+                              onClick={() => handleUndoRemoveByFieldId(entry.key)}
+                            >
+                              <Undo2 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t("builder.editMode.undo")}</span>
+                            </Button>
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={idx === 0}
+                                aria-label={`${t("builder.wizard.moveUp")} ${entry.field.label}`}
+                                data-testid={`field-move-up-${entry.field.apiName}`}
+                                onClick={() => handleMoveField(idx, -1)}
+                              >
+                                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={idx === arr.length - 1}
+                                aria-label={`${t("builder.wizard.moveDown")} ${entry.field.label}`}
+                                data-testid={`field-move-down-${entry.field.apiName}`}
+                                onClick={() => handleMoveField(idx, 1)}
+                              >
+                                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                data-testid={`field-edit-${entry.field.apiName}`}
+                                onClick={() =>
+                                  setFieldDialogState({
+                                    open: true,
+                                    editingKey: entry.key,
+                                    isNew: entry.isNew,
+                                    initialField: entry.field,
+                                    originalField: entry.original,
+                                  })
+                                }
+                              >
+                                {t("builder.wizard.editField")}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                data-testid={`field-remove-${entry.field.apiName}`}
+                                onClick={() => handleRemoveField(entry.key, entry.isNew)}
+                              >
+                                {t("builder.wizard.removeField")}
+                              </Button>
+                            </div>
+                          )}
+                        </td>
                       )}
-                    </td>
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -486,16 +1126,103 @@ export function BuilderModelDetailPage(): ReactElement {
         </DialogContent>
       </Dialog>
 
+      <FieldEditorDialog
+        open={fieldDialogState.open}
+        onOpenChange={(open) => setFieldDialogState((prev) => ({ ...prev, open }))}
+        initialField={fieldDialogState.initialField}
+        isEditing={fieldDialogState.editingKey !== null}
+        mode="edit_existing"
+        originalField={fieldDialogState.originalField}
+        modelScope={model.scope}
+        existingApiNames={draftModel.fields
+          .filter(
+            (entry) =>
+              entry.key !== fieldDialogState.editingKey &&
+              !draftModel.removedFieldIds.has(entry.key),
+          )
+          .map((entry) => entry.field.apiName)}
+        overviewApps={overviewQuery.data?.apps ?? []}
+        onSave={handleSaveFieldDialog}
+      />
+
+      <Dialog
+        open={blocker.state === "blocked"}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === "blocked") {
+            blocker.reset();
+          }
+        }}
+      >
+        <DialogContent data-testid="unsaved-changes-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("builder.editMode.unsavedTitle")}</DialogTitle>
+            <DialogDescription>{t("builder.editMode.unsavedBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="unsaved-stay-btn"
+              onClick={() => {
+                if (blocker.state === "blocked") {
+                  blocker.reset();
+                }
+              }}
+            >
+              {t("form.actions.stay")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              data-testid="unsaved-leave-btn"
+              onClick={() => {
+                if (blocker.state === "blocked") {
+                  setOperations([]);
+                  setBackfills({});
+                  setEditMode(false);
+                  blocker.proceed();
+                }
+              }}
+            >
+              {t("form.actions.leave")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <PlanReviewDialog
         open={planDialogState.open}
         onOpenChange={(next) => setPlanDialogState((prev) => ({ ...prev, open: next }))}
         modelId={model.id}
         modelApiName={model.apiName}
-        desiredSpec={planDialogState.desiredSpec}
+        desiredSpec={activePlanDesiredSpec}
         title={planDialogState.title}
+        modelScope={model.scope}
+        draftFields={draftModel.fields}
+        onBackfillChange={planDialogState.mode === "edit" ? handleBackfillChange : undefined}
+        onUndoStep={planDialogState.mode === "edit" ? handleUndoStepByFieldKey : undefined}
+        onPlanStale={
+          planDialogState.mode === "edit"
+            ? () => {
+                setStaleConflictDetected(true);
+                void detailQuery.refetch();
+              }
+            : undefined
+        }
         onApplied={(result) => {
           if (planDialogState.mode === "archive") {
             navigate(`/builder/apps/${appApiName}`, { replace: true });
+          } else if (planDialogState.mode === "edit") {
+            setOperations([]);
+            setBackfills({});
+            setEditingBase(null);
+            setStaleConflictDetected(false);
+            setRebaseReport(null);
+            setEditMode(false);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.meta.model(model.id) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.meta.changes(model.id) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.meta.overview() });
+            void queryClient.invalidateQueries({ queryKey: ["catalog"] });
           } else {
             navigate(`/builder/apps/${appApiName}/models/${result.model.apiName}`, {
               replace: true,

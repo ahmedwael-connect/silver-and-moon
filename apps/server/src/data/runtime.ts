@@ -2,6 +2,23 @@ import type { FieldDto, FieldType, ModelScope, OnDeleteAction } from "@erp/share
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "../metadata/ids.js";
 import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
 
+const GENERATED_PHYSICAL_IDENTIFIER_RE = /^[amfz]_[0-9a-f]{16}(_[0-9]+)?$/;
+const ALLOWED_SYSTEM_COLUMNS = new Set([
+  "id",
+  "company_id",
+  "created_at",
+  "updated_at",
+  "created_by",
+  "updated_by",
+]);
+
+export function assertPhysicalIdentifier(name: string): string {
+  if (!GENERATED_PHYSICAL_IDENTIFIER_RE.test(name) && !ALLOWED_SYSTEM_COLUMNS.has(name)) {
+    throw new Error(`Invalid physical identifier "${name}"`);
+  }
+  return name;
+}
+
 export interface RuntimeRelation {
   fieldId: string;
   targetModelId: string;
@@ -132,10 +149,14 @@ export class ModelRuntimeCache {
     const fieldsById = new Map<string, RuntimeField>();
 
     for (const f of fields) {
+      assertPhysicalIdentifier(f.physicalColumn);
       fieldsByApiName.set(f.apiName, f);
       fieldsByPhysicalColumn.set(f.physicalColumn, f);
       fieldsById.set(f.id, f);
     }
+
+    const physicalSchema = assertPhysicalIdentifier(physicalSchemaName(full.appId));
+    const physicalTable = assertPhysicalIdentifier(physicalTableName(full.id));
 
     const runtime: ModelRuntime = {
       modelId: full.id,
@@ -144,8 +165,8 @@ export class ModelRuntimeCache {
       modelApiName: full.apiName,
       scope: full.scope,
       revision: full.revision,
-      physicalSchema: physicalSchemaName(full.appId),
-      physicalTable: physicalTableName(full.id),
+      physicalSchema,
+      physicalTable,
       fields,
       fieldsByApiName,
       fieldsByPhysicalColumn,

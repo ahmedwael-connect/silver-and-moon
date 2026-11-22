@@ -7,6 +7,9 @@ import { createDb } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
 
 function loadLocalEnvFile(): void {
+  if (process.env.NODE_ENV === "test") {
+    return;
+  }
   const envPath = resolve(process.cwd(), "../../.env");
   if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
     process.loadEnvFile(envPath);

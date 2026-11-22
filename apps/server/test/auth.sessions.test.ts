@@ -1,3 +1,4 @@
+import { TEST_DEV_TOKEN } from "@erp/shared";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -236,13 +237,13 @@ describe("Sessions, AuthProvider & Production Guard (integration)", () => {
     const app = await buildApp({
       db,
       enableDevAuth: false,
-      devApiToken: "dev-secret-token",
+      devApiToken: TEST_DEV_TOKEN,
       logLevel: "silent",
     });
     const res = await app.inject({
       method: "GET",
       url: "/me",
-      headers: { authorization: "Bearer dev-secret-token" },
+      headers: { authorization: `Bearer ${TEST_DEV_TOKEN}` },
     });
     expect(res.statusCode).toBe(401);
     await app.close();

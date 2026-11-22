@@ -1,10 +1,39 @@
 import { z } from "zod";
 import {
   ApiNameSchema,
+  type FieldType,
   FieldTypeSchema,
   ModelScopeSchema,
   ModelWithFieldsDtoSchema,
 } from "./metadata.js";
+
+export const FIELD_CONVERSIONS: Record<FieldType, readonly FieldType[]> = {
+  text: ["number", "decimal", "boolean", "date", "datetime", "select"],
+  number: ["text", "decimal"],
+  decimal: ["text", "number", "decimal"],
+  boolean: ["text"],
+  date: ["text", "datetime"],
+  datetime: ["date"],
+  select: ["text"],
+  many_to_one: [],
+};
+
+export const PLAN_BLOCKED_CODES = [
+  "REQUIRED_NEEDS_BACKFILL",
+  "NULLS_EXIST",
+  "DUPLICATES_EXIST",
+  "INVALID_VALUES",
+  "OVERFLOW",
+  "UNSUPPORTED_CONVERSION",
+  "RELATION_HAS_VALUES",
+  "MODEL_REFERENCED",
+  "SCOPE_IMMUTABLE",
+  "SHARED_REFERENCES_COMPANY_MODEL",
+  "OTHER",
+] as const;
+
+export const PlanBlockedCodeSchema = z.enum(PLAN_BLOCKED_CODES);
+export type PlanBlockedCode = z.infer<typeof PlanBlockedCodeSchema>;
 
 export const STEP_CLASSES = [
   "metadata_only",
@@ -79,6 +108,7 @@ export interface PlanStep {
   sql: string[];
   preflight?: PreflightResult;
   blockedReason?: string;
+  blockedCode?: PlanBlockedCode;
 }
 
 export interface Plan {
@@ -135,6 +165,7 @@ export const PlanStepSchema = z.object({
   sql: z.array(z.string()),
   preflight: PreflightResultSchema.optional(),
   blockedReason: z.string().optional(),
+  blockedCode: PlanBlockedCodeSchema.optional(),
 });
 
 export const PlanSchema = z.object({

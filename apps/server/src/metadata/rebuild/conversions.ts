@@ -194,3 +194,21 @@ export function findConversion(fromType: FieldType, toType: FieldType): Conversi
   const key: ConversionKey = `${fromType}->${toType}`;
   return CONVERSION_REGISTRY[key] ?? null;
 }
+
+export function getRegisteredConversionPairs(): Record<FieldType, FieldType[]> {
+  const out: Record<FieldType, FieldType[]> = {
+    text: [],
+    number: [],
+    decimal: [],
+    boolean: [],
+    date: [],
+    datetime: [],
+    select: [],
+    many_to_one: [],
+  };
+  for (const key of Object.keys(CONVERSION_REGISTRY) as ConversionKey[]) {
+    const [from, to] = key.split("->") as [FieldType, FieldType];
+    out[from].push(to);
+  }
+  return out;
+}

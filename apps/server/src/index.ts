@@ -51,7 +51,7 @@ async function main(): Promise<void> {
     void shutdown("SIGTERM");
   });
 
-  await app.listen({ port: config.PORT, host: "0.0.0.0" });
+  await app.listen({ port: config.PORT, host: config.HOST });
 }
 
 void main().catch((err: unknown) => {

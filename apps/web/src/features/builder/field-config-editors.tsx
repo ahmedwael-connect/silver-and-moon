@@ -13,6 +13,7 @@ export interface FieldConfigEditorProps {
   overviewApps: OverviewAppDto[];
   errors: Record<string, string>;
   onChange: (patch: Partial<DraftField>) => void;
+  lockedSelectValues?: Set<string>;
 }
 
 function DecimalConfigEditor({ field, errors, onChange }: FieldConfigEditorProps): ReactElement {
@@ -78,7 +79,12 @@ function DecimalConfigEditor({ field, errors, onChange }: FieldConfigEditorProps
   );
 }
 
-function SelectConfigEditor({ field, errors, onChange }: FieldConfigEditorProps): ReactElement {
+function SelectConfigEditor({
+  field,
+  errors,
+  onChange,
+  lockedSelectValues,
+}: FieldConfigEditorProps): ReactElement {
   const { t } = useTranslation();
 
   const updateOption = (index: number, key: "value" | "label", value: string): void => {
@@ -126,63 +132,74 @@ function SelectConfigEditor({ field, errors, onChange }: FieldConfigEditorProps)
       </div>
 
       <div className="space-y-2">
-        {field.selectOptions.map((opt, idx) => (
-          <div
-            key={idx}
-            data-testid={`select-option-row-${idx}`}
-            className="flex flex-wrap items-center gap-2"
-          >
-            <Input
-              value={opt.value}
-              placeholder={t("builder.fieldEditor.select.valuePlaceholder")}
-              aria-label={`${t("builder.fieldEditor.select.valuePlaceholder")} ${idx + 1}`}
-              data-testid={`select-option-value-${idx}`}
-              className="min-w-[120px] flex-1 font-mono"
-              onChange={(e) => updateOption(idx, "value", e.target.value)}
-            />
-            <Input
-              value={opt.label}
-              placeholder={t("builder.fieldEditor.select.labelPlaceholder")}
-              aria-label={`${t("builder.fieldEditor.select.labelPlaceholder")} ${idx + 1}`}
-              data-testid={`select-option-label-${idx}`}
-              className="min-w-[120px] flex-1"
-              onChange={(e) => updateOption(idx, "label", e.target.value)}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={idx === 0}
-              aria-label={`${t("builder.wizard.moveUp")} ${idx + 1}`}
-              data-testid={`select-option-up-${idx}`}
-              onClick={() => moveOption(idx, -1)}
+        {field.selectOptions.map((opt, idx) => {
+          const isLocked = lockedSelectValues?.has(opt.value) ?? false;
+          return (
+            <div
+              key={idx}
+              data-testid={`select-option-row-${idx}`}
+              className="flex flex-wrap items-center gap-2"
             >
-              <ArrowUp className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={idx === field.selectOptions.length - 1}
-              aria-label={`${t("builder.wizard.moveDown")} ${idx + 1}`}
-              data-testid={`select-option-down-${idx}`}
-              onClick={() => moveOption(idx, 1)}
-            >
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`${t("builder.wizard.removeField")} ${idx + 1}`}
-              data-testid={`select-option-remove-${idx}`}
-              onClick={() => removeOption(idx)}
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
-        ))}
+              <Input
+                value={opt.value}
+                disabled={isLocked}
+                placeholder={t("builder.fieldEditor.select.valuePlaceholder")}
+                aria-label={`${t("builder.fieldEditor.select.valuePlaceholder")} ${idx + 1}`}
+                data-testid={`select-option-value-${idx}`}
+                className="min-w-[120px] flex-1 font-mono"
+                onChange={(e) => updateOption(idx, "value", e.target.value)}
+              />
+              <Input
+                value={opt.label}
+                placeholder={t("builder.fieldEditor.select.labelPlaceholder")}
+                aria-label={`${t("builder.fieldEditor.select.labelPlaceholder")} ${idx + 1}`}
+                data-testid={`select-option-label-${idx}`}
+                className="min-w-[120px] flex-1"
+                onChange={(e) => updateOption(idx, "label", e.target.value)}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={idx === 0}
+                aria-label={`${t("builder.wizard.moveUp")} ${idx + 1}`}
+                data-testid={`select-option-up-${idx}`}
+                onClick={() => moveOption(idx, -1)}
+              >
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={idx === field.selectOptions.length - 1}
+                aria-label={`${t("builder.wizard.moveDown")} ${idx + 1}`}
+                data-testid={`select-option-down-${idx}`}
+                onClick={() => moveOption(idx, 1)}
+              >
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={isLocked}
+                aria-label={`${t("builder.wizard.removeField")} ${idx + 1}`}
+                data-testid={`select-option-remove-${idx}`}
+                onClick={() => removeOption(idx)}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          );
+        })}
       </div>
+
+      {lockedSelectValues && lockedSelectValues.size > 0 && (
+        <p className="text-xs text-muted-foreground" data-testid="select-locked-note">
+          {t("builder.fieldEditor.selectOptionValueLocked")}
+        </p>
+      )}
 
       {errors.options && (
         <p role="alert" data-testid="field-options-error" className="text-xs text-destructive">

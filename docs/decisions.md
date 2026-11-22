@@ -148,3 +148,25 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Decision (Invariant 5 refinement):** Clarify in `docs/PROJECT_STATE.md` that Invariant 5 applies to every non-admin surface, and that in the admin builder, physical identifiers and SQL may appear **only** inside a collapsed `"Technical details"` section (never on model structure tables, lists, or uncollapsed views).
 - **Decision (Builder milestone split):** Split M4.4 into **M4.4a** (apps, create-model wizard + field editor, read-only model page, integrity check, change log, reusable plan-review rename/archive) and **M4.4b** (evolving existing models, backfill prompts, display field & default columns, two-admin conflicts).
+
+### M4.4a (T4.4.1–T4.4.7, backfilled) — Overview, error tracing, sanitized logs, and reusable PlanReview
+
+- **Decision (Archived relation targets):** `MetadataService.createModel` checks `targetModel.status !== "active"` and throws `RELATION_TARGET_NOT_FOUND` so archived models cannot be targeted by new relations.
+- **Decision (`x-request-id` error propagation):** Fastify's `setErrorHandler` sets `x-request-id` on error responses and `ApiError.requestId` stores it so `POST_APPLY_DRIFT` surfaces the server request ID to administrators.
+- **Decision (Sanitized change-log summaries):** `createModel` writes logical step descriptions to `_sys_change_log` and `summarizeChangeSteps` strips physical identifiers (`a_`/`m_`/`f_`/`ix_`/`ixc_`/`uq_`), keeping Invariant 5 intact on the Builder model page.
+- **Decision (`FIELD_CONFIG_EDITORS` registry):** Map all 8 field-type config editors in `FIELD_CONFIG_EDITORS: Record<FieldType, FieldConfigEditorComponent>` (`apps/web/src/features/builder/field-config-editors.tsx`) for compile-time exhaustiveness.
+- **Decision (`PlanReviewDialog` contract):** Keep `PlanReviewDialog` agnostic of rename/archive specifics (`modelId`, `modelApiName`, `desiredSpec`, `title`, `onApplied`) so M4.4b reuses it for edit-mode schema changes.
+
+### M4.4b (T4.4b.0) — Security defaults & runtime identifier hardening (`P01`–`P07`)
+
+- **Decision (Safe-by-default dev auth & loopback binding):** Set `ENABLE_DEV_AUTH=false` and `HOST=127.0.0.1` by default in `apps/server/src/config.ts` and `.env.example`, bind Postgres to `127.0.0.1` in `docker-compose.yml`, remove the published `"dev-secret-token"` default, require `>= 24` chars and reject `FORBIDDEN_DEV_TOKENS` when dev auth is enabled (falling back to `TEST_DEV_TOKEN` only under `NODE_ENV=test`), and reject `DEV_AUTH_ALLOW_REMOTE` in `production`.
+- **Decision (`assertPhysicalIdentifier`):** Validate every schema/table/column identifier (`^[amfz]_[0-9a-f]{16}(_[0-9]+)?$` or system column allow-list) inside `ModelRuntimeCache.loadAndCache`.
+
+### M4.4b (T4.4b.1) — Shared `FIELD_CONVERSIONS` & `PlanBlockedCode`
+
+- **Decision (`FIELD_CONVERSIONS` & `PlanBlockedCode`):** Export `FIELD_CONVERSIONS` and `PLAN_BLOCKED_CODES` (`PlanBlockedCode`) from `packages/shared/src/rebuild.ts` and populate `blockedCode` on every blocked `PlanStep` in `planner.ts` without modifying `computePlanHash` (preserving all existing S-suite plan hashes).
+
+### M4.4b (T4.4b.2) — Operation-based edit log, pure rebase, and exhaustive `BLOCKED_REMEDIES`
+
+- **Decision (Operation log & pure rebase):** Represent edit-mode changes as an ordered `EditOperation[]` (`add_field`, `edit_field`, `remove_field`, `reorder`) applied over an immutable `base` model (`applyOperations` / `draftToDesiredSpec`), enabling per-change Undo and deterministic two-admin conflict resolution (`rebaseOperations`).
+- **Decision (`BLOCKED_REMEDIES`):** Map every `PlanBlockedCode` in `BLOCKED_REMEDIES: Record<PlanBlockedCode, RemedyDescriptor>` (`apps/web/src/features/builder/remedies.ts`) for compile-time exhaustiveness (`TS2741`).

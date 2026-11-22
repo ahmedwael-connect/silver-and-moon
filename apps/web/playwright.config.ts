@@ -1,3 +1,4 @@
+import { TEST_DEV_TOKEN } from "@erp/shared/routes";
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
@@ -19,6 +20,7 @@ export default defineConfig({
         ...process.env,
         APP_ORIGIN: "http://127.0.0.1:5173",
         ENABLE_DEV_AUTH: "true",
+        DEV_API_TOKEN: TEST_DEV_TOKEN,
         SCRYPT_N: "1024",
         LOGIN_IP_MAX_ATTEMPTS: "200",
       },

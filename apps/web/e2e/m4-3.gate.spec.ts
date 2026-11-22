@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
+import { TEST_DEV_TOKEN } from "@erp/shared/routes";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
 const API_BASE = "http://127.0.0.1:3001";
 const DEV_HEADERS = {
-  Authorization: "Bearer dev-secret-token",
+  Authorization: `Bearer ${TEST_DEV_TOKEN}`,
   "Content-Type": "application/json",
 };
 

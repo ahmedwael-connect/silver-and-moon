@@ -5,6 +5,7 @@ import type {
   ModelWithFieldsDto,
   OnDeleteAction,
   Plan,
+  PlanBlockedCode,
   PlanStep,
   PreflightResult,
   SelectOption,
@@ -176,6 +177,7 @@ interface InternalStep {
   sql: string[];
   preflight?: PreflightResult;
   blockedReason?: string;
+  blockedCode?: PlanBlockedCode;
 }
 
 function compileSql(builder: ReturnType<typeof sql>): string {
@@ -314,6 +316,7 @@ export async function planModelChange(
       sql: step.sql,
       ...(step.preflight !== undefined ? { preflight: step.preflight } : {}),
       ...(step.blockedReason !== undefined ? { blockedReason: step.blockedReason } : {}),
+      ...(step.blockedCode !== undefined ? { blockedCode: step.blockedCode } : {}),
     }));
 
   const warnings: string[] = [];
@@ -356,6 +359,7 @@ async function planOperation(
         description: `Change model scope from "${op.from}" to "${op.to}"`,
         sql: [],
         blockedReason: `SCOPE_IMMUTABLE: Model scope cannot be changed from "${op.from}" to "${op.to}"`,
+        blockedCode: "SCOPE_IMMUTABLE",
       });
       return;
     }
@@ -371,6 +375,7 @@ async function planOperation(
           description: `Archive model "${currentModel.apiName}"`,
           sql: [],
           blockedReason: `MODEL_REFERENCED: referenced by ${refNames}`,
+          blockedCode: "MODEL_REFERENCED",
         });
         return;
       }
@@ -514,6 +519,7 @@ async function planOperation(
             description: `Add relation field "${f.input.apiName}" targeting company-scoped model`,
             sql: [],
             blockedReason: `SHARED_REFERENCES_COMPANY_MODEL: Shared model "${currentModel.apiName}" cannot reference a company-scoped model`,
+            blockedCode: "SHARED_REFERENCES_COMPANY_MODEL",
           });
           return;
         }
@@ -561,6 +567,7 @@ async function planOperation(
             sql: [],
             preflight,
             blockedReason: `Table has ${preflight.affectedRows} existing row(s) and no backfillValue was provided`,
+            blockedCode: "REQUIRED_NEEDS_BACKFILL",
           });
           return;
         }
@@ -621,6 +628,7 @@ async function planOperation(
           description: `Convert "${desired.input.apiName}" from ${current.type} to ${desired.validated.type}`,
           sql: [],
           blockedReason: `UNSUPPORTED_CONVERSION: ${current.type} to ${desired.validated.type}; drop and re-add instead`,
+          blockedCode: "UNSUPPORTED_CONVERSION",
         });
         return;
       }
@@ -640,6 +648,8 @@ async function planOperation(
           sql: [],
           preflight,
           blockedReason: `Preflight "${preflight.check}" failed for ${preflight.affectedRows} row(s)`,
+          blockedCode:
+            current.type === "decimal" || current.type === "number" ? "OVERFLOW" : "INVALID_VALUES",
         });
         return;
       }
@@ -660,6 +670,7 @@ async function planOperation(
             sql: [],
             preflight: nullCheck,
             blockedReason: `Column has ${nullCheck.affectedRows} NULL row(s) and no backfillValue`,
+            blockedCode: "NULLS_EXIST",
           });
           return;
         }
@@ -682,6 +693,7 @@ async function planOperation(
             sql: [],
             preflight: dupCheck,
             blockedReason: `Duplicate values found (${dupCheck.affectedRows} row(s))`,
+            blockedCode: "DUPLICATES_EXIST",
           });
           return;
         }
@@ -813,6 +825,7 @@ async function planOperation(
           sql: [],
           preflight,
           blockedReason: `Column has ${preflight.affectedRows} NULL row(s) and no backfillValue`,
+          blockedCode: "NULLS_EXIST",
         });
         return;
       }
@@ -860,6 +873,7 @@ async function planOperation(
           sql: [],
           preflight,
           blockedReason: `Column has ${preflight.affectedRows} duplicate row(s)`,
+          blockedCode: "DUPLICATES_EXIST",
         });
         return;
       }
@@ -919,6 +933,7 @@ async function planOperation(
           description: `Change relation "${op.apiName}" target`,
           sql: [],
           blockedReason: `SHARED_REFERENCES_COMPANY_MODEL: Shared model "${currentModel.apiName}" cannot reference a company-scoped model`,
+          blockedCode: "SHARED_REFERENCES_COMPANY_MODEL",
         });
         return;
       }
@@ -938,6 +953,7 @@ async function planOperation(
             sql: [],
             preflight,
             blockedReason: `Cannot change relation target while ${preflight.affectedRows} row(s) have non-null values`,
+            blockedCode: "RELATION_HAS_VALUES",
           });
           return;
         }

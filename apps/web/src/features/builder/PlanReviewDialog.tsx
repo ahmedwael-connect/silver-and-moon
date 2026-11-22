@@ -1,7 +1,7 @@
-import type { DesiredModelSpec, Plan, StepClass } from "@erp/shared";
+import type { DesiredModelSpec, ModelScope, Plan, StepClass } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Ban, Check, CheckCircle2, Copy, Info, ShieldAlert } from "lucide-react";
-import { type ReactElement, useCallback, useEffect, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/state/ErrorState";
@@ -17,7 +17,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BlockedRemedyPanel } from "@/features/builder/BlockedRemedyPanel";
 import { mapBuilderError } from "@/features/builder/builder-errors";
+import type { DraftField } from "@/features/builder/draft";
 import {
   buildPlanViewModel,
   canApplyPlan,
@@ -35,6 +37,11 @@ export interface PlanReviewDialogProps {
   desiredSpec: DesiredModelSpec | null;
   title: string;
   onApplied: (result: ApplyModelChangeResult) => void;
+  modelScope?: ModelScope;
+  draftFields?: ReadonlyArray<{ key: string; field: DraftField }>;
+  onBackfillChange?: (fieldKey: string, value: unknown) => void;
+  onUndoStep?: (fieldKey: string) => void;
+  onPlanStale?: () => void;
 }
 
 function StepClassBadge({
@@ -86,6 +93,11 @@ export function PlanReviewDialog({
   desiredSpec,
   title,
   onApplied,
+  modelScope,
+  draftFields,
+  onBackfillChange,
+  onUndoStep,
+  onPlanStale,
 }: PlanReviewDialogProps): ReactElement {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -101,6 +113,7 @@ export function PlanReviewDialog({
   const [retryable, setRetryable] = useState(false);
   const [fatalDrift, setFatalDrift] = useState(false);
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
+  const wasOpenRef = useRef(false);
 
   const loadPlan = useCallback(async (): Promise<void> => {
     if (!modelId || !desiredSpec) {
@@ -119,7 +132,12 @@ export function PlanReviewDialog({
   }, [modelId, desiredSpec]);
 
   useEffect(() => {
-    if (open && desiredSpec) {
+    if (!open || !desiredSpec) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
       setPlan(null);
       setConfirmedCheckbox(false);
       setTypedModelName("");
@@ -129,7 +147,14 @@ export function PlanReviewDialog({
       setFatalDrift(false);
       setCopiedStepIdx(null);
       void loadPlan();
+      return;
     }
+    const timer = setTimeout(() => {
+      setConfirmedCheckbox(false);
+      setTypedModelName("");
+      void loadPlan();
+    }, 250);
+    return () => clearTimeout(timer);
   }, [open, desiredSpec, loadPlan]);
 
   const applyMutation = useMutation({
@@ -157,6 +182,11 @@ export function PlanReviewDialog({
     onError: (err) => {
       const mapped = mapBuilderError(err, t);
       if (mapped.action === "refresh_plan") {
+        if (onPlanStale) {
+          onOpenChange(false);
+          onPlanStale();
+          return;
+        }
         setStaleBanner(mapped.message);
         setApplyErrorBanner(null);
         setConfirmedCheckbox(false);
@@ -222,6 +252,16 @@ export function PlanReviewDialog({
 
         {!planLoading && vm && plan && (
           <div className="space-y-4">
+            {modelScope === "company" && !vm.isNoop && (
+              <div
+                data-testid="company-scope-notice"
+                className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground"
+              >
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t("builder.editMode.companyScopeNotice")}</span>
+              </div>
+            )}
+
             {staleBanner && (
               <div
                 role="alert"
@@ -281,6 +321,28 @@ export function PlanReviewDialog({
                           >
                             {step.blockedReason}
                           </p>
+                        )}
+
+                        {step.class === "blocked" && (
+                          <BlockedRemedyPanel
+                            step={step}
+                            stepIndex={idx}
+                            {...(() => {
+                              const matched = draftFields?.find(
+                                (df) =>
+                                  (step.targetFieldId && df.key === step.targetFieldId) ||
+                                  step.description.includes(`"${df.field.apiName}"`) ||
+                                  step.description.includes(df.field.apiName) ||
+                                  step.description.includes(df.field.label),
+                              );
+                              return {
+                                draftField: matched?.field,
+                                fieldKey: matched?.key ?? step.targetFieldId,
+                              };
+                            })()}
+                            onBackfillChange={onBackfillChange}
+                            onUndoStep={onUndoStep}
+                          />
                         )}
 
                         {step.preflight && (
