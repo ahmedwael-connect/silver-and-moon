@@ -143,3 +143,8 @@ Record every stack, tooling, and architectural decision made during the project 
 ### M4.3 (T4.3.4–T4.3.6) — Exhaustive widget registry, shared unsaved-changes guard, and focus refetch
 
 - **Decision (`FIELD_WIDGETS` & `UnsavedChangesContext`):** Map all 8 field widgets in `FIELD_WIDGETS: Record<FieldType, FieldWidget>` (`apps/web/src/features/records/field-widgets.tsx`) for compile-time exhaustiveness, coordinate `useBlocker`, `beforeunload`, `CompanyContext.switchCompany`, and `AuthContext.logout` through `UnsavedChangesContext` (with a shared bypass ref so confirmed leave never triggers a duplicate dialog), and configure `refetchOnWindowFocus: "always"` on record detail queries so returning to a dirty tab always checks for background changes.
+
+### M4.4a (T4.4.0) — Invariant 5 admin-builder clarification and M4.4a/M4.4b split
+
+- **Decision (Invariant 5 refinement):** Clarify in `docs/PROJECT_STATE.md` that Invariant 5 applies to every non-admin surface, and that in the admin builder, physical identifiers and SQL may appear **only** inside a collapsed `"Technical details"` section (never on model structure tables, lists, or uncollapsed views).
+- **Decision (Builder milestone split):** Split M4.4 into **M4.4a** (apps, create-model wizard + field editor, read-only model page, integrity check, change log, reusable plan-review rename/archive) and **M4.4b** (evolving existing models, backfill prompts, display field & default columns, two-admin conflicts).

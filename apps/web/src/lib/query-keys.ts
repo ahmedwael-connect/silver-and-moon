@@ -12,4 +12,10 @@ export const queryKeys = {
     detail: (companyCode: string, app: string, model: string, id: string) =>
       ["data", companyCode, app, model, "detail", id] as const,
   },
+  meta: {
+    overview: () => ["meta", "overview"] as const,
+    model: (modelId: string) => ["meta", "model", modelId] as const,
+    verify: (modelId: string) => ["meta", "verify", modelId] as const,
+    changes: (modelId: string) => ["meta", "changes", modelId] as const,
+  },
 };

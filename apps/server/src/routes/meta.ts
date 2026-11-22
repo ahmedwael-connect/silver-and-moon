@@ -10,7 +10,7 @@ import type { DbClient } from "../db/client.js";
 import { applyModelChange } from "../metadata/rebuild/executor.js";
 import { renameApp } from "../metadata/rebuild/modelOps.js";
 import { planModelChange } from "../metadata/rebuild/planner.js";
-import { listChangeLogsByModelId } from "../metadata/repository.js";
+import { getMetaOverview, listChangeLogsByModelId } from "../metadata/repository.js";
 import { MetadataService } from "../metadata/service.js";
 import { verifyModel } from "../metadata/verify.js";
 
@@ -26,6 +26,10 @@ export async function registerMetaRoutes(
   options?: MetaRouteOptions,
 ): Promise<void> {
   const service = new MetadataService(db);
+
+  app.get("/meta/overview", { preHandler: authPreHandler }, async () => {
+    return getMetaOverview(db);
+  });
 
   app.post("/meta/apps", { preHandler: authPreHandler }, async (request, reply) => {
     const input = CreateAppInputSchema.parse(request.body);
@@ -51,7 +55,9 @@ export async function registerMetaRoutes(
     { preHandler: authPreHandler },
     async (request, reply) => {
       const input = CreateModelInputSchema.parse(request.body);
-      const created = await service.createModel(request.params.appId, input);
+      const created = await service.createModel(request.params.appId, input, {
+        appliedBy: request.user?.id ?? null,
+      });
       return reply.status(201).send(created);
     },
   );
@@ -68,7 +74,7 @@ export async function registerMetaRoutes(
     "/meta/models/:modelId",
     { preHandler: authPreHandler },
     async (request) => {
-      return service.getModel(request.params.modelId);
+      return service.getModel(request.params.modelId, { includeRelationTargets: true });
     },
   );
 

@@ -18,9 +18,9 @@
 - `apps/server/src/data/`: M3/M3.6/M4.1 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`, `catalog.ts`)
 - `apps/server/src/auth/`: M3.5/M3.6 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `stub.ts`)
 - `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`, `/catalog`)
-- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`, `K01`–`K11`, `X02`)
+- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`, `K01`–`K11`, `B01`–`B04`, `X02`, `X03`)
 - `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + TanStack Table + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`)
-- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`, `m4-3.gate.spec.ts`)
+- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`, `m4-3.gate.spec.ts`, `m4-4a.gate.spec.ts`)
 - `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`, `m3.6-test-edit-audit.md`
 
 ## Run & Test
@@ -45,8 +45,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit           |
 | M4.2      | Done   | Record list views: shared filter contract, typed cells, manual DataTable, URL state, filters, column choice    |
 | M4.3      | Done   | Record forms: shared validators, `If-Match` concurrency, all 8 widgets, relation picker, unsaved-changes guard |
+| M4.4a     | Done   | Builder UI Part 1: overview API, apps, create-model wizard + field editor, structure, verify, plan-review      |
 
-**Current Test Totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 unit tests in 5 files (`apps/web`), 48 Playwright E2E tests in 4 files (`apps/web`).
+**Current Test Totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 unit tests in 6 files (`apps/web`), 68 Playwright E2E tests in 5 files (`apps/web`).
 
 ## Architectural Invariants
 
@@ -54,7 +55,7 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 2. Physical names derive from immutable IDs; renames are metadata-only.
 3. Schema changes happen only through plan, acknowledge, apply. A rebuild never deletes user data (it archives).
 4. All record access goes through the data engine. (From M3.6: that engine is the **only** enforcement point for company isolation.)
-5. Clients never see raw Postgres errors, SQL, or physical names.
+5. Clients never see raw Postgres errors, SQL, or physical names on any non-admin surface. In the admin builder, physical identifiers and SQL may appear **only** inside a collapsed `"Technical details"` section; nowhere else.
 6. Secrets (passwords, tokens, cookies, hashes) never appear in logs, events, responses, or git.
 7. Dev auth can never run in production.
 8. One named test per scenario ID; tests are never skipped, weakened, or deleted to get green.
@@ -65,7 +66,8 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M4.1` — Foundation (done)
 - `M4.2` — Record lists (done)
 - `M4.3` — Record forms: create, edit, delete, all field types, relation picker (done)
-- `M4.4` — Builder UI: apps, models, fields, plan/apply flow
+- `M4.4a` — Builder UI, Part 1: apps, create-model wizard, field editor, model structure, integrity check, change log, plan-review rename/archive (done)
+- `M4.4b` — Builder UI, Part 2: evolving existing models, field conversions, backfill prompts, display field & default columns, two-admin conflicts
 - `M4.5` — Admin screens: users, roles/permissions, companies, change log
 - `M4.6` — Self-hosting package (renamed from M4.5)
 - `M5` — Scripting + declarative rules

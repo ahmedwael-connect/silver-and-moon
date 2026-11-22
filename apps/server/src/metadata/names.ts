@@ -1,13 +1,7 @@
-import { API_NAME_PATTERN } from "@erp/shared";
+import { API_NAME_PATTERN, RESERVED_FIELD_NAMES as SHARED_RESERVED_FIELD_NAMES } from "@erp/shared";
 import { MetadataError } from "./errors.js";
 
-export const RESERVED_FIELD_NAMES: ReadonlySet<string> = new Set([
-  "id",
-  "created_at",
-  "updated_at",
-  "created_by",
-  "updated_by",
-]);
+export const RESERVED_FIELD_NAMES: ReadonlySet<string> = new Set(SHARED_RESERVED_FIELD_NAMES);
 
 export function validateApiName(name: string, kind: "app" | "model" | "field"): void {
   if (!API_NAME_PATTERN.test(name)) {

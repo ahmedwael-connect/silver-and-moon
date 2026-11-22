@@ -167,6 +167,7 @@ export async function apiRequestRaw<T>(
     }
 
     const retryAfter = parseRetryAfter(response.headers.get("retry-after"));
+    const requestId = response.headers.get("x-request-id") ?? undefined;
     const envelope = ErrorEnvelopeSchema.safeParse(parsedJson);
     if (envelope.success) {
       throw new ApiError(
@@ -175,6 +176,7 @@ export async function apiRequestRaw<T>(
         envelope.data.error.message,
         envelope.data.error.details as ErrorDetail[] | undefined,
         retryAfter,
+        requestId,
       );
     }
     throw new ApiError(
@@ -183,6 +185,7 @@ export async function apiRequestRaw<T>(
       "Request failed",
       undefined,
       retryAfter,
+      requestId,
     );
   }
 

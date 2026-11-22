@@ -1,0 +1,302 @@
+import type { FieldType, ModelScope, OverviewAppDto } from "@erp/shared";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { DraftField } from "@/features/builder/draft";
+
+export interface FieldConfigEditorProps {
+  field: DraftField;
+  modelScope: ModelScope;
+  overviewApps: OverviewAppDto[];
+  errors: Record<string, string>;
+  onChange: (patch: Partial<DraftField>) => void;
+}
+
+function DecimalConfigEditor({ field, errors, onChange }: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+  const safeScale =
+    Number.isInteger(field.decimalScale) && field.decimalScale >= 0
+      ? Math.min(field.decimalScale, 12)
+      : 2;
+  const example = `123.${"0".repeat(safeScale)}`;
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="field-decimal-precision">
+            {t("builder.fieldEditor.decimal.precision")}
+          </Label>
+          <Input
+            id="field-decimal-precision"
+            type="text"
+            inputMode="numeric"
+            value={String(field.decimalPrecision)}
+            aria-invalid={Boolean(errors.precision)}
+            aria-describedby={errors.precision ? "field-decimal-precision-err" : undefined}
+            onChange={(e) => {
+              const num = Number(e.target.value.trim());
+              onChange({ decimalPrecision: Number.isNaN(num) ? 0 : num });
+            }}
+          />
+          {errors.precision && (
+            <p id="field-decimal-precision-err" role="alert" className="text-xs text-destructive">
+              {errors.precision}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="field-decimal-scale">{t("builder.fieldEditor.decimal.scale")}</Label>
+          <Input
+            id="field-decimal-scale"
+            type="text"
+            inputMode="numeric"
+            value={String(field.decimalScale)}
+            aria-invalid={Boolean(errors.scale)}
+            aria-describedby={errors.scale ? "field-decimal-scale-err" : undefined}
+            onChange={(e) => {
+              const num = Number(e.target.value.trim());
+              onChange({ decimalScale: Number.isNaN(num) ? -1 : num });
+            }}
+          />
+          {errors.scale && (
+            <p id="field-decimal-scale-err" role="alert" className="text-xs text-destructive">
+              {errors.scale}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <p className="font-mono text-xs text-muted-foreground">
+        {t("builder.fieldEditor.decimal.example", { example })}
+      </p>
+    </div>
+  );
+}
+
+function SelectConfigEditor({ field, errors, onChange }: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+
+  const updateOption = (index: number, key: "value" | "label", value: string): void => {
+    const next = field.selectOptions.map((opt, idx) =>
+      idx === index ? { ...opt, [key]: value } : opt,
+    );
+    onChange({ selectOptions: next });
+  };
+
+  const moveOption = (index: number, delta: -1 | 1): void => {
+    const target = index + delta;
+    if (target < 0 || target >= field.selectOptions.length) {
+      return;
+    }
+    const next = [...field.selectOptions];
+    const [item] = next.splice(index, 1);
+    if (item) {
+      next.splice(target, 0, item);
+    }
+    onChange({ selectOptions: next });
+  };
+
+  const removeOption = (index: number): void => {
+    onChange({ selectOptions: field.selectOptions.filter((_, idx) => idx !== index) });
+  };
+
+  const addOption = (): void => {
+    onChange({ selectOptions: [...field.selectOptions, { value: "", label: "" }] });
+  };
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium">{t("builder.fieldEditor.select.optionsLabel")}</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="select-add-option-btn"
+          onClick={addOption}
+        >
+          <Plus className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+          <span>{t("builder.fieldEditor.select.addOption")}</span>
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        {field.selectOptions.map((opt, idx) => (
+          <div
+            key={idx}
+            data-testid={`select-option-row-${idx}`}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <Input
+              value={opt.value}
+              placeholder={t("builder.fieldEditor.select.valuePlaceholder")}
+              aria-label={`${t("builder.fieldEditor.select.valuePlaceholder")} ${idx + 1}`}
+              data-testid={`select-option-value-${idx}`}
+              className="min-w-[120px] flex-1 font-mono"
+              onChange={(e) => updateOption(idx, "value", e.target.value)}
+            />
+            <Input
+              value={opt.label}
+              placeholder={t("builder.fieldEditor.select.labelPlaceholder")}
+              aria-label={`${t("builder.fieldEditor.select.labelPlaceholder")} ${idx + 1}`}
+              data-testid={`select-option-label-${idx}`}
+              className="min-w-[120px] flex-1"
+              onChange={(e) => updateOption(idx, "label", e.target.value)}
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={idx === 0}
+              aria-label={`${t("builder.wizard.moveUp")} ${idx + 1}`}
+              data-testid={`select-option-up-${idx}`}
+              onClick={() => moveOption(idx, -1)}
+            >
+              <ArrowUp className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={idx === field.selectOptions.length - 1}
+              aria-label={`${t("builder.wizard.moveDown")} ${idx + 1}`}
+              data-testid={`select-option-down-${idx}`}
+              onClick={() => moveOption(idx, 1)}
+            >
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`${t("builder.wizard.removeField")} ${idx + 1}`}
+              data-testid={`select-option-remove-${idx}`}
+              onClick={() => removeOption(idx)}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        ))}
+      </div>
+
+      {errors.options && (
+        <p role="alert" data-testid="field-options-error" className="text-xs text-destructive">
+          {errors.options}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RelationConfigEditor({
+  field,
+  modelScope,
+  overviewApps,
+  errors,
+  onChange,
+}: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="field-relation-target">
+          {t("builder.fieldEditor.relation.targetLabel")}
+        </Label>
+        <select
+          id="field-relation-target"
+          value={field.targetModelId}
+          aria-invalid={Boolean(errors.targetModelId)}
+          aria-describedby={errors.targetModelId ? "field-relation-target-err" : undefined}
+          onChange={(e) => onChange({ targetModelId: e.target.value })}
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">{t("builder.fieldEditor.relation.selectTarget")}</option>
+          <option value="self">{t("builder.fieldEditor.relation.selfOption")}</option>
+          {overviewApps.map((app) =>
+            app.models.length === 0 ? null : (
+              <optgroup key={app.id} label={app.label}>
+                {app.models.map((m) => {
+                  const disabled = modelScope === "shared" && m.scope === "company";
+                  return (
+                    <option key={m.id} value={m.id} disabled={disabled}>
+                      {disabled
+                        ? t("builder.fieldEditor.relation.disabledSharedTarget", { label: m.label })
+                        : m.label}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ),
+          )}
+        </select>
+        {errors.targetModelId && (
+          <p
+            id="field-relation-target-err"
+            role="alert"
+            data-testid="field-relation-target-err"
+            className="text-xs text-destructive"
+          >
+            {errors.targetModelId}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="field-relation-on-delete">
+          {t("builder.fieldEditor.relation.onDeleteLabel")}
+        </Label>
+        <select
+          id="field-relation-on-delete"
+          value={field.onDelete}
+          aria-invalid={Boolean(errors.onDelete)}
+          aria-describedby={errors.onDelete ? "field-relation-on-delete-err" : undefined}
+          onChange={(e) =>
+            onChange({ onDelete: e.target.value === "set_null" ? "set_null" : "restrict" })
+          }
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="restrict">{t("builder.fieldEditor.relation.onDeleteRestrict")}</option>
+          <option value="set_null" disabled={field.required}>
+            {t("builder.fieldEditor.relation.onDeleteSetNull")}
+          </option>
+        </select>
+        {field.required && (
+          <p className="text-xs text-muted-foreground">
+            {t("builder.fieldEditor.relation.setNullRequiredNote")}
+          </p>
+        )}
+        {errors.onDelete && (
+          <p
+            id="field-relation-on-delete-err"
+            role="alert"
+            data-testid="field-relation-on-delete-err"
+            className="text-xs text-destructive"
+          >
+            {errors.onDelete}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const EmptyConfigEditor = (): null => null;
+
+export type FieldConfigEditorComponent = (props: FieldConfigEditorProps) => ReactElement | null;
+
+export const FIELD_CONFIG_EDITORS: Record<FieldType, FieldConfigEditorComponent> = {
+  text: EmptyConfigEditor,
+  number: EmptyConfigEditor,
+  decimal: DecimalConfigEditor,
+  boolean: EmptyConfigEditor,
+  date: EmptyConfigEditor,
+  datetime: EmptyConfigEditor,
+  select: SelectConfigEditor,
+  many_to_one: RelationConfigEditor,
+};

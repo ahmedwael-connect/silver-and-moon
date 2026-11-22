@@ -17,6 +17,7 @@ import {
   insertChangeLog,
   insertFields,
   insertRelations,
+  summarizeChangeSteps,
 } from "../repository.js";
 import { verifyModel } from "../verify.js";
 import { diffModel } from "./differ.js";
@@ -354,6 +355,7 @@ export async function applyModelChange(
         planHash: plan.planHash,
         highestClass: plan.highestClass,
         steps: plan.steps,
+        summary: summarizeChangeSteps(plan.steps, plan.planHash),
         appliedBy,
         appliedAt: new Date().toISOString(),
       };

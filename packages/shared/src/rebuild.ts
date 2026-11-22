@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ApiNameSchema, FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
+import {
+  ApiNameSchema,
+  FieldTypeSchema,
+  ModelScopeSchema,
+  ModelWithFieldsDtoSchema,
+} from "./metadata.js";
 
 export const STEP_CLASSES = [
   "metadata_only",
@@ -108,6 +113,57 @@ export interface ChangeLogEntryDto {
   planHash: string;
   highestClass: StepClass;
   steps: PlanStep[];
+  summary: string;
   appliedBy: string | null;
+  appliedByName?: string | null;
   appliedAt: string;
 }
+
+export const PreflightResultSchema = z.object({
+  check: z.string(),
+  passed: z.boolean(),
+  affectedRows: z.number(),
+  sampleRecordIds: z.array(z.string()),
+});
+
+export const PlanStepSchema = z.object({
+  id: z.string(),
+  op: z.string(),
+  targetFieldId: z.string().optional(),
+  class: StepClassSchema,
+  description: z.string(),
+  sql: z.array(z.string()),
+  preflight: PreflightResultSchema.optional(),
+  blockedReason: z.string().optional(),
+});
+
+export const PlanSchema = z.object({
+  modelId: z.string(),
+  baseRevision: z.number(),
+  planHash: z.string(),
+  highestClass: StepClassSchema,
+  steps: z.array(PlanStepSchema),
+  warnings: z.array(z.string()),
+  isNoop: z.boolean(),
+});
+
+export const ChangeLogEntryDtoSchema = z.object({
+  id: z.string(),
+  appId: z.string().nullable(),
+  modelId: z.string().nullable(),
+  revisionFrom: z.number(),
+  revisionTo: z.number(),
+  planHash: z.string(),
+  highestClass: StepClassSchema,
+  steps: z.array(PlanStepSchema),
+  summary: z.string(),
+  appliedBy: z.string().nullable(),
+  appliedByName: z.string().nullable().optional(),
+  appliedAt: z.string(),
+});
+
+export const ApplyModelChangeResultSchema = z.object({
+  model: ModelWithFieldsDtoSchema,
+  plan: PlanSchema,
+  changeLog: ChangeLogEntryDtoSchema.nullable(),
+});

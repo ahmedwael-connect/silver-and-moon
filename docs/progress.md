@@ -1139,3 +1139,108 @@ Per-task progress reports appended after completing each task.
 - Added `apps/web/e2e/m4-3.gate.spec.ts` (`F01`–`F19`), updated `README.md` (`"Record Forms (M4.3)"`), `docs/decisions.md`, and `docs/PROJECT_STATE.md`.
 - **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
 - **Test totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 tests in 5 files (`apps/web` unit), 48 tests in 4 files (`apps/web` E2E).
+
+## M4.4a — T4.4.0 M4.3 carry-overs
+
+- **Final M4.3 Commit SHA:** `b2070f71abc9a8f560835fd1d38a807d4b5d6314` — CI: awaiting owner confirmation.
+- **Exact `L13` diff in `apps/web/e2e/m4-2.gate.spec.ts` (and justification):**
+  ```diff
+  -    await firstRow.focus();
+  -    await page.keyboard.press("Enter");
+  -    await expect(page.getByTestId("row-selected-notice")).toBeVisible();
+  +    const recordId = await firstRow.getAttribute("data-record-id");
+  +    await firstRow.focus();
+  +    await page.keyboard.press("Enter");
+  +    await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/product/${recordId}`));
+  ```
+  - _Justification:_ In M4.2, pressing `Enter` on a list row triggered a temporary placeholder banner (`row-selected-notice`). In M4.3, row activation navigates to `/c/:companyCode/apps/:app/:model/:id`; asserting the exact route URL with `recordId` is strictly stronger than checking a placeholder notice.
+- **Documentation & Governance:**
+  - Read `AGENTS.md`, `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, and the last 3 entries of `docs/progress.md`.
+  - Updated Invariant 5 in `docs/PROJECT_STATE.md` (non-admin vs collapsed `"Technical details"` in admin builder) and split the roadmap into `M4.4a` and `M4.4b`.
+  - Logged Invariant 5 clarification and M4.4a/M4.4b split in `docs/decisions.md`.
+  - Moved M4.3 to Done in `docs/deferred.md` and recorded M4.4a out-of-scope items (existing-model field edits, drag-and-drop reordering, display field/default columns, translated server plan descriptions, app import/export, visual layout, `/settings`).
+- **Acceptance:**
+  - [x] First line has the M4.3 SHA and `L13` diff is shown and justified.
+  - [x] Invariant 5 clarification logged and in `docs/PROJECT_STATE.md`.
+- **Verified:** `pnpm format && pnpm format:check`.
+- **Test totals:** 352 tests in 49 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 tests in 5 files (`apps/web` unit), 48 tests in 4 files (`apps/web` E2E).
+
+## M4.4a — T4.4.1 Backend overview and DTO checks (`B01`–`B04`)
+
+- Added `RESERVED_FIELD_NAMES`, `MetaOverviewResponseDto` (`OverviewAppDto`, `OverviewModelDto`), enriched `RelationDto` (`targetModelApiName`, `targetModelLabel`, `targetAppApiName`), enriched `ChangeLogEntryDto` (`summary`, `appliedByName`), and Zod response schemas in `packages/shared/src/metadata.ts` and `packages/shared/src/rebuild.ts`.
+- Added `GET /meta/overview` (`apps/server/src/routes/meta.ts`, `getMetaOverview` in `apps/server/src/metadata/repository.ts`) executing 2 SQL queries (apps + active models with active-only `fieldCount`), enriched `getModelWithFields` and `listChangeLogsByModelId`, passed `appliedBy` in `createModel`, rejected archived relation targets (`targetModel.status !== "active"` -> `RELATION_TARGET_NOT_FOUND`) in `apps/server/src/metadata/service.ts`, and exposed `x-request-id` on error responses in `apps/server/src/app.ts`.
+- Added `apps/server/test/meta.overview.test.ts` (`B01`–`B04`).
+- **Acceptance:**
+  - [x] `B01`–`B04` pass as named tests; no existing server test modified.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/meta.overview.test.ts test/metadata.routes.test.ts test/metadata.gate.test.ts`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 tests in 5 files (`apps/web` unit), 48 tests in 4 files (`apps/web` E2E).
+
+## M4.4a — T4.4.2 Builder foundations (`G01`)
+
+- Added `requestId` (`x-request-id`) extraction to `ApiError` (`apps/web/src/lib/errors/index.ts`, `apps/web/src/lib/api/client.ts`).
+- Created `apps/web/src/lib/api/meta.ts` (Zod-parsed `/meta/*` client functions), added `queryKeys.meta.*` (`apps/web/src/lib/query-keys.ts`), and added `builder.*` i18n keys (`apps/web/src/lib/i18n/en.json`).
+- Created `apps/web/src/features/builder/useMetaOverview.ts` and `BuilderShell.tsx` (skip link, brand header, Back to app link, user menu, responsive app sidebar), wired `/builder`, `/builder/apps/:app`, `/builder/apps/:app/new-model`, `/builder/apps/:app/models/:model`, and `/builder/*` under `<RequireAdmin />` in `apps/web/src/app/router.tsx`, and removed `builder-placeholder.tsx`.
+- Added `apps/web/e2e/m4-4a.gate.spec.ts` (`G01`).
+- **Acceptance:**
+  - [x] `G01` and `E09` pass; `W07` and `fetch` confinement unit tests remain green.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web test && pnpm --filter web exec playwright test e2e/m4-4a.gate.spec.ts e2e/m4-1.gate.spec.ts -g "G01|E09"`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 25 tests in 5 files (`apps/web` unit), 49 tests in 5 files (`apps/web` E2E).
+
+## M4.4a — T4.4.3 Pure builder logic (`V14`–`V19`)
+
+- Added `slugifyApiName` (`apps/web/src/features/builder/slugify.ts`), `DraftField`/`DraftModel`/`validateDraftField`/`draftModelToCreateInput`/`modelToDesiredSpec`/`archiveModelDesiredSpec` (`apps/web/src/features/builder/draft.ts`), `buildPlanViewModel`/`canApplyPlan`/`resolveAcknowledgeLevel` (`apps/web/src/features/builder/plan-view-model.ts`), and `mapBuilderError` (`apps/web/src/features/builder/builder-errors.ts`).
+- Added `apps/web/src/test/m4-4a.gate.test.tsx` (`V14`–`V19`).
+- **Acceptance:**
+  - [x] `V14`–`V19` pass as named unit tests under `TZ=Pacific/Auckland`.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web test`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 49 tests in 5 files (`apps/web` E2E).
+
+## M4.4a — T4.4.4 Apps screens (`G02`, `G03`)
+
+- Implemented `BuilderAppsPage` (`apps/web/src/routes/builder-apps.tsx`): lists apps with model counts, Create App dialog with `slugifyApiName`, manual-edit lock, Arabic-only guidance, and inline `APP_NAME_TAKEN` mapping.
+- Implemented `BuilderModelsPage` (`apps/web/src/routes/builder-models.tsx`): lists active models with scope badge and field counts, and Rename App dialog invalidating overview + runtime catalog caches and navigating to the new `/builder/apps/:app` URL.
+- Added `G02` and `G03` to `apps/web/e2e/m4-4a.gate.spec.ts`.
+- **Acceptance:**
+  - [x] `G02` and `G03` pass as named Playwright E2E tests.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-4a.gate.spec.ts`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 51 tests in 5 files (`apps/web` E2E).
+
+## M4.4a — T4.4.5 Field editor and create-model wizard (`G04`–`G10`)
+
+- Created exhaustive `FIELD_CONFIG_EDITORS: Record<FieldType, FieldConfigEditorComponent>` (`apps/web/src/features/builder/field-config-editors.tsx`) and proved compile-time exhaustiveness (`TS2741` when `many_to_one` was temporarily removed, then restored).
+- Created reusable `FieldEditorDialog` (`apps/web/src/features/builder/FieldEditorDialog.tsx`) and 3-step `CreateModelWizardPage` (`apps/web/src/routes/builder-new-model.tsx`) with scope guidance, immutability warning, shared-to-company prevention, keyboard Move up/down/remove, step heading focus, `UnsavedChangesContext` draft guard, and server error placement preserving the draft.
+- Added `G04`–`G10` to `apps/web/e2e/m4-4a.gate.spec.ts`.
+- **Acceptance:**
+  - [x] `G04`–`G10` pass as named Playwright E2E tests; `FIELD_CONFIG_EDITORS` compile-time exhaustiveness verified.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-4a.gate.spec.ts`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 58 tests in 5 files (`apps/web` E2E).
+
+## M4.4a — T4.4.6 Model structure page (`G11`–`G13`)
+
+- Implemented `BuilderModelDetailPage` (`apps/web/src/routes/builder-model-detail.tsx`): read-only structure table with relation links, plain-language Integrity check (`GET /meta/models/:id/verify`, no repair button), Change log panel (`GET /meta/models/:id/changes`), and "Open in app" link.
+- Sanitized creation/change-log step summaries in `apps/server/src/metadata/service.ts` and `apps/server/src/metadata/repository.ts` so zero physical identifiers (`a_`, `m_`, `f_`) appear on the model page; added `common.yes`/`common.no` and `builder.modelDetail.integrityKinds.*` in `apps/web/src/lib/i18n/en.json`.
+- Added `G11`–`G13` to `apps/web/e2e/m4-4a.gate.spec.ts`.
+- **Acceptance:**
+  - [x] `G11`–`G13` pass as named Playwright E2E tests.
+- **Verified:** `pnpm --filter web exec playwright test e2e/m4-4a.gate.spec.ts`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 61 tests in 5 files (`apps/web` E2E).
+
+## M4.4a — T4.4.7 Plan review, rename, archive (`G14`–`G18`)
+
+- Created reusable `PlanReviewDialog` (`apps/web/src/features/builder/PlanReviewDialog.tsx`): agnostic of rename/archive specifics (takes `modelId`, `modelApiName`, `desiredSpec`, `title`, `onApplied`), renders class badges with text + icon, ordered steps, warnings, preflight samples with Copy button, collapsed `"Technical details (SQL)"`, class-driven acknowledgement controls, and handles `PLAN_STALE`, `LOCK_TIMEOUT`/`STATEMENT_TIMEOUT`, and `POST_APPLY_DRIFT` (`x-request-id`).
+- Wired Rename and Archive flows on `BuilderModelDetailPage` (`apps/web/src/routes/builder-model-detail.tsx`) using `modelToDesiredSpec` and `archiveModelDesiredSpec`.
+- Added `G14`–`G18` to `apps/web/e2e/m4-4a.gate.spec.ts`.
+- **Acceptance:**
+  - [x] `G14`–`G18` pass as named Playwright E2E tests; `PlanReviewDialog` has zero rename/archive-specific logic.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-4a.gate.spec.ts`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 66 tests in 5 files (`apps/web` E2E).
+
+## M4.4a — T4.4.8 Accessibility, runtime sync, gate, and documentation (`G19`, `G20`)
+
+- Added `G19` (`@axe-core/playwright` audits across apps, models, all 3 wizard steps, model page, and plan dialog, step heading focus, `Esc` dialog close, and `375px` responsive layout with zero horizontal overflow) and `G20` (runtime nav, list, and form sync without page reload) to `apps/web/e2e/m4-4a.gate.spec.ts`.
+- Added `"## Builder (M4.4a)"` section to `README.md` (screens, scope guidance, API-name rules, plan review & acknowledgements).
+- Updated `docs/PROJECT_STATE.md` (layout, `M4.4a | Done`, roadmap, and current test totals).
+- **Acceptance:**
+  - [x] `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e` all pass; all 30 named scenarios (`B01`–`B04`, `V14`–`V19`, `G01`–`G20`) pass with zero earlier test edits.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter web build && pnpm test:e2e`.
+- **Test totals:** 356 tests in 50 files (`apps/server`), 1 test in 1 file (`packages/shared`), 31 tests in 6 files (`apps/web` unit), 68 tests in 5 files (`apps/web` E2E).

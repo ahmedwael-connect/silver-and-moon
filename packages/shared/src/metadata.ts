@@ -20,6 +20,14 @@ export type OnDeleteAction = z.infer<typeof OnDeleteSchema>;
 
 export const API_NAME_PATTERN = /^[a-z][a-z0-9_]{0,39}$/;
 
+export const RESERVED_FIELD_NAMES = [
+  "id",
+  "created_at",
+  "updated_at",
+  "created_by",
+  "updated_by",
+] as const;
+
 export const ApiNameSchema = z
   .string()
   .regex(
@@ -76,6 +84,9 @@ export interface RelationDto {
   fieldId: string;
   targetModelId: string;
   onDelete: OnDeleteAction;
+  targetModelApiName?: string;
+  targetModelLabel?: string;
+  targetAppApiName?: string;
 }
 
 export interface FieldDto {
@@ -136,3 +147,118 @@ export interface ModelVerificationReport {
   clean: boolean;
   discrepancies: DriftDiscrepancy[];
 }
+
+export interface OverviewModelDto {
+  id: string;
+  apiName: string;
+  label: string;
+  scope: ModelScope;
+  revision: number;
+  fieldCount: number;
+}
+
+export interface OverviewAppDto {
+  id: string;
+  apiName: string;
+  label: string;
+  models: OverviewModelDto[];
+}
+
+export interface MetaOverviewResponseDto {
+  apps: OverviewAppDto[];
+}
+
+export const AppDtoSchema = z.object({
+  id: z.string(),
+  apiName: z.string(),
+  label: z.string(),
+  version: z.string(),
+  physicalSchema: z.string(),
+  createdAt: z.string(),
+});
+
+export const RelationDtoSchema = z.object({
+  fieldId: z.string(),
+  targetModelId: z.string(),
+  onDelete: OnDeleteSchema,
+  targetModelApiName: z.string().optional(),
+  targetModelLabel: z.string().optional(),
+  targetAppApiName: z.string().optional(),
+});
+
+export const FieldDtoSchema = z.object({
+  id: z.string(),
+  modelId: z.string(),
+  apiName: z.string(),
+  label: z.string(),
+  type: FieldTypeSchema,
+  required: z.boolean(),
+  unique: z.boolean(),
+  config: z.record(z.string(), z.unknown()),
+  position: z.number(),
+  status: z.string(),
+  physicalColumn: z.string(),
+  createdAt: z.string(),
+  relation: RelationDtoSchema.optional(),
+});
+
+export const ModelWithFieldsDtoSchema = z.object({
+  id: z.string(),
+  appId: z.string(),
+  apiName: z.string(),
+  label: z.string(),
+  scope: ModelScopeSchema,
+  status: z.string(),
+  revision: z.number(),
+  physicalSchema: z.string(),
+  physicalTable: z.string(),
+  createdAt: z.string(),
+  fields: z.array(FieldDtoSchema),
+});
+
+export const DriftDiscrepancySchema = z.object({
+  kind: z.enum([
+    "missing_schema",
+    "missing_table",
+    "missing_column",
+    "type_mismatch",
+    "nullability_mismatch",
+    "missing_unique_constraint",
+    "unique_scope_mismatch",
+    "missing_fk_constraint",
+    "fk_on_delete_mismatch",
+    "missing_fk_index",
+  ]),
+  target: z.string(),
+  expected: z.string(),
+  actual: z.string(),
+});
+
+export const ModelVerificationReportSchema = z.object({
+  modelId: z.string(),
+  apiName: z.string(),
+  physicalSchema: z.string(),
+  physicalTable: z.string(),
+  clean: z.boolean(),
+  discrepancies: z.array(DriftDiscrepancySchema),
+});
+
+export const OverviewModelDtoSchema = z.object({
+  id: z.string(),
+  apiName: z.string(),
+  label: z.string(),
+  scope: ModelScopeSchema,
+  revision: z.number(),
+  fieldCount: z.number(),
+});
+
+export const OverviewAppDtoSchema = z.object({
+  id: z.string(),
+  apiName: z.string(),
+  label: z.string(),
+  models: z.array(OverviewModelDtoSchema),
+});
+
+export const MetaOverviewResponseSchema = z.object({
+  apps: z.array(OverviewAppDtoSchema),
+});

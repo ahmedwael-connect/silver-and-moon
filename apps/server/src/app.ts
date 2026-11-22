@@ -111,6 +111,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.setErrorHandler(
     (error: FastifyError | MetadataError | DataError | AuthError | ZodError, request, reply) => {
+      reply.header("x-request-id", request.id);
       if (error instanceof AuthError) {
         if (error.retryAfterSeconds !== undefined) {
           reply.header("Retry-After", String(error.retryAfterSeconds));

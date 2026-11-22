@@ -48,6 +48,7 @@ export interface CreateAppHooks {
 
 export interface CreateModelHooks {
   onBeforeDdlStatement?: (stmt: DdlStatement, index: number) => Promise<void>;
+  appliedBy?: string | null;
 }
 
 async function executeDdlStatements(
@@ -211,7 +212,7 @@ export class MetadataService {
             storedConfig = { ...storedConfig, targetModelId: modelId };
           } else {
             const targetModel = await findModelById(trx, requestedTargetId);
-            if (!targetModel) {
+            if (!targetModel || targetModel.status !== "active") {
               throw new MetadataError(
                 "RELATION_TARGET_NOT_FOUND",
                 `Relation target model "${requestedTargetId}" not found`,
@@ -280,14 +281,16 @@ export class MetadataService {
         revisionTo: 1,
         planHash: "create_model",
         highestClass: "safe",
-        steps: ddl.map((s, idx) => ({
-          id: `s${idx + 1}`,
-          op: "create_model",
-          class: "safe",
-          description: s.description,
-          sql: [s.sql],
-        })),
-        appliedBy: null,
+        steps: [
+          {
+            id: "s1",
+            op: "create_model",
+            class: "safe",
+            description: `Create model "${parsed.data.label}" (${parsed.data.apiName}) with ${fieldRows.length} field(s)`,
+            sql: ddl.map((s) => s.sql),
+          },
+        ],
+        appliedBy: hooks?.appliedBy ?? null,
       });
 
       const created = await getModelWithFields(trx, modelId);
@@ -303,8 +306,11 @@ export class MetadataService {
     return listModelsByAppId(this.db, appId);
   }
 
-  async getModel(modelId: string): Promise<ModelWithFieldsDto> {
-    const model = await getModelWithFields(this.db, modelId);
+  async getModel(
+    modelId: string,
+    options?: { includeRelationTargets?: boolean },
+  ): Promise<ModelWithFieldsDto> {
+    const model = await getModelWithFields(this.db, modelId, options);
     if (!model) {
       throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
     }

@@ -3,14 +3,16 @@ import type {
   ChangeLogEntryDto,
   FieldDto,
   FieldType,
+  MetaOverviewResponseDto,
   ModelDto,
   ModelScope,
   ModelWithFieldsDto,
   OnDeleteAction,
+  OverviewModelDto,
   PlanStep,
   StepClass,
 } from "@erp/shared";
-import type { Kysely } from "kysely";
+import { type Kysely, sql } from "kysely";
 import type { Database } from "../db/client.js";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "./ids.js";
 
@@ -253,6 +255,7 @@ export async function insertRelations(
 export async function getModelWithFields(
   db: DbExecutor,
   modelId: string,
+  options?: { includeRelationTargets?: boolean },
 ): Promise<ModelWithFieldsDto | null> {
   const model = await findModelById(db, modelId);
   if (!model) {
@@ -262,6 +265,8 @@ export async function getModelWithFields(
   const rows = await db
     .selectFrom("_sys_fields as f")
     .leftJoin("_sys_relations as r", "r.field_id", "f.id")
+    .leftJoin("_sys_models as tm", "tm.id", "r.target_model_id")
+    .leftJoin("_sys_apps as ta", "ta.id", "tm.app_id")
     .select([
       "f.id",
       "f.model_id",
@@ -276,6 +281,9 @@ export async function getModelWithFields(
       "f.created_at",
       "r.target_model_id",
       "r.on_delete",
+      "tm.api_name as target_model_api_name",
+      "tm.label as target_model_label",
+      "ta.api_name as target_app_api_name",
     ])
     .where("f.model_id", "=", modelId)
     .where("f.status", "=", "active")
@@ -301,6 +309,15 @@ export async function getModelWithFields(
             fieldId: row.id,
             targetModelId: row.target_model_id,
             onDelete: row.on_delete,
+            ...(options?.includeRelationTargets && row.target_model_api_name !== null
+              ? { targetModelApiName: row.target_model_api_name }
+              : {}),
+            ...(options?.includeRelationTargets && row.target_model_label !== null
+              ? { targetModelLabel: row.target_model_label }
+              : {}),
+            ...(options?.includeRelationTargets && row.target_app_api_name !== null
+              ? { targetAppApiName: row.target_app_api_name }
+              : {}),
           },
         }
       : {}),
@@ -371,27 +388,119 @@ export async function insertChangeLog(
     .execute();
 }
 
+export function summarizeChangeSteps(steps: PlanStep[], fallback: string): string {
+  const descriptions = steps
+    .map((s) =>
+      s.description.replace(/\b(a|m|f|ix|ixc|uq)_[0-9a-f]+\b(\.[a-z0-9_]+)?/gi, "").trim(),
+    )
+    .filter((d) => d.length > 0);
+  if (
+    steps.some((s) => s.op === "create_model") &&
+    descriptions.some((d) => d.startsWith("Create table"))
+  ) {
+    return "Create model";
+  }
+  return descriptions.length > 0 ? descriptions.join("; ") : fallback;
+}
+
+export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewResponseDto> {
+  const [apps, models] = await Promise.all([
+    db
+      .selectFrom("_sys_apps")
+      .select(["id", "api_name", "label"])
+      .orderBy("created_at", "asc")
+      .execute(),
+    db
+      .selectFrom("_sys_models as m")
+      .leftJoin("_sys_fields as f", (join) =>
+        join.onRef("f.model_id", "=", "m.id").on("f.status", "=", "active"),
+      )
+      .select([
+        "m.id",
+        "m.app_id",
+        "m.api_name",
+        "m.label",
+        "m.scope",
+        "m.revision",
+        sql<string>`count(f.id)`.as("field_count"),
+      ])
+      .where("m.status", "=", "active")
+      .groupBy([
+        "m.id",
+        "m.app_id",
+        "m.api_name",
+        "m.label",
+        "m.scope",
+        "m.revision",
+        "m.created_at",
+      ])
+      .orderBy("m.created_at", "asc")
+      .execute(),
+  ]);
+
+  const modelsByApp = new Map<string, OverviewModelDto[]>();
+  for (const row of models) {
+    const list = modelsByApp.get(row.app_id) ?? [];
+    list.push({
+      id: row.id,
+      apiName: row.api_name,
+      label: row.label,
+      scope: row.scope,
+      revision: row.revision,
+      fieldCount: Number(row.field_count),
+    });
+    modelsByApp.set(row.app_id, list);
+  }
+
+  return {
+    apps: apps.map((app) => ({
+      id: app.id,
+      apiName: app.api_name,
+      label: app.label,
+      models: modelsByApp.get(app.id) ?? [],
+    })),
+  };
+}
+
 export async function listChangeLogsByModelId(
   db: DbExecutor,
   modelId: string,
 ): Promise<ChangeLogEntryDto[]> {
   const rows = await db
-    .selectFrom("_sys_change_log")
-    .selectAll()
-    .where("model_id", "=", modelId)
-    .orderBy("revision_to", "desc")
+    .selectFrom("_sys_change_log as c")
+    .leftJoin("_sys_users as u", (join) => join.on(sql<boolean>`u.id::text = c.applied_by`))
+    .select([
+      "c.id",
+      "c.app_id",
+      "c.model_id",
+      "c.revision_from",
+      "c.revision_to",
+      "c.plan_hash",
+      "c.highest_class",
+      "c.steps",
+      "c.applied_by",
+      "c.applied_at",
+      "u.display_name as applied_by_name",
+    ])
+    .where("c.model_id", "=", modelId)
+    .orderBy("c.revision_to", "desc")
     .execute();
 
-  return rows.map((row) => ({
-    id: row.id,
-    appId: row.app_id,
-    modelId: row.model_id,
-    revisionFrom: row.revision_from,
-    revisionTo: row.revision_to,
-    planHash: row.plan_hash,
-    highestClass: row.highest_class as StepClass,
-    steps: (typeof row.steps === "string" ? JSON.parse(row.steps) : row.steps) as PlanStep[],
-    appliedBy: row.applied_by,
-    appliedAt: row.applied_at.toISOString(),
-  }));
+  return rows.map((row) => {
+    const steps = (typeof row.steps === "string" ? JSON.parse(row.steps) : row.steps) as PlanStep[];
+    return {
+      id: row.id,
+      appId: row.app_id,
+      modelId: row.model_id,
+      revisionFrom: row.revision_from,
+      revisionTo: row.revision_to,
+      planHash: row.plan_hash,
+      highestClass: row.highest_class as StepClass,
+      steps,
+      summary: summarizeChangeSteps(steps, row.plan_hash),
+      appliedBy: row.applied_by,
+      appliedByName: row.applied_by_name ?? null,
+      appliedAt: row.applied_at.toISOString(),
+    };
+  });
 }

@@ -345,3 +345,31 @@ curl -X PATCH http://127.0.0.1:3001/data/inv/product/<record-id> \
 
 - **Responses:** `412 RECORD_CHANGED` when the record exists in the active company with a newer `updatedAt`; `404 RECORD_NOT_FOUND` when missing or in another company (no cross-company existence leak); `400` on malformed `If-Match`; absent `If-Match` preserves last-write-wins (used by **Overwrite** in the Conflict dialog).
 - **UI Concurrency & Guards:** A `412` on Save/Delete opens the Conflict dialog (**Reload**, **Overwrite**, **Cancel**). Returning browser focus refetches the record and displays a dismissible **Background Change** banner when dirty. Navigating away, closing the tab (`beforeunload`), switching companies, or logging out while dirty prompts via the Unsaved Changes dialog (**Stay** / **Leave**).
+
+## Builder (M4.4a)
+
+Administrators can open `/builder` from the shell sidebar (non-admins receive `403`, unauthenticated users redirect to `/login`) to manage metadata without writing code.
+
+### Builder Screens
+
+- **Applications (`/builder`):** Lists all applications with active model counts and lets admins create new apps (`POST /meta/apps`).
+- **Application Models (`/builder/apps/:app`):** Lists active models in the app with scope badges and field counts, and supports metadata-only app renaming (`POST /meta/apps/:appId/rename`), immediately updating runtime URLs.
+- **Create-Model Wizard (`/builder/apps/:app/new-model`):** Three-step wizard (**1. Basics**, **2. Fields**, **3. Review**) with keyboard-accessible Move up / Move down / Remove field ordering, reusable `FieldEditorDialog` (`FIELD_CONFIG_EDITORS` covering all 8 field types including `decimal`, `select`, and `many_to_one` with `"self"` relations), and `UnsavedChangesContext` draft protection.
+- **Model Structure (`/builder/apps/:app/models/:model`):** Displays the active fields in order with clickable relation links (zero physical identifiers anywhere on the page), on-demand read-only **Integrity check** (`GET /meta/models/:id/verify`, no automatic repair), **Change log** (`GET /meta/models/:id/changes`), **Open in app** link, and **Rename** / **Archive** via the reusable **Plan Review** dialog.
+
+### Scope Guidance & API-Name Rules
+
+- **Per company (recommended):** Records belong to a single company and remain isolated; suitable for business documents (invoices, stock moves, employees).
+- **Shared:** One set of records shared across all companies; suitable for reference data (countries, currencies, units). Scope is **immutable after creation**, and shared models cannot reference per-company models.
+- **API names:** Labels accept any language (including Arabic), while API names must match `^[a-z][a-z0-9_]{0,39}$`. `slugifyApiName` auto-suggests a Latin API name until edited manually; non-Latin labels leave the API name blank with inline guidance to enter a Latin identifier.
+
+### Plan Review & Acknowledgements
+
+Every structural mutation (`POST /meta/models/:id/plan` -> `POST /meta/models/:id/apply`) is reviewed in `PlanReviewDialog` with a badge (text + icon), ordered steps, preflight results (including copyable sample record IDs), warnings, and a collapsed **"Technical details (SQL)"** section (closed by default; the only admin-only place where SQL/physical identifiers appear):
+
+| Highest Class           | Required Acknowledgement                     |
+| ----------------------- | -------------------------------------------- |
+| `metadata_only`, `safe` | None; Apply enabled immediately              |
+| `needs_confirmation`    | Tick the confirmation checkbox               |
+| `destructive`           | Type the model's exact `apiName`             |
+| `blocked`               | Apply stays disabled; blocking reasons shown |

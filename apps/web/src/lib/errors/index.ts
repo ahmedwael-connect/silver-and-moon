@@ -6,6 +6,7 @@ export class ApiError extends Error {
   readonly code: string;
   readonly details?: ErrorDetail[];
   readonly retryAfter?: number;
+  readonly requestId?: string;
 
   constructor(
     status: number,
@@ -13,6 +14,7 @@ export class ApiError extends Error {
     message: string,
     details?: ErrorDetail[],
     retryAfter?: number,
+    requestId?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -23,6 +25,9 @@ export class ApiError extends Error {
     }
     if (retryAfter !== undefined) {
       this.retryAfter = retryAfter;
+    }
+    if (requestId !== undefined) {
+      this.requestId = requestId;
     }
   }
 }
