@@ -7,7 +7,7 @@ import {
   type UiSystemColumnName,
 } from "@erp/shared";
 import { AlertCircle, Filter, Plus, Search, X } from "lucide-react";
-import { type FormEvent, type ReactElement, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactElement, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ export interface FilterBarProps {
   filter: UiFilterState;
   inlineFilterError: ApiError | null;
   onQuickSearchChange: (nextQ: string) => void;
-  onFilterChange: (nextFilter: UiFilterState) => void;
+  onFilterChange: (nextFilter: UiFilterState | ((prev: UiFilterState) => UiFilterState)) => void;
   onClearAllFilters: () => void;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
 }
@@ -123,8 +123,6 @@ export function FilterBar({
   const [builderOpen, setBuilderOpen] = useState(false);
   const [matchMode, setMatchMode] = useState<"all" | "any">(filter.match);
   const [relationLabels, setRelationLabels] = useState<Record<string, string>>({});
-  const latestConditionsRef = useRef<UiFilterCondition[]>(filter.conditions);
-  latestConditionsRef.current = filter.conditions;
 
   const orderedUserFields = getOrderedUserFields(model);
   const defaultField = orderedUserFields[0]?.apiName ?? "createdAt";
@@ -172,31 +170,24 @@ export function FilterBar({
         ? { field: draftField, op: draftOp, value: check.value }
         : { field: draftField, op: draftOp };
 
-    const nextConditions = [...latestConditionsRef.current, nextCond];
-    latestConditionsRef.current = nextConditions;
-    onFilterChange({
+    onFilterChange((prev) => ({
       match: matchMode,
-      conditions: nextConditions,
-    });
+      conditions: [...prev.conditions, nextCond],
+    }));
   }
 
   function handleMatchModeChange(nextMatch: "all" | "any"): void {
     setMatchMode(nextMatch);
-    if (latestConditionsRef.current.length > 0) {
-      onFilterChange({
-        match: nextMatch,
-        conditions: latestConditionsRef.current,
-      });
-    }
+    onFilterChange((prev) =>
+      prev.conditions.length > 0 ? { match: nextMatch, conditions: prev.conditions } : prev,
+    );
   }
 
   function handleRemoveChip(index: number): void {
-    const nextConditions = latestConditionsRef.current.filter((_, i) => i !== index);
-    latestConditionsRef.current = nextConditions;
-    onFilterChange({
-      match: filter.match,
-      conditions: nextConditions,
-    });
+    onFilterChange((prev) => ({
+      match: prev.match,
+      conditions: prev.conditions.filter((_, i) => i !== index),
+    }));
   }
 
   function formatChipSummary(cond: UiFilterCondition): string {

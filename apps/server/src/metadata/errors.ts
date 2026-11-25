@@ -1,3 +1,5 @@
+import type { ErrorDetail } from "@erp/shared";
+
 export type MetadataErrorCode =
   | "INVALID_API_NAME"
   | "RESERVED_FIELD_NAME"
@@ -20,7 +22,8 @@ export type MetadataErrorCode =
   | "POST_APPLY_DRIFT"
   | "UNSUPPORTED_CONVERSION"
   | "SCOPE_IMMUTABLE"
-  | "SHARED_REFERENCES_COMPANY_MODEL";
+  | "SHARED_REFERENCES_COMPANY_MODEL"
+  | "SETTINGS_INVALID";
 
 export const ERROR_HTTP_STATUS: Record<MetadataErrorCode, number> = {
   INVALID_API_NAME: 400,
@@ -34,6 +37,7 @@ export const ERROR_HTTP_STATUS: Record<MetadataErrorCode, number> = {
   UNSUPPORTED_CONVERSION: 400,
   SCOPE_IMMUTABLE: 400,
   SHARED_REFERENCES_COMPANY_MODEL: 400,
+  SETTINGS_INVALID: 400,
   APP_NOT_FOUND: 404,
   MODEL_NOT_FOUND: 404,
   STATEMENT_TIMEOUT: 504,
@@ -50,11 +54,15 @@ export const ERROR_HTTP_STATUS: Record<MetadataErrorCode, number> = {
 export class MetadataError extends Error {
   readonly code: MetadataErrorCode;
   readonly statusCode: number;
+  readonly details?: ErrorDetail[];
 
-  constructor(code: MetadataErrorCode, message: string) {
+  constructor(code: MetadataErrorCode, message: string, details?: ErrorDetail[]) {
     super(message);
     this.name = "MetadataError";
     this.code = code;
     this.statusCode = ERROR_HTTP_STATUS[code];
+    if (details !== undefined) {
+      this.details = details;
+    }
   }
 }

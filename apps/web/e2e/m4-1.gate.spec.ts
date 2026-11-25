@@ -188,7 +188,7 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
 
     const targetPath = `/c/MAIN/apps/${appApi}/invoice`;
     await page.goto(targetPath);
-    await expect(page.getByRole("heading", { name: "Invoice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Invoice", exact: true })).toBeVisible();
 
     // Revoke current session via API inside browser context (same-origin cookie)
     await page.evaluate(async () => {
@@ -201,7 +201,7 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
 
     await loginViaUi(page, readerEmail, basePassword);
     await expect(page).toHaveURL(targetPath);
-    await expect(page.getByRole("heading", { name: "Invoice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Invoice", exact: true })).toBeVisible();
   });
 
   test("E06: navigation reflects permissions and hidden model URL shows 404", async ({ page }) => {
@@ -348,7 +348,7 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
     await drawer.locator(`a[href="/c/MAIN/apps/${appApi}/invoice"]`).click();
 
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/invoice`));
-    await expect(page.getByRole("heading", { name: "Invoice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Invoice", exact: true })).toBeVisible();
   });
 
   test("E13: change password from user menu handles errors and allows login with new password", async ({

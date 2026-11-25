@@ -105,6 +105,25 @@ export interface FieldDto {
   relation?: RelationDto;
 }
 
+export const MAX_DEFAULT_COLUMNS = 12;
+
+export const ModelSettingsSchema = z
+  .object({
+    displayFieldId: z.string().min(1).optional(),
+    defaultColumnIds: z.array(z.string().min(1)).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
+  })
+  .strict();
+export type ModelSettings = z.infer<typeof ModelSettingsSchema>;
+
+export const UpdateModelSettingsInputSchema = z
+  .object({
+    baseRevision: z.number().int().min(0),
+    displayFieldId: z.string().min(1).nullable().optional(),
+    defaultColumnIds: z.array(z.string().min(1)).nullable().optional(),
+  })
+  .strict();
+export type UpdateModelSettingsInput = z.input<typeof UpdateModelSettingsInputSchema>;
+
 export interface ModelDto {
   id: string;
   appId: string;
@@ -113,6 +132,7 @@ export interface ModelDto {
   scope: ModelScope;
   status: string;
   revision: number;
+  settings?: ModelSettings;
   physicalSchema: string;
   physicalTable: string;
   createdAt: string;
@@ -133,7 +153,8 @@ export interface DriftDiscrepancy {
     | "unique_scope_mismatch"
     | "missing_fk_constraint"
     | "fk_on_delete_mismatch"
-    | "missing_fk_index";
+    | "missing_fk_index"
+    | "invalid_setting_reference";
   target: string;
   expected: string;
   actual: string;
@@ -210,6 +231,7 @@ export const ModelWithFieldsDtoSchema = z.object({
   scope: ModelScopeSchema,
   status: z.string(),
   revision: z.number(),
+  settings: ModelSettingsSchema.optional().default({}),
   physicalSchema: z.string(),
   physicalTable: z.string(),
   createdAt: z.string(),
@@ -228,6 +250,7 @@ export const DriftDiscrepancySchema = z.object({
     "missing_fk_constraint",
     "fk_on_delete_mismatch",
     "missing_fk_index",
+    "invalid_setting_reference",
   ]),
   target: z.string(),
   expected: z.string(),

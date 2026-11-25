@@ -99,6 +99,7 @@
     "userColumnsHeading": "Model fields",
     "systemColumnsHeading": "System columns",
     "resetColumns": "Reset columns",
+    "useModelDefaults": "Use model defaults",
     "sysCreatedAt": "Created at",
     "sysUpdatedAt": "Updated at",
     "sysCreatedBy": "Created by",
@@ -370,7 +371,8 @@
         "unique_scope_mismatch": "Uniqueness scope mismatch for field \"{{field}}\".",
         "missing_fk_constraint": "Missing foreign-key constraint for field \"{{field}}\".",
         "fk_on_delete_mismatch": "Foreign-key delete rule mismatch for field \"{{field}}\".",
-        "missing_fk_index": "Missing relation index for field \"{{field}}\"."
+        "missing_fk_index": "Missing relation index for field \"{{field}}\".",
+        "invalid_setting_reference": "Model settings reference a removed or invalid field."
       },
       "renameModel": "Rename",
       "archiveModel": "Archive",
@@ -482,6 +484,37 @@
       "conflictAddTaken": "Could not re-add \"{{field}}\" because another field already uses that API name.",
       "conflictFieldRemoved": "Could not edit \"{{field}}\" because it was removed by someone else.",
       "conflictProperty": "Could not re-apply \"{{field}}\" because the same properties were modified by someone else."
+    },
+    "settings": {
+      "heading": "Model settings",
+      "description": "Configure how records of this model are labeled across relations and which columns appear by default in lists.",
+      "displayFieldLabel": "Display field",
+      "displayFieldHelp": "Only active text fields can represent a record in relation columns and pickers.",
+      "automaticOption": "Automatic (currently: {{field}})",
+      "automaticRecordId": "Record ID",
+      "fieldOptionLabel": "{{label}} ({{apiName}})",
+      "defaultColumnsLabel": "Default list columns",
+      "defaultColumnsHelp": "Choose up to {{max}} active fields in display order. Users who have not customized their columns see these columns in this exact order.",
+      "defaultColumnsAutomaticNote": "Automatic mode: shows all fields in definition order (first 8 on narrow screens). Check fields below to customize, or click Reset to automatic.",
+      "resetToAutomatic": "Reset to automatic",
+      "moveUp": "Move {{field}} up",
+      "moveDown": "Move {{field}} down",
+      "maxColumnsReached": "You can select at most {{max}} default columns.",
+      "saveBtn": "Save settings",
+      "savingBtn": "Saving...",
+      "savedToast": "Model settings saved (revision {{revision}}).",
+      "disabledDuringEdit": "Settings are disabled while you have unsaved schema edits. Review and apply or discard pending edits first.",
+      "staleTitle": "Model was updated by someone else",
+      "staleBody": "The model changed before your settings were saved. Reload the latest model definition and review your settings before saving again.",
+      "reloadBtn": "Reload model",
+      "cleanupTitle": "Model settings were automatically updated",
+      "dismissNotice": "Dismiss",
+      "errors": {
+        "invalidDisplayField": "The selected display field must be an active text field on this model.",
+        "emptyColumns": "Select at least one column, or click Reset to automatic.",
+        "tooManyColumns": "You can choose at most {{max}} default columns.",
+        "invalidColumn": "One or more selected columns are no longer active on this model."
+      }
     }
   },
   "errors": {
@@ -512,6 +545,7 @@
     "UNSUPPORTED_CONVERSION": "That field type conversion is not supported.",
     "SCOPE_IMMUTABLE": "A model's company scope cannot be changed after creation.",
     "SHARED_REFERENCES_COMPANY_MODEL": "A shared model cannot reference a company-scoped model.",
+    "SETTINGS_INVALID": "One or more model settings are invalid.",
     "RECORD_NOT_FOUND": "The requested record was not found.",
     "RECORD_CHANGED": "This record was modified by someone else.",
     "VALIDATION_FAILED": "One or more fields failed validation.",

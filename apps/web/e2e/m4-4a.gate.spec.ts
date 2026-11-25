@@ -1107,7 +1107,9 @@ test.describe("M4.4a Builder UI Part 1 E2E Gate (G01–G20)", () => {
     // Client-side navigation via "Open in app" (no full page reload)
     await page.getByTestId("open-in-app-btn").click();
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/synced_task$`));
-    await expect(page.getByRole("link", { name: "Synced Task" })).toBeVisible();
+    const syncedLink = page.locator(`a[href="/c/MAIN/apps/${appApi}/synced_task"]`);
+    await expect(syncedLink).toBeVisible();
+    await expect(syncedLink).toContainText("Synced Task");
 
     // Create a record via runtime form
     await page.getByTestId("new-record-btn").click();

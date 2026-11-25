@@ -33,6 +33,8 @@ export const CatalogModelSchema = z.object({
   label: z.string(),
   scope: ModelScopeSchema,
   revision: z.number().int(),
+  displayField: z.string().nullable().optional(),
+  defaultColumns: z.array(z.string()).nullable().optional(),
   permissions: CatalogPermissionsSchema,
   fields: z.array(CatalogFieldSchema),
 });

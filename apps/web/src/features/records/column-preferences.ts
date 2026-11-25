@@ -46,9 +46,25 @@ export function getAllAvailableColumnIds(model: Pick<CatalogModel, "fields">): S
 }
 
 export function getDefaultVisibleColumnIds(
-  model: Pick<CatalogModel, "fields">,
+  model: Pick<CatalogModel, "fields"> & { defaultColumns?: string[] | null },
   isNarrowScreen = false,
 ): string[] {
+  if (Array.isArray(model.defaultColumns) && model.defaultColumns.length > 0) {
+    const activeFieldNames = new Set(model.fields.map((f) => f.apiName));
+    const resolved: string[] = [];
+    const seen = new Set<string>();
+    for (const col of model.defaultColumns) {
+      if (activeFieldNames.has(col) && !seen.has(col)) {
+        seen.add(col);
+        resolved.push(col);
+      }
+    }
+    if (resolved.length > 0) {
+      // Explicit model defaults bypass the narrow-screen automatic 8-column cap.
+      return resolved;
+    }
+  }
+
   const ordered = getOrderedUserFields(model).map((f) => f.apiName);
   if (ordered.length === 0) {
     return ["createdAt"];
@@ -68,7 +84,7 @@ export function loadVisibleColumnIds(
   userId: string,
   appApiName: string,
   modelApiName: string,
-  model: Pick<CatalogModel, "fields">,
+  model: Pick<CatalogModel, "fields"> & { defaultColumns?: string[] | null },
   isNarrowScreen = false,
 ): LoadColumnPreferenceResult {
   const key = getColumnStorageKey(userId, appApiName, modelApiName);

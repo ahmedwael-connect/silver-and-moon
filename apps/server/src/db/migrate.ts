@@ -6,6 +6,7 @@ import { rebuildSupportMigration } from "./migrations/003_rebuild_support.js";
 import { permissionsMigration } from "./migrations/004_permissions.js";
 import { authMigration } from "./migrations/005_auth.js";
 import { multiCompanyMigration } from "./migrations/006_multi_company.js";
+import { modelSettingsMigration } from "./migrations/007_model_settings.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -14,6 +15,7 @@ const migrations: Record<string, Migration> = {
   "004_permissions": permissionsMigration,
   "005_auth": authMigration,
   "006_multi_company": multiCompanyMigration,
+  "007_model_settings": modelSettingsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

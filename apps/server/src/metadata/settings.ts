@@ -1,0 +1,340 @@
+import {
+  type ErrorDetail,
+  type FieldDto,
+  MAX_DEFAULT_COLUMNS,
+  type ModelSettings,
+  ModelSettingsSchema,
+  type ModelWithFieldsDto,
+} from "@erp/shared";
+import { sql } from "kysely";
+import type { DbClient } from "../db/client.js";
+import { MetadataError } from "./errors.js";
+import { generateId } from "./ids.js";
+import type { ChangeOp } from "./rebuild/differ.js";
+import { getModelWithFields, insertChangeLog } from "./repository.js";
+
+export interface ClearSettingStepInfo {
+  targetFieldId: string;
+  description: string;
+}
+
+export interface CleanedSettingsResult {
+  nextSettings: ModelSettings;
+  changed: boolean;
+  clearSteps: ClearSettingStepInfo[];
+}
+
+/**
+ * Computes settings cleanup needed after M2 field archive or display-field type change.
+ * Renames and reorders leave field IDs intact and require no cleanup.
+ */
+export function computeCleanedSettings(
+  currentSettings: ModelSettings | undefined,
+  operations: readonly ChangeOp[],
+  fieldsById: ReadonlyMap<string, FieldDto>,
+): CleanedSettingsResult {
+  const existingDisplayId = currentSettings?.displayFieldId;
+  const existingCols = currentSettings?.defaultColumnIds;
+
+  if (!existingDisplayId && (!existingCols || existingCols.length === 0)) {
+    return { nextSettings: {}, changed: false, clearSteps: [] };
+  }
+
+  const archivedFieldIds = new Set<string>();
+  const nonTextFieldIds = new Set<string>();
+
+  for (const op of operations) {
+    if (op.kind === "archive_field") {
+      archivedFieldIds.add(op.field.id);
+    } else if (
+      op.kind === "change_type" &&
+      op.current.type === "text" &&
+      op.desired.validated.type !== "text"
+    ) {
+      nonTextFieldIds.add(op.current.id);
+    }
+  }
+
+  const clearSteps: ClearSettingStepInfo[] = [];
+  let nextDisplayId = existingDisplayId;
+
+  if (existingDisplayId) {
+    const refLabel = fieldsById.get(existingDisplayId)?.apiName ?? "field";
+    if (archivedFieldIds.has(existingDisplayId)) {
+      nextDisplayId = undefined;
+      clearSteps.push({
+        targetFieldId: existingDisplayId,
+        description: `The display field setting will be cleared because the field "${refLabel}" is being removed`,
+      });
+    } else if (nonTextFieldIds.has(existingDisplayId)) {
+      nextDisplayId = undefined;
+      clearSteps.push({
+        targetFieldId: existingDisplayId,
+        description: `The display field setting will be cleared because the field "${refLabel}" is no longer a text field`,
+      });
+    }
+  }
+
+  let nextCols: string[] | undefined = existingCols ? [...existingCols] : undefined;
+  if (nextCols && nextCols.length > 0) {
+    const remaining: string[] = [];
+    for (const colId of nextCols) {
+      if (archivedFieldIds.has(colId)) {
+        const colLabel = fieldsById.get(colId)?.apiName ?? "field";
+        clearSteps.push({
+          targetFieldId: colId,
+          description: `The field "${colLabel}" will be removed from default list columns because the field is being removed`,
+        });
+      } else {
+        remaining.push(colId);
+      }
+    }
+    nextCols = remaining.length > 0 ? remaining : undefined;
+  }
+
+  const nextSettings: ModelSettings = {
+    ...(nextDisplayId !== undefined ? { displayFieldId: nextDisplayId } : {}),
+    ...(nextCols !== undefined ? { defaultColumnIds: nextCols } : {}),
+  };
+
+  return {
+    nextSettings,
+    changed: clearSteps.length > 0,
+    clearSteps,
+  };
+}
+
+const DDL_ADVISORY_LOCK_KEY = 7357001;
+const ALLOWED_SETTING_KEYS = new Set(["baseRevision", "displayFieldId", "defaultColumnIds"]);
+
+interface ParsedSettingsRequest {
+  baseRevision: number;
+  displayFieldId: string | null;
+  defaultColumnIds: string[] | null;
+  preValidationDetails: ErrorDetail[];
+}
+
+function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
+  if (typeof rawBody !== "object" || rawBody === null || Array.isArray(rawBody)) {
+    throw new MetadataError("INVALID_INPUT", "Request body must be a JSON object");
+  }
+
+  const record = rawBody as Record<string, unknown>;
+  const unknownKeys = Object.keys(record).filter((k) => !ALLOWED_SETTING_KEYS.has(k));
+  if (unknownKeys.length > 0) {
+    throw new MetadataError(
+      "SETTINGS_INVALID",
+      `Unknown setting key(s): ${unknownKeys.join(", ")}`,
+      unknownKeys.map((k) => ({
+        code: "SETTINGS_INVALID",
+        message: `Unknown setting key "${k}"`,
+      })),
+    );
+  }
+
+  const baseRevRaw = record.baseRevision;
+  if (typeof baseRevRaw !== "number" || !Number.isInteger(baseRevRaw) || baseRevRaw < 0) {
+    throw new MetadataError("INVALID_INPUT", "baseRevision must be a non-negative integer");
+  }
+
+  const preValidationDetails: ErrorDetail[] = [];
+
+  let displayFieldId: string | null = null;
+  if (record.displayFieldId !== undefined && record.displayFieldId !== null) {
+    if (typeof record.displayFieldId !== "string" || record.displayFieldId.trim().length === 0) {
+      preValidationDetails.push({
+        field: "displayFieldId",
+        code: "SETTINGS_INVALID",
+        message: "displayFieldId must be a non-empty field id or null",
+      });
+    } else {
+      displayFieldId = record.displayFieldId;
+    }
+  }
+
+  let defaultColumnIds: string[] | null = null;
+  if (record.defaultColumnIds !== undefined && record.defaultColumnIds !== null) {
+    if (!Array.isArray(record.defaultColumnIds)) {
+      preValidationDetails.push({
+        field: "defaultColumnIds",
+        code: "SETTINGS_INVALID",
+        message: "defaultColumnIds must be an array of field ids or null",
+      });
+    } else if (record.defaultColumnIds.length === 0) {
+      preValidationDetails.push({
+        field: "defaultColumnIds",
+        code: "SETTINGS_INVALID",
+        message: "defaultColumnIds must contain at least 1 field or be null",
+      });
+    } else if (record.defaultColumnIds.length > MAX_DEFAULT_COLUMNS) {
+      preValidationDetails.push({
+        field: "defaultColumnIds",
+        code: "SETTINGS_INVALID",
+        message: `defaultColumnIds cannot exceed ${MAX_DEFAULT_COLUMNS} fields`,
+      });
+    } else {
+      const seen = new Set<string>();
+      const collected: string[] = [];
+      let badItem = false;
+      let duplicateItem = false;
+      for (const item of record.defaultColumnIds) {
+        if (typeof item !== "string" || item.trim().length === 0) {
+          badItem = true;
+          continue;
+        }
+        if (seen.has(item)) {
+          duplicateItem = true;
+          continue;
+        }
+        seen.add(item);
+        collected.push(item);
+      }
+      if (badItem) {
+        preValidationDetails.push({
+          field: "defaultColumnIds",
+          code: "SETTINGS_INVALID",
+          message: "All defaultColumnIds entries must be non-empty field ids",
+        });
+      }
+      if (duplicateItem) {
+        preValidationDetails.push({
+          field: "defaultColumnIds",
+          code: "SETTINGS_INVALID",
+          message: "defaultColumnIds must not contain duplicate field ids",
+        });
+      }
+      if (!badItem && !duplicateItem) {
+        defaultColumnIds = collected;
+      }
+    }
+  }
+
+  return {
+    baseRevision: baseRevRaw,
+    displayFieldId,
+    defaultColumnIds,
+    preValidationDetails,
+  };
+}
+
+export async function updateModelSettings(
+  db: DbClient,
+  modelId: string,
+  rawBody: unknown,
+  appliedBy: string | null = null,
+): Promise<ModelWithFieldsDto> {
+  const parsed = parseRawSettingsRequest(rawBody);
+
+  return db.transaction().execute(async (trx) => {
+    await sql`SELECT pg_advisory_xact_lock(${DDL_ADVISORY_LOCK_KEY})`.execute(trx);
+
+    const currentModel = await getModelWithFields(trx, modelId, { includeRelationTargets: true });
+    if (!currentModel) {
+      throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
+    }
+    if (currentModel.status !== "active") {
+      throw new MetadataError("MODEL_ARCHIVED", `Model "${currentModel.apiName}" is archived`);
+    }
+    if (parsed.baseRevision !== currentModel.revision) {
+      throw new MetadataError(
+        "PLAN_STALE",
+        `Model "${currentModel.apiName}" changed to revision ${currentModel.revision}; reload before saving settings`,
+      );
+    }
+
+    const details: ErrorDetail[] = [...parsed.preValidationDetails];
+    const activeById = new Map(currentModel.fields.map((f) => [f.id, f]));
+
+    if (parsed.displayFieldId !== null) {
+      const targetField = activeById.get(parsed.displayFieldId);
+      if (!targetField) {
+        details.push({
+          field: "displayFieldId",
+          code: "SETTINGS_INVALID",
+          message: `Display field "${parsed.displayFieldId}" is not an active field on this model`,
+        });
+      } else if (targetField.type !== "text") {
+        details.push({
+          field: "displayFieldId",
+          code: "SETTINGS_INVALID",
+          message: `Display field "${targetField.apiName}" must be a text field (got "${targetField.type}")`,
+        });
+      }
+    }
+
+    if (parsed.defaultColumnIds !== null) {
+      const invalidIds = parsed.defaultColumnIds.filter((id) => !activeById.has(id));
+      if (invalidIds.length > 0) {
+        details.push({
+          field: "defaultColumnIds",
+          code: "SETTINGS_INVALID",
+          message: `Default column(s) [${invalidIds.join(", ")}] are not active user fields on this model`,
+        });
+      }
+    }
+
+    if (details.length > 0) {
+      throw new MetadataError(
+        "SETTINGS_INVALID",
+        details.map((d) => d.message).join("; "),
+        details,
+      );
+    }
+
+    const nextSettings: ModelSettings = ModelSettingsSchema.parse({
+      ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
+      ...(parsed.defaultColumnIds !== null ? { defaultColumnIds: parsed.defaultColumnIds } : {}),
+    });
+
+    const targetRevision = currentModel.revision + 1;
+    await trx
+      .updateTable("_sys_models")
+      .set({
+        settings: nextSettings,
+        revision: targetRevision,
+      })
+      .where("id", "=", modelId)
+      .execute();
+
+    const displaySummary =
+      nextSettings.displayFieldId !== undefined
+        ? (() => {
+            const df = activeById.get(nextSettings.displayFieldId);
+            return df ? `display field "${df.label}" (${df.apiName})` : "display field set";
+          })()
+        : "display field automatic";
+
+    const columnsSummary =
+      nextSettings.defaultColumnIds !== undefined
+        ? `default columns (${nextSettings.defaultColumnIds
+            .map((id) => activeById.get(id)?.apiName ?? "field")
+            .join(", ")})`
+        : "default columns automatic";
+
+    await insertChangeLog(trx, {
+      id: generateId(),
+      appId: currentModel.appId,
+      modelId: currentModel.id,
+      revisionFrom: currentModel.revision,
+      revisionTo: targetRevision,
+      planHash: "update_model_settings",
+      highestClass: "metadata_only",
+      steps: [
+        {
+          id: "s1",
+          op: "update_model_settings",
+          class: "metadata_only",
+          description: `Update model settings: ${displaySummary}; ${columnsSummary}`,
+          sql: [],
+        },
+      ],
+      appliedBy,
+    });
+
+    const updated = await getModelWithFields(trx, modelId, { includeRelationTargets: true });
+    if (!updated) {
+      throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found after update`);
+    }
+    return updated;
+  });
+}

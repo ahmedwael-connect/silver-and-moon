@@ -5,7 +5,15 @@ import {
   type UiSystemColumnName,
 } from "@erp/shared";
 import { Info, Plus, X } from "lucide-react";
-import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactElement,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/state/EmptyState";
@@ -23,7 +31,6 @@ import {
   clearSavedColumnIds,
   getAllAvailableColumnIds,
   getDefaultVisibleColumnIds,
-  getOrderedUserFields,
   loadVisibleColumnIds,
   NARROW_SCREEN_BREAKPOINT_PX,
   saveVisibleColumnIds,
@@ -152,17 +159,33 @@ function RecordListView({
     }
   }, [userId, appApiName, model]);
 
+  const rawSearchStr = searchParams.toString();
   const decoded = useMemo(() => decodeListUrlState(searchParams, model), [searchParams, model]);
   const latestStateRef = useRef<ListUrlState>(decoded);
-  latestStateRef.current = decoded;
+  const pendingSearchRef = useRef<string | null>(null);
 
-  const rawSearchStr = searchParams.toString();
+  useLayoutEffect(() => {
+    if (pendingSearchRef.current !== null) {
+      if (rawSearchStr === pendingSearchRef.current) {
+        pendingSearchRef.current = null;
+        latestStateRef.current = decoded;
+      }
+    } else {
+      latestStateRef.current = decoded;
+    }
+  }, [rawSearchStr, decoded]);
+
   const showUrlStateNotice =
     decoded.hadInvalidUrlState && !staleCatalogNotice && dismissedUrlNoticeFor !== rawSearchStr;
 
   function applyUrlState(next: ListUrlState): void {
     latestStateRef.current = next;
     const encoded = encodeListUrlState(next);
+    const nextSearch = encoded.toString();
+    if (pendingSearchRef.current === null && nextSearch === rawSearchStr) {
+      return;
+    }
+    pendingSearchRef.current = nextSearch;
     setSearchParams(encoded, { replace: false });
   }
 
@@ -188,7 +211,7 @@ function RecordListView({
       // Prune URL sort and filter conditions that reference removed fields
       const nextSort = decoded.sort.filter((s) => isSortableColumn(refreshedModel, s.field));
       const nextConditions = decoded.filter.conditions.filter((c) => available.has(c.field));
-      const encoded = encodeListUrlState({
+      const nextState: ListUrlState = {
         q: decoded.q,
         sort: nextSort,
         filter: {
@@ -197,7 +220,11 @@ function RecordListView({
         },
         page: 1,
         size: decoded.size,
-      });
+      };
+      latestStateRef.current = nextState;
+      const encoded = encodeListUrlState(nextState);
+      const nextSearch = encoded.toString();
+      pendingSearchRef.current = nextSearch === rawSearchStr ? null : nextSearch;
       setSearchParams(encoded, { replace: true });
     })();
   }, [
@@ -208,6 +235,7 @@ function RecordListView({
     decoded.filter,
     decoded.q,
     decoded.size,
+    rawSearchStr,
     setSearchParams,
   ]);
 
@@ -240,22 +268,21 @@ function RecordListView({
   );
 
   const tableColumns = useMemo<DataTableColumnSpec[]>(() => {
-    const orderedUser = getOrderedUserFields(model);
+    const fieldByApiName = new Map(model.fields.map((f) => [f.apiName, f]));
+    const sysSet = new Set<string>(UI_SYSTEM_COLUMN_NAMES);
     const result: DataTableColumnSpec[] = [];
 
-    // Always display selected user fields in their catalog position order, followed by selected system columns
-    const activeSet = new Set(activeColumnIds);
-    for (const f of orderedUser) {
-      if (activeSet.has(f.apiName)) {
+    // Preserve activeColumnIds order so model defaultColumns order is honored in lists
+    for (const colId of activeColumnIds) {
+      const f = fieldByApiName.get(colId);
+      if (f) {
         result.push({
           id: f.apiName,
           label: f.label,
           field: f,
         });
-      }
-    }
-    for (const sys of UI_SYSTEM_COLUMN_NAMES) {
-      if (activeSet.has(sys)) {
+      } else if (sysSet.has(colId)) {
+        const sys = colId as UiSystemColumnName;
         result.push({
           id: sys,
           label: getSystemColumnLabel(sys, t),
@@ -327,8 +354,14 @@ function RecordListView({
     });
   }
 
-  function handleFilterChange(nextFilter: UiFilterState): void {
+  function handleFilterChange(
+    updater: UiFilterState | ((prev: UiFilterState) => UiFilterState),
+  ): void {
     const current = latestStateRef.current;
+    const nextFilter = typeof updater === "function" ? updater(current.filter) : updater;
+    if (nextFilter === current.filter) {
+      return;
+    }
     applyUrlState({
       ...current,
       filter: nextFilter,

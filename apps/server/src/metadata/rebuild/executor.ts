@@ -19,6 +19,7 @@ import {
   insertRelations,
   summarizeChangeSteps,
 } from "../repository.js";
+import { computeCleanedSettings } from "../settings.js";
 import { verifyModel } from "../verify.js";
 import { diffModel } from "./differ.js";
 import {
@@ -196,12 +197,18 @@ export async function applyModelChange(
           revision: targetRevision,
         });
       } else {
+        const cleanedSettings = computeCleanedSettings(
+          currentModel.settings,
+          changeSet.operations,
+          new Map(currentModel.fields.map((f) => [f.id, f])),
+        );
         await trx
           .updateTable("_sys_models")
           .set({
             api_name: validatedSpec.apiName,
             label: validatedSpec.label,
             revision: targetRevision,
+            ...(cleanedSettings.changed ? { settings: cleanedSettings.nextSettings } : {}),
           })
           .where("id", "=", modelId)
           .execute();

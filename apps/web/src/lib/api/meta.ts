@@ -17,6 +17,7 @@ import {
   type Plan,
   PlanSchema,
   type RenameAppInput,
+  type UpdateModelSettingsInput,
 } from "@erp/shared";
 import { z } from "zod";
 import { apiRequest } from "./client";
@@ -106,5 +107,16 @@ export async function applyModelChange(
     method: "POST",
     body: input,
     schema: ApplyModelChangeResultSchema,
+  });
+}
+
+export async function updateModelSettings(
+  modelId: string,
+  input: UpdateModelSettingsInput,
+): Promise<ModelWithFieldsDto> {
+  return apiRequest<ModelWithFieldsDto>(`/meta/models/${encodeURIComponent(modelId)}/settings`, {
+    method: "PUT",
+    body: input,
+    schema: ModelWithFieldsDtoSchema,
   });
 }

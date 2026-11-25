@@ -4,7 +4,7 @@ Blank-canvas, metadata-driven ERP platform. Users create apps, models, fields, a
 
 ## Status
 
-Silver & Moon is under active milestone-driven development (`M4.3`). Before any public release, the project owner must finalize:
+Silver & Moon is under active milestone-driven development (`M4.4c`). Before any public release, the project owner must finalize:
 
 - Open-source licence selection
 - Name availability and trademark checks for **Silver & Moon**
@@ -387,3 +387,11 @@ Administrators can evolve existing models safely from the model detail page (`/b
 - **Safe Field Editing:** Editing an existing field warns when changing its `apiName` (scripts/URLs/integrations), disables unsupported type conversions (`FIELD_CONVERSIONS`), and locks existing `select` option values (allowing relabeling, reordering, and adding new options).
 - **Blocked Remedies & Re-plan Loop:** `PlanReviewDialog` maps every `PlanBlockedCode` through `BLOCKED_REMEDIES` (`BlockedRemedyPanel`) — rendering type-validated `"Value for existing records"` backfill inputs for `REQUIRED_NEEDS_BACKFILL` / `NULLS_EXIST`, affected counts + copyable sample IDs (no links), and `"Undo this change"`, automatically re-planning as inputs change. Per-company models display an explicit notice that schema changes and pre-flight checks span all companies.
 - **Concurrent Edits (`PLAN_STALE`):** If another admin updates the model while edits are pending, a conflict banner offers **Reload latest and re-apply my changes** (`rebaseOperations`), replaying non-conflicting operations and listing any property/name conflicts or dropped reorders.
+
+## Model settings
+
+Administrators can configure per-model runtime defaults from the **Model settings** panel on `/builder/apps/:app/models/:model` without triggering a schema rebuild (`PUT /meta/models/:modelId/settings`, stored by immutable field ID in `_sys_models.settings` via migration `007`):
+
+- **Display field:** Select any active `text` field of the model (or leave **Automatic**, which previews the current heuristic choice such as `"Automatic (currently: Name)"`). Relation columns, filter relation pickers, and form relation pickers read `displayField` from `/catalog` and reflect changes without reloading the page; missing or blank values fall back safely to the heuristic / shortened ID.
+- **Default list columns:** Pick 1–12 active user fields in custom display order using checkboxes and **Move up / Move down** buttons, or click **Reset to automatic**. Users with no personal preference see configured columns in exact order (bypassing the 8-column narrow-screen automatic cap); personal `localStorage` preferences still take precedence and reset via **Use model defaults** in the column chooser.
+- **Safety & Automatic Cleanup:** Saving requires `baseRevision` (`409 PLAN_STALE` on concurrent edits), bumps `revision`, writes a plain-language `metadata_only` change-log entry, and refreshes `/catalog` (`displayField` and `defaultColumns` as API names, never IDs). Field renames leave settings intact, while archiving a referenced field or converting the display field away from `text` adds an explicit `clear_setting` step to the M2 plan review, clears the reference atomically in the same transaction, shows a notice in the Builder, and leaves zero dangling IDs (`verifyModel` `invalid_setting_reference`).

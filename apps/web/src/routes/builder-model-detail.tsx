@@ -61,6 +61,7 @@ import {
   summarizeOperations,
 } from "@/features/builder/edit-operations";
 import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
+import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
@@ -155,6 +156,11 @@ export function BuilderModelDetailPage(): ReactElement {
   const overviewApp = overviewQuery.data?.apps.find((a) => a.apiName === appApiName);
   const overviewModel = overviewApp?.models.find((m) => m.apiName === modelApiName);
   const modelId = overviewModel?.id ?? "";
+
+  const [settingsCleanupNotices, setSettingsCleanupNotices] = useState<string[]>([]);
+  useEffect(() => {
+    setSettingsCleanupNotices([]);
+  }, [modelId]);
 
   const detailQuery = useQuery({
     queryKey: queryKeys.meta.model(modelId),
@@ -976,6 +982,18 @@ export function BuilderModelDetailPage(): ReactElement {
         </CardContent>
       </Card>
 
+      {model.status === "active" && (
+        <ModelSettingsPanel
+          model={model}
+          disabled={hasPendingChanges}
+          cleanupDescriptions={settingsCleanupNotices}
+          onDismissCleanup={() => setSettingsCleanupNotices([])}
+          onReloadModel={async () => {
+            await detailQuery.refetch();
+          }}
+        />
+      )}
+
       <Card id="change-log-panel" data-testid="change-log-panel">
         <CardHeader>
           <CardTitle>{t("builder.modelDetail.changeLogHeading")}</CardTitle>
@@ -1213,6 +1231,10 @@ export function BuilderModelDetailPage(): ReactElement {
           if (planDialogState.mode === "archive") {
             navigate(`/builder/apps/${appApiName}`, { replace: true });
           } else if (planDialogState.mode === "edit") {
+            const cleanSteps = result.plan.steps
+              .filter((step) => step.op === "clear_setting")
+              .map((step) => step.description);
+            setSettingsCleanupNotices(cleanSteps);
             setOperations([]);
             setBackfills({});
             setEditingBase(null);

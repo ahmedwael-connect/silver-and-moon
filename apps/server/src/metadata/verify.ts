@@ -1,4 +1,9 @@
-import type { DriftDiscrepancy, FieldDto, ModelVerificationReport } from "@erp/shared";
+import {
+  type DriftDiscrepancy,
+  type FieldDto,
+  MAX_DEFAULT_COLUMNS,
+  type ModelVerificationReport,
+} from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { MetadataError } from "./errors.js";
@@ -348,6 +353,48 @@ export async function verifyModel(
           actual: "missing",
         });
       }
+    }
+  }
+
+  // Check model settings for dangling or type-invalid field references
+  const activeFieldById = new Map(model.fields.map((f) => [f.id, f]));
+  if (model.settings?.displayFieldId !== undefined) {
+    const df = activeFieldById.get(model.settings.displayFieldId);
+    if (!df) {
+      discrepancies.push({
+        kind: "invalid_setting_reference",
+        target: "settings.displayFieldId",
+        expected: "active text field",
+        actual: "missing or archived field",
+      });
+    } else if (df.type !== "text") {
+      discrepancies.push({
+        kind: "invalid_setting_reference",
+        target: "settings.displayFieldId",
+        expected: "active text field",
+        actual: `field type ${df.type}`,
+      });
+    }
+  }
+
+  if (model.settings?.defaultColumnIds !== undefined) {
+    const cols = model.settings.defaultColumnIds;
+    const uniqueSet = new Set(cols);
+    const missing = cols.filter((id) => !activeFieldById.has(id));
+    if (cols.length < 1 || cols.length > MAX_DEFAULT_COLUMNS || uniqueSet.size !== cols.length) {
+      discrepancies.push({
+        kind: "invalid_setting_reference",
+        target: "settings.defaultColumnIds",
+        expected: `1-${MAX_DEFAULT_COLUMNS} unique active fields`,
+        actual: `length ${cols.length} (${uniqueSet.size} unique)`,
+      });
+    } else if (missing.length > 0) {
+      discrepancies.push({
+        kind: "invalid_setting_reference",
+        target: "settings.defaultColumnIds",
+        expected: "active fields on model",
+        actual: `${missing.length} missing or archived field(s)`,
+      });
     }
   }
 

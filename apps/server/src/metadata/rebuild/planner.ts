@@ -30,6 +30,7 @@ import {
   uqConstraintName,
 } from "../ids.js";
 import { type DbExecutor, findModelById, getModelWithFields } from "../repository.js";
+import { computeCleanedSettings } from "../settings.js";
 import { findConversion } from "./conversions.js";
 import { type ChangeOp, diffModel } from "./differ.js";
 import {
@@ -302,6 +303,24 @@ export async function planModelChange(
 
   for (const op of changeSet.operations) {
     await planOperation(db, currentModel, ref, tbl, targetRevision, op, internalSteps);
+  }
+
+  if (validatedSpec.kind === "update") {
+    const cleaned = computeCleanedSettings(
+      currentModel.settings,
+      changeSet.operations,
+      new Map(currentModel.fields.map((f) => [f.id, f])),
+    );
+    for (const clearStep of cleaned.clearSteps) {
+      internalSteps.push({
+        phase: 6,
+        op: "clear_setting",
+        targetFieldId: clearStep.targetFieldId,
+        class: "metadata_only",
+        description: clearStep.description,
+        sql: [],
+      });
+    }
   }
 
   const ordered = internalSteps

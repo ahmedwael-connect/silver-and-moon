@@ -1,6 +1,11 @@
 import type { CatalogField, CatalogModel } from "@erp/shared";
 import { shortenId } from "./format";
 
+export type DisplayFieldCandidate = Pick<
+  CatalogField,
+  "apiName" | "label" | "type" | "required" | "position"
+>;
+
 /**
  * Deterministic display-field heuristic (M4.2 Section 2.3):
  * 1. A `text` field with `apiName === "name"`
@@ -8,7 +13,9 @@ import { shortenId } from "./format";
  * 3. Else the first `text` field by position (tie-broken by `apiName`)
  * 4. Else `null` (caller falls back to a shortened `id`)
  */
-export function getDisplayField(model: Pick<CatalogModel, "fields">): CatalogField | null {
+export function getAutomaticDisplayField<T extends DisplayFieldCandidate>(model: {
+  fields: readonly T[];
+}): T | null {
   const textFields = model.fields
     .filter((f) => f.type === "text")
     .slice()
@@ -37,12 +44,30 @@ export function getDisplayField(model: Pick<CatalogModel, "fields">): CatalogFie
 }
 
 /**
+ * Resolves the display field for a model: explicit `model.displayField` first
+ * (when it matches an active `text` field in the catalog), otherwise the automatic heuristic.
+ */
+export function getDisplayField(
+  model: Pick<CatalogModel, "fields"> & { displayField?: string | null },
+): CatalogField | null {
+  if (typeof model.displayField === "string" && model.displayField.length > 0) {
+    const explicit = model.fields.find(
+      (f) => f.apiName === model.displayField && f.type === "text",
+    );
+    if (explicit) {
+      return explicit;
+    }
+  }
+  return getAutomaticDisplayField(model);
+}
+
+/**
  * Resolves a human-readable display label for a record (e.g. an expanded relation target
  * or a selected row), falling back to a shortened ID when no display field or value exists.
  */
 export function getRecordDisplayLabel(
   record: Record<string, unknown>,
-  targetModel?: Pick<CatalogModel, "fields"> | null,
+  targetModel?: (Pick<CatalogModel, "fields"> & { displayField?: string | null }) | null,
 ): string {
   if (targetModel) {
     const displayField = getDisplayField(targetModel);

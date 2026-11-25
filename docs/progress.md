@@ -1330,3 +1330,96 @@ Per-task progress reports appended after completing each task.
   - [x] All 7 carry-overs (`P01`–`P07`) and 29 M4.4b scenarios (`N01`–`N04`, `V20`–`V26`, `J01`–`J18`) pass; full verification gate passes cleanly.
 - **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && TZ=Pacific/Auckland pnpm --filter web test && pnpm --filter web build && pnpm test:e2e`.
 - **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 86 tests in 6 files (`apps/web` E2E — 1.1m).
+
+## M4.4c — T4.4c.0 M4.4b carry-overs and test hermeticity
+
+Final M4.4b Commit SHA: `85ff5e79df35dccc10b52a6546f259a0f01c712c` — CI: awaiting owner confirmation.
+
+- **Context recovery verified:** Read `AGENTS.md`, `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, and the last 3 entries of `docs/progress.md`.
+- **Backfilled M4.4b decisions (`docs/decisions.md`):** Logged `lockedSelectValues`, optional `modelScope` + `"Includes records of all companies"` notice in `PlanReviewDialog`, 250ms debounced auto-replan in `PlanReviewDialog`, `admin-create.ts` skipping `.env` when `NODE_ENV=test`, and `G03` exact-heading locator disambiguation.
+- **Exact `G03` diff & isolation audit:**
+  - `G03` diff in `apps/web/e2e/m4-4a.gate.spec.ts:155`:
+    ```diff
+    -    await expect(page.getByRole("heading", { name: "Note" })).toBeVisible();
+    +    await expect(page.getByRole("heading", { name: "Note", exact: true })).toBeVisible();
+    ```
+    Root cause was **not** cross-spec DB leakage: `G03` creates an empty `"Note"` model, and once `GET /data/${newApi}/note` resolves, `RecordList` renders both `<h1>Note</h1>` and `<h2>No Note records yet</h2>`, colliding on non-exact `getByRole("heading", { name: "Note" })`.
+  - Audited all 6 specs (`health.spec.ts`, `m4-1`–`m4-4b`): each uses unique `runTag`-prefixed users (`e2e-*`, `m42-*`, `m43-*`, `m44a-*`, `m44b-*`), branch codes, and app `apiName`s (`e2e_app_*`, `inv_*`, `m43_app_*`, `e2e_app_<tag>`, `m44b_app_*`).
+- **Hostile `.env` hermeticity test:** Temporarily replaced `.env` with `PORT=1`, `ENABLE_DEV_AUTH=false`, `DATABASE_URL=postgresql://bad:bad@127.0.0.1:1/bad_db`, `DEV_API_TOKEN=weak`, `APP_ORIGIN=http://bad.invalid`, `SCRYPT_N=16` and ran `pnpm test` — all tests passed with zero edits (`apps/server`: 367 in 52 files; `packages/shared`: 1 in 1 file; `apps/web` unit: 38 in 7 files), then restored `.env`.
+- **Flaky-test visibility & `--repeat-each=2` fixes:**
+  - Enabled `failOnFlakyTests: Boolean(process.env.CI)` in `apps/web/playwright.config.ts`, updated CI E2E command to `pnpm --filter web exec playwright test --fail-on-flaky-tests`, and aligned `.github/workflows/ci.yml` `DEV_API_TOKEN` to `test-only-dev-api-token-silver-and-moon-01`.
+  - First `--repeat-each=2` run surfaced 3 real issues:
+    1. `record-list.tsx`: unconditional `latestStateRef.current = decoded` during intermediate renders under rapid clicks could overwrite `latestStateRef.current` before React Router committed `searchParams` (`L03` flake). Fixed with `pendingSearchRef` in `apps/web/src/routes/record-list.tsx`.
+    2. `apps/web/e2e/m4-1.gate.spec.ts` (`E05`/`E12`, same empty-state heading collision as `G03`):
+       ```diff
+       -    await expect(page.getByRole("heading", { name: "Invoice" })).toBeVisible();
+       +    await expect(page.getByRole("heading", { name: "Invoice", exact: true })).toBeVisible();
+       ```
+       (3 identical heading assertions at lines 191, 204, 351.)
+    3. `apps/web/e2e/m4-4a.gate.spec.ts` (`G20` line 1110, duplicate `"Synced Task"` link across repeat runs in shared DB):
+       ```diff
+       -    await expect(page.getByRole("link", { name: "Synced Task" })).toBeVisible();
+       +    const syncedLink = page.locator(`a[href="/c/MAIN/apps/${appApi}/synced_task"]`);
+       +    await expect(syncedLink).toBeVisible();
+       +    await expect(syncedLink).toContainText("Synced Task");
+       ```
+  - Logged all fixes in `docs/decisions.md` and updated `docs/PROJECT_STATE.md` test IDs (`P01`–`P07`, `N01`–`N04`, `V20`–`V26`, `J01`–`J18`).
+- **Acceptance:**
+  - [x] M4.4b SHA reported; decisions backfilled; `G03` diff + spec isolation audit recorded; hostile `.env` passed; CI flaky visibility active; `--repeat-each=2` passed 172/172 (0 flaky).
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check`, hostile `.env` `pnpm test`, and `pnpm --filter web exec playwright test --repeat-each=2 --fail-on-flaky-tests` (172 passed in 2.6m).
+- **Test totals:** 367 tests in 52 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 86 tests in 6 files (`apps/web` E2E — 172/172 under `--repeat-each=2`).
+
+## M4.4c — T4.4c.1 Migration 007, shared schemas, and settings endpoint (`Y01`–`Y04`)
+
+- Added migration [`007_model_settings.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/src/db/migrations/007_model_settings.ts) adding `_sys_models.settings jsonb NOT NULL DEFAULT '{}'::jsonb`, registered in `migrate.ts` and `SysModelsTable`.
+- Added `MAX_DEFAULT_COLUMNS`, `ModelSettingsSchema`, `UpdateModelSettingsInputSchema`, optional `ModelDto.settings`, `ModelWithFieldsDtoSchema.settings`, `invalid_setting_reference` drift kind, and `"SETTINGS_INVALID"` in `packages/shared` (+ `errors.SETTINGS_INVALID` in `en.json` so `W07` passes).
+- Extended `MetadataError` (`apps/server/src/metadata/errors.ts` and `app.ts`) with optional `details?: ErrorDetail[]`; updated `metadata/repository.ts` (`parseStoredSettings`) so `GET /meta/models/:id` always returns parsed `settings`.
+- Implemented `updateModelSettings` (`apps/server/src/metadata/settings.ts`) and `PUT /meta/models/:modelId/settings` (`routes/meta.ts`) with `baseRevision` compare-and-set (`409 PLAN_STALE`), field-level validation (`400 SETTINGS_INVALID`), revision bump (`+1`), and plain-language `metadata_only` `_sys_change_log` entry.
+- Added [`model-settings.gate.test.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/model-settings.gate.test.ts) (`Y01`–`Y04`) and logged `T4.4c.1` decisions in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] `Y01`–`Y04` pass as named tests; existing 52 server test files and `W07` pass unchanged.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server test && TZ=Pacific/Auckland pnpm --filter web test`.
+- **Test totals:** 371 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 86 tests in 6 files (`apps/web` E2E).
+
+## M4.4c — T4.4c.2 Rebuild integration, drift verifier, and catalog exposure (`Y05`–`Y08`)
+
+- Added `computeCleanedSettings` (`apps/server/src/metadata/settings.ts`) and wired it into `planModelChange` (Phase 6 `metadata_only` `op: "clear_setting"` steps with `sql: []` and plain descriptions; zero steps when no settings are affected so all S-suite hashes stay byte-for-byte unchanged) and `applyModelChange` (cleaning `_sys_models.settings` in the same transaction).
+- Extended `verifyModel` (`apps/server/src/metadata/verify.ts`) to detect dangling or non-text setting references (`invalid_setting_reference`), plus added `builder.modelDetail.integrityKinds.invalid_setting_reference` in `en.json`.
+- Extended `CatalogModelSchema` (`packages/shared/src/catalog.ts`) and `CatalogService.getCatalog` (`apps/server/src/data/catalog.ts`) to expose `displayField` and `defaultColumns` as API names (`null` when unset) within the existing <= 4 query budget and with zero internal IDs exposed.
+- Extended [`model-settings.gate.test.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/model-settings.gate.test.ts) with `/catalog` assertions in `Y01` and new named tests `Y05`–`Y08`.
+- Logged `T4.4c.2` decisions in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] `Y01`–`Y08` pass; S-suite (`metadata.rebuild.gate.test.ts`) and K-suite (`catalog.test.ts`) pass completely unchanged.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server exec vitest run test/model-settings.gate.test.ts test/catalog.test.ts test/metadata.rebuild.gate.test.ts test/metadata.verify.test.ts` (22 passed in 4 files).
+- **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 38 tests in 7 files (`apps/web` unit), 86 tests in 6 files (`apps/web` E2E).
+
+## M4.4c — T4.4c.3 Runtime behaviour, FilterBar/URL concurrency fix (`V27`–`V28`, `Q02`–`Q05`)
+
+- Updated [`display-field.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/src/features/records/display-field.ts) (`getAutomaticDisplayField` extracted; `getDisplayField` & `getRecordDisplayLabel` apply explicit `model.displayField` first and fall back gracefully to the automatic heuristic if absent or missing from the catalog, keeping `V03` intact).
+- Updated [`column-preferences.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/src/features/records/column-preferences.ts), [`record-list.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/routes/record-list.tsx), [`ColumnChooser.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/features/records/ColumnChooser.tsx), and [`en.json`](file:///home/ahmed/Silver_and_Moon/apps/web/src/lib/i18n/en.json) so runtime columns follow user `localStorage` > explicit `model.defaultColumns` (active user fields in configured order, bypassing automatic 8-column narrow cap) > automatic, and relabeled `reset-columns-btn` to `"Use model defaults"`.
+- Fixed React 19 concurrent `startTransition` + `<StrictMode>` URL/filter races uncovered in `M4.2` (`L03`/`L04`) by moving `pendingSearchRef` clearing into `useLayoutEffect` in `record-list.tsx` and replacing `FilterBar`'s render-mutated `latestConditionsRef` with functional updaters on `onFilterChange` (`apps/web/src/features/records/FilterBar.tsx`), without modifying `e2e/m4-2.gate.spec.ts`.
+- Added [`m4-4c.gate.test.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/test/m4-4c.gate.test.tsx) (`V27`–`V28`) and [`m4-4c.gate.spec.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/e2e/m4-4c.gate.spec.ts) (`Q02`–`Q05`), and logged `T4.4c.3` decisions in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] `V27`–`V28` and `Q02`–`Q05` pass; `V03` and all M4.2 unit/E2E tests pass unchanged (`38/38` under `--repeat-each=2 --fail-on-flaky-tests`).
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && TZ=Pacific/Auckland pnpm --filter web test` (40 passed in 8 files) and `pnpm --filter web exec playwright test e2e/m4-4c.gate.spec.ts e2e/m4-2.gate.spec.ts --repeat-each=2 --fail-on-flaky-tests` (38 passed in 1.3m, 0 flaky).
+- **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 40 tests in 8 files (`apps/web` unit), 90 tests in 7 files (`apps/web` E2E).
+
+## M4.4c — T4.4c.4 Builder settings panel (`V29`–`V31`, `Q01`, `Q06`–`Q09`)
+
+- Added `updateModelSettings` (`apps/web/src/lib/api/meta.ts`), pure form/validation/error helpers ([`model-settings.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/src/features/builder/model-settings.ts)), `builder.settings.*` i18n keys (`apps/web/src/lib/i18n/en.json`), and [`ModelSettingsPanel.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/features/builder/ModelSettingsPanel.tsx), mounted on [`builder-model-detail.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/routes/builder-model-detail.tsx) below the field table with automatic `clear_setting` notices and Edit-structure pending-change lock.
+- Added `V29`–`V31` to [`m4-4c.gate.test.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/test/m4-4c.gate.test.tsx) (`getAutomaticDisplayFieldPreview`, text-only display field filter, max 12 columns & move order, API-name/ID mapping, dirty detection, `PLAN_STALE`/`SETTINGS_INVALID` mapping, and `W07` check).
+- Upgraded `Q02`–`Q05` to configure/reset settings through the Builder UI (`Q02` pure SPA round-trip) and added `Q01`, `Q06`–`Q09` (including server `SETTINGS_INVALID`, concurrent `PLAN_STALE` reload, rename preservation, and `clear_setting` archive cleanup + notice) to [`m4-4c.gate.spec.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/e2e/m4-4c.gate.spec.ts).
+- Logged `T4.4c.4` decisions in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] `V29`–`V31` and `Q01`–`Q09` pass; `save-settings-btn` enforces dirty/valid guards and stale/error banners map cleanly.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && TZ=Pacific/Auckland pnpm --filter web test` (43 passed in 8 files) and `pnpm --filter web exec playwright test e2e/m4-4c.gate.spec.ts` (9 passed in 39.2s).
+- **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 43 tests in 8 files (`apps/web` unit), 95 tests in 7 files (`apps/web` E2E).
+
+## M4.4c — T4.4c.5 Accessibility, gate, docs, and release
+
+- Added `Q10` (`@axe-core/playwright` zero violations on `model-settings-panel`, keyboard `Enter`/`Space` column reordering, and `375px` mobile layout with zero horizontal overflow) to [`m4-4c.gate.spec.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/e2e/m4-4c.gate.spec.ts).
+- Audited all 23 M4.4c scenarios across one gate file per layer ([`model-settings.gate.test.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/model-settings.gate.test.ts) `Y01`–`Y08`, [`m4-4c.gate.test.tsx`](file:///home/ahmed/Silver_and_Moon/apps/web/src/test/m4-4c.gate.test.tsx) `V27`–`V31`, [`m4-4c.gate.spec.ts`](file:///home/ahmed/Silver_and_Moon/apps/web/e2e/m4-4c.gate.spec.ts) `Q01`–`Q10`), set `testTimeout: 15_000` in [`vitest.config.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/vitest.config.ts) (logged in `docs/decisions.md`), and updated [`README.md`](file:///home/ahmed/Silver_and_Moon/README.md) (`## Model settings`), [`PROJECT_STATE.md`](file:///home/ahmed/Silver_and_Moon/docs/PROJECT_STATE.md), and [`deferred.md`](file:///home/ahmed/Silver_and_Moon/docs/deferred.md).
+- **Acceptance:**
+  - [x] Full workspace check, fresh Postgres reset, and `--fail-on-flaky-tests` Playwright E2E gate passed (`96 passed in 1.9m`, `0 flaky`).
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && TZ=Pacific/Auckland pnpm --filter web test && pnpm --filter web build && docker compose down -v && docker compose up -d --wait && pnpm --filter web exec playwright test --fail-on-flaky-tests`.
+- **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 43 tests in 8 files (`apps/web` unit), 96 tests in 7 files (`apps/web` E2E — passed in `1.9m`, `0 flaky`).

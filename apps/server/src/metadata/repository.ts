@@ -1,16 +1,18 @@
-import type {
-  AppDto,
-  ChangeLogEntryDto,
-  FieldDto,
-  FieldType,
-  MetaOverviewResponseDto,
-  ModelDto,
-  ModelScope,
-  ModelWithFieldsDto,
-  OnDeleteAction,
-  OverviewModelDto,
-  PlanStep,
-  StepClass,
+import {
+  type AppDto,
+  type ChangeLogEntryDto,
+  type FieldDto,
+  type FieldType,
+  type MetaOverviewResponseDto,
+  type ModelDto,
+  type ModelScope,
+  type ModelSettings,
+  ModelSettingsSchema,
+  type ModelWithFieldsDto,
+  type OnDeleteAction,
+  type OverviewModelDto,
+  type PlanStep,
+  type StepClass,
 } from "@erp/shared";
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../db/client.js";
@@ -69,6 +71,19 @@ function toAppDto(row: {
   };
 }
 
+export function parseStoredSettings(raw: unknown): ModelSettings {
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return {};
+    }
+  }
+  const parsed = ModelSettingsSchema.safeParse(obj);
+  return parsed.success ? parsed.data : {};
+}
+
 function toModelDto(row: {
   id: string;
   app_id: string;
@@ -77,6 +92,7 @@ function toModelDto(row: {
   scope: ModelScope;
   status: string;
   revision: number;
+  settings?: unknown;
   created_at: Date;
 }): ModelDto {
   return {
@@ -87,6 +103,7 @@ function toModelDto(row: {
     scope: row.scope,
     status: row.status,
     revision: row.revision,
+    settings: parseStoredSettings(row.settings),
     physicalSchema: physicalSchemaName(row.app_id),
     physicalTable: physicalTableName(row.id),
     createdAt: row.created_at.toISOString(),
@@ -176,6 +193,7 @@ export async function findModelByApiName(
       "m.scope",
       "m.status",
       "m.revision",
+      "m.settings",
       "m.created_at",
     ])
     .where("a.api_name", "=", appApiName)

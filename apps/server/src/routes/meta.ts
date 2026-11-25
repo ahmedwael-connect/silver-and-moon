@@ -12,6 +12,7 @@ import { renameApp } from "../metadata/rebuild/modelOps.js";
 import { planModelChange } from "../metadata/rebuild/planner.js";
 import { getMetaOverview, listChangeLogsByModelId } from "../metadata/repository.js";
 import { MetadataService } from "../metadata/service.js";
+import { updateModelSettings } from "../metadata/settings.js";
 import { verifyModel } from "../metadata/verify.js";
 
 export interface MetaRouteOptions {
@@ -123,6 +124,19 @@ export async function registerMetaRoutes(
     async (request) => {
       await service.getModel(request.params.modelId);
       return listChangeLogsByModelId(db, request.params.modelId);
+    },
+  );
+
+  app.put<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/settings",
+    { preHandler: authPreHandler },
+    async (request) => {
+      return updateModelSettings(
+        db,
+        request.params.modelId,
+        request.body,
+        request.user?.id ?? null,
+      );
     },
   );
 }

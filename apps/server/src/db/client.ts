@@ -1,4 +1,4 @@
-import type { FieldType, ModelScope, OnDeleteAction } from "@erp/shared";
+import type { FieldType, ModelScope, ModelSettings, OnDeleteAction } from "@erp/shared";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
 
@@ -24,6 +24,7 @@ export interface SysModelsTable {
   scope: Generated<ModelScope>;
   status: Generated<string>;
   revision: Generated<number>;
+  settings: Generated<ModelSettings>;
   created_at: Generated<Date>;
 }
 

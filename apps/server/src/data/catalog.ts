@@ -8,6 +8,7 @@ import type {
   CatalogResponse,
 } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
+import { parseStoredSettings } from "../metadata/repository.js";
 
 function sanitizeFieldConfig(
   type: string,
@@ -40,7 +41,7 @@ export class CatalogService {
 
     const activeModels = await this.db
       .selectFrom("_sys_models")
-      .select(["id", "app_id", "api_name", "label", "scope", "revision"])
+      .select(["id", "app_id", "api_name", "label", "scope", "revision", "settings"])
       .where("status", "=", "active")
       .orderBy("created_at", "asc")
       .orderBy("id", "asc")
@@ -50,6 +51,7 @@ export class CatalogService {
       .selectFrom("_sys_fields as f")
       .leftJoin("_sys_relations as r", "r.field_id", "f.id")
       .select([
+        "f.id",
         "f.model_id",
         "f.api_name",
         "f.label",
@@ -116,10 +118,15 @@ export class CatalogService {
     }
 
     const fieldsByModel = new Map<string, CatalogField[]>();
+    const fieldMetaByModel = new Map<string, Map<string, { apiName: string; type: string }>>();
     for (const f of activeFields) {
       if (!readableModelIds.has(f.model_id)) {
         continue;
       }
+      const idMap = fieldMetaByModel.get(f.model_id) ?? new Map();
+      idMap.set(f.id, { apiName: f.api_name, type: f.type });
+      fieldMetaByModel.set(f.model_id, idMap);
+
       const list = fieldsByModel.get(f.model_id) ?? [];
       const targetInfo =
         f.target_model_id !== null ? activeModelInfoById.get(f.target_model_id) : undefined;
@@ -151,12 +158,35 @@ export class CatalogService {
       if (!perms) {
         continue;
       }
+      const parsedSettings = parseStoredSettings(m.settings);
+      const idMap = fieldMetaByModel.get(m.id);
+
+      let displayField: string | null = null;
+      if (parsedSettings.displayFieldId && idMap) {
+        const df = idMap.get(parsedSettings.displayFieldId);
+        if (df && df.type === "text") {
+          displayField = df.apiName;
+        }
+      }
+
+      let defaultColumns: string[] | null = null;
+      if (parsedSettings.defaultColumnIds && idMap) {
+        const mapped = parsedSettings.defaultColumnIds
+          .map((id) => idMap.get(id)?.apiName)
+          .filter((name): name is string => name !== undefined);
+        if (mapped.length > 0) {
+          defaultColumns = mapped;
+        }
+      }
+
       const list = modelsByApp.get(m.app_id) ?? [];
       list.push({
         apiName: m.api_name,
         label: m.label,
         scope: m.scope,
         revision: m.revision,
+        displayField,
+        defaultColumns,
         permissions: perms,
         fields: fieldsByModel.get(m.id) ?? [],
       });

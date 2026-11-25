@@ -126,7 +126,7 @@ export function ColumnChooser({
                 className="h-7 gap-1 px-2 text-xs"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                <span>{t("list.resetColumns")}</span>
+                <span>{t("list.useModelDefaults")}</span>
               </Button>
               <Button
                 type="button"

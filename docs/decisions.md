@@ -170,3 +170,45 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Decision (Operation log & pure rebase):** Represent edit-mode changes as an ordered `EditOperation[]` (`add_field`, `edit_field`, `remove_field`, `reorder`) applied over an immutable `base` model (`applyOperations` / `draftToDesiredSpec`), enabling per-change Undo and deterministic two-admin conflict resolution (`rebaseOperations`).
 - **Decision (`BLOCKED_REMEDIES`):** Map every `PlanBlockedCode` in `BLOCKED_REMEDIES: Record<PlanBlockedCode, RemedyDescriptor>` (`apps/web/src/features/builder/remedies.ts`) for compile-time exhaustiveness (`TS2741`).
+
+### M4.4b (T4.4b.3–T4.4b.6, backfilled) — Field editing locks, scope notices, auto-replan, CLI test isolation, and G03 locator
+
+- **Decision (`lockedSelectValues`):** Pass existing `select` option values as `lockedSelectValues` to `SelectConfigEditor` in `edit_existing` mode (`apps/web/src/features/builder/field-config-editors.tsx`, `FieldEditorDialog.tsx`), disabling value edits and removals while allowing relabeling, reordering, and adding new options so stored record values are never orphaned silently.
+- **Decision (`modelScope` notice & debounced auto-replan in `PlanReviewDialog`):** Extend `PlanReviewDialog` (`apps/web/src/features/builder/PlanReviewDialog.tsx`) with optional `modelScope` (rendering a notice that schema changes and preflight checks cover records of all companies when `scope === "company"`) and a 250ms debounced auto-replan effect whenever `desiredSpec` updates (such as entering backfill values or undoing a blocked step) while keeping M4.4a rename/archive callers backwards compatible.
+- **Decision (`admin-create.ts` test hermeticity):** Skip `process.loadEnvFile("../../.env")` inside `apps/server/scripts/admin-create.ts` when `process.env.NODE_ENV === "test"` so CLI tests remain hermetic and unaffected by local developer `.env` files.
+- **Decision (`G03` exact heading locator):** Update `G03` in `apps/web/e2e/m4-4a.gate.spec.ts` to `getByRole("heading", { name: "Note", exact: true })` so `<h1>Note</h1>` does not collide in Playwright strict mode with `<h2>No Note records yet</h2>` rendered on the same empty model list page.
+
+### M4.4c (T4.4c.0) — Playwright flaky-test failure & CI token alignment
+
+- **Decision (Fail on flaky E2E tests in CI):** Enable `failOnFlakyTests: Boolean(process.env.CI)` in `apps/web/playwright.config.ts` and pass `--fail-on-flaky-tests` in `.github/workflows/ci.yml` (also aligning CI `DEV_API_TOKEN` to `test-only-dev-api-token-silver-and-moon-01`) so any test that only passes on retry fails CI visibly instead of showing green.
+- **Decision (`pendingSearchRef` in `record-list.tsx`):** Guard `latestStateRef.current = decoded` during renders with `pendingSearchRef.current` so intermediate React Query / React Router transition renders under load never overwrite rapid URL state changes (`applyUrlState` / `L03`) with a stale `decoded` snapshot before `searchParams` catches up.
+- **Decision (`E05` and `G20` repeat-run locator hardening):** Disambiguate `E05` in `apps/web/e2e/m4-1.gate.spec.ts` (`{ name: "Invoice", exact: true }`, same empty-state heading collision as `G03`) and scope `G20` in `apps/web/e2e/m4-4a.gate.spec.ts` to `a[href="/c/MAIN/apps/${appApi}/synced_task"]` so repeat runs against a shared DB remain deterministic under `--repeat-each=2`.
+
+### M4.4c (T4.4c.1) — Model settings storage, direct `PUT`, and structured `SETTINGS_INVALID` details
+
+- **Decision (Direct `PUT /meta/models/:modelId/settings` without plan/apply):** Model settings changes are metadata-only and always safe; applying them directly under `pg_advisory_xact_lock` with `baseRevision` compare-and-set (`409 PLAN_STALE`) + `revision` bump (`+1`) avoids empty DDL plan/apply ceremony while keeping catalogs, ETags, and concurrent structure edits synchronized.
+- **Decision (`_sys_change_log` reuse without schema changes):** Log settings updates directly into `_sys_change_log` using existing columns (`plan_hash = 'update_model_settings'`, `highest_class = 'metadata_only'`, plain-language `steps` description with no physical names or internal IDs).
+- **Decision (`MetadataError.details` & optional `ModelDto.settings`):** Extend `MetadataError` with optional `details?: ErrorDetail[]` for field-targeted `SETTINGS_INVALID` reporting in the Builder UI, and type `ModelDto.settings?: ModelSettings` as optional in TypeScript so earlier unit test fixture literals remain 100% unchanged while `GET /meta/models/:id` and `PUT /meta/models/:id/settings` always emit parsed `settings`.
+
+### M4.4c (T4.4c.2) — `clear_setting` rebuild cleanup, verifier reference check, and `/catalog` exposure
+
+- **Decision (`clear_setting` Phase 6 step in M2 rebuilds):** Emit explicit `metadata_only` steps (`op: "clear_setting"`, `sql: []`) during `planModelChange` when an archived field is referenced by `settings`, or when `displayFieldId` converts away from `text`, and apply `computeCleanedSettings` inside `applyModelChange` in the same transaction. Models with no affected settings emit zero steps so `planHash` and S-suite tests remain byte-for-byte identical.
+- **Decision (Drift verifier `invalid_setting_reference` check):** Check `model.settings` in `verifyModel` so any dangling field ID or non-text `displayFieldId` fails post-apply verification rather than remaining silent.
+- **Decision (Optional `displayField` / `defaultColumns` types on `CatalogModel`):** Emit `displayField: string | null` and `defaultColumns: string[] | null` unconditionally on `GET /catalog` (resolved via IDs in memory inside the existing 4-query budget, zero IDs leaked), while marking them optional on `CatalogModel` in TypeScript so earlier M4.2/M4.3 unit fixtures stay unchanged.
+
+### M4.4c (T4.4c.3) — Runtime display-field precedence, ordered default columns, and "Use model defaults"
+
+- **Decision (Preserve `activeColumnIds` order in `DataTable` columns):** Update `tableColumns` in `apps/web/src/routes/record-list.tsx` to iterate `activeColumnIds` in order rather than re-sorting user fields by catalog position, so model `defaultColumns` order (and user-saved column order) is rendered faithfully.
+- **Decision (Relabel column chooser reset action to `"Use model defaults"`):** Keep `data-testid="reset-columns-btn"` on the `ColumnChooser` reset button while updating its label to `t("list.useModelDefaults")` (`"Use model defaults"`), clearing `localStorage` back to model defaults (or automatic when unset) without breaking M4.2 `L07`.
+
+- **Decision (Concurrent React 19 URL/filter synchronization in `RecordListView` and `FilterBar`):** Move `pendingSearchRef` clearing into `useLayoutEffect` in `apps/web/src/routes/record-list.tsx` instead of mutating refs during `<StrictMode>`/concurrent render, and replace `FilterBar`'s render-mutated `latestConditionsRef` with functional updaters on `onFilterChange` so urgent local UI state changes never drop in-flight React Router `startTransition` updates (eliminating `M4.2` `L03`/`L04` flakes without touching any test).
+
+## M4.4c — T4.4c.4 Builder Settings Panel
+
+- **Decision (Explicit default-columns checklist starts unchecked when model is Automatic):** Rather than pre-checking all active fields when `settings.defaultColumnIds` is `null`, the checklist leaves boxes unchecked with an explicit `"Automatic mode"` notice and keeps `"Reset to automatic"` disabled until the user checks fields (and disables Save with an inline error if all boxes are manually unchecked rather than using Reset). This keeps `null` (Automatic, including automatic inclusion of future new fields and mobile 8-col cap) unambiguously distinct from `[allCurrentFields]` and avoids accidental fixed snapshots.
+- **Decision (Post-rebuild `clear_setting` notice propagation):** Read `result.plan.steps.filter((s) => s.op === "clear_setting")` from `PlanReviewDialog`'s `onApplied` payload in `BuilderModelDetailPage` and display those plain-language step descriptions in `settings-cleanup-notice` rather than duplicating cleanup inference on the client, keeping server rebuild planner the single source of truth.
+- **Decision (Catalog ETag invalidation on settings save):** Clear `catalogEtagCache` (`clearCatalogEtagCache()`) and invalidate `["catalog"]`, `meta.model`, `meta.changes`, and `meta.overview` on `PUT /meta/models/:id/settings` success so navigating in the SPA to runtime lists/pickers immediately observes the updated `displayField` and `defaultColumns` with no full page reload.
+
+## M4.4c — T4.4c.5 Accessibility, Gate, and Docs
+
+- **Decision (Server Vitest `testTimeout: 15_000`):** Set `testTimeout: 15_000` in [`apps/server/vitest.config.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/vitest.config.ts) instead of mutating [`auth.users.test.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/auth.users.test.ts), because 53 Testcontainers Postgres integration suites running concurrently under `pnpm test` regularly push `A22`'s two synchronous `pnpm admin:create` subprocess invocations slightly past Vitest's default 5s timeout.
