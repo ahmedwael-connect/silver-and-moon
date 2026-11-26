@@ -49,6 +49,7 @@ export interface CompanyDto {
   code: string;
   isActive: boolean;
   createdAt: string;
+  memberCount?: number;
 }
 
 export interface UserCompanyMembershipDto {

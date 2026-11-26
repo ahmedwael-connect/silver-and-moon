@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { sql } from "kysely";
 import { Migrator, type Migration, type MigrationProvider } from "kysely/migration";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -29,11 +29,11 @@ const providerTo005: MigrationProvider = {
 };
 
 describe("Migration 006 (C06, C14)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase({ migrated: false });
     db = createDb(container.getConnectionUri());
 
     const migrator005 = new Migrator({ db, provider: providerTo005 });
@@ -115,7 +115,7 @@ describe("Migration 006 (C06, C14)", () => {
 
   it("C14: migration seeds MAIN, backfills existing users with one default, enforces partial unique index, and is idempotent", async () => {
     // Re-seed an existing user before testing idempotency / backfill on a fresh 005->006 DB
-    const freshContainer = await new PostgreSqlContainer("postgres:17-alpine").start();
+    const freshContainer = await createTestDatabase({ migrated: false });
     const freshDb = createDb(freshContainer.getConnectionUri());
 
     try {

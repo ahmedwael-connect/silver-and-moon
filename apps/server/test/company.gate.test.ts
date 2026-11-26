@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { Migrator, type Migration } from "kysely/migration";
@@ -51,7 +51,7 @@ function walkTsFiles(dir: string): string[] {
 }
 
 describe("M3.6 Gate Suite (C01–C40, H01–H05)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let app: FastifyInstance;
   let users: UserService;
@@ -76,7 +76,7 @@ describe("M3.6 Gate Suite (C01–C40, H01–H05)", () => {
   let partnerBId: string;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
 
@@ -387,7 +387,7 @@ describe("M3.6 Gate Suite (C01–C40, H01–H05)", () => {
   });
 
   it("C06: pre-existing models before migration 006 become shared with no company_id", async () => {
-    const c2 = await new PostgreSqlContainer("postgres:17-alpine").start();
+    const c2 = await createTestDatabase();
     const db2 = createDb(c2.getConnectionUri());
     try {
       const m005 = new Migrator({

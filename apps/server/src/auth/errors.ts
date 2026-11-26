@@ -1,3 +1,5 @@
+import type { ErrorDetail } from "@erp/shared";
+
 export type AuthErrorCode =
   | "INVALID_CREDENTIALS"
   | "TOO_MANY_ATTEMPTS"
@@ -14,7 +16,8 @@ export type AuthErrorCode =
   | "COMPANY_FORBIDDEN"
   | "COMPANY_INACTIVE"
   | "NO_COMPANY_ACCESS"
-  | "INVALID_INPUT";
+  | "INVALID_INPUT"
+  | "VALIDATION_FAILED";
 
 export const AUTH_ERROR_STATUS: Record<AuthErrorCode, number> = {
   INVALID_CREDENTIALS: 401,
@@ -33,20 +36,30 @@ export const AUTH_ERROR_STATUS: Record<AuthErrorCode, number> = {
   COMPANY_INACTIVE: 403,
   NO_COMPANY_ACCESS: 403,
   INVALID_INPUT: 400,
+  VALIDATION_FAILED: 400,
 };
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
   readonly statusCode: number;
   readonly retryAfterSeconds?: number;
+  readonly details?: ErrorDetail[];
 
-  constructor(code: AuthErrorCode, message: string, retryAfterSeconds?: number) {
+  constructor(
+    code: AuthErrorCode,
+    message: string,
+    retryAfterSeconds?: number,
+    details?: ErrorDetail[],
+  ) {
     super(message);
     this.name = "AuthError";
     this.code = code;
     this.statusCode = AUTH_ERROR_STATUS[code];
     if (retryAfterSeconds !== undefined) {
       this.retryAfterSeconds = retryAfterSeconds;
+    }
+    if (details !== undefined) {
+      this.details = details;
     }
   }
 }

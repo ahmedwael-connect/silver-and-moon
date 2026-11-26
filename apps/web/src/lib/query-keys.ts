@@ -17,5 +17,14 @@ export const queryKeys = {
     model: (modelId: string) => ["meta", "model", modelId] as const,
     verify: (modelId: string) => ["meta", "verify", modelId] as const,
     changes: (modelId: string) => ["meta", "changes", modelId] as const,
+    permissions: () => ["meta", "permissions"] as const,
+  },
+  admin: {
+    users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,
+    usersAll: () => ["admin", "users"] as const,
+    user: (userId: string) => ["admin", "user", userId] as const,
+    companies: () => ["admin", "companies"] as const,
+    companyMembers: (companyId: string, params?: Record<string, unknown>) =>
+      ["admin", "company-members", companyId, params ?? {}] as const,
   },
 };

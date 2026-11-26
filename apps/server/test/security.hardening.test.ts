@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { FORBIDDEN_DEV_TOKENS, TEST_DEV_TOKEN } from "@erp/shared";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "../src/config.js";
 import { assertPhysicalIdentifier, ModelRuntimeCache } from "../src/data/runtime.js";
@@ -33,11 +33,11 @@ function parseDotEnvFile(filePath: string): Record<string, string> {
 }
 
 describe("M4.4b Security Hardening Carry-Overs (P01–P07)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
   }, 60_000);

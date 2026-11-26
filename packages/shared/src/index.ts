@@ -25,6 +25,7 @@ export interface AuthUser {
   companies?: UserCompanyMembershipDto[];
 }
 
+export * from "./admin.js";
 export * from "./catalog.js";
 export * from "./companies.js";
 export * from "./data.js";

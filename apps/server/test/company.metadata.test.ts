@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -16,7 +16,7 @@ import { MetadataService } from "../src/metadata/service.js";
 import { verifyModel } from "../src/metadata/verify.js";
 
 describe("Company Metadata & DDL (C01–C04, C13)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let app: FastifyInstance;
   let meta: MetadataService;
@@ -28,7 +28,7 @@ describe("Company Metadata & DDL (C01–C04, C13)", () => {
   const ADMIN_HEADERS = { authorization: "Bearer dev-admin-token" };
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
 

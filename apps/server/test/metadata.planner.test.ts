@@ -1,5 +1,5 @@
 import type { DesiredFieldSpec, ModelWithFieldsDto } from "@erp/shared";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type DbClient } from "../src/db/client.js";
@@ -33,7 +33,7 @@ function requireField(
 }
 
 describe("rebuild planner and dry run (one test per scenario)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let service: MetadataService;
   let appId: string;
@@ -43,7 +43,7 @@ describe("rebuild planner and dry run (one test per scenario)", () => {
   let seeded: ModelWithFieldsDto;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
     service = new MetadataService(db);

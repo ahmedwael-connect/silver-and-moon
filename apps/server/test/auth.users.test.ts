@@ -1,18 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { UserService } from "../src/auth/users.js";
 import { createDb, type DbClient } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
 
 describe("UserService & bootstrap CLI (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let users: UserService;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
     users = new UserService(db, 1024);
@@ -139,5 +139,5 @@ describe("UserService & bootstrap CLI (integration)", () => {
     );
     expect(dup.status).not.toBe(0);
     expect(dup.stderr).not.toContain(secret);
-  });
+  }, 15_000);
 });

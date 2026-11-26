@@ -120,6 +120,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           error: {
             code: error.code,
             message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {}),
           },
         };
         return reply.status(error.statusCode).send(body);

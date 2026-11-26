@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
@@ -7,7 +7,7 @@ import { createDb, type DbClient } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
 
 describe("Auth & Admin-User HTTP routes & CSRF (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let users: UserService;
   let app: FastifyInstance;
@@ -15,7 +15,7 @@ describe("Auth & Admin-User HTTP routes & CSRF (integration)", () => {
   const APP_ORIGIN = "https://erp.example.com";
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
     users = new UserService(db, 1024);

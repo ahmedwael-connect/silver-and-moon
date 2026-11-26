@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DataError } from "../src/data/errors.js";
@@ -11,14 +11,14 @@ import { planModelChange } from "../src/metadata/rebuild/planner.js";
 import { MetadataService } from "../src/metadata/service.js";
 
 describe("RecordService CRUD & error mapping (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let meta: MetadataService;
   let cache: ModelRuntimeCache;
   let records: RecordService;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
     meta = new MetadataService(db);

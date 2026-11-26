@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -13,7 +13,7 @@ import { verifyModel } from "../src/metadata/verify.js";
 import { seedRows } from "./helpers/seed.js";
 
 describe("Company M2 Rebuild Parity (C05, C07–C12)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let app: FastifyInstance;
   let meta: MetadataService;
@@ -25,7 +25,7 @@ describe("Company M2 Rebuild Parity (C05, C07–C12)", () => {
   const ADMIN_HEADERS = { authorization: "Bearer dev-admin-token" };
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
 

@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
@@ -29,7 +29,7 @@ describe("DEV_USERS config validation (unit)", () => {
 });
 
 describe("Permissions & /meta/permissions admin routes (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let meta: MetadataService;
   let perms: PermissionService;
@@ -45,7 +45,7 @@ describe("Permissions & /meta/permissions admin routes (integration)", () => {
   ];
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
     meta = new MetadataService(db);

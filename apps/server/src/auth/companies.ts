@@ -1,11 +1,16 @@
 import {
+  type AdminCompanyDto,
+  type AdminPageMeta,
   type CompanyDto,
+  type CompanyMemberDto,
   CreateCompanyInputSchema,
   SetUserCompaniesInputSchema,
   UpdateCompanyInputSchema,
   type UserCompanyMembershipDto,
 } from "@erp/shared";
+import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { parseAdminPagingQuery } from "./admin-query.js";
 import { AuthError } from "./errors.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,15 +47,103 @@ export function isValidUuid(value: string): boolean {
 export class CompanyService {
   constructor(private readonly db: DbClient) {}
 
-  async listCompanies(): Promise<CompanyDto[]> {
+  async listCompanies(): Promise<AdminCompanyDto[]> {
     const rows = await this.db
-      .selectFrom("_sys_companies")
-      .select(["id", "name", "code", "is_active", "created_at"])
-      .orderBy("created_at", "asc")
-      .orderBy("id", "asc")
+      .selectFrom("_sys_companies as c")
+      .leftJoin("_sys_user_companies as uc", "uc.company_id", "c.id")
+      .select([
+        "c.id",
+        "c.name",
+        "c.code",
+        "c.is_active",
+        "c.created_at",
+        sql<number>`count(uc.user_id)::int`.as("member_count"),
+      ])
+      .groupBy(["c.id", "c.name", "c.code", "c.is_active", "c.created_at"])
+      .orderBy("c.created_at", "asc")
+      .orderBy("c.id", "asc")
       .execute();
 
-    return rows.map(toCompanyDto);
+    return rows.map((row) => ({
+      ...toCompanyDto(row),
+      memberCount: Number(row.member_count ?? 0),
+    }));
+  }
+
+  async listCompanyMembers(
+    companyId: string,
+    rawQuery: unknown,
+  ): Promise<{ data: CompanyMemberDto[]; page: AdminPageMeta }> {
+    const query = parseAdminPagingQuery(rawQuery);
+
+    if (!isValidUuid(companyId)) {
+      throw new AuthError("COMPANY_NOT_FOUND", "Company not found");
+    }
+
+    const company = await this.db
+      .selectFrom("_sys_companies")
+      .select("id")
+      .where("id", "=", companyId)
+      .executeTakeFirst();
+
+    if (!company) {
+      throw new AuthError("COMPANY_NOT_FOUND", "Company not found");
+    }
+
+    const rows = await this.db
+      .selectFrom("_sys_user_companies as uc")
+      .innerJoin("_sys_users as u", "u.id", "uc.user_id")
+      .select([
+        "u.id as user_id",
+        "u.email",
+        "u.display_name",
+        "uc.is_default",
+        "u.is_active",
+        sql<number>`count(*) over()::int`.as("total_count"),
+      ])
+      .where("uc.company_id", "=", companyId)
+      .orderBy(sql`lower(u.display_name)`, "asc")
+      .orderBy("u.id", "asc")
+      .limit(query.limit + 1)
+      .offset(query.offset)
+      .execute();
+
+    const hasMore = rows.length > query.limit;
+    const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
+
+    let total: number | undefined;
+    if (query.withTotal) {
+      if (rows.length > 0) {
+        total = Number(rows[0]?.total_count ?? 0);
+      } else if (query.offset > 0) {
+        const countRow = await this.db
+          .selectFrom("_sys_user_companies")
+          .select(sql<number>`count(*)::int`.as("cnt"))
+          .where("company_id", "=", companyId)
+          .executeTakeFirst();
+        total = Number(countRow?.cnt ?? 0);
+      } else {
+        total = 0;
+      }
+    }
+
+    const data: CompanyMemberDto[] = pageRows.map((row) => ({
+      userId: row.user_id,
+      email: row.email,
+      displayName: row.display_name,
+      isDefault: row.is_default,
+      isActive: row.is_active,
+    }));
+
+    return {
+      data,
+      page: {
+        limit: query.limit,
+        offset: query.offset,
+        hasMore,
+        ...(total !== undefined ? { total } : {}),
+      },
+    };
   }
 
   async createCompany(rawInput: unknown): Promise<CompanyDto> {

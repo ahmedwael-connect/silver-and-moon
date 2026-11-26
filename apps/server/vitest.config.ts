@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.ts"],
-    testTimeout: 15_000,
+    globalSetup: ["./test/helpers/global-setup.ts"],
     env: {
       TZ: "Pacific/Auckland",
       ENABLE_DEV_AUTH: "true",

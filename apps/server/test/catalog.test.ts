@@ -1,5 +1,5 @@
 import { CatalogResponseSchema, ERROR_CODES } from "@erp/shared";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
@@ -16,7 +16,7 @@ import { planModelChange } from "../src/metadata/rebuild/planner.js";
 import { MetadataService } from "../src/metadata/service.js";
 
 describe("Runtime Catalog & ERROR_CODES (K01–K11)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let app: FastifyInstance;
   let meta: MetadataService;
@@ -34,7 +34,7 @@ describe("Runtime Catalog & ERROR_CODES (K01–K11)", () => {
   let archivedModelId: string;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
 

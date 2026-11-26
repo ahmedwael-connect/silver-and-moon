@@ -1,7 +1,14 @@
-import { RoleNameSchema } from "@erp/shared";
+import {
+  type AdminPageMeta,
+  type AdminUserCompany,
+  type AdminUserDto,
+  RoleNameSchema,
+} from "@erp/shared";
 import { sql } from "kysely";
 import { z } from "zod";
 import type { DbClient } from "../db/client.js";
+import { escapeLikePattern, parseAdminUsersQuery } from "./admin-query.js";
+import { isValidUuid } from "./companies.js";
 import { AuthError } from "./errors.js";
 import { DEFAULT_SCRYPT_N, passwordCrypto, validatePasswordPolicy } from "./password.js";
 
@@ -241,6 +248,184 @@ export class UserService {
       user,
       roleRows.map((r) => r.role),
     );
+  }
+
+  async listAdminUsers(rawQuery: unknown): Promise<{ data: AdminUserDto[]; page: AdminPageMeta }> {
+    const query = parseAdminUsersQuery(rawQuery);
+    const likePattern = query.q !== undefined ? `%${escapeLikePattern(query.q)}%` : null;
+
+    let baseQuery = this.db
+      .selectFrom("_sys_users")
+      .select([
+        "id",
+        "email",
+        "display_name",
+        "is_active",
+        "created_at",
+        "last_login_at",
+        sql<number>`count(*) over()::int`.as("total_count"),
+      ]);
+
+    if (query.isActive !== undefined) {
+      baseQuery = baseQuery.where("is_active", "=", query.isActive);
+    }
+    if (likePattern !== null) {
+      baseQuery = baseQuery.where((eb) =>
+        eb.or([
+          sql<boolean>`email ILIKE ${likePattern} ESCAPE '\\'`,
+          sql<boolean>`display_name ILIKE ${likePattern} ESCAPE '\\'`,
+        ]),
+      );
+    }
+
+    const rows = await baseQuery
+      .orderBy(sql`lower(display_name)`, "asc")
+      .orderBy("id", "asc")
+      .limit(query.limit + 1)
+      .offset(query.offset)
+      .execute();
+
+    const hasMore = rows.length > query.limit;
+    const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
+
+    let total: number | undefined;
+    if (query.withTotal) {
+      if (rows.length > 0) {
+        total = Number(rows[0]?.total_count ?? 0);
+      } else if (query.offset > 0) {
+        let countQuery = this.db
+          .selectFrom("_sys_users")
+          .select(sql<number>`count(*)::int`.as("cnt"));
+        if (query.isActive !== undefined) {
+          countQuery = countQuery.where("is_active", "=", query.isActive);
+        }
+        if (likePattern !== null) {
+          countQuery = countQuery.where((eb) =>
+            eb.or([
+              sql<boolean>`email ILIKE ${likePattern} ESCAPE '\\'`,
+              sql<boolean>`display_name ILIKE ${likePattern} ESCAPE '\\'`,
+            ]),
+          );
+        }
+        const countRow = await countQuery.executeTakeFirst();
+        total = Number(countRow?.cnt ?? 0);
+      } else {
+        total = 0;
+      }
+    }
+
+    if (pageRows.length === 0) {
+      return {
+        data: [],
+        page: {
+          limit: query.limit,
+          offset: query.offset,
+          hasMore: false,
+          ...(total !== undefined ? { total } : {}),
+        },
+      };
+    }
+
+    const userIds = pageRows.map((r) => r.id);
+    const [roleRows, companyRows] = await Promise.all([
+      this.db
+        .selectFrom("_sys_user_roles")
+        .select(["user_id", "role"])
+        .where("user_id", "in", userIds)
+        .execute(),
+      this.db
+        .selectFrom("_sys_user_companies as uc")
+        .innerJoin("_sys_companies as c", "c.id", "uc.company_id")
+        .select(["uc.user_id", "c.id", "c.code", "c.name", "uc.is_default"])
+        .where("uc.user_id", "in", userIds)
+        .orderBy(sql`lower(c.name)`, "asc")
+        .orderBy("c.id", "asc")
+        .execute(),
+    ]);
+
+    const rolesByUser = new Map<string, string[]>();
+    for (const r of roleRows) {
+      const list = rolesByUser.get(r.user_id) ?? [];
+      list.push(r.role);
+      rolesByUser.set(r.user_id, list);
+    }
+
+    const companiesByUser = new Map<string, AdminUserCompany[]>();
+    for (const c of companyRows) {
+      const list = companiesByUser.get(c.user_id) ?? [];
+      list.push({
+        id: c.id,
+        code: c.code,
+        name: c.name,
+        isDefault: c.is_default,
+      });
+      companiesByUser.set(c.user_id, list);
+    }
+
+    const data: AdminUserDto[] = pageRows.map((u) => ({
+      id: u.id,
+      email: u.email,
+      displayName: u.display_name,
+      isActive: u.is_active,
+      roles: [...(rolesByUser.get(u.id) ?? [])].sort(),
+      companies: companiesByUser.get(u.id) ?? [],
+      lastLoginAt: u.last_login_at ? u.last_login_at.toISOString() : null,
+      createdAt: u.created_at.toISOString(),
+    }));
+
+    return {
+      data,
+      page: {
+        limit: query.limit,
+        offset: query.offset,
+        hasMore,
+        ...(total !== undefined ? { total } : {}),
+      },
+    };
+  }
+
+  async getAdminUserById(userId: string): Promise<AdminUserDto> {
+    if (!isValidUuid(userId)) {
+      throw new AuthError("USER_NOT_FOUND", `User "${userId}" not found`);
+    }
+
+    const user = await this.db
+      .selectFrom("_sys_users")
+      .select(["id", "email", "display_name", "is_active", "created_at", "last_login_at"])
+      .where("id", "=", userId)
+      .executeTakeFirst();
+
+    if (!user) {
+      throw new AuthError("USER_NOT_FOUND", `User "${userId}" not found`);
+    }
+
+    const [roleRows, companyRows] = await Promise.all([
+      this.db.selectFrom("_sys_user_roles").select("role").where("user_id", "=", userId).execute(),
+      this.db
+        .selectFrom("_sys_user_companies as uc")
+        .innerJoin("_sys_companies as c", "c.id", "uc.company_id")
+        .select(["c.id", "c.code", "c.name", "uc.is_default"])
+        .where("uc.user_id", "=", userId)
+        .orderBy(sql`lower(c.name)`, "asc")
+        .orderBy("c.id", "asc")
+        .execute(),
+    ]);
+
+    return {
+      id: user.id,
+      email: user.email,
+      displayName: user.display_name,
+      isActive: user.is_active,
+      roles: roleRows.map((r) => r.role).sort(),
+      companies: companyRows.map((c) => ({
+        id: c.id,
+        code: c.code,
+        name: c.name,
+        isDefault: c.is_default,
+      })),
+      lastLoginAt: user.last_login_at ? user.last_login_at.toISOString() : null,
+      createdAt: user.created_at.toISOString(),
+    };
   }
 
   async updateUser(userId: string, rawInput: UpdateUserInput): Promise<UserDto> {

@@ -13,6 +13,14 @@ export async function registerAdminCompanyRoutes(
     return { data: list };
   });
 
+  app.get<{ Params: { id: string } }>(
+    "/admin/companies/:id/members",
+    { preHandler: adminPreHandlers },
+    async (request) => {
+      return companies.listCompanyMembers(request.params.id, request.query);
+    },
+  );
+
   app.post("/admin/companies", { preHandler: adminPreHandlers }, async (request, reply) => {
     const created = await companies.createCompany(request.body);
     await eventLogger.record({

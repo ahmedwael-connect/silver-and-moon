@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type DbClient } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
@@ -14,11 +14,11 @@ import {
 } from "../src/metadata/repository.js";
 
 describe("metadata repository (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
   }, 60_000);

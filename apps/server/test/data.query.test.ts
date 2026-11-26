@@ -1,4 +1,4 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { QueryService } from "../src/data/query.js";
 import { ModelRuntimeCache } from "../src/data/runtime.js";
@@ -11,7 +11,7 @@ import { MetadataService } from "../src/metadata/service.js";
 import { verifyModel } from "../src/metadata/verify.js";
 
 describe("QueryService list, filter, sort, paging, projection, expand (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let meta: MetadataService;
   let cache: ModelRuntimeCache;
@@ -19,7 +19,7 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
   let queries: QueryService;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
     meta = new MetadataService(db);

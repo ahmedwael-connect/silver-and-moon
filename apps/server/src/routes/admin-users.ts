@@ -27,10 +27,18 @@ export async function registerAdminUserRoutes(
     return reply.status(201).send({ data: created });
   });
 
-  app.get("/admin/users", { preHandler: adminPreHandlers }, async () => {
-    const list = await users.listUsers();
-    return { data: list };
+  app.get("/admin/users", { preHandler: adminPreHandlers }, async (request) => {
+    return users.listAdminUsers(request.query);
   });
+
+  app.get<{ Params: { id: string } }>(
+    "/admin/users/:id",
+    { preHandler: adminPreHandlers },
+    async (request) => {
+      const user = await users.getAdminUserById(request.params.id);
+      return { data: user };
+    },
+  );
 
   app.patch<{ Params: { id: string } }>(
     "/admin/users/:id",

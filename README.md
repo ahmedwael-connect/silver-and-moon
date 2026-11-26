@@ -395,3 +395,18 @@ Administrators can configure per-model runtime defaults from the **Model setting
 - **Display field:** Select any active `text` field of the model (or leave **Automatic**, which previews the current heuristic choice such as `"Automatic (currently: Name)"`). Relation columns, filter relation pickers, and form relation pickers read `displayField` from `/catalog` and reflect changes without reloading the page; missing or blank values fall back safely to the heuristic / shortened ID.
 - **Default list columns:** Pick 1–12 active user fields in custom display order using checkboxes and **Move up / Move down** buttons, or click **Reset to automatic**. Users with no personal preference see configured columns in exact order (bypassing the 8-column narrow-screen automatic cap); personal `localStorage` preferences still take precedence and reset via **Use model defaults** in the column chooser.
 - **Safety & Automatic Cleanup:** Saving requires `baseRevision` (`409 PLAN_STALE` on concurrent edits), bumps `revision`, writes a plain-language `metadata_only` change-log entry, and refreshes `/catalog` (`displayField` and `defaultColumns` as API names, never IDs). Field renames leave settings intact, while archiving a referenced field or converting the display field away from `text` adds an explicit `clear_setting` step to the M2 plan review, clears the reference atomically in the same transaction, shows a notice in the Builder, and leaves zero dangling IDs (`verifyModel` `invalid_setting_reference`).
+
+## Administration (M4.5a)
+
+Administrators can open **Settings** (`/settings`) from the workspace sidebar (non-admins receive `403`, unauthenticated users redirect to `/login`) to manage users and companies:
+
+- **Users (`/settings/users` and `/settings/users/:id`):**
+  - Search by email or display name (case-insensitive, `%`/`_` escaped, 300ms debounced and URL-synced), filter by active status (`All` / `Active` / `Inactive`), and page by `25`, `50`, or `100` rows.
+  - Create new users with email, display name, initial password (manual or cryptographically generated via `crypto.getRandomValues` with rejection sampling, default 20 characters across 4 unambiguous classes excluding `0 O o 1 l I`), roles, and company memberships.
+  - Manage existing users in independent sections (**Profile**, **Account status**, **Roles**, **Company access**, **Password**), each with its own Save action. Deactivating a user or resetting their password immediately revokes all active sessions.
+  - **Self-protection:** Attempting to deactivate your own account or remove your own `admin` role prompts for confirmation, calls `refreshUser()`, and redirects to `/login` or `/403` on success. The server remains the sole authority for `409 LAST_ADMIN`.
+  - **Password handling:** Generated passwords are shown once with a Copy button, cleared from memory and DOM as soon as the dialog closes, and never written to URLs, `localStorage`, `sessionStorage`, toasts, logs, or server responses.
+  - **Concurrency:** Admin user and company updates use last-write-wins semantics (`PATCH /admin/users/:id`, `PUT /admin/users/:id/companies`, `PATCH /admin/companies/:id`).
+- **Companies (`/settings/companies`):**
+  - View all companies with immutable code, name, active status badge, and live member count.
+  - Create new companies (`COMPANY_CODE_TAKEN` mapped inline), edit company name and active status (`LAST_COMPANY` surfaced as a banner), and inspect read-only paged company members (`GET /admin/companies/:id/members`) with direct links to each user's detail page.

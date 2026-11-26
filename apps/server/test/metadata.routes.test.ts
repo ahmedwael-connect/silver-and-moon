@@ -1,5 +1,5 @@
 import type { AppDto, ModelWithFieldsDto, ModelVerificationReport } from "@erp/shared";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
@@ -10,11 +10,11 @@ const DEV_TOKEN = "test-admin-token";
 const AUTH_HEADER = { authorization: `Bearer ${DEV_TOKEN}` };
 
 describe("meta admin routes (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
   }, 60_000);
@@ -180,11 +180,11 @@ describe("meta admin routes (integration)", () => {
 });
 
 describe("rebuild admin routes (integration)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     db = createDb(container.getConnectionUri());
     await runMigrations(db);
   }, 60_000);

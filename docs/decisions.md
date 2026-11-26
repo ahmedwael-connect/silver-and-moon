@@ -212,3 +212,29 @@ Record every stack, tooling, and architectural decision made during the project 
 ## M4.4c — T4.4c.5 Accessibility, Gate, and Docs
 
 - **Decision (Server Vitest `testTimeout: 15_000`):** Set `testTimeout: 15_000` in [`apps/server/vitest.config.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/vitest.config.ts) instead of mutating [`auth.users.test.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/auth.users.test.ts), because 53 Testcontainers Postgres integration suites running concurrently under `pnpm test` regularly push `A22`'s two synchronous `pnpm admin:create` subprocess invocations slightly past Vitest's default 5s timeout.
+
+## M4.5a — T4.5.1 Shared Postgres Test Infrastructure
+
+- **Decision (Shared Postgres Testcontainer via Vitest `globalSetup` + `erp_test_template` cloning):** Start a single `postgres:17-alpine` container in `apps/server/test/helpers/global-setup.ts`, migrate `erp_test_template` once, and give each suite an isolated database via `createTestDatabase()` (`TEMPLATE erp_test_template`, or `template1` for raw migration tests) with a SQLSTATE `55006` retry loop for concurrent cloning and `DROP DATABASE` teardown. Removed the global `testTimeout: 15_000` from `apps/server/vitest.config.ts` and added a per-test `15_000` timeout solely on `A22` in `auth.users.test.ts` (which spawns `pnpm admin:create` twice).
+
+## M4.5a — T4.5.2 Admin Backend Additions (`U01`–`U05`)
+
+- **Decision (Window function `COUNT(*) OVER()` for bounded <= 3-query admin lists):** `UserService.listAdminUsers` and `CompanyService.listCompanyMembers` compute `total` via `COUNT(*) OVER()::int` in the primary paged query (with a fallback count only when `offset > 0` returns 0 rows, where role/company batch queries are skipped), guaranteeing at most 3 SQL queries per list request regardless of page size or `withTotal`.
+- **Decision (`AuthError` `VALIDATION_FAILED` with per-field `details`):** Extended `AuthError` with `"VALIDATION_FAILED"` (`400`) and optional `details?: ErrorDetail[]` (emitted by `app.ts`) so invalid paging/filter query parameters return structured field details matching the platform error contract without disturbing existing `ZodError` handlers.
+
+### T4.5.3 — Pure Admin Frontend Logic & i18n (2026-11-26)
+
+- **Password generator (`apps/web/src/features/settings/password-generator.ts`)**: Uses `crypto.getRandomValues` with uint32 rejection sampling (zero modulo bias, never calls `Math.random`), excludes ambiguous characters (`0`, `O`, `o`, `1`, `l`, `I`), guarantees at least one character from each of the 4 classes (lowercase, uppercase, digits, symbols), Fisher-Yates shuffles, defaults to length 20, and never returns a password equal to the user's email.
+- **Users list URL state codec (`apps/web/src/features/settings/users-list-state.ts`)**: Omits default values (`q=""`, `active="all"`, `page=1`, `size=50`) from the query string for clean URLs and falls back to defaults with `hadInvalidParams: true` on malformed params so the UI can show a non-blocking notice.
+- **Sidebar label vs `/settings` home heading**: Changed `shell.admin` in `en.json` to `"Settings"` per M4.5a §2.1 while keeping `settings.home.heading` as `"Administration"` so M4.1 `E09` passes without any modification to `m4-1.gate.spec.ts`.
+
+### T4.5.4 — Settings Shell & User Screens (2026-11-26)
+
+- **Admin API client (`apps/web/src/lib/api/admin.ts`)**: All `fetch` calls go through `apiRequest` with Zod schema validation (`AdminUserListResponseSchema`, `AdminUserDetailResponseSchema`, `AdminCompanyListResponseSchema`, `CompanyMemberListResponseSchema`, `AdminUserCompaniesResponseSchema`, `AdminResetPasswordResponseSchema`).
+- **One-time password lifecycle (`CreateUserDialog`, `ResetPasswordDialog`)**: Generated passwords are kept solely in React component state, never passed to toasts/URLs/storage/console, and wiped immediately on dialog close.
+- **Self-protection flow (`SettingsUserDetailPage`)**: Removing one's own `admin` role or deactivating oneself opens `SelfActionConfirmDialog`; upon server confirmation, `refreshUser()` is called and the browser navigates to `/403` (self-demotion) or `/login` (self-deactivation).
+
+### T4.5.5 — Companies Screens & Members Drawer (2026-11-26)
+
+- **Company code immutability**: `EditCompanyDialog` displays the company `code` as a disabled read-only field and only submits `{ name, isActive }` to `PATCH /admin/companies/:id`, matching backend contract.
+- **Company members drawer (`CompanyMembersDrawer`)**: Uses Radix `Dialog` with paged `GET /admin/companies/:id/members?limit=25&offset=...&withTotal=true`, non-color status & default badges, and direct links to `/settings/users/:userId` (read-only membership view per M4.5a).

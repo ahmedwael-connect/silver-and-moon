@@ -1423,3 +1423,193 @@ Final M4.4b Commit SHA: `85ff5e79df35dccc10b52a6546f259a0f01c712c` — CI: await
   - [x] Full workspace check, fresh Postgres reset, and `--fail-on-flaky-tests` Playwright E2E gate passed (`96 passed in 1.9m`, `0 flaky`).
 - **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && TZ=Pacific/Auckland pnpm --filter web test && pnpm --filter web build && docker compose down -v && docker compose up -d --wait && pnpm --filter web exec playwright test --fail-on-flaky-tests`.
 - **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 43 tests in 8 files (`apps/web` unit), 96 tests in 7 files (`apps/web` E2E — passed in `1.9m`, `0 flaky`).
+
+## M4.5a — T4.5.0 M4.4c carry-overs and roadmap split
+
+M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: awaiting owner confirmation.
+
+- Completed context recovery reads (`AGENTS.md`, `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, and the last 3 entries of `docs/progress.md`).
+- Confirmed CI status: GitHub Actions workflow `.github/workflows/ci.yml` was updated in M4.4c (`DEV_API_TOKEN` aligned to `TEST_DEV_TOKEN`, `--fail-on-flaky-tests` enabled) and awaits owner confirmation of the GitHub run.
+- Updated [`PROJECT_STATE.md`](file:///home/ahmed/Silver_and_Moon/docs/PROJECT_STATE.md) and [`deferred.md`](file:///home/ahmed/Silver_and_Moon/docs/deferred.md) with the `M4.5a` / `M4.5b` split.
+- **Acceptance:**
+  - [x] M4.4c SHA and CI confirmation note recorded on the first line; roadmap updated with `M4.5a` / `M4.5b`.
+- **Verified:** Doc-only update; checked formatting via `pnpm format:check` in T4.5.1.
+- **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 43 tests in 8 files (`apps/web` unit), 96 tests in 7 files (`apps/web` E2E).
+
+## M4.5a — T4.5.1 Shared Postgres test infrastructure
+
+- Added Vitest `globalSetup` ([`global-setup.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/helpers/global-setup.ts)) starting a single `postgres:17-alpine` container and pre-migrating `erp_test_template`, plus per-suite database helper [`pg.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/helpers/pg.ts) (`createTestDatabase({ migrated })` with `55006` template-lock retry and `DROP DATABASE` teardown).
+- Migrated all 42 server integration suites from per-file `PostgreSqlContainer` instances to `createTestDatabase()` (`{ migrated: false }` for the 5 raw migration suites), with **zero assertion changes**.
+- Removed global `testTimeout: 15_000` from [`vitest.config.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/vitest.config.ts) and added a per-test `15_000` timeout only on `A22` in [`auth.users.test.ts`](file:///home/ahmed/Silver_and_Moon/apps/server/test/auth.users.test.ts):
+  ```diff
+  -  });
+  +  }, 15_000);
+  ```
+- **Duration before vs after (same machine):**
+  - Before (42 containers): `56.86s` (with a `10s` container-startup `beforeAll` hook timeout on `api-prefixes.test.ts`; `60.19s` in M4.4c `T4.4c.5`).
+  - After (1 shared container + template DB): Run 1 `14.28s`, Run 2 `12.52s` (~4.5× faster, 0 timeouts, 0 flakes).
+- **Hostile `.env` hermeticity:** Passed `pnpm test` (`apps/server` `15.58s` 375/375, `apps/web` 43/43, `packages/shared` 1/1) with `PORT=1`, `ENABLE_DEV_AUTH=false`, bad `DATABASE_URL`, weak `DEV_API_TOKEN`, bad `APP_ORIGIN`, `SCRYPT_N=16`; `.env` restored.
+- Logged `T4.5.1` decision in `docs/decisions.md`.
+- **Acceptance:**
+  - [x] Zero assertion edits; global `testTimeout` removed; `A22` has per-test timeout; duration before/after reported; hostile `.env` passes; 2 consecutive runs pass cleanly.
+- **Verified:** `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check`, two consecutive `pnpm --filter @erp/server test` runs (`14.28s`, `12.52s`), and hostile `.env` `pnpm test`.
+- **Test totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 43 tests in 8 files (`apps/web` unit), 96 tests in 7 files (`apps/web` E2E).
+
+## T4.5.2 — Shared Admin DTOs & Backend Additions (U01–U05) — 2026-11-26
+
+**Built:**
+
+- Created `packages/shared/src/admin.ts` with shared Zod schemas and constants for M4.5a (`PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`, `ADMIN_LIST_DEFAULT_LIMIT`, `ADMIN_LIST_MAX_LIMIT`, `AdminPageMetaSchema`, `AdminUserCompanySchema`, `AdminUserDtoSchema`, `AdminUserListResponseSchema`, `AdminUserDetailResponseSchema`, `AdminCompanyDtoSchema`, `AdminCompanyListResponseSchema`, `AdminCompanyDetailResponseSchema`, `CompanyMemberDtoSchema`, `CompanyMemberListResponseSchema`, `AdminCreateUserInputSchema`, `AdminUpdateUserInputSchema`, `AdminResetPasswordInputSchema`, `AdminUserCompaniesResponseSchema`, `AdminResetPasswordResponseSchema`) and re-exported them from `packages/shared/src/index.ts`.
+- Extended `CompanyDto` in `packages/shared/src/companies.ts` with optional `memberCount?: number`.
+- Extended `AuthError` (`apps/server/src/auth/errors.ts`, `apps/server/src/app.ts`) to support `"VALIDATION_FAILED"` (`400`) with optional `details?: ErrorDetail[]`.
+- Added `apps/server/src/auth/admin-query.ts` (`parseAdminPagingQuery`, `parseAdminUsersQuery`, `escapeLikePattern`).
+- Added `UserService.listAdminUsers()` and `UserService.getAdminUserById()` (`apps/server/src/auth/users.ts`) and wired `GET /admin/users` and `GET /admin/users/:id` in `apps/server/src/routes/admin-users.ts` (search with escaped `%`/`_`, `isActive` filter, offset paging with `COUNT(*) OVER()`, `hasMore`, `total`, stable `ORDER BY lower(display_name), id`, bounded <= 3 queries, zero secrets).
+- Extended `CompanyService.listCompanies()` to include `memberCount` in a single query, added `CompanyService.listCompanyMembers()` (`apps/server/src/auth/companies.ts`), and wired `GET /admin/companies/:id/members` in `apps/server/src/routes/admin-companies.ts` (404 `COMPANY_NOT_FOUND`, bounded <= 3 queries).
+- Added `apps/server/test/admin.users-companies.gate.test.ts` covering `U01`–`U05`.
+
+**Tested:**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter @erp/server test` — all passed (`54 passed (54)` files, `380 passed (380)` tests in `15.11s`).
+
+**Acceptance checklist:**
+
+- [x] `U01`: `GET /admin/users` search, `isActive`, paging, stable order, bounded queries (`<= 3`), zero secrets, 401/403 auth.
+- [x] `U02`: `GET /admin/users/:id` returns full detail with roles & companies, `404 USER_NOT_FOUND`, zero secrets.
+- [x] `U03`: Invalid query params (`limit=999`, `offset=-1`, `isActive=maybe`, etc.) return `400 VALIDATION_FAILED` with structured `details`.
+- [x] `U04`: `GET /admin/companies` returns accurate `memberCount` in a single query (verified after adding/removing users).
+- [x] `U05`: `GET /admin/companies/:id/members` returns paged read-only members, `404 COMPANY_NOT_FOUND`, bounded queries (`<= 3`), zero secrets.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes — `T4.5.2` decisions logged in `docs/decisions.md`.)
+
+**Open questions for CTO:** None.
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `43 tests in 8 files`, web E2E `96 tests in 6 files`.
+
+## T4.5.3 — Pure Admin Frontend Logic & i18n (V32–V36) — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/src/features/settings/password-generator.ts` (`generateSecurePassword`, `uniformRandomIndex` using `crypto.getRandomValues` + uint32 rejection sampling, excluding `0 O o 1 l I`, default length 20, guaranteed all 4 classes, Fisher-Yates shuffle, never equal to email, never calls `Math.random`).
+- Created `apps/web/src/features/settings/user-form.ts` (role normalization & `RoleNameSchema` validation, role suggestion merging from `/meta/permissions` + loaded users, company/default-company validation, create/patch payload builders, per-section dirty detection).
+- Created `apps/web/src/features/settings/admin-errors.ts` (`mapAdminError` mapping `EMAIL_TAKEN`, `WEAK_PASSWORD`, `LAST_ADMIN`, `COMPANY_CODE_TAKEN`, `LAST_COMPANY`, `USER_NOT_FOUND`, `COMPANY_NOT_FOUND`, `VALIDATION_FAILED` details).
+- Created `apps/web/src/features/settings/users-list-state.ts` (URL query codec for `q`, `active`, `page`, `size` 25/50/100 with default omission, invalid param fallback + `hadInvalidParams` notice flag, API query translation).
+- Created `apps/web/src/features/settings/self-protection.ts` (`evaluateSelfAction`, `getSelfActionRedirect`).
+- Updated `apps/web/src/lib/i18n/en.json` (`shell.admin: "Settings"`, `settings.*` keys).
+- Added `apps/web/src/test/m4-5a.gate.test.tsx` covering `V32`–`V36` and `W07` i18n coverage.
+
+**Tested:**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && TZ=Pacific/Auckland pnpm --filter web test` — all passed (`9 passed (9)` files, `48 passed (48)` tests in `3.24s`).
+
+**Acceptance checklist:**
+
+- [x] `V32`: Password generator uses `crypto.getRandomValues` with rejection sampling, never `Math.random`, satisfies policy, deterministic stubbing verified.
+- [x] `V33`: Role normalization/validation, suggestion merging, company validation, payload builders, and per-section dirty tracking verified.
+- [x] `V34`: Admin error mapping and `W07` `ERROR_CODES` i18n coverage verified.
+- [x] `V35`: Users list URL state codec round-trips cleanly and falls back with notice flag on invalid params.
+- [x] `V36`: Self-protection detects self-deactivate and self-remove-admin without affecting edits to other users.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes — `T4.5.3` decisions logged in `docs/decisions.md`.)
+
+**Open questions for CTO:** None.
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `96 tests in 6 files`.
+
+## T4.5.4 — Settings Shell & User Screens (Z01–Z08) — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/src/lib/api/admin.ts` (Zod-validated API functions for `/admin/users*`, `/admin/companies*`, `/meta/permissions`) and added `queryKeys.admin.*` & `queryKeys.meta.permissions` to `apps/web/src/lib/query-keys.ts`.
+- Created `apps/web/src/features/settings/SettingsShell.tsx`, `format-timestamp.ts`, `RoleTagInput.tsx`, `PasswordInputWithGenerator.tsx`, `CreateUserDialog.tsx`, `ResetPasswordDialog.tsx` (one-time password reveal cleared on close), and `SelfActionConfirmDialog.tsx`.
+- Created `apps/web/src/routes/settings-home.tsx`, `settings-users.tsx` (URL-synced debounced search, active filter, 25/50/100 paging, relative + exact timestamps, labelled scrollable table region), `settings-user-detail.tsx` (separate Profile, Status, Roles, Company access, Password sections + self-protection flow), and placeholder `settings-companies.tsx`.
+- Wired `/settings`, `/settings/users`, `/settings/users/:id`, `/settings/companies`, and `*` under `<RequireAdmin />` in `apps/web/src/app/router.tsx`.
+- Added Playwright E2E scenarios `Z01`–`Z08` in `apps/web/e2e/m4-5a.gate.spec.ts`.
+
+**Tested:**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check` — all passed.
+- `pnpm --filter web exec playwright test e2e/m4-1.gate.spec.ts` — `13 passed` (including `E09` unchanged).
+- `pnpm --filter web exec playwright test e2e/m4-5a.gate.spec.ts` — `8 passed (23.7s)` (`Z01`–`Z08`, 0 retries).
+
+**Acceptance checklist:**
+
+- [x] `Z01`: Settings navigation and admin guard verified (non-admin gets 403 and no Settings link).
+- [x] `Z02`: Users list search, active filter, page size, URL persistence, and invalid param fallback verified.
+- [x] `Z03`: Create user dialog validates weak password & duplicate email, creates user, and new user signs in.
+- [x] `Z04`: Profile edit, deactivate revokes active session immediately, reactivate restores login.
+- [x] `Z05`: Role management persists across reload.
+- [x] `Z06`: Company access & default company update reflected on login.
+- [x] `Z07`: Reset password shows one-time password, clears on close, never leaks to storage/URL/DOM, revokes old session.
+- [x] `Z08`: Self-protection confirmation dialog, `LAST_ADMIN` error banner, and self-demotion redirect to `/403`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes — `T4.5.4` decisions logged in `docs/decisions.md`.)
+
+**Open questions for CTO:** None.
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `104 tests in 7 files`.
+
+## T4.5.5 — Companies Screens & Members Drawer (Z09–Z11) — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/src/features/settings/CreateCompanyDialog.tsx`, `EditCompanyDialog.tsx`, and `CompanyMembersDrawer.tsx`.
+- Implemented `apps/web/src/routes/settings-companies.tsx` (companies table with code, name, text status badge, member count, View members and Edit actions, labelled scrollable table region, loading/empty/error+retry states).
+- Added Playwright E2E scenarios `Z09`–`Z11` to `apps/web/e2e/m4-5a.gate.spec.ts`.
+
+**Tested:**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm --filter web exec playwright test e2e/m4-5a.gate.spec.ts` — all passed (`11 passed (28.4s)`, 0 retries).
+
+**Acceptance checklist:**
+
+- [x] `Z09`: Create company happy path and duplicate `COMPANY_CODE_TAKEN` inline field error verified.
+- [x] `Z10`: Edit company name, toggle active/inactive, immutable read-only code, and `LAST_COMPANY` banner verified.
+- [x] `Z11`: Company members drawer displays read-only paged members with status/default badges and links to `/settings/users/:id`.
+
+**Deferred / noticed:** None.
+
+**Decisions made:** (also added to decisions.md? yes — `T4.5.5` decisions logged in `docs/decisions.md`.)
+
+**Open questions for CTO:** None.
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `107 tests in 7 files`.
+
+## T4.5.6 — States, Accessibility, Responsive, Docs & Full M4.5a Gate (Z12–Z14) — 2026-11-26
+
+**Built:**
+
+- Added Playwright E2E scenarios `Z12`–`Z14` in `apps/web/e2e/m4-5a.gate.spec.ts` (forced 500 error & retry hiding SQL/stack traces, `@axe-core/playwright` zero serious/critical violations across all Settings pages & dialogs, `Escape` dialog dismissal, keyboard-only user creation, and `375x812` mobile viewport drawer nav & zero horizontal overflow).
+- Tightened mobile header truncation in `apps/web/src/features/settings/SettingsShell.tsx` and added `relative` positioning on scrollable table regions and timestamp wrappers in `settings-users.tsx` / `settings-companies.tsx` so `.sr-only` exact timestamps stay contained within the table scroll region with `0px` page overflow at `375px`.
+- Updated `README.md` (`## Administration (M4.5a)`), `docs/PROJECT_STATE.md` (`M4.5a | Done`, `U01`–`U05`, `V32`–`V36`, `Z01`–`Z14`), and `docs/deferred.md`.
+
+**Tested (Full M4.5a Gate against fresh Postgres):**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check` — all passed.
+- `pnpm test` — all passed (`apps/server`: `380 tests in 54 files`, server suite duration improved from `56.86s` baseline before `T4.5.1` to `12.52s`–`15.11s`; `packages/shared`: `1 test in 1 file`; `apps/web`: `48 tests in 9 files` in `3.01s`).
+- `TZ=Pacific/Auckland pnpm --filter web test` — `48 passed (48)` in `9` files (`3.01s`).
+- `pnpm --filter web build` — passed.
+- `docker compose down -v && docker compose up -d --wait && pnpm --filter web exec playwright test --fail-on-flaky-tests` — `110 passed (1.7m)`, 0 flaky.
+- `pnpm --filter web exec playwright test e2e/m4-5a.gate.spec.ts --repeat-each=2 --fail-on-flaky-tests` — `28 passed (56.1s)`, 0 flaky.
+
+**Acceptance checklist (M4.5a Gate):**
+
+- [x] All 24 named scenarios (`U01`–`U05`, `V32`–`V36`, `Z01`–`Z14`) pass with 0 flaky tests.
+- [x] Shared Postgres Testcontainer + template DB reduces server suite from `56.86s` to `~12.5s–15.1s` with zero assertion changes (only `A22` per-test `15_000` timeout).
+- [x] All earlier suites (including M4.1 `E09` and `W07`) pass untouched.
+- [x] Zero secrets (passwords, hashes, tokens, session IDs) shown (except one-time reveal wiped on close), stored in browser storage, put in URLs, or logged.
+- [x] Zero serious/critical axe-core violations and `0px` horizontal overflow at `375x812`.
+- [x] Docs (`README.md`, `docs/PROJECT_STATE.md`, `docs/deferred.md`, `docs/decisions.md`, `docs/progress.md`) updated.
+
+**Deferred / noticed:** `M4.5b` (roles & permission matrix, effective-access view, global change log, security log) remains next; intentionally stopped after `M4.5a`.
+
+**Decisions made:** (also added to decisions.md? yes — all M4.5a decisions logged in `T4.5.1`–`T4.5.5`.)
+
+**Open questions for CTO:** None.
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `110 tests in 8 files`.

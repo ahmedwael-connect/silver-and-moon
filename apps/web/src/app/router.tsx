@@ -6,8 +6,8 @@ import { NotFoundPage } from "@/components/state/NotFoundPage";
 import { AuthProvider } from "@/features/auth/AuthContext";
 import { BuilderShell } from "@/features/builder/BuilderShell";
 import { UnsavedChangesProvider } from "@/features/records/UnsavedChangesContext";
+import { SettingsShell } from "@/features/settings/SettingsShell";
 import { AppShell } from "@/features/shell/AppShell";
-import { AdminPlaceholderPage } from "@/routes/admin-placeholder";
 import { BuilderAppsPage } from "@/routes/builder-apps";
 import { BuilderModelDetailPage } from "@/routes/builder-model-detail";
 import { BuilderModelsPage } from "@/routes/builder-models";
@@ -16,6 +16,10 @@ import { CompanyHomePage } from "@/routes/company-home";
 import { LoginPage } from "@/routes/login";
 import { RecordFormPage } from "@/routes/record-form";
 import { RecordListPage } from "@/routes/record-list";
+import { SettingsCompaniesPage } from "@/routes/settings-companies";
+import { SettingsHomePage } from "@/routes/settings-home";
+import { SettingsUserDetailPage } from "@/routes/settings-user-detail";
+import { SettingsUsersPage } from "@/routes/settings-users";
 
 function RootProvidersLayout(): ReactElement {
   return (
@@ -77,8 +81,17 @@ export const appRoutes: RouteObject[] = [
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },
-              { path: "/settings/*", element: <AdminPlaceholderPage /> },
-              { path: "/settings", element: <AdminPlaceholderPage /> },
+              {
+                path: "/settings",
+                element: <SettingsShell />,
+                children: [
+                  { index: true, element: <SettingsHomePage /> },
+                  { path: "users", element: <SettingsUsersPage /> },
+                  { path: "users/:id", element: <SettingsUserDetailPage /> },
+                  { path: "companies", element: <SettingsCompaniesPage /> },
+                  { path: "*", element: <NotFoundPage /> },
+                ],
+              },
             ],
           },
         ],

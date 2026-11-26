@@ -4,7 +4,7 @@ import type {
   MetaOverviewResponseDto,
   ModelWithFieldsDto,
 } from "@erp/shared";
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import { Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -18,12 +18,12 @@ const READER_TOKEN = "test-reader-token";
 const READER_AUTH = { authorization: `Bearer ${READER_TOKEN}` };
 
 describe("M4.4a Builder Backend Overview & DTOs (B01–B04)", () => {
-  let container: StartedPostgreSqlContainer;
+  let container: TestDatabaseHandle;
   let db: DbClient;
   let connectionUri: string;
 
   beforeAll(async () => {
-    container = await new PostgreSqlContainer("postgres:17-alpine").start();
+    container = await createTestDatabase();
     connectionUri = container.getConnectionUri();
     db = createDb(connectionUri);
     await runMigrations(db);

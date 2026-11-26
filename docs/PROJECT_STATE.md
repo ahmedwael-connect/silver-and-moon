@@ -12,15 +12,15 @@
 
 ## Repository Layout
 
-- `packages/shared/src/`: Shared Zod schemas, validators, and DTOs (`index.ts`, `routes.ts`, `validators.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `errors.ts`)
+- `packages/shared/src/`: Shared Zod schemas, validators, and DTOs (`index.ts`, `routes.ts`, `validators.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `admin.ts`, `errors.ts`)
 - `apps/server/src/db/`: Kysely client and migrations (`001`–`007`)
 - `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner (`settings.ts`), drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
 - `apps/server/src/data/`: M3/M3.6/M4.1 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`, `catalog.ts`)
-- `apps/server/src/auth/`: M3.5/M3.6 authentication (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `stub.ts`)
+- `apps/server/src/auth/`: M3.5/M3.6/M4.5a authentication & admin (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `admin-query.ts`, `stub.ts`)
 - `apps/server/src/routes/`: HTTP routes (`/health`, `/me`, `/auth/*`, `/admin/users/*`, `/admin/companies/*`, `/meta/*`, `/data/*`, `/catalog`)
-- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`, `K01`–`K11`, `B01`–`B04`, `P01`–`P07`, `N01`–`N04`, `Y01`–`Y08`, `X02`, `X03`)
-- `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + TanStack Table + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`, unit tests incl. `V20`–`V31`)
-- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`, `m4-3.gate.spec.ts`, `m4-4a.gate.spec.ts`, `m4-4b.gate.spec.ts`, `m4-4c.gate.spec.ts`, incl. `J01`–`J18`, `Q01`–`Q10`)
+- `apps/server/test/`: Unit, integration, and gate tests (`S01`–`S34`, `D01`–`D36`, `A01`–`A30`, `C01`–`C40`, `H01`–`H05`, `K01`–`K11`, `B01`–`B04`, `P01`–`P07`, `N01`–`N04`, `Y01`–`Y08`, `U01`–`U05`, `X02`, `X03`), powered by shared Postgres Testcontainer + template DB (`helpers/global-setup.ts`, `helpers/pg.ts`)
+- `apps/web/src/`: React 19 + Vite + React Router v7 + TanStack Query + TanStack Table + shadcn/ui + i18next (`app/`, `features/`, `components/`, `lib/`, `routes/`, unit tests incl. `V20`–`V36`)
+- `apps/web/e2e/`: Playwright + `@axe-core/playwright` E2E tests (`health.spec.ts`, `m4-1.gate.spec.ts`, `m4-2.gate.spec.ts`, `m4-3.gate.spec.ts`, `m4-4a.gate.spec.ts`, `m4-4b.gate.spec.ts`, `m4-4c.gate.spec.ts`, `m4-5a.gate.spec.ts`, incl. `J01`–`J18`, `Q01`–`Q10`, `Z01`–`Z14`)
 - `docs/`: `PROJECT_STATE.md`, `decisions.md`, `deferred.md`, `progress.md`, `m2-scenario-matrix.md`, `m3.6-test-edit-audit.md`
 
 ## Run & Test
@@ -48,8 +48,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M4.4a     | Done   | Builder UI Part 1: overview API, apps, create-model wizard + field editor, structure, verify, plan-review      |
 | M4.4b     | Done   | Builder UI Part 2: edit structure, field conversions, backfill remedies, two-admin rebase, security hardening  |
 | M4.4c     | Done   | Model settings: explicit display field and default list columns, rebuild cleanup, runtime exposure             |
+| M4.5a     | Done   | Admin screens Part 1: shared PG test harness, settings shell, users, companies, members drawer                 |
 
-**Current Test Totals:** 375 tests in 53 files (`apps/server`), 1 test in 1 file (`packages/shared`), 43 unit tests in 8 files (`apps/web`), 96 Playwright E2E tests in 7 files (`apps/web`).
+**Current Test Totals:** 380 tests in 54 files (`apps/server`), 1 test in 1 file (`packages/shared`), 48 unit tests in 9 files (`apps/web`), 110 Playwright E2E tests in 8 files (`apps/web`).
 
 ## Architectural Invariants
 
@@ -71,7 +72,8 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M4.4a` — Builder UI, Part 1: apps, create-model wizard, field editor, model structure, integrity check, change log, plan-review rename/archive (done)
 - `M4.4b` — Builder UI, Part 2: evolving existing models, field conversions, backfill remedies, two-admin rebase (done)
 - `M4.4c` — Model settings: explicit display field and default list columns (done)
-- `M4.5` — Admin screens: users, roles/permissions, companies, change log
+- `M4.5a` — Admin screens, Part 1: settings shell, users, companies (done)
+- `M4.5b` — Admin screens, Part 2: roles and permission matrix, effective-access view, global change log, security log
 - `M4.6` — Self-hosting package (renamed from M4.5)
 - `M5` — Scripting + declarative rules
 - `M6` — UI effects/wizards
