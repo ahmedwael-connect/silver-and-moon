@@ -4,10 +4,36 @@ Blank-canvas, metadata-driven ERP platform. Users create apps, models, fields, a
 
 ## Status
 
-Silver & Moon is under active milestone-driven development (`M4.4c`). Before any public release, the project owner must finalize:
+Silver & Moon is under active milestone-driven development (`M4.6` — Self-hosting package). Before the first public repository push, the project owner will finalize:
 
-- Open-source licence selection
+- Legal confirmation of the **AGPL-3.0** core licence (with a commercial licence for future paid, signed, locked pre-built apps)
 - Name availability and trademark checks for **Silver & Moon**
+
+## Self-Hosting (Production)
+
+Run the full 3-container production stack (**Caddy** with automatic HTTPS + **Node 22 API** + **PostgreSQL 17**) in minutes:
+
+```bash
+# 1. Generate .env.prod with a random PostgreSQL password
+node scripts/init-prod-env.mjs --domain erp.example.com
+# Or for local/LAN HTTP testing on port 8080:
+# node scripts/init-prod-env.mjs --local --http-port 8080
+
+# 2. Build and start the stack
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
+
+# 3. Bootstrap the first admin user via CLI
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec server \
+  node --conditions=production apps/server/dist/cli/admin-create.js \
+  --email admin@example.com --name "Admin"
+```
+
+See [docs/DEPLOY.md](docs/DEPLOY.md) for full deployment, backup (`./scripts/backup.sh`), restore (`./scripts/restore.sh`), and upgrade instructions.
+
+## Licence
+
+- **Core Platform:** [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE) (subject to final legal review before public launch).
+- **Commercial Pre-Built Apps (future `M8`):** Paid, signed, locked pre-built apps will be distributed under a separate commercial licence.
 
 ## Prerequisites
 

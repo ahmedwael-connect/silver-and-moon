@@ -33,6 +33,7 @@ const SCENARIO_RANGES = [
   { prefix: "Q", start: 1, end: 10 },
   { prefix: "U", start: 1, end: 12 },
   { prefix: "Z", start: 1, end: 28 },
+  { prefix: "O", start: 1, end: 6 },
 ];
 
 const IGNORE_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);

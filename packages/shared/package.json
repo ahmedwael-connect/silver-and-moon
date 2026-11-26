@@ -7,10 +7,12 @@
   "types": "./src/index.ts",
   "exports": {
     ".": {
+      "production": "./dist/index.js",
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
     "./routes": {
+      "production": "./dist/routes.js",
       "types": "./src/routes.ts",
       "default": "./src/routes.ts"
     }

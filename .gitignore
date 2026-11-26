@@ -9,8 +9,12 @@ build/
 
 # Environment & secrets
 .env
+.env.prod
 .env.local
 .env.*.local
+
+# Backups
+backups/
 
 # Logs
 *.log

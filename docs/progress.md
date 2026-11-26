@@ -1814,3 +1814,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Decisions made:** (also added to decisions.md? N/A — follows approved M4.5c plan.)
 
 **Test totals:** server `387 tests in 55 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.
+
+## T4.6.0–T4.6.5 — M4.6 Self-Hosting Package — 2026-11-26
+
+**Built:**
+
+- Closed `M4.5c` (`0210d18`) as **`accepted`** in `docs/reviews/M4.5c.md` and archived `docs/briefs/M4.6.md`.
+- Added `"production"` export conditions to `packages/shared/package.json`, moved `admin-create` CLI into `apps/server/src/cli/admin-create.ts` (preserving `apps/server/scripts/admin-create.ts`), and skipped `.env` file loading in `apps/server/src/index.ts` under `NODE_ENV=production`.
+- Added `.dockerignore`, `deploy/Caddyfile`, multi-stage `Dockerfile` (`server` + `web`), `docker-compose.prod.yml` (`silver-moon-postgres`, `silver-moon-server`, `silver-moon-caddy`), and `.env.prod.example`.
+- Added `scripts/init-prod-env.mjs` (`pnpm prod:init`), `scripts/backup.sh`, `scripts/restore.sh`, and ignored `.env.prod` + `backups/` in `.gitignore`.
+- Added `docs/DEPLOY.md`, `LICENSE` (AGPL-3.0), `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and updated `README.md`.
+- Added `apps/server/test/m4-6.self-hosting.test.ts` (`O01`–`O06`), registered `O01`–`O06` in `scripts/verify-gate.mjs` (`393/393`), updated `.github/workflows/ci.yml` to run `pnpm build` before `pnpm test`, and wrote `docs/reviews/M4.6.md`.
+
+**Tested (Full M4.6 Gate + Live 3-Container Docker Smoke Test):**
+
+- `pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — **PASSED** (`393/393` scenarios, `0` violations, `0` lint warnings).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`393` server in `56` files, `1` shared in `1` file, `58` web unit in `11` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=4 --fail-on-flaky-tests` — **PASSED** (`132 passed`, `0` flaky).
+- Live 3-container Docker smoke test (`silver-moon-postgres` + `silver-moon-server` + `silver-moon-caddy` on port `18080`, CLI admin creation, `/health`, SPA `/`, `/auth/login`, CSRF `POST /meta/apps`, `./scripts/backup.sh`, `./scripts/restore.sh --yes`) — **PASSED**.
+
+**Decisions made:** (also added to decisions.md? yes — `"production"` exports, compiled `admin-create` CLI, 3-container Caddy stack, and AGPL-3.0 `LICENSE`.)
+
+**Open questions for Owner:** Approve commit & push of `M4.6`, confirm GitHub Actions CI green, and confirm readiness for `M5` (Scripting + declarative rules).
+
+**Test totals:** server `393 tests in 56 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.

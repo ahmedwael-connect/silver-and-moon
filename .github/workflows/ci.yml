@@ -55,11 +55,11 @@ jobs:
       - name: Mechanical gate audit
         run: pnpm verify:gate
 
+      - name: Build packages and web app
+        run: pnpm build
+
       - name: Run unit and integration tests
         run: pnpm test
-
-      - name: Build web app
-        run: pnpm --filter web build
 
       - name: Install Playwright Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium
