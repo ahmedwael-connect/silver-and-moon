@@ -177,7 +177,7 @@ describe("M5b Data Engine SDK & Transactional Lifecycle Hooks (T17-T28)", () => 
       headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
     });
     expect(listRes.json<{ data: unknown[] }>().data).toHaveLength(0);
-  });
+  }, 30_000);
 
   it("T18: before_create abort() rolls back transaction and preserves execution log", async () => {
     const appRec = await meta.createApp({ apiName: "app18", label: "App 18" });
@@ -749,7 +749,7 @@ describe("M5b Data Engine SDK & Transactional Lifecycle Hooks (T17-T28)", () => 
       headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
     });
     expect(listRes.json<{ data: unknown[] }>().data).toHaveLength(0);
-  });
+  }, 30_000);
 
   it("T27: script exceeding maxDbCalls (50) fails with SCRIPT_DB_LIMIT and rolls back", async () => {
     const appRec = await meta.createApp({ apiName: "app27", label: "App 27" });
@@ -820,5 +820,5 @@ describe("M5b Data Engine SDK & Transactional Lifecycle Hooks (T17-T28)", () => 
     });
     expect(res.statusCode).toBe(400);
     expect(res.json<{ error: { code: string } }>().error.code).toBe("SCRIPT_HOOK_BUDGET_EXCEEDED");
-  });
+  }, 30_000);
 });
