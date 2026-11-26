@@ -1,0 +1,131 @@
+import {
+  CreateScriptInputSchema,
+  DryRunScriptInputSchema,
+  ScriptTriggerSchema,
+  UpdateScriptInputSchema,
+} from "@erp/shared";
+import type { FastifyInstance, preHandlerHookHandler } from "fastify";
+import { z } from "zod";
+import type { DbClient } from "../db/client.js";
+import { ScriptError } from "../scripting/errors.js";
+import { ScriptService } from "../scripting/service.js";
+
+const ListScriptsQuerySchema = z.object({
+  appId: z.string().min(1).optional(),
+  modelId: z.string().min(1).optional(),
+  trigger: ScriptTriggerSchema.optional(),
+  enabled: z.enum(["true", "false"]).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+  withTotal: z.enum(["true", "false"]).optional(),
+});
+
+const ListLogsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+  withTotal: z.enum(["true", "false"]).optional(),
+});
+
+export async function registerScriptRoutes(
+  app: FastifyInstance,
+  db: DbClient,
+  adminPreHandlers: preHandlerHookHandler[],
+): Promise<void> {
+  const service = new ScriptService(db);
+
+  app.get("/meta/scripts", { preHandler: adminPreHandlers }, async (request, reply) => {
+    const parsed = ListScriptsQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      throw new ScriptError("INVALID_INPUT", "Invalid script list query parameters", 400);
+    }
+    const q = parsed.data;
+    const result = await service.listScripts({
+      ...(q.appId !== undefined ? { appId: q.appId } : {}),
+      ...(q.modelId !== undefined ? { modelId: q.modelId } : {}),
+      ...(q.trigger !== undefined ? { trigger: q.trigger } : {}),
+      ...(q.enabled !== undefined ? { enabled: q.enabled === "true" } : {}),
+      limit: q.limit,
+      offset: q.offset,
+      withTotal: q.withTotal === "true",
+    });
+    return reply.status(200).send(result);
+  });
+
+  app.post("/meta/scripts", { preHandler: adminPreHandlers }, async (request, reply) => {
+    const input = CreateScriptInputSchema.parse(request.body);
+    const actorId = request.isDevUser ? null : (request.user?.id ?? null);
+    const created = await service.createScript(input, actorId);
+    return reply.status(201).send(created);
+  });
+
+  app.get<{ Params: { scriptId: string } }>(
+    "/meta/scripts/:scriptId",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const script = await service.getScript(request.params.scriptId);
+      return reply.status(200).send(script);
+    },
+  );
+
+  app.patch<{ Params: { scriptId: string } }>(
+    "/meta/scripts/:scriptId",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const input = UpdateScriptInputSchema.parse(request.body);
+      const actorId = request.isDevUser ? null : (request.user?.id ?? null);
+      const updated = await service.updateScript(request.params.scriptId, input, actorId);
+      return reply.status(200).send(updated);
+    },
+  );
+
+  app.delete<{ Params: { scriptId: string } }>(
+    "/meta/scripts/:scriptId",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      await service.deleteScript(request.params.scriptId);
+      return reply.status(204).send();
+    },
+  );
+
+  app.get<{ Params: { scriptId: string } }>(
+    "/meta/scripts/:scriptId/versions",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const versions = await service.listScriptVersions(request.params.scriptId);
+      return reply.status(200).send({ data: versions });
+    },
+  );
+
+  app.get<{ Params: { scriptId: string } }>(
+    "/meta/scripts/:scriptId/logs",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const parsed = ListLogsQuerySchema.safeParse(request.query);
+      if (!parsed.success) {
+        throw new ScriptError("INVALID_INPUT", "Invalid script logs query parameters", 400);
+      }
+      const q = parsed.data;
+      const logs = await service.listScriptLogs(request.params.scriptId, {
+        limit: q.limit,
+        offset: q.offset,
+        withTotal: q.withTotal === "true",
+      });
+      return reply.status(200).send(logs);
+    },
+  );
+
+  app.post<{ Params: { scriptId: string } }>(
+    "/meta/scripts/:scriptId/test",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const input = DryRunScriptInputSchema.parse(request.body ?? {});
+      const result = await service.dryRunScript(
+        request.params.scriptId,
+        input,
+        request.user ?? null,
+        request.id,
+      );
+      return reply.status(200).send(result);
+    },
+  );
+}

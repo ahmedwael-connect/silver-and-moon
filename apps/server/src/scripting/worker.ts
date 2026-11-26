@@ -1,0 +1,337 @@
+import { parentPort, workerData } from "node:worker_threads";
+import type { ScriptFieldError, ScriptLogItem, ScriptRunStatus } from "@erp/shared";
+import { getQuickJS } from "quickjs-emscripten";
+import { formatAndRedactLogArgs, MAX_LOG_ENTRIES } from "./redact.js";
+import { SANDBOX_DECIMAL_JS } from "./sandbox-decimal.js";
+
+export interface SandboxWorkerData {
+  compiledJs: string;
+  ctxJson: string;
+  nowIso: string;
+  timeoutMs: number;
+  memoryLimitBytes: number;
+  maxStackSizeBytes: number;
+  sab: SharedArrayBuffer | null;
+}
+
+export interface SandboxWorkerResult {
+  status: ScriptRunStatus;
+  result: unknown;
+  logs: ScriptLogItem[];
+  durationMs: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+  fieldErrors?: ScriptFieldError[];
+}
+
+const ABORT_PREFIX = "__SM_ABORT__:";
+
+function parseAbortPayload(message: string): {
+  code: string;
+  message: string;
+  fieldErrors?: ScriptFieldError[];
+} | null {
+  const idx = message.indexOf(ABORT_PREFIX);
+  if (idx === -1) {
+    return null;
+  }
+  const raw = message.slice(idx + ABORT_PREFIX.length);
+  try {
+    const parsed = JSON.parse(raw) as {
+      code?: unknown;
+      message?: unknown;
+      fieldErrors?: unknown;
+    };
+    return {
+      code: typeof parsed.code === "string" && parsed.code ? parsed.code : "SCRIPT_ABORTED",
+      message: typeof parsed.message === "string" ? parsed.message : "Script aborted",
+      ...(Array.isArray(parsed.fieldErrors)
+        ? { fieldErrors: parsed.fieldErrors as ScriptFieldError[] }
+        : {}),
+    };
+  } catch {
+    return { code: "SCRIPT_ABORTED", message: "Script aborted" };
+  }
+}
+
+async function run(): Promise<void> {
+  const data = workerData as SandboxWorkerData;
+  const startedAt = Date.now();
+  const deadline = startedAt + data.timeoutMs;
+  const logs: ScriptLogItem[] = [];
+
+  const QuickJS = await getQuickJS();
+  const runtime = QuickJS.newRuntime();
+  runtime.setMemoryLimit(data.memoryLimitBytes);
+  runtime.setMaxStackSize(data.maxStackSizeBytes);
+  runtime.setInterruptHandler(() => Date.now() > deadline);
+
+  const vm = runtime.newContext();
+
+  try {
+    // 1. Inject exact BigInt-backed Decimal into QuickJS global scope
+    const decRes = vm.evalCode(SANDBOX_DECIMAL_JS, "decimal.js");
+    if (decRes.error) {
+      const errDump = vm.dump(decRes.error);
+      decRes.error.dispose();
+      throw new Error(`Failed to initialize Decimal in sandbox: ${JSON.stringify(errDump)}`);
+    }
+    decRes.value.dispose();
+
+    // 2. Inject log object (capped + secret-redacted)
+    const logObj = vm.newObject();
+    for (const level of ["info", "warn", "error"] as const) {
+      const fn = vm.newFunction(level, (...handles) => {
+        if (logs.length >= MAX_LOG_ENTRIES) {
+          return;
+        }
+        const rawArgs = handles.map((h) => vm.dump(h) as unknown);
+        logs.push({
+          level,
+          message: formatAndRedactLogArgs(rawArgs),
+        });
+      });
+      vm.setProp(logObj, level, fn);
+      fn.dispose();
+    }
+
+    // 3. Inject abort(code, message, fieldErrors?)
+    const abortFn = vm.newFunction("abort", (codeH, msgH, fieldErrorsH) => {
+      const code = String(vm.dump(codeH) ?? "SCRIPT_ABORTED");
+      const message = String(vm.dump(msgH) ?? "Script aborted");
+      const fieldErrors = fieldErrorsH ? (vm.dump(fieldErrorsH) as unknown) : undefined;
+      const payload = JSON.stringify({
+        code,
+        message,
+        ...(Array.isArray(fieldErrors) ? { fieldErrors } : {}),
+      });
+      throw new Error(`${ABORT_PREFIX}${payload}`);
+    });
+
+    // 4. Inject synchronous __hostCall(method, argsJson) via SharedArrayBuffer + Atomics.wait
+    const hostCallFn = vm.newFunction("__hostCall", (methodH, argsJsonH) => {
+      if (!data.sab || !parentPort) {
+        throw new Error("Host bridge is not enabled in this execution context");
+      }
+      const method = String(vm.dump(methodH) ?? "");
+      const argsJson = argsJsonH ? String(vm.dump(argsJsonH) ?? "null") : "null";
+      const remainingMs = Math.max(1, deadline - Date.now());
+
+      const ctrl = new Int32Array(data.sab, 0, 2);
+      const dataBytes = new Uint8Array(data.sab, 8);
+      Atomics.store(ctrl, 0, 0);
+      Atomics.store(ctrl, 1, 0);
+
+      parentPort.postMessage({ type: "host_call", method, argsJson });
+      const waitStatus = Atomics.wait(ctrl, 0, 0, remainingMs);
+      if (waitStatus === "timed-out") {
+        throw new Error("Host bridge call timed out");
+      }
+
+      const status = Atomics.load(ctrl, 0);
+      const byteLength = Atomics.load(ctrl, 1);
+      const text = Buffer.from(dataBytes.subarray(0, byteLength)).toString("utf8");
+
+      if (status !== 1) {
+        throw new Error(text || "Host bridge call failed");
+      }
+      return vm.newString(text);
+    });
+
+    // 5. Build ctx inside QuickJS from JSON + deterministic now()
+    const ctxExpr = `(function() { var c = ${data.ctxJson}; c.now = function() { return ${JSON.stringify(data.nowIso)}; }; return c; })()`;
+    const ctxRes = vm.evalCode(ctxExpr, "ctx.js");
+    if (ctxRes.error) {
+      const errDump = vm.dump(ctxRes.error);
+      ctxRes.error.dispose();
+      throw new Error(`Failed to initialize ctx: ${JSON.stringify(errDump)}`);
+    }
+
+    // 6. Harden & freeze prototypes and remove eval/Function
+    const hardenRes = vm.evalCode(
+      `
+      (function() {
+        "use strict";
+        delete globalThis.eval;
+        Object.freeze(Object.prototype);
+        Object.freeze(Array.prototype);
+        Object.freeze(Function.prototype);
+        Object.freeze(String.prototype);
+        Object.freeze(Number.prototype);
+        Object.freeze(Boolean.prototype);
+        Object.freeze(JSON);
+        Object.freeze(Math);
+        Object.freeze(Decimal);
+        Object.freeze(Decimal.prototype);
+      })();
+      `,
+      "harden.js",
+    );
+    if (hardenRes.error) {
+      const errDump = vm.dump(hardenRes.error);
+      hardenRes.error.dispose();
+      throw new Error(`Failed to harden sandbox: ${JSON.stringify(errDump)}`);
+    }
+    hardenRes.value.dispose();
+
+    // 7. Compile & invoke script wrapper function
+    const wrapperCode = `(function(ctx, Decimal, log, abort, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const fnRes = vm.evalCode(wrapperCode, "script.js");
+    if (fnRes.error) {
+      const errDump = vm.dump(fnRes.error);
+      fnRes.error.dispose();
+      const durationMs = Date.now() - startedAt;
+      parentPort?.postMessage({
+        type: "result",
+        payload: {
+          status: "error",
+          result: null,
+          logs,
+          durationMs,
+          errorCode: "SCRIPT_RUNTIME_ERROR",
+          errorMessage:
+            typeof errDump === "object" && errDump !== null && "message" in errDump
+              ? String((errDump as { message?: unknown }).message)
+              : String(errDump),
+        } satisfies SandboxWorkerResult,
+      });
+      return;
+    }
+
+    const decGlobal = vm.getProp(vm.global, "Decimal");
+    const callRes = vm.callFunction(fnRes.value, vm.undefined, [
+      ctxRes.value,
+      decGlobal,
+      logObj,
+      abortFn,
+      hostCallFn,
+    ]);
+
+    fnRes.value.dispose();
+    decGlobal.dispose();
+    ctxRes.value.dispose();
+    logObj.dispose();
+    abortFn.dispose();
+    hostCallFn.dispose();
+
+    const durationMs = Date.now() - startedAt;
+
+    if (callRes.error) {
+      const errDump = vm.dump(callRes.error) as unknown;
+      callRes.error.dispose();
+      const rawMsg =
+        typeof errDump === "object" && errDump !== null && "message" in errDump
+          ? String((errDump as { message?: unknown }).message)
+          : String(errDump);
+
+      const abortInfo = parseAbortPayload(rawMsg);
+      if (abortInfo) {
+        parentPort?.postMessage({
+          type: "result",
+          payload: {
+            status: "aborted",
+            result: null,
+            logs,
+            durationMs,
+            errorCode: abortInfo.code,
+            errorMessage: abortInfo.message,
+            ...(abortInfo.fieldErrors ? { fieldErrors: abortInfo.fieldErrors } : {}),
+          } satisfies SandboxWorkerResult,
+        });
+        return;
+      }
+
+      if (/interrupted/i.test(rawMsg)) {
+        parentPort?.postMessage({
+          type: "result",
+          payload: {
+            status: "timeout",
+            result: null,
+            logs,
+            durationMs,
+            errorCode: "SCRIPT_TIMEOUT",
+            errorMessage: `Script execution exceeded ${data.timeoutMs}ms limit`,
+          } satisfies SandboxWorkerResult,
+        });
+        return;
+      }
+
+      if (/out of memory/i.test(rawMsg)) {
+        parentPort?.postMessage({
+          type: "result",
+          payload: {
+            status: "memory_limit",
+            result: null,
+            logs,
+            durationMs,
+            errorCode: "SCRIPT_MEMORY_LIMIT",
+            errorMessage: "Script execution exceeded memory limit",
+          } satisfies SandboxWorkerResult,
+        });
+        return;
+      }
+
+      parentPort?.postMessage({
+        type: "result",
+        payload: {
+          status: "error",
+          result: null,
+          logs,
+          durationMs,
+          errorCode: "SCRIPT_RUNTIME_ERROR",
+          errorMessage: rawMsg,
+        } satisfies SandboxWorkerResult,
+      });
+      return;
+    }
+
+    // JSON-only marshalling across the QuickJS boundary
+    const jsonGlobal = vm.getProp(vm.global, "JSON");
+    const stringifyFn = vm.getProp(jsonGlobal, "stringify");
+    const jsonRes = vm.callFunction(stringifyFn, jsonGlobal, [callRes.value]);
+    callRes.value.dispose();
+    stringifyFn.dispose();
+    jsonGlobal.dispose();
+
+    let parsedResult: unknown = null;
+    if (jsonRes.error) {
+      jsonRes.error.dispose();
+    } else {
+      const jsonStr = vm.dump(jsonRes.value) as unknown;
+      jsonRes.value.dispose();
+      if (typeof jsonStr === "string") {
+        parsedResult = JSON.parse(jsonStr) as unknown;
+      }
+    }
+
+    parentPort?.postMessage({
+      type: "result",
+      payload: {
+        status: "ok",
+        result: parsedResult,
+        logs,
+        durationMs,
+        errorCode: null,
+        errorMessage: null,
+      } satisfies SandboxWorkerResult,
+    });
+  } finally {
+    vm.dispose();
+    runtime.dispose();
+  }
+}
+
+void run().catch((err: unknown) => {
+  const msg = err instanceof Error ? err.message : String(err);
+  parentPort?.postMessage({
+    type: "result",
+    payload: {
+      status: "error",
+      result: null,
+      logs: [],
+      durationMs: 0,
+      errorCode: "SCRIPT_RUNTIME_ERROR",
+      errorMessage: msg,
+    } satisfies SandboxWorkerResult,
+  });
+});

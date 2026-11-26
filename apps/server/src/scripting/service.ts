@@ -1,0 +1,565 @@
+import type {
+  AuthUser,
+  CreateScriptInput,
+  DryRunScriptInput,
+  DryRunScriptResult,
+  ScriptDto,
+  ScriptLogEntryDto,
+  ScriptLogItem,
+  ScriptRunStatus,
+  ScriptTrigger,
+  ScriptVersionDto,
+  UpdateScriptInput,
+} from "@erp/shared";
+import type { DbClient } from "../db/client.js";
+import { generateId } from "../metadata/ids.js";
+import { compileScriptSource } from "./compiler.js";
+import { ScriptError } from "./errors.js";
+import { runSandboxedScript } from "./runner.js";
+
+function mapPgCode(err: unknown): string | undefined {
+  if (typeof err === "object" && err !== null && "code" in err) {
+    const code = (err as { code?: unknown }).code;
+    return typeof code === "string" ? code : undefined;
+  }
+  return undefined;
+}
+
+export interface ListScriptsQuery {
+  appId?: string;
+  modelId?: string;
+  trigger?: ScriptTrigger;
+  enabled?: boolean;
+  limit: number;
+  offset: number;
+  withTotal: boolean;
+}
+
+export interface ListScriptLogsQuery {
+  limit: number;
+  offset: number;
+  withTotal: boolean;
+}
+
+function toScriptDto(row: {
+  id: string;
+  app_id: string;
+  model_id: string | null;
+  name: string;
+  label: string;
+  trigger: ScriptTrigger;
+  source_ts: string;
+  enabled: boolean;
+  revision: number;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Date;
+  updated_at: Date;
+}): ScriptDto {
+  return {
+    id: row.id,
+    appId: row.app_id,
+    modelId: row.model_id,
+    name: row.name,
+    label: row.label,
+    trigger: row.trigger,
+    sourceTs: row.source_ts,
+    enabled: row.enabled,
+    revision: row.revision,
+    createdBy: row.created_by,
+    updatedBy: row.updated_by,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+  };
+}
+
+export class ScriptService {
+  constructor(private readonly db: DbClient) {}
+
+  async listScripts(query: ListScriptsQuery): Promise<{
+    data: ScriptDto[];
+    page: { limit: number; offset: number; hasMore: boolean; total?: number };
+  }> {
+    let baseQuery = this.db
+      .selectFrom("_sys_scripts")
+      .select([
+        "id",
+        "app_id",
+        "model_id",
+        "name",
+        "label",
+        "trigger",
+        "source_ts",
+        "enabled",
+        "revision",
+        "created_by",
+        "updated_by",
+        "created_at",
+        "updated_at",
+      ]);
+
+    if (query.appId !== undefined) {
+      baseQuery = baseQuery.where("app_id", "=", query.appId);
+    }
+    if (query.modelId !== undefined) {
+      baseQuery = baseQuery.where("model_id", "=", query.modelId);
+    }
+    if (query.trigger !== undefined) {
+      baseQuery = baseQuery.where("trigger", "=", query.trigger);
+    }
+    if (query.enabled !== undefined) {
+      baseQuery = baseQuery.where("enabled", "=", query.enabled);
+    }
+
+    const rows = await baseQuery
+      .orderBy("created_at", "desc")
+      .orderBy("id", "asc")
+      .limit(query.limit + 1)
+      .offset(query.offset)
+      .execute();
+
+    const hasMore = rows.length > query.limit;
+    const sliced = hasMore ? rows.slice(0, query.limit) : rows;
+
+    let total: number | undefined;
+    if (query.withTotal) {
+      let countQuery = this.db
+        .selectFrom("_sys_scripts")
+        .select((eb) => eb.fn.countAll<number>().as("total"));
+      if (query.appId !== undefined) {
+        countQuery = countQuery.where("app_id", "=", query.appId);
+      }
+      if (query.modelId !== undefined) {
+        countQuery = countQuery.where("model_id", "=", query.modelId);
+      }
+      if (query.trigger !== undefined) {
+        countQuery = countQuery.where("trigger", "=", query.trigger);
+      }
+      if (query.enabled !== undefined) {
+        countQuery = countQuery.where("enabled", "=", query.enabled);
+      }
+      const countRow = await countQuery.executeTakeFirstOrThrow();
+      total = Number(countRow.total);
+    }
+
+    return {
+      data: sliced.map(toScriptDto),
+      page: {
+        limit: query.limit,
+        offset: query.offset,
+        hasMore,
+        ...(total !== undefined ? { total } : {}),
+      },
+    };
+  }
+
+  async getScript(id: string): Promise<ScriptDto> {
+    const row = await this.db
+      .selectFrom("_sys_scripts")
+      .select([
+        "id",
+        "app_id",
+        "model_id",
+        "name",
+        "label",
+        "trigger",
+        "source_ts",
+        "enabled",
+        "revision",
+        "created_by",
+        "updated_by",
+        "created_at",
+        "updated_at",
+      ])
+      .where("id", "=", id)
+      .executeTakeFirst();
+
+    if (!row) {
+      throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
+    }
+    return toScriptDto(row);
+  }
+
+  async createScript(input: CreateScriptInput, actorId: string | null): Promise<ScriptDto> {
+    const app = await this.db
+      .selectFrom("_sys_apps")
+      .select(["id"])
+      .where("id", "=", input.appId)
+      .executeTakeFirst();
+    if (!app) {
+      throw new ScriptError("APP_NOT_FOUND", `App "${input.appId}" not found`, 404);
+    }
+
+    if (input.modelId !== undefined && input.modelId !== null) {
+      const model = await this.db
+        .selectFrom("_sys_models")
+        .select(["id", "app_id"])
+        .where("id", "=", input.modelId)
+        .executeTakeFirst();
+      if (!model || model.app_id !== input.appId) {
+        throw new ScriptError(
+          "MODEL_NOT_FOUND",
+          `Model "${input.modelId}" not found in app "${input.appId}"`,
+          404,
+        );
+      }
+    }
+
+    const compiledJs = await compileScriptSource(input.sourceTs);
+    const scriptId = generateId();
+    const versionId = generateId();
+
+    try {
+      const created = await this.db.transaction().execute(async (trx) => {
+        const inserted = await trx
+          .insertInto("_sys_scripts")
+          .values({
+            id: scriptId,
+            app_id: input.appId,
+            model_id: input.modelId ?? null,
+            name: input.name,
+            label: input.label,
+            trigger: input.trigger,
+            source_ts: input.sourceTs,
+            compiled_js: compiledJs,
+            enabled: input.enabled ?? true,
+            revision: 1,
+            created_by: actorId,
+            updated_by: actorId,
+          })
+          .returning([
+            "id",
+            "app_id",
+            "model_id",
+            "name",
+            "label",
+            "trigger",
+            "source_ts",
+            "enabled",
+            "revision",
+            "created_by",
+            "updated_by",
+            "created_at",
+            "updated_at",
+          ])
+          .executeTakeFirstOrThrow();
+
+        await trx
+          .insertInto("_sys_script_versions")
+          .values({
+            id: versionId,
+            script_id: scriptId,
+            revision: 1,
+            source_ts: input.sourceTs,
+            compiled_js: compiledJs,
+            created_by: actorId,
+          })
+          .execute();
+
+        return inserted;
+      });
+
+      return toScriptDto(created);
+    } catch (err) {
+      if (mapPgCode(err) === "23505") {
+        throw new ScriptError(
+          "SCRIPT_NAME_TAKEN",
+          `Script "${input.name}" already exists in this app`,
+          409,
+        );
+      }
+      throw err;
+    }
+  }
+
+  async updateScript(
+    id: string,
+    input: UpdateScriptInput,
+    actorId: string | null,
+  ): Promise<ScriptDto> {
+    const existing = await this.db
+      .selectFrom("_sys_scripts")
+      .selectAll()
+      .where("id", "=", id)
+      .executeTakeFirst();
+
+    if (!existing) {
+      throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
+    }
+
+    if (existing.revision !== input.baseRevision) {
+      throw new ScriptError(
+        "PLAN_STALE",
+        `Script revision mismatch: expected ${input.baseRevision}, found ${existing.revision}`,
+        409,
+      );
+    }
+
+    if (input.modelId !== undefined && input.modelId !== null) {
+      const model = await this.db
+        .selectFrom("_sys_models")
+        .select(["id", "app_id"])
+        .where("id", "=", input.modelId)
+        .executeTakeFirst();
+      if (!model || model.app_id !== existing.app_id) {
+        throw new ScriptError(
+          "MODEL_NOT_FOUND",
+          `Model "${input.modelId}" not found in app "${existing.app_id}"`,
+          404,
+        );
+      }
+    }
+
+    const nextSourceTs = input.sourceTs ?? existing.source_ts;
+    const nextCompiledJs =
+      input.sourceTs !== undefined ? await compileScriptSource(nextSourceTs) : existing.compiled_js;
+    const nextRevision = existing.revision + 1;
+    const versionId = generateId();
+
+    const updated = await this.db.transaction().execute(async (trx) => {
+      const row = await trx
+        .updateTable("_sys_scripts")
+        .set({
+          label: input.label ?? existing.label,
+          trigger: input.trigger ?? existing.trigger,
+          model_id: input.modelId !== undefined ? input.modelId : existing.model_id,
+          source_ts: nextSourceTs,
+          compiled_js: nextCompiledJs,
+          enabled: input.enabled !== undefined ? input.enabled : existing.enabled,
+          revision: nextRevision,
+          updated_by: actorId,
+          updated_at: new Date(),
+        })
+        .where("id", "=", id)
+        .where("revision", "=", input.baseRevision)
+        .returning([
+          "id",
+          "app_id",
+          "model_id",
+          "name",
+          "label",
+          "trigger",
+          "source_ts",
+          "enabled",
+          "revision",
+          "created_by",
+          "updated_by",
+          "created_at",
+          "updated_at",
+        ])
+        .executeTakeFirst();
+
+      if (!row) {
+        throw new ScriptError("PLAN_STALE", "Script was modified concurrently", 409);
+      }
+
+      await trx
+        .insertInto("_sys_script_versions")
+        .values({
+          id: versionId,
+          script_id: id,
+          revision: nextRevision,
+          source_ts: nextSourceTs,
+          compiled_js: nextCompiledJs,
+          created_by: actorId,
+        })
+        .execute();
+
+      return row;
+    });
+
+    return toScriptDto(updated);
+  }
+
+  async deleteScript(id: string): Promise<void> {
+    const deleted = await this.db
+      .deleteFrom("_sys_scripts")
+      .where("id", "=", id)
+      .returning(["id"])
+      .executeTakeFirst();
+
+    if (!deleted) {
+      throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
+    }
+  }
+
+  async listScriptVersions(id: string): Promise<ScriptVersionDto[]> {
+    const exists = await this.db
+      .selectFrom("_sys_scripts")
+      .select(["id"])
+      .where("id", "=", id)
+      .executeTakeFirst();
+    if (!exists) {
+      throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
+    }
+
+    const rows = await this.db
+      .selectFrom("_sys_script_versions")
+      .select(["id", "script_id", "revision", "source_ts", "created_by", "created_at"])
+      .where("script_id", "=", id)
+      .orderBy("revision", "desc")
+      .execute();
+
+    return rows.map((r) => ({
+      id: r.id,
+      scriptId: r.script_id,
+      revision: r.revision,
+      sourceTs: r.source_ts,
+      createdBy: r.created_by,
+      createdAt: r.created_at.toISOString(),
+    }));
+  }
+
+  async listScriptLogs(
+    id: string,
+    query: ListScriptLogsQuery,
+  ): Promise<{
+    data: ScriptLogEntryDto[];
+    page: { limit: number; offset: number; hasMore: boolean; total?: number };
+  }> {
+    const exists = await this.db
+      .selectFrom("_sys_scripts")
+      .select(["id"])
+      .where("id", "=", id)
+      .executeTakeFirst();
+    if (!exists) {
+      throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
+    }
+
+    const rows = await this.db
+      .selectFrom("_sys_script_logs")
+      .selectAll()
+      .where("script_id", "=", id)
+      .orderBy("created_at", "desc")
+      .orderBy("id", "desc")
+      .limit(query.limit + 1)
+      .offset(query.offset)
+      .execute();
+
+    const hasMore = rows.length > query.limit;
+    const sliced = hasMore ? rows.slice(0, query.limit) : rows;
+
+    let total: number | undefined;
+    if (query.withTotal) {
+      const countRow = await this.db
+        .selectFrom("_sys_script_logs")
+        .select((eb) => eb.fn.countAll<number>().as("total"))
+        .where("script_id", "=", id)
+        .executeTakeFirstOrThrow();
+      total = Number(countRow.total);
+    }
+
+    return {
+      data: sliced.map((r) => ({
+        id: r.id,
+        scriptId: r.script_id,
+        scriptName: r.script_name,
+        revision: r.revision,
+        trigger: r.trigger,
+        status: r.status,
+        durationMs: r.duration_ms,
+        userId: r.user_id,
+        companyId: r.company_id,
+        correlationId: r.correlation_id,
+        errorCode: r.error_code,
+        errorMessage: r.error_message,
+        logs: Array.isArray(r.logs) ? r.logs : [],
+        createdAt: r.created_at.toISOString(),
+      })),
+      page: {
+        limit: query.limit,
+        offset: query.offset,
+        hasMore,
+        ...(total !== undefined ? { total } : {}),
+      },
+    };
+  }
+
+  async recordLog(entry: {
+    scriptId: string | null;
+    scriptName: string;
+    revision: number;
+    trigger: ScriptTrigger;
+    status: ScriptRunStatus;
+    durationMs: number;
+    userId: string | null;
+    companyId: string | null;
+    correlationId: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    logs: ScriptLogItem[];
+  }): Promise<void> {
+    await this.db
+      .insertInto("_sys_script_logs")
+      .values({
+        script_id: entry.scriptId,
+        script_name: entry.scriptName,
+        revision: entry.revision,
+        trigger: entry.trigger,
+        status: entry.status,
+        duration_ms: entry.durationMs,
+        user_id: entry.userId,
+        company_id: entry.companyId,
+        correlation_id: entry.correlationId,
+        error_code: entry.errorCode,
+        error_message: entry.errorMessage,
+        logs: JSON.stringify(entry.logs) as unknown as ScriptLogItem[],
+      })
+      .execute();
+  }
+
+  async dryRunScript(
+    id: string,
+    input: DryRunScriptInput,
+    actor: AuthUser | null,
+    correlationId: string | null,
+  ): Promise<DryRunScriptResult> {
+    const script = await this.db
+      .selectFrom("_sys_scripts")
+      .selectAll()
+      .where("id", "=", id)
+      .executeTakeFirst();
+
+    if (!script) {
+      throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
+    }
+
+    const runResult = await runSandboxedScript({
+      compiledJs: script.compiled_js,
+      ...(input.nowIso !== undefined ? { nowIso: input.nowIso } : {}),
+      ctx: {
+        trigger: script.trigger,
+        dryRun: true,
+        record: input.record,
+        previous: input.previous ?? null,
+        user: actor ? { id: actor.id, roles: actor.roles } : null,
+        companyId: input.companyId ?? null,
+      },
+    });
+
+    await this.recordLog({
+      scriptId: script.id,
+      scriptName: script.name,
+      revision: script.revision,
+      trigger: script.trigger,
+      status: runResult.status,
+      durationMs: runResult.durationMs,
+      userId: actor?.id ?? null,
+      companyId: input.companyId ?? null,
+      correlationId,
+      errorCode: runResult.errorCode,
+      errorMessage: runResult.errorMessage,
+      logs: runResult.logs,
+    });
+
+    return {
+      status: runResult.status,
+      result: runResult.result,
+      logs: runResult.logs,
+      durationMs: runResult.durationMs,
+      errorCode: runResult.errorCode,
+      errorMessage: runResult.errorMessage,
+      ...(runResult.fieldErrors ? { fieldErrors: runResult.fieldErrors } : {}),
+    };
+  }
+}

@@ -17,6 +17,7 @@
 - **M4.5b:** Admin screens, Part 2 (`GET /admin/roles`, `PUT /admin/roles/:role/permissions` atomic matrix replacement with `admin` protection & `permissions_updated` audit log, Effective Access on `/settings/users/:id`, `GET /admin/change-log`, `GET /admin/auth-events` with allow-list detail sanitization).
 - **M4.5c:** Arabic translations (`ar.json` with 100% key/placeholder parity), `erp:lang` language switcher, `ar-EG-u-nu-latn` formatting, and full-app RTL QA (`V42`–`V46`, `I01`–`I08`, physical-CSS guard in `verify:gate`).
 - **M4.6:** Self-hosting package (multi-stage `Dockerfile`, `deploy/Caddyfile`, `docker-compose.prod.yml`, `scripts/init-prod-env.mjs`, `scripts/backup.sh`, `scripts/restore.sh`, `docs/DEPLOY.md`, `LICENSE` AGPL-3.0, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `O01`–`O06`, and live Docker smoke test).
+- **M5a:** Sandboxed QuickJS scripting runtime, exact `BigInt` `Decimal`, migration `008_scripting.ts`, `esbuild` TS subset guard, `SharedArrayBuffer` host-call bridge (`T10`), and `/meta/scripts` CRUD/versions/logs/dry-run API (`T01`–`T16`).
 
 ## Still deferred
 

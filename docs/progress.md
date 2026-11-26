@@ -1838,3 +1838,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M4.6`, confirm GitHub Actions CI green, and confirm readiness for `M5` (Scripting + declarative rules).
 
 **Test totals:** server `393 tests in 56 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.
+
+## T5a.0–T5a.6 — M5a Sandboxed Scripting Runtime, Exact Decimal & Script Storage — 2026-11-26
+
+**Built:**
+
+- Closed `M4.6` (`654ea71`) as **`accepted`** in `docs/reviews/M4.6.md` and archived `docs/briefs/M5a.md`.
+- Created exact `BigInt` `Decimal` in `packages/shared/src/decimal.ts`, shared scripting contracts in `packages/shared/src/scripting.ts`, and 8 `SCRIPT_*` error codes in `packages/shared/src/errors.ts` + EN/AR i18n.
+- Added migration `008_scripting.ts` (`_sys_scripts`, `_sys_script_versions`, `_sys_script_logs`) in `apps/server/src/db/`.
+- Installed `quickjs-emscripten` and `esbuild`; built `apps/server/src/scripting/compiler.ts` (restricted TS subset guard), `sandbox-decimal.ts`, `redact.ts`, `worker.ts` (QuickJS WASM in `worker_threads` with CPU/memory/stack limits and frozen prototypes), and `runner.ts` (`SharedArrayBuffer` + `Atomics.wait` host bridge).
+- Added `ScriptService` (`apps/server/src/scripting/service.ts`) and `/meta/scripts` CRUD, versions, logs, and `/test` dry-run routes (`apps/server/src/routes/scripts.ts`).
+- Added `apps/server/test/m5a.scripting.gate.test.ts` (`T01`–`T16`), registered `T01`–`T16` in `scripts/verify-gate.mjs` (`409/409`), and wrote `docs/reviews/M5a.md`.
+
+**Tested (Full M5a Gate against fresh Postgres):**
+
+- `pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — **PASSED** (`409/409` scenarios, `0` violations, `0` lint warnings).
+- `pnpm --filter @erp/server test test/m5a.scripting.gate.test.ts` — **PASSED** (`16 passed` in `3.13s`, `T10` host-bridge spike `147ms`).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`409` server in `57` files, `1` shared in `1` file, `58` web unit in `11` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`132 passed (3.7m)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — `quickjs-emscripten`, `esbuild`, `BigInt` `Decimal`, worker + `SharedArrayBuffer` bridge, and Phase 5 scope/permission/transaction rules.)
+
+**Open questions for Owner:** Approve commit & push of `M5a`, confirm GitHub Actions CI green, and confirm readiness for `M5b` (Data SDK + lifecycle hooks).
+
+**Test totals:** server `409 tests in 57 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.

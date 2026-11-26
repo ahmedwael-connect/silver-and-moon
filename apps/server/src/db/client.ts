@@ -1,4 +1,12 @@
-import type { FieldType, ModelScope, ModelSettings, OnDeleteAction } from "@erp/shared";
+import type {
+  FieldType,
+  ModelScope,
+  ModelSettings,
+  OnDeleteAction,
+  ScriptLogItem,
+  ScriptRunStatus,
+  ScriptTrigger,
+} from "@erp/shared";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
 
@@ -141,6 +149,50 @@ export interface SysUserCompaniesTable {
   is_default: Generated<boolean>;
 }
 
+export interface SysScriptsTable {
+  id: string;
+  app_id: string;
+  model_id: string | null;
+  name: string;
+  label: string;
+  trigger: ScriptTrigger;
+  source_ts: string;
+  compiled_js: string;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysScriptVersionsTable {
+  id: string;
+  script_id: string;
+  revision: number;
+  source_ts: string;
+  compiled_js: string;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface SysScriptLogsTable {
+  id: Generated<string>;
+  script_id: string | null;
+  script_name: string;
+  revision: number;
+  trigger: ScriptTrigger;
+  status: ScriptRunStatus;
+  duration_ms: number;
+  user_id: string | null;
+  company_id: string | null;
+  correlation_id: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  logs: Generated<ScriptLogItem[]>;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -157,6 +209,9 @@ export interface Database {
   _sys_auth_events: SysAuthEventsTable;
   _sys_companies: SysCompaniesTable;
   _sys_user_companies: SysUserCompaniesTable;
+  _sys_scripts: SysScriptsTable;
+  _sys_script_versions: SysScriptVersionsTable;
+  _sys_script_logs: SysScriptLogsTable;
 }
 
 export type DbClient = Kysely<Database>;

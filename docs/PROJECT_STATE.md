@@ -13,7 +13,7 @@
 ## Repository Layout
 
 - `packages/shared/src/`: Shared Zod schemas, validators, and DTOs (`index.ts`, `routes.ts`, `validators.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `admin.ts`, `errors.ts`)
-- `apps/server/src/db/`: Kysely client and migrations (`001`–`007`)
+- `apps/server/src/db/`: Kysely client and migrations (`001`–`008`)
 - `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner (`settings.ts`), drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
 - `apps/server/src/data/`: M3/M3.6/M4.1 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`, `catalog.ts`)
 - `apps/server/src/auth/`: M3.5/M3.6/M4.5a authentication & admin (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `admin-query.ts`, `stub.ts`)
@@ -52,8 +52,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M4.5b     | Done   | Admin screens Part 2: roles & permission matrix, effective access, global change log, security log             |
 | M4.5c     | Done   | Arabic translations (`ar.json`), `erp:lang` switcher, `ar-EG-u-nu-latn` formatting, full-app RTL QA            |
 | M4.6      | Done   | Self-hosting package: Dockerfile, Caddyfile, prod compose, init-prod-env, backup/restore, DEPLOY.md, AGPL-3.0  |
+| M5a       | Done   | Scripting runtime & storage: BigInt Decimal, migration 008, esbuild guard, QuickJS sandbox, SAB bridge, API    |
 
-**Current Test Totals:** 393 tests in 56 files (`apps/server`), 1 test in 1 file (`packages/shared`), 58 unit tests in 11 files (`apps/web`), 132 Playwright E2E tests in 10 files (`apps/web`).
+**Current Test Totals:** 409 tests in 57 files (`apps/server`), 1 test in 1 file (`packages/shared`), 58 unit tests in 11 files (`apps/web`), 132 Playwright E2E tests in 10 files (`apps/web`).
 
 ## Architectural Invariants
 
