@@ -32,6 +32,7 @@ import { DataError } from "./data/errors.js";
 import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
 import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
+import { registerAdminRolesLogsRoutes } from "./routes/admin-roles-logs.js";
 import { registerAdminUserRoutes } from "./routes/admin-users.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerCatalogRoutes } from "./routes/catalog.js";
@@ -236,6 +237,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   await registerAdminCompanyRoutes(app, adminPreHandlers, companyService, eventLogger);
   await registerAdminUserRoutes(app, adminPreHandlers, userService, eventLogger);
+  await registerAdminRolesLogsRoutes(app, options.db, adminPreHandlers, eventLogger);
   await registerMetaRoutes(app, options.db, adminPreHandlers, {
     ...(options.lockTimeoutMs !== undefined ? { lockTimeoutMs: options.lockTimeoutMs } : {}),
     ...(options.statementTimeoutMs !== undefined

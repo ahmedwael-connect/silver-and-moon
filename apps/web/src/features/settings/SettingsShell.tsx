@@ -1,10 +1,13 @@
 import {
   ArrowLeft,
   Building2,
+  History,
   KeyRound,
   LayoutGrid,
   LogOut,
   Menu,
+  Shield,
+  ShieldAlert,
   User,
   Users,
   X,
@@ -30,7 +33,7 @@ export function SettingsShell(): ReactElement {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [changePwOpen, setChangePwOpen] = useState(false);
 
-  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  const navLinkClass = ({ isActive }: { isActive: boolean }): string =>
     cn(
       "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
       isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
@@ -63,6 +66,30 @@ export function SettingsShell(): ReactElement {
         >
           <Building2 className="h-4 w-4" aria-hidden="true" />
           <span>{t("settings.nav.companies")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/roles"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <Shield className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.roles")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/change-log"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <History className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.changeLog")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/security-log"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.securityLog")}</span>
         </NavLink>
       </nav>
 

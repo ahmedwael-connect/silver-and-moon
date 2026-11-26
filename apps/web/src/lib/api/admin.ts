@@ -1,4 +1,6 @@
 import {
+  type AdminAuthEventListResponse,
+  AdminAuthEventListResponseSchema,
   type AdminCompanyDetailResponse,
   AdminCompanyDetailResponseSchema,
   type AdminCompanyDto,
@@ -6,6 +8,9 @@ import {
   type AdminCreateUserInput,
   type AdminResetPasswordInput,
   AdminResetPasswordResponseSchema,
+  type AdminRoleListResponse,
+  AdminRoleListResponseSchema,
+  type AdminRoleSummary,
   type AdminUpdateUserInput,
   type AdminUserCompany,
   AdminUserCompaniesResponseSchema,
@@ -14,11 +19,18 @@ import {
   type AdminUserDto,
   type AdminUserListResponse,
   AdminUserListResponseSchema,
+  type AuthEventType,
   type CompanyMemberListResponse,
   CompanyMemberListResponseSchema,
   type CreateCompanyInput,
+  type GlobalChangeLogListResponse,
+  GlobalChangeLogListResponseSchema,
   type PermissionDto,
+  type ReplaceRolePermissionsInput,
+  type ReplaceRolePermissionsResponse,
+  ReplaceRolePermissionsResponseSchema,
   type SetUserCompaniesInput,
+  type StepClass,
   type UpdateCompanyInput,
 } from "@erp/shared";
 import { z } from "zod";
@@ -187,13 +199,91 @@ const PermissionsListSchema = z.array(
     canCreate: z.boolean(),
     canUpdate: z.boolean(),
     canDelete: z.boolean(),
-    updatedAt: z.string(),
+    updatedAt: z.string().optional(),
   }),
 );
 
 export async function fetchMetaPermissions(signal?: AbortSignal): Promise<PermissionDto[]> {
   return apiRequest<PermissionDto[]>("/meta/permissions", {
     schema: PermissionsListSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export async function listAdminRoles(signal?: AbortSignal): Promise<AdminRoleSummary[]> {
+  const res = await apiRequest<AdminRoleListResponse>("/admin/roles", {
+    schema: AdminRoleListResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+  return res.data;
+}
+
+export async function replaceRolePermissions(
+  role: string,
+  input: ReplaceRolePermissionsInput,
+): Promise<ReplaceRolePermissionsResponse> {
+  return apiRequest<ReplaceRolePermissionsResponse>(
+    `/admin/roles/${encodeURIComponent(role)}/permissions`,
+    {
+      method: "PUT",
+      body: input,
+      schema: ReplaceRolePermissionsResponseSchema,
+    },
+  );
+}
+
+export interface ListGlobalChangeLogParams {
+  appId?: string;
+  modelId?: string;
+  highestClass?: StepClass;
+  limit?: number;
+  offset?: number;
+  withTotal?: boolean;
+}
+
+export async function listGlobalChangeLog(
+  params: ListGlobalChangeLogParams = {},
+  signal?: AbortSignal,
+): Promise<GlobalChangeLogListResponse> {
+  const qs = new URLSearchParams();
+  if (params.appId) qs.set("appId", params.appId);
+  if (params.modelId) qs.set("modelId", params.modelId);
+  if (params.highestClass) qs.set("highestClass", params.highestClass);
+  if (params.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params.offset !== undefined) qs.set("offset", String(params.offset));
+  if (params.withTotal) qs.set("withTotal", "true");
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<GlobalChangeLogListResponse>(`/admin/change-log${suffix}`, {
+    schema: GlobalChangeLogListResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export interface ListAuthEventsParams {
+  event?: AuthEventType;
+  email?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+  withTotal?: boolean;
+}
+
+export async function listAuthEvents(
+  params: ListAuthEventsParams = {},
+  signal?: AbortSignal,
+): Promise<AdminAuthEventListResponse> {
+  const qs = new URLSearchParams();
+  if (params.event) qs.set("event", params.event);
+  if (params.email) qs.set("email", params.email);
+  if (params.from) qs.set("from", params.from);
+  if (params.to) qs.set("to", params.to);
+  if (params.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params.offset !== undefined) qs.set("offset", String(params.offset));
+  if (params.withTotal) qs.set("withTotal", "true");
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return apiRequest<AdminAuthEventListResponse>(`/admin/auth-events${suffix}`, {
+    schema: AdminAuthEventListResponseSchema,
     ...(signal ? { signal } : {}),
   });
 }

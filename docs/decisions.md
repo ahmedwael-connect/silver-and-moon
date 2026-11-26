@@ -238,3 +238,24 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Company code immutability**: `EditCompanyDialog` displays the company `code` as a disabled read-only field and only submits `{ name, isActive }` to `PATCH /admin/companies/:id`, matching backend contract.
 - **Company members drawer (`CompanyMembersDrawer`)**: Uses Radix `Dialog` with paged `GET /admin/companies/:id/members?limit=25&offset=...&withTotal=true`, non-color status & default badges, and direct links to `/settings/users/:userId` (read-only membership view per M4.5a).
+
+## CTO Handover & Product Decisions (2026-11-26)
+
+- **Decision (CTO/PM handover & mechanical self-review gate):** Antigravity assumes the CTO and Technical Project Manager role alongside Developer (see `docs/HANDOVER.md` and `docs/PROJECT_MEMORY.md`). To prevent self-review drift, every milestone review is written in `docs/reviews/M<x>.md` from fresh command evidence, every new brief is archived in `docs/briefs/M<x>.md` (starting with `M4.5b`), and a zero-dependency mechanical audit (`pnpm verify:gate` via `scripts/verify-gate.mjs`) runs in CI on every push and PR.
+- **Decision (Arabic & RTL committed to v1):** Arabic translations and RTL visual QA are officially in scope for v1 (targeted before public launch in `M4.6`), and all new UI screens from `M4.5b` onward will be designed RTL-ready from the start rather than retrofitted later.
+- **Decision (Open-source licence direction):** Plan for **AGPL-3.0** on the open-source Silver & Moon core combined with a **commercial licence** for paid, signed, locked pre-built apps (strongest protection against competitors hosting the core without contributing back). Final licence text will be confirmed with legal counsel before the repository is made public in `M4.6`.
+
+## M4.5b — T4.5b.1 Shared Contracts (2026-11-26)
+
+- **Decision (Zero-SQL `GlobalChangeLogStepSchema` contract):** Global change log entries in `packages/shared/src/admin.ts` expose only `{ kind, class, description }` for each step, omitting `sql`, `planHash`, and physical identifiers at both the DTO and server query layers so Invariant #5 holds unconditionally on `/settings/change-log`.
+- **Decision (Single `AUTH_EVENT_TYPES` source in `@erp/shared`):** Export `AUTH_EVENT_TYPES` and `AuthEventType` from `packages/shared/src/admin.ts` (including `"permissions_updated"`) so server `AuthEventLogger`, query validation, and web UI filter dropdowns/badges share one canonical enum.
+
+## M4.5b — T4.5b.2 Server Backend Endpoints (2026-11-26)
+
+- **Decision (Explicit allow-list sanitizer on `GET /admin/auth-events`):** `AuthEventLogger.listAuthEvents` filters `detail` through `SAFE_AUTH_EVENT_DETAIL_KEYS` (`actorId`, `role`, `modelCount`, `companyId`, `companyCode`, `targetUserId`, `reason`, `count`) and allows only primitive values, guaranteeing no secret key can ever be serialized to the admin UI even if future callers log extra context.
+- **Decision (16-hex catalog ID validation on `GET /admin/change-log`):** `parseAdminChangeLogQuery` validates `appId` and `modelId` against `/^[0-9a-f]{16}$/i` (matching `_sys_apps.id` and `_sys_models.id` catalog IDs rather than UUIDs).
+
+## M4.5b — T4.5b.3 Pure Frontend Logic & API Client (2026-11-26)
+
+- **Decision (`PermissionsListSchema` `updatedAt` optional):** `GET /meta/permissions` does not return `updatedAt`; marked `updatedAt` optional in `PermissionsListSchema` in `apps/web/src/lib/api/admin.ts` so `fetchMetaPermissions` parses cleanly.
+- **Decision (Pure client-side `computeEffectiveAccess`):** Effective access on `/settings/users/:id` is computed deterministically from `user.roles`, `GET /meta/overview`, and `GET /meta/permissions` via `computeEffectiveAccess()` rather than adding a redundant server endpoint.

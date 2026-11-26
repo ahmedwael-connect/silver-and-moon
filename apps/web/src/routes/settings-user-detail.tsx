@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/AuthContext";
 import { mapAdminError } from "@/features/settings/admin-errors";
+import { EffectiveAccessSection } from "@/features/settings/EffectiveAccessSection";
 import { formatAdminTimestamp } from "@/features/settings/format-timestamp";
 import { ResetPasswordDialog } from "@/features/settings/ResetPasswordDialog";
 import { RoleTagInput } from "@/features/settings/RoleTagInput";
@@ -536,7 +537,10 @@ export function SettingsUserDetailPage(): ReactElement {
         </CardContent>
       </Card>
 
-      {/* 5. Password */}
+      {/* 5. Effective access */}
+      <EffectiveAccessSection userRoles={targetUser.roles} />
+
+      {/* 6. Password */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t("settings.users.detail.passwordTitle")}</CardTitle>

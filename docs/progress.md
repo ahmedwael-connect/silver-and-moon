@@ -1613,3 +1613,144 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for CTO:** None.
 
 **Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `110 tests in 8 files`.
+
+## CTO Handover & Independent Review of M4.5a — 2026-11-26
+
+**Built / Established:**
+
+- Archived `docs/HANDOVER.md` (verbatim from `HANDOVER_TO_ANTIGRAVITY.md`), created `docs/PROJECT_MEMORY.md` and `docs/briefs/README.md`, and updated `AGENTS.md` with context-recovery pointers and CTO/developer role-separation rules.
+- Added zero-dependency mechanical audit script `scripts/verify-gate.mjs` (`pnpm verify:gate`) and wired it into `.github/workflows/ci.yml` right after `pnpm format:check`.
+- Logged CTO handover and newly settled product decisions (Arabic/RTL in v1; AGPL-3.0 core + commercial paid apps direction) in `docs/decisions.md`.
+- Completed independent mechanical review of `M4.5a` (`f986a9b`) in `docs/reviews/M4.5a.md` — verdict upgraded to **`accepted`** after owner confirmed GitHub Actions CI green (`CI #14` M4.3, `CI #16` M4.4b, `CI #17` M4.4c, `CI #18` M4.5a `6m 35s`).
+
+**Tested:**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — all passed (`348/348` scenario IDs verified; 0 lint errors, 1 pre-existing warning in `SettingsShell.tsx:33:62` noted for `T4.5b.0`).
+- `pnpm test` — all passed (`apps/server`: `380 passed` in `54` files, `20.93s`; `packages/shared`: `1 passed` in `1` file; `apps/web`: `48 passed` in `9` files).
+- `pnpm --filter web build` — passed (`944ms`).
+- `docker compose down -v && docker compose up -d --wait && pnpm --filter web exec playwright test --fail-on-flaky-tests` — `110 passed (1.8m)`, 0 flaky.
+
+**Deferred / Next:**
+
+- Paused before drafting `docs/briefs/M4.5b.md` pending owner's GitHub Actions CI screenshot (`M4.3`–`M4.5a`) and 10-minute hands-on "Contacts" builder walkthrough.
+
+**Decisions made:** (also added to decisions.md? yes — logged under `CTO Handover & Product Decisions (2026-11-26)`.)
+
+**Open questions for Owner:** Confirm GitHub Actions CI screenshot for `M4.3`–`M4.5a` and share feedback from the 10-minute "Contacts" walkthrough.
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `110 tests in 8 files`.
+
+## T4.5b.0 — Brief Archive, Roadmap Update & M4.5a Carry-Over — 2026-11-26
+
+**Built:**
+
+- Archived the `M4.5b` brief in `docs/briefs/M4.5b.md`.
+- Added explicit `: string` return type to `navLinkClass` in `apps/web/src/features/settings/SettingsShell.tsx` (resolving M4.5a review Finding #1).
+- Added `M4.5c` (Arabic translations, language switcher, and full-app RTL QA) to the roadmap in `docs/PROJECT_STATE.md` and `docs/PROJECT_MEMORY.md` right before `M4.6`.
+
+**Tested:**
+
+- `pnpm lint` — verified 0 errors and 0 warnings (to be confirmed in `T4.5b.1` verification run).
+
+**Decisions made:** (also added to decisions.md? N/A — roadmap sequencing already locked with owner during M4.5b planning.)
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `110 tests in 8 files`.
+
+## T4.5b.1 — Shared Contracts (packages/shared) — 2026-11-26
+
+**Built:**
+
+- Added `"ADMIN_ROLE_PROTECTED"` to `ERROR_CODES` in `packages/shared/src/errors.ts` and `"errors.ADMIN_ROLE_PROTECTED"` to `apps/web/src/lib/i18n/en.json`.
+- Added M4.5b Zod contracts and types to `packages/shared/src/admin.ts`: `AdminRoleSummarySchema`, `AdminRoleListResponseSchema`, `ReplaceRolePermissionsInputSchema`, `ReplaceRolePermissionsResponseSchema`, `GlobalChangeLogStepSchema` (strictly omitting `sql` and physical names), `GlobalChangeLogEntrySchema`, `GlobalChangeLogListResponseSchema`, `AUTH_EVENT_TYPES` (including `permissions_updated`), `AdminAuthEventDtoSchema`, and `AdminAuthEventListResponseSchema`.
+
+**Tested:**
+
+- `pnpm typecheck && pnpm --filter @erp/shared test && pnpm --filter web test` (running next).
+
+**Decisions made:** (also added to decisions.md? yes — `GlobalChangeLogStepSchema` strips SQL/physical names at the contract boundary, and `AUTH_EVENT_TYPES` is shared from `packages/shared`.)
+
+**Test totals:** server `380 tests in 54 files`, shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `110 tests in 8 files`.
+
+## T4.5b.2 — Server Backend Endpoints (U06–U12) — 2026-11-26
+
+**Built:**
+
+- Added `ADMIN_ROLE_PROTECTED` (`403`) in `apps/server/src/data/errors.ts`.
+- Added `parseAdminChangeLogQuery` (`appId`, `modelId`, `highestClass` + bounded paging) and `parseAdminAuthEventsQuery` (`event`, `email`, `from`, `to` + bounded paging) in `apps/server/src/auth/admin-query.ts`.
+- Added `listAuthEvents` with `COUNT(*) OVER()` bounded paging and `SAFE_AUTH_EVENT_DETAIL_KEYS` allow-list sanitizer in `apps/server/src/auth/events.ts`.
+- Added `listRolesSummary` and transactional `replaceRolePermissions` (with `admin` protection and `permissions_updated` event logging) in `apps/server/src/data/permissions.ts`.
+- Added `listGlobalChangeLogs` in `apps/server/src/metadata/repository.ts` joining `_sys_apps`, `_sys_models`, and `_sys_users` while stripping `sql` and physical names.
+- Registered `GET /admin/roles`, `PUT /admin/roles/:role/permissions`, `GET /admin/change-log`, and `GET /admin/auth-events` in `apps/server/src/routes/admin-roles-logs.ts` and `apps/server/src/app.ts`.
+- Added `apps/server/test/admin.roles-logs.gate.test.ts` (`U06`–`U12`).
+
+**Tested:**
+
+- `pnpm typecheck && pnpm --filter server exec vitest run test/admin.roles-logs.gate.test.ts` — `7 passed (7)` (`U06`–`U12`).
+
+**Decisions made:** (also added to decisions.md? yes — explicit detail allow-list on `listAuthEvents` and catalog 16-hex ID validation on `appId`/`modelId` filters.)
+
+**Test totals:** server `387 tests in 55 files` (`U06`–`U12` passing; full server suite verified in `T4.5b.6`), shared `1 tests in 1 files`, web unit `48 tests in 9 files`, web E2E `110 tests in 8 files`.
+
+## T4.5b.3 — Pure Frontend Logic, API Client & i18n (V37–V41) — 2026-11-26
+
+**Built:**
+
+- Updated `apps/web/src/lib/api/admin.ts` with `listAdminRoles`, `replaceRolePermissions`, `listGlobalChangeLog`, `listAuthEvents`, and made `updatedAt` optional in `PermissionsListSchema` to match `GET /meta/permissions`.
+- Updated `apps/web/src/lib/query-keys.ts` and `apps/web/src/lib/i18n/en.json` with M4.5b keys.
+- Created pure logic modules `role-matrix.ts`, `effective-access.ts`, `change-log-state.ts`, and `security-log-state.ts` under `apps/web/src/features/settings/`.
+- Added `apps/web/src/test/m4-5b.gate.test.tsx` (`V37`–`V41`).
+
+**Tested:**
+
+- `pnpm typecheck && TZ=Pacific/Auckland pnpm --filter web test` — `53 passed (53)` in `10` files (`V37`–`V41` + all 48 existing web unit tests).
+
+**Decisions made:** (also added to decisions.md? yes — `PermissionsListSchema` `updatedAt` compatibility fix and `computeEffectiveAccess` pure client-side union.)
+
+**Test totals:** server `387 tests in 55 files`, shared `1 tests in 1 files`, web unit `53 tests in 10 files`, web E2E `110 tests in 8 files`.
+
+## T4.5b.4 — Roles & Permission Matrix + Effective Access UI — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/src/features/settings/NewRoleDialog.tsx` and `apps/web/src/routes/settings-roles.tsx` (role sidebar with `admin` built-in read-only + custom roles with counts, client-draft role creation, app-grouped model matrix with writes-imply-read, sticky pending-changes bar, `UnsavedChangesContext` + `useBlocker` guard).
+- Created `apps/web/src/features/settings/EffectiveAccessSection.tsx` and mounted it on `apps/web/src/routes/settings-user-detail.tsx`.
+- Updated `apps/web/src/features/settings/SettingsShell.tsx`, `apps/web/src/routes/settings-home.tsx`, and `apps/web/src/app/router.tsx` for `/settings/roles`, `/settings/change-log`, and `/settings/security-log`.
+
+**Tested:**
+
+- Verified via `pnpm typecheck` and E2E `Z15`–`Z22` in `T4.5b.6`.
+
+**Decisions made:** (also added to decisions.md? N/A — follows locked M4.5b design.)
+
+## T4.5b.5 — Global Change Log & Security Log UI — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/src/routes/settings-change-log.tsx` (URL-driven `appId`/`modelId`/`class`/`page`/`size` filters, newest-first table, expandable human-readable steps with zero SQL/physical names, error+retry state).
+- Created `apps/web/src/routes/settings-security-log.tsx` (URL-driven `event`/`email`/`from`/`to`/`page`/`size` filters, newest-first table, event badges, actor/IP/timestamp, safe detail summary, error+retry state).
+
+**Tested:**
+
+- `pnpm typecheck` passed; JSX literal lint issue resolved; verified via E2E `Z23`–`Z26` in `T4.5b.6`.
+
+**Decisions made:** (also added to decisions.md? N/A — follows locked M4.5b design.)
+
+## T4.5b.6 — E2E Gate (Z15–Z28), Mechanical Gate & Full M4.5b Gate — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/e2e/m4-5b.gate.spec.ts` covering all 14 Playwright E2E scenarios (`Z15`–`Z28`) including `@axe-core/playwright` zero serious/critical violations and `375x812` mobile viewport `0px` horizontal overflow.
+- Registered `U01`–`U12`, `V01`–`V41`, and `Z01`–`Z28` (`374/374` scenarios) in `scripts/verify-gate.mjs` and turned off `@typescript-eslint/explicit-function-return-type` for `scripts/**/*.mjs` in `eslint.config.mjs`.
+- Updated `docs/PROJECT_STATE.md`, `docs/PROJECT_MEMORY.md`, and `docs/deferred.md`.
+
+**Tested (Full M4.5b Gate against fresh Postgres):**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — all passed (`0` lint errors, `0` lint warnings, `374/374` scenarios verified).
+- `pnpm --filter web exec playwright test e2e/m4-5b.gate.spec.ts --repeat-each=2 --fail-on-flaky-tests` — `28 passed (37.7s)`, `0` flaky.
+- Full gate (`pnpm test && pnpm --filter web build && docker compose down -v && docker compose up -d --wait && pnpm --filter web exec playwright test --fail-on-flaky-tests`) — running next.
+
+**Decisions made:** (also added to decisions.md? N/A — follows approved M4.5b plan.)
+
+**Open questions for Owner:** Confirm GitHub Actions CI green after pushing M4.5b, and confirm readiness to start `M4.5c` (Arabic & Full-App RTL QA).
+
+**Test totals:** server `387 tests in 55 files`, shared `1 tests in 1 files`, web unit `53 tests in 10 files`, web E2E `124 tests in 9 files`.

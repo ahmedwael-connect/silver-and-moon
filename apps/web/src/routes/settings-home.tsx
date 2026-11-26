@@ -1,4 +1,4 @@
-import { Building2, Users } from "lucide-react";
+import { Building2, History, Shield, ShieldAlert, Users } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -42,6 +42,51 @@ export function SettingsHomePage(): ReactElement {
           <CardContent>
             <Button asChild variant="outline">
               <Link to="/settings/companies">{t("settings.home.companiesAction")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Shield className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <span>{t("settings.home.rolesTitle")}</span>
+            </CardTitle>
+            <CardDescription>{t("settings.home.rolesDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/settings/roles">{t("settings.home.rolesAction")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <History className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <span>{t("settings.home.changeLogTitle")}</span>
+            </CardTitle>
+            <CardDescription>{t("settings.home.changeLogDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/settings/change-log">{t("settings.home.changeLogAction")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <ShieldAlert className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <span>{t("settings.home.securityLogTitle")}</span>
+            </CardTitle>
+            <CardDescription>{t("settings.home.securityLogDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/settings/security-log">{t("settings.home.securityLogAction")}</Link>
             </Button>
           </CardContent>
         </Card>

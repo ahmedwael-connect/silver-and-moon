@@ -52,6 +52,9 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      - name: Mechanical gate audit
+        run: pnpm verify:gate
+
       - name: Run unit and integration tests
         run: pnpm test
 

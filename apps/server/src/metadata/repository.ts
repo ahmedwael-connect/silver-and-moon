@@ -3,6 +3,7 @@ import {
   type ChangeLogEntryDto,
   type FieldDto,
   type FieldType,
+  type GlobalChangeLogListResponse,
   type MetaOverviewResponseDto,
   type ModelDto,
   type ModelScope,
@@ -15,6 +16,7 @@ import {
   type StepClass,
 } from "@erp/shared";
 import { type Kysely, sql } from "kysely";
+import { parseAdminChangeLogQuery } from "../auth/admin-query.js";
 import type { Database } from "../db/client.js";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "./ids.js";
 
@@ -521,4 +523,104 @@ export async function listChangeLogsByModelId(
       appliedAt: row.applied_at.toISOString(),
     };
   });
+}
+
+export async function listGlobalChangeLogs(
+  db: DbExecutor,
+  rawQuery: unknown,
+): Promise<GlobalChangeLogListResponse> {
+  const query = parseAdminChangeLogQuery(rawQuery);
+
+  let base = db
+    .selectFrom("_sys_change_log as c")
+    .innerJoin("_sys_apps as a", "a.id", "c.app_id")
+    .innerJoin("_sys_models as m", "m.id", "c.model_id")
+    .leftJoin("_sys_users as u", (join) => join.on(sql<boolean>`u.id::text = c.applied_by`));
+
+  if (query.appId !== undefined) {
+    base = base.where("c.app_id", "=", query.appId);
+  }
+  if (query.modelId !== undefined) {
+    base = base.where("c.model_id", "=", query.modelId);
+  }
+  if (query.highestClass !== undefined) {
+    base = base.where("c.highest_class", "=", query.highestClass);
+  }
+
+  const rows = await base
+    .select([
+      "c.id",
+      "c.app_id",
+      "a.api_name as app_api_name",
+      "a.label as app_label",
+      "c.model_id",
+      "m.api_name as model_api_name",
+      "m.label as model_label",
+      "c.revision_from",
+      "c.revision_to",
+      "c.plan_hash",
+      "c.highest_class",
+      "c.steps",
+      "c.applied_by",
+      "c.applied_at",
+      "u.display_name as applied_by_name",
+      sql<number>`COUNT(*) OVER()::int`.as("total_count"),
+    ])
+    .orderBy("c.applied_at", "desc")
+    .orderBy("c.id", "desc")
+    .limit(query.limit + 1)
+    .offset(query.offset)
+    .execute();
+
+  const hasMore = rows.length > query.limit;
+  const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
+
+  let total: number | undefined;
+  if (query.withTotal) {
+    if (pageRows[0] !== undefined) {
+      total = Number(pageRows[0].total_count);
+    } else if (query.offset === 0) {
+      total = 0;
+    } else {
+      const countRow = await base
+        .select(sql<number>`COUNT(*)::int`.as("cnt"))
+        .executeTakeFirstOrThrow();
+      total = Number(countRow.cnt);
+    }
+  }
+
+  return {
+    data: pageRows.map((row) => {
+      const rawSteps = (
+        typeof row.steps === "string" ? JSON.parse(row.steps) : row.steps
+      ) as PlanStep[];
+      return {
+        id: row.id,
+        appId: row.app_id ?? "",
+        appApiName: row.app_api_name,
+        appLabel: row.app_label,
+        modelId: row.model_id ?? "",
+        modelApiName: row.model_api_name,
+        modelLabel: row.model_label,
+        revisionFrom: row.revision_from,
+        revisionTo: row.revision_to,
+        highestClass: row.highest_class as StepClass,
+        summary: summarizeChangeSteps(rawSteps, row.plan_hash),
+        steps: rawSteps.map((step) => ({
+          kind: step.op,
+          class: step.class,
+          description: step.description,
+        })),
+        appliedBy: row.applied_by,
+        appliedByName: row.applied_by_name ?? null,
+        appliedAt: row.applied_at.toISOString(),
+      };
+    }),
+    page: {
+      limit: query.limit,
+      offset: query.offset,
+      hasMore,
+      ...(total !== undefined ? { total } : {}),
+    },
+  };
 }

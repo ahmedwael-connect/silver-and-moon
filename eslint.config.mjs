@@ -48,5 +48,11 @@ export default tseslint.config(
       "no-restricted-globals": "off",
     },
   },
+  {
+    files: ["scripts/**/*.mjs"],
+    rules: {
+      "@typescript-eslint/explicit-function-return-type": "off",
+    },
+  },
   eslintConfigPrettier,
 );

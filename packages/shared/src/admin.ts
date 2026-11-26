@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RoleNameSchema } from "./data.js";
+import { StepClassSchema } from "./rebuild.js";
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
@@ -118,3 +119,116 @@ export const AdminResetPasswordResponseSchema = z.object({
   ok: z.literal(true),
 });
 export type AdminResetPasswordResponse = z.infer<typeof AdminResetPasswordResponseSchema>;
+
+// M4.5b: Roles, Global Change Log & Security Log contracts
+
+export const AdminRoleSummarySchema = z.object({
+  role: z.string(),
+  isBuiltIn: z.boolean(),
+  userCount: z.number().int().min(0),
+  modelCount: z.number().int().min(0),
+});
+export type AdminRoleSummary = z.infer<typeof AdminRoleSummarySchema>;
+
+export const AdminRoleListResponseSchema = z.object({
+  data: z.array(AdminRoleSummarySchema),
+});
+export type AdminRoleListResponse = z.infer<typeof AdminRoleListResponseSchema>;
+
+export const ReplaceRolePermissionEntrySchema = z.object({
+  modelId: z.string().min(1, "modelId is required"),
+  canRead: z.boolean(),
+  canCreate: z.boolean(),
+  canUpdate: z.boolean(),
+  canDelete: z.boolean(),
+});
+export type ReplaceRolePermissionEntry = z.infer<typeof ReplaceRolePermissionEntrySchema>;
+
+export const ReplaceRolePermissionsInputSchema = z.object({
+  permissions: z.array(ReplaceRolePermissionEntrySchema),
+});
+export type ReplaceRolePermissionsInput = z.infer<typeof ReplaceRolePermissionsInputSchema>;
+
+export const AdminPermissionDtoSchema = z.object({
+  role: z.string(),
+  modelId: z.string().min(1),
+  canRead: z.boolean(),
+  canCreate: z.boolean(),
+  canUpdate: z.boolean(),
+  canDelete: z.boolean(),
+});
+
+export const ReplaceRolePermissionsResponseSchema = z.object({
+  role: z.string(),
+  permissions: z.array(AdminPermissionDtoSchema),
+});
+export type ReplaceRolePermissionsResponse = z.infer<typeof ReplaceRolePermissionsResponseSchema>;
+
+export const GlobalChangeLogStepSchema = z.object({
+  kind: z.string(),
+  class: StepClassSchema,
+  description: z.string(),
+});
+export type GlobalChangeLogStep = z.infer<typeof GlobalChangeLogStepSchema>;
+
+export const GlobalChangeLogEntrySchema = z.object({
+  id: z.string().min(1),
+  appId: z.string().min(1),
+  appApiName: z.string(),
+  appLabel: z.string(),
+  modelId: z.string().min(1),
+  modelApiName: z.string(),
+  modelLabel: z.string(),
+  revisionFrom: z.number().int().min(0),
+  revisionTo: z.number().int().min(1),
+  highestClass: StepClassSchema,
+  summary: z.string(),
+  steps: z.array(GlobalChangeLogStepSchema),
+  appliedBy: z.string().nullable(),
+  appliedByName: z.string().nullable(),
+  appliedAt: z.string(),
+});
+export type GlobalChangeLogEntry = z.infer<typeof GlobalChangeLogEntrySchema>;
+
+export const GlobalChangeLogListResponseSchema = z.object({
+  data: z.array(GlobalChangeLogEntrySchema),
+  page: AdminPageMetaSchema,
+});
+export type GlobalChangeLogListResponse = z.infer<typeof GlobalChangeLogListResponseSchema>;
+
+export const AUTH_EVENT_TYPES = [
+  "login_ok",
+  "login_failed",
+  "login_locked",
+  "logout",
+  "logout_all",
+  "password_changed",
+  "password_reset",
+  "user_created",
+  "user_updated",
+  "session_revoked",
+  "company_created",
+  "company_updated",
+  "membership_changed",
+  "permissions_updated",
+] as const;
+
+export const AuthEventTypeSchema = z.enum(AUTH_EVENT_TYPES);
+export type AuthEventType = z.infer<typeof AuthEventTypeSchema>;
+
+export const AdminAuthEventDtoSchema = z.object({
+  id: z.string().uuid(),
+  event: AuthEventTypeSchema,
+  userId: z.string().uuid().nullable(),
+  email: z.string().nullable(),
+  ip: z.string().nullable(),
+  detail: z.record(z.string(), z.unknown()),
+  createdAt: z.string(),
+});
+export type AdminAuthEventDto = z.infer<typeof AdminAuthEventDtoSchema>;
+
+export const AdminAuthEventListResponseSchema = z.object({
+  data: z.array(AdminAuthEventDtoSchema),
+  page: AdminPageMetaSchema,
+});
+export type AdminAuthEventListResponse = z.infer<typeof AdminAuthEventListResponseSchema>;

@@ -26,5 +26,11 @@ export const queryKeys = {
     companies: () => ["admin", "companies"] as const,
     companyMembers: (companyId: string, params?: Record<string, unknown>) =>
       ["admin", "company-members", companyId, params ?? {}] as const,
+    roles: () => ["admin", "roles"] as const,
+    changeLog: (params?: Record<string, unknown>) => ["admin", "change-log", params ?? {}] as const,
+    changeLogAll: () => ["admin", "change-log"] as const,
+    authEvents: (params?: Record<string, unknown>) =>
+      ["admin", "auth-events", params ?? {}] as const,
+    authEventsAll: () => ["admin", "auth-events"] as const,
   },
 };

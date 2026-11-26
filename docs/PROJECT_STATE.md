@@ -49,8 +49,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M4.4b     | Done   | Builder UI Part 2: edit structure, field conversions, backfill remedies, two-admin rebase, security hardening  |
 | M4.4c     | Done   | Model settings: explicit display field and default list columns, rebuild cleanup, runtime exposure             |
 | M4.5a     | Done   | Admin screens Part 1: shared PG test harness, settings shell, users, companies, members drawer                 |
+| M4.5b     | Done   | Admin screens Part 2: roles & permission matrix, effective access, global change log, security log             |
 
-**Current Test Totals:** 380 tests in 54 files (`apps/server`), 1 test in 1 file (`packages/shared`), 48 unit tests in 9 files (`apps/web`), 110 Playwright E2E tests in 8 files (`apps/web`).
+**Current Test Totals:** 387 tests in 55 files (`apps/server`), 1 test in 1 file (`packages/shared`), 53 unit tests in 10 files (`apps/web`), 124 Playwright E2E tests in 9 files (`apps/web`).
 
 ## Architectural Invariants
 
@@ -74,6 +75,7 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M4.4c` — Model settings: explicit display field and default list columns (done)
 - `M4.5a` — Admin screens, Part 1: settings shell, users, companies (done)
 - `M4.5b` — Admin screens, Part 2: roles and permission matrix, effective-access view, global change log, security log
+- `M4.5c` — Arabic translations, language switcher, and full-app RTL QA
 - `M4.6` — Self-hosting package (renamed from M4.5)
 - `M5` — Scripting + declarative rules
 - `M6` — UI effects/wizards

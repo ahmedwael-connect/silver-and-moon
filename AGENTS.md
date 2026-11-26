@@ -1,5 +1,8 @@
 # Rules for the AI developer
 
+> **Context recovery (read first in every session or after compaction):**
+> Read `docs/PROJECT_MEMORY.md` and `docs/HANDOVER.md`, then `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, the last 3 entries of `docs/progress.md`, and the active brief in `docs/briefs/`.
+
 ## Project
 
 Blank-canvas metadata-driven ERP platform. Users build apps, models and fields
@@ -35,6 +38,15 @@ in a builder; logic runs in a sandboxed script runtime. TypeScript end to end.
 - Never store secrets, tokens, hashes, or passwords in `localStorage` or `sessionStorage`.
 - Use logical Tailwind utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`) — never `ml-`, `mr-`, `pl-`, `pr-`, `left-`, `right-`.
 - All user-visible JSX text must go through `t("key")` (`react/jsx-no-literals`).
+
+## Project management (CTO / Reviewer hat)
+
+Antigravity holds both the **CTO / Technical Project Manager** and **Developer** roles. Separate the two hats deliberately:
+
+- Before writing a new milestone brief, run `pnpm verify:gate` and the full gate, and write an evidence-based review in `docs/reviews/M<x>.md` (never accept a milestone on memory or your own prior summary).
+- Archive every milestone brief in `docs/briefs/M<x>.md` (starting from `M4.5b`).
+- A milestone closes only when local gates pass AND the owner confirms GitHub Actions CI is green.
+- Keep explanations to the owner in plain language and clearly state what is needed from him (CI screenshot, product decisions, hands-on walkthrough).
 
 ## Reporting
 
