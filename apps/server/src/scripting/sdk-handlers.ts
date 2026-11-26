@@ -1,0 +1,242 @@
+import type { AuthUser, DataRecord, ListDataResponse } from "@erp/shared";
+import { DataError } from "../data/errors.js";
+import type { DataAction, PermissionService } from "../data/permissions.js";
+import { type ListQueryInput, QueryService } from "../data/query.js";
+import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
+import type { DbExecutor } from "../metadata/repository.js";
+import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
+import { ScriptError } from "./errors.js";
+import type { HostBridgeHandler } from "./runner.js";
+
+const MAX_GET_MANY_IDS = 100;
+
+export interface CreateSdkHostHandlersOptions {
+  trx: DbExecutor;
+  cache: ModelRuntimeCache;
+  permissions: PermissionService;
+  dispatcher: ScriptDispatcher;
+  actor: AuthUser;
+  companyId: string | null;
+  correlationId: string | null;
+  depth: number;
+  budget: HookBudget;
+  maxDbCalls?: number;
+  logError?: (err: unknown) => void;
+}
+
+function asNonEmptyString(value: unknown, label: string): string {
+  if (typeof value !== "string" || value.length === 0) {
+    throw new ScriptError("INVALID_INPUT", `Expected non-empty string for "${label}"`, 400);
+  }
+  return value;
+}
+
+function asRecordObject(value: unknown): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new ScriptError("INVALID_INPUT", "Expected an object argument", 400);
+  }
+  return value as Record<string, unknown>;
+}
+
+function normalizeListQuery(rawOptions: unknown): ListQueryInput {
+  if (rawOptions === undefined || rawOptions === null) {
+    return {};
+  }
+  const opts = asRecordObject(rawOptions);
+  const query: ListQueryInput = {};
+
+  if (opts.filter !== undefined && opts.filter !== null) {
+    query.filter = typeof opts.filter === "string" ? opts.filter : JSON.stringify(opts.filter);
+  }
+  if (opts.sort !== undefined && opts.sort !== null) {
+    query.sort = Array.isArray(opts.sort)
+      ? opts.sort.map((s) => String(s)).join(",")
+      : String(opts.sort);
+  }
+  if (opts.fields !== undefined && opts.fields !== null) {
+    query.fields = Array.isArray(opts.fields)
+      ? opts.fields.map((f) => String(f)).join(",")
+      : String(opts.fields);
+  }
+  if (opts.limit !== undefined) {
+    query.limit = opts.limit;
+  }
+  if (opts.offset !== undefined) {
+    query.offset = opts.offset;
+  }
+
+  return query;
+}
+
+export function createSdkHostHandlers(
+  options: CreateSdkHostHandlersOptions,
+): Record<string, HostBridgeHandler> {
+  const {
+    trx,
+    cache,
+    permissions,
+    dispatcher,
+    actor,
+    companyId,
+    correlationId,
+    depth,
+    budget,
+    maxDbCalls = 50,
+    logError,
+  } = options;
+
+  const queries = new QueryService(trx, cache, logError);
+  let dbCallCount = 0;
+
+  function recordDbCall(): void {
+    dbCallCount += 1;
+    if (dbCallCount > maxDbCalls) {
+      throw new ScriptError(
+        "SCRIPT_DB_LIMIT",
+        `Script exceeded maximum of ${maxDbCalls} database calls`,
+        400,
+      );
+    }
+  }
+
+  async function resolveAndAuthorize(
+    appApiName: string,
+    modelApiName: string,
+    action: DataAction,
+  ): Promise<ModelRuntime> {
+    const runtime = await cache.resolveByApiName(trx, appApiName, modelApiName);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+    }
+    await permissions.assertPermission(actor, runtime.modelId, action);
+    if (runtime.scope === "company" && !companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+    return runtime;
+  }
+
+  const assertExpandRead = (targetModelId: string): Promise<void> =>
+    permissions.assertPermission(actor, targetModelId, "read");
+
+  return {
+    "db.get": async (rawArgs: unknown): Promise<DataRecord> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const id = asNonEmptyString(args.id, "id");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      return queries.getRecord(app, model, id, {}, assertExpandRead, runtime, companyId);
+    },
+
+    "db.getMany": async (rawArgs: unknown): Promise<DataRecord[]> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      if (!Array.isArray(args.ids)) {
+        throw new ScriptError("INVALID_INPUT", "db.getMany requires an array of IDs", 400);
+      }
+      if (args.ids.length > MAX_GET_MANY_IDS) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `db.getMany accepts at most ${MAX_GET_MANY_IDS} IDs`,
+          400,
+        );
+      }
+      const uniqueIds = Array.from(new Set(args.ids.map((v) => asNonEmptyString(v, "ids[]"))));
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      if (uniqueIds.length === 0) {
+        return [];
+      }
+      const res = await queries.listRecords(
+        app,
+        model,
+        {
+          filter: JSON.stringify({ field: "id", op: "in", value: uniqueIds }),
+          limit: uniqueIds.length,
+        },
+        assertExpandRead,
+        runtime,
+        companyId,
+      );
+      return res.data;
+    },
+
+    "db.query": async (rawArgs: unknown): Promise<ListDataResponse> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const query = normalizeListQuery(args.options);
+      return queries.listRecords(app, model, query, assertExpandRead, runtime, companyId);
+    },
+
+    "db.create": async (rawArgs: unknown): Promise<DataRecord> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      await resolveAndAuthorize(app, model, "create");
+      return dispatcher.createRecordWithHooks({
+        trx,
+        appApiName: app,
+        modelApiName: model,
+        body: args.data,
+        actor,
+        companyId,
+        correlationId,
+        depth: depth + 1,
+        budget,
+      });
+    },
+
+    "db.update": async (rawArgs: unknown): Promise<DataRecord> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const id = asNonEmptyString(args.id, "id");
+      await resolveAndAuthorize(app, model, "update");
+      return dispatcher.updateRecordWithHooks({
+        trx,
+        appApiName: app,
+        modelApiName: model,
+        id,
+        body: args.data,
+        actor,
+        companyId,
+        ifMatch: null,
+        correlationId,
+        depth: depth + 1,
+        budget,
+      });
+    },
+
+    "db.delete": async (rawArgs: unknown): Promise<{ deleted: true }> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const id = asNonEmptyString(args.id, "id");
+      await resolveAndAuthorize(app, model, "delete");
+      await dispatcher.deleteRecordWithHooks({
+        trx,
+        appApiName: app,
+        modelApiName: model,
+        id,
+        actor,
+        companyId,
+        ifMatch: null,
+        correlationId,
+        depth: depth + 1,
+        budget,
+      });
+      return { deleted: true };
+    },
+  };
+}

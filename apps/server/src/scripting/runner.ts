@@ -7,6 +7,7 @@ export const DEFAULT_SCRIPT_TIMEOUT_MS = 500;
 export const DEFAULT_SCRIPT_MEMORY_LIMIT_BYTES = 16 * 1024 * 1024;
 export const DEFAULT_SCRIPT_MAX_STACK_BYTES = 256 * 1024;
 const HOST_BRIDGE_BUFFER_BYTES = 1024 * 1024;
+const HOST_ERR_PREFIX = "__HOST_ERR__:";
 
 export type HostBridgeHandler = (args: unknown) => Promise<unknown>;
 
@@ -21,6 +22,11 @@ export interface RunSandboxedScriptOptions {
 }
 
 function resolveWorkerSpec(): { url: URL; execArgv: string[] } {
+  if (import.meta.url.endsWith(".ts")) {
+    const siblingTs = new URL("./worker.ts", import.meta.url);
+    return { url: siblingTs, execArgv: ["--import", "tsx"] };
+  }
+
   const siblingJs = new URL("./worker.js", import.meta.url);
   if (fs.existsSync(fileURLToPath(siblingJs))) {
     return { url: siblingJs, execArgv: [] };
@@ -61,26 +67,45 @@ export async function runSandboxedScript(
     const startedAt = Date.now();
     const worker = new Worker(url, { workerData, execArgv });
 
+    let hardTimer: NodeJS.Timeout | null = null;
+
     const finish = (res: SandboxWorkerResult): void => {
       if (settled) {
         return;
       }
       settled = true;
-      clearTimeout(hardTimer);
+      if (hardTimer) {
+        clearTimeout(hardTimer);
+        hardTimer = null;
+      }
       void worker.terminate();
       resolve(res);
     };
 
-    const hardTimer = setTimeout(() => {
-      finish({
-        status: "timeout",
-        result: null,
-        logs: [],
-        durationMs: Date.now() - startedAt,
-        errorCode: "SCRIPT_TIMEOUT",
-        errorMessage: `Script worker exceeded hard timeout (${timeoutMs + 500}ms)`,
-      });
-    }, timeoutMs + 500);
+    const armHardTimer = (): void => {
+      if (hardTimer) {
+        clearTimeout(hardTimer);
+      }
+      hardTimer = setTimeout(() => {
+        finish({
+          status: "timeout",
+          result: null,
+          logs: [],
+          durationMs: Date.now() - startedAt,
+          errorCode: "SCRIPT_TIMEOUT",
+          errorMessage: `Script worker exceeded hard timeout (${timeoutMs + 500}ms)`,
+        });
+      }, timeoutMs + 500);
+    };
+
+    const pauseHardTimer = (): void => {
+      if (hardTimer) {
+        clearTimeout(hardTimer);
+        hardTimer = null;
+      }
+    };
+
+    armHardTimer();
 
     worker.on("message", (msg: unknown) => {
       if (typeof msg !== "object" || msg === null || !("type" in msg)) {
@@ -105,6 +130,7 @@ export async function runSandboxedScript(
         const dataBytes = new Uint8Array(sab, 8);
 
         const writeResponse = (status: 1 | 2, text: string): void => {
+          armHardTimer();
           const buf = Buffer.from(text, "utf8");
           const maxBytes = dataBytes.byteLength;
           if (buf.byteLength > maxBytes) {
@@ -134,11 +160,24 @@ export async function runSandboxedScript(
           return;
         }
 
+        pauseHardTimer();
         void handler(parsedArgs)
           .then((result) => {
             writeResponse(1, JSON.stringify(result ?? null));
           })
           .catch((err: unknown) => {
+            const errObj =
+              typeof err === "object" && err !== null ? (err as Record<string, unknown>) : null;
+            if (errObj && typeof errObj.code === "string") {
+              const payload = {
+                code: errObj.code,
+                message: err instanceof Error ? err.message : String(err),
+                statusCode: typeof errObj.statusCode === "number" ? errObj.statusCode : 400,
+                ...(Array.isArray(errObj.details) ? { details: errObj.details } : {}),
+              };
+              writeResponse(2, `${HOST_ERR_PREFIX}${JSON.stringify(payload)}`);
+              return;
+            }
             writeResponse(2, err instanceof Error ? err.message : String(err));
           });
       }

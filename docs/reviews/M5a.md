@@ -1,10 +1,10 @@
 # Review of M5a — Sandboxed Scripting Runtime, Exact Decimal & Script Storage
 
-- **Reviewed scope:** `T5a.0`–`T5a.6` (working tree / ready to commit on `main`)
+- **Reviewed scope:** `T5a.0`–`T5a.6` (commit `684104f` on `main`)
 - **Previous milestone commit:** `654ea71` (`M4.6`, CI confirmed green)
 - **Reviewer:** Antigravity (CTO / Technical Project Manager hat)
 - **Date:** 2026-11-26
-- **Verdict:** **`accepted pending CI`** (all local gates, `T01`–`T16`, `pnpm verify:gate` `409/409`, `TZ=Pacific/Auckland` web unit `58/58`, and fresh-Postgres E2E `132/132` passed cleanly; formally closes when owner confirms GitHub Actions CI is green after push).
+- **Verdict:** **`accepted`** (all local gates, `T01`–`T16`, `pnpm verify:gate` `409/409`, `TZ=Pacific/Auckland` web unit `58/58`, fresh-Postgres E2E `132/132` passed cleanly, and owner confirmed GitHub Actions CI green on `684104f` on 2026-11-26).
 
 ---
 

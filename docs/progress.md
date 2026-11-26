@@ -1862,3 +1862,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M5a`, confirm GitHub Actions CI green, and confirm readiness for `M5b` (Data SDK + lifecycle hooks).
 
 **Test totals:** server `409 tests in 57 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.
+
+## T5b.0–T5b.4 — M5b Data Engine SDK & Transactional Lifecycle Hooks — 2026-11-26
+
+**Built:**
+
+- Closed `M5a` (`684104f`) as **`accepted`** in `docs/reviews/M5a.md`, updated `docs/PROJECT_MEMORY.md`, and archived `docs/briefs/M5b.md`.
+- Added `"SCRIPT_RECURSION_LIMIT"`, `"SCRIPT_DB_LIMIT"`, and `"SCRIPT_HOOK_BUDGET_EXCEEDED"` to `ERROR_CODES` (`packages/shared/src/errors.ts`), `ScriptErrorCode` (`apps/server/src/scripting/errors.ts`), and EN/AR i18n (`apps/web/src/lib/i18n/en.json`, `ar.json`).
+- Updated `apps/server/src/scripting/compiler.ts` (`db` 5th argument on `__sm_script_entry`), `apps/server/src/scripting/worker.ts` (frozen synchronous `db` SDK backed by `__hostCall`, `__HOST_ERR__:<json>` structured error propagation, host-call time excluded from CPU `deadline`), and `apps/server/src/scripting/runner.ts` (structured `__HOST_ERR__:` serialization, `hardTimer` pause during `host_call`, `.ts` worker resolution fix).
+- Created `apps/server/src/scripting/sdk-handlers.ts` (`createSdkHostHandlers` delegating strictly through `QueryService`/`ScriptDispatcher`/`PermissionService` for `C38` compliance) and `apps/server/src/scripting/dispatcher.ts` (`ScriptDispatcher` with fast path, `A -> Z` hook ordering, blocked system fields, out-of-band `_sys_script_logs` flush in `finally`, and `10` / `20` / `50` safety budgets).
+- Wired `ScriptDispatcher` into `POST /data/:app/:model`, `PATCH /data/:app/:model/:id`, and `DELETE /data/:app/:model/:id` in `apps/server/src/routes/data.ts`.
+- Added `apps/server/test/m5b.hooks.gate.test.ts` (`T17`–`T28`), registered `T01`–`T28` in `scripts/verify-gate.mjs` (`421/421`), and wrote `docs/reviews/M5b.md`.
+
+**Tested (Full M5b Gate against fresh Postgres):**
+
+- `pnpm format && pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — **PASSED** (`421/421` scenarios, `0` violations, `0` lint warnings).
+- `pnpm --filter @erp/server test test/m5b.hooks.gate.test.ts` — **PASSED** (`12 passed (12)` in `14.82s`).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`421` server in `58` files, `1` shared in `1` file, `58` web unit in `11` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`132 passed (4.1m)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — frozen `db` SDK + `__HOST_ERR__:` bridge, host-call time excluded from CPU budget, `ScriptDispatcher` fast path + `C38` compliance + out-of-band log flush, and `10`/`20`/`50` budgets.)
+
+**Open questions for Owner:** Approve commit & push of `M5b`, confirm GitHub Actions CI green, and confirm readiness for `M5c` (Declarative Rules Engine).
+
+**Test totals:** server `421 tests in 58 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.

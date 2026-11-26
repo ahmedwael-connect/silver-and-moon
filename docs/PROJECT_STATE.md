@@ -53,8 +53,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M4.5c     | Done   | Arabic translations (`ar.json`), `erp:lang` switcher, `ar-EG-u-nu-latn` formatting, full-app RTL QA            |
 | M4.6      | Done   | Self-hosting package: Dockerfile, Caddyfile, prod compose, init-prod-env, backup/restore, DEPLOY.md, AGPL-3.0  |
 | M5a       | Done   | Scripting runtime & storage: BigInt Decimal, migration 008, esbuild guard, QuickJS sandbox, SAB bridge, API    |
+| M5b       | Done   | Data Engine SDK (`db.get/getMany/query/create/update/delete`) & transactional `ScriptDispatcher` hooks         |
 
-**Current Test Totals:** 409 tests in 57 files (`apps/server`), 1 test in 1 file (`packages/shared`), 58 unit tests in 11 files (`apps/web`), 132 Playwright E2E tests in 10 files (`apps/web`).
+**Current Test Totals:** 421 tests in 58 files (`apps/server`), 1 test in 1 file (`packages/shared`), 58 unit tests in 11 files (`apps/web`), 132 Playwright E2E tests in 10 files (`apps/web`).
 
 ## Architectural Invariants
 

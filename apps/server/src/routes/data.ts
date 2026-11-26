@@ -1,11 +1,13 @@
+import type { AuthUser } from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { resolveActiveCompany } from "../data/company-context.js";
 import { DataError } from "../data/errors.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
-import { parseIfMatchHeader, RecordService } from "../data/service.js";
+import { parseIfMatchHeader } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
+import { ScriptDispatcher } from "../scripting/dispatcher.js";
 
 export interface DataRoutesOptions {
   runtimeCache?: ModelRuntimeCache;
@@ -22,7 +24,7 @@ export async function registerDataRoutes(
   const logError = (err: unknown): void => {
     app.log.error({ err }, "Unexpected database error in data API");
   };
-  const records = new RecordService(db, cache, logError);
+  const dispatcher = new ScriptDispatcher(db, cache, { logError });
   const queries = new QueryService(db, cache, logError);
 
   async function resolveAndAuthorize(
@@ -33,7 +35,7 @@ export async function registerDataRoutes(
   ): Promise<{
     runtime: ModelRuntime;
     userId: string;
-    authUser: { id: string; roles: string[] };
+    authUser: AuthUser;
     companyId: string | null;
   }> {
     const user = request.user;
@@ -85,21 +87,22 @@ export async function registerDataRoutes(
     "/data/:app/:model",
     { preHandler: authPreHandler },
     async (request, reply) => {
-      const { runtime, userId, companyId } = await resolveAndAuthorize(
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
         request.params.model,
         "create",
       );
 
-      const created = await records.createRecord(
-        request.params.app,
-        request.params.model,
-        request.body,
-        userId,
+      const created = await dispatcher.createRecordWithHooks({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        body: request.body,
+        actor: authUser,
         runtime,
         companyId,
-      );
+        correlationId: request.id,
+      });
       return reply.status(201).send({ data: created });
     },
   );
@@ -132,23 +135,24 @@ export async function registerDataRoutes(
     { preHandler: authPreHandler },
     async (request) => {
       const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
-      const { runtime, userId, companyId } = await resolveAndAuthorize(
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
         request.params.model,
         "update",
       );
 
-      const updated = await records.updateRecord(
-        request.params.app,
-        request.params.model,
-        request.params.id,
-        request.body,
-        userId,
+      const updated = await dispatcher.updateRecordWithHooks({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        id: request.params.id,
+        body: request.body,
+        actor: authUser,
         runtime,
         companyId,
         ifMatch,
-      );
+        correlationId: request.id,
+      });
       return { data: updated };
     },
   );
@@ -158,21 +162,23 @@ export async function registerDataRoutes(
     { preHandler: authPreHandler },
     async (request, reply) => {
       const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
-      const { runtime, companyId } = await resolveAndAuthorize(
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
         request.params.model,
         "delete",
       );
 
-      await records.deleteRecord(
-        request.params.app,
-        request.params.model,
-        request.params.id,
+      await dispatcher.deleteRecordWithHooks({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        id: request.params.id,
+        actor: authUser,
         runtime,
         companyId,
         ifMatch,
-      );
+        correlationId: request.id,
+      });
       return reply.status(204).send();
     },
   );

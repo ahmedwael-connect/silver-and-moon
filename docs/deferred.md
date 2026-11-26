@@ -18,6 +18,7 @@
 - **M4.5c:** Arabic translations (`ar.json` with 100% key/placeholder parity), `erp:lang` language switcher, `ar-EG-u-nu-latn` formatting, and full-app RTL QA (`V42`–`V46`, `I01`–`I08`, physical-CSS guard in `verify:gate`).
 - **M4.6:** Self-hosting package (multi-stage `Dockerfile`, `deploy/Caddyfile`, `docker-compose.prod.yml`, `scripts/init-prod-env.mjs`, `scripts/backup.sh`, `scripts/restore.sh`, `docs/DEPLOY.md`, `LICENSE` AGPL-3.0, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `O01`–`O06`, and live Docker smoke test).
 - **M5a:** Sandboxed QuickJS scripting runtime, exact `BigInt` `Decimal`, migration `008_scripting.ts`, `esbuild` TS subset guard, `SharedArrayBuffer` host-call bridge (`T10`), and `/meta/scripts` CRUD/versions/logs/dry-run API (`T01`–`T16`).
+- **M5b:** In-sandbox synchronous `db` SDK (`get`, `getMany`, `query`, `create`, `update`, `delete`), structured `__HOST_ERR__:` error bridge, transactional `ScriptDispatcher` (`before_*` / `after_*` hooks wired into `/data/:app/:model`), out-of-band log persistence, and recursion/DB/hook budgets (`T17`–`T28`).
 
 ## Still deferred
 
@@ -27,7 +28,7 @@
 - **Deferred from M4.3:** Server-side validation rejecting blank (`""` or whitespace-only) required `text` values (M4.3 UI blocks blank required text while server keeps accepting `""`), builder-configured form layouts/sections/tabs and text widget variants (multi-line, rich text, toggles vs radio), "Save and new", duplicate record, inline create in relation picker, and internal identifier renaming (`@erp/*`, `erp_session`, `erp:` localStorage prefix, Docker names — deferred to M4.6/M8).
 - **Known M4.1 UI limitation:** A user with **no company memberships** can still access `shared` models via the HTTP Data API, but the UI routes company views under `/c/:companyCode/...` and displays a "no company access, ask an administrator" page. Shared-model-only UI without a company is deferred.
 - **i18n / RTL & Dark Mode:** Groundwork (`i18next` `t()` keys and logical CSS utilities + `dir` attribute plumbing) lands in M4.1; Arabic translation, RTL visual QA, and dark mode are deferred.
-- **M5:** Sandboxed QuickJS scripting runtime and scripting hooks (`before`/`after` create).
+- **M5c:** Declarative rules engine (field validations, defaults, computed expressions).
 - **Beyond M3.6:**
   - Per-company roles (roles remain global in v1), consolidated multi-company views, and intercompany transactions.
   - Company hierarchy (`_sys_companies.parent_id` is reserved and unused) and hard-deleting companies (deactivate only).

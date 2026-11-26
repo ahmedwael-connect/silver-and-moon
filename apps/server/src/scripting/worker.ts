@@ -21,10 +21,43 @@ export interface SandboxWorkerResult {
   durationMs: number;
   errorCode: string | null;
   errorMessage: string | null;
+  errorStatusCode?: number;
   fieldErrors?: ScriptFieldError[];
 }
 
 const ABORT_PREFIX = "__SM_ABORT__:";
+const HOST_ERR_PREFIX = "__HOST_ERR__:";
+
+function parseHostErrorPayload(message: string): {
+  code: string;
+  message: string;
+  statusCode: number;
+  fieldErrors?: ScriptFieldError[];
+} | null {
+  const idx = message.indexOf(HOST_ERR_PREFIX);
+  if (idx === -1) {
+    return null;
+  }
+  const raw = message.slice(idx + HOST_ERR_PREFIX.length);
+  try {
+    const parsed = JSON.parse(raw) as {
+      code?: unknown;
+      message?: unknown;
+      statusCode?: unknown;
+      details?: unknown;
+    };
+    return {
+      code: typeof parsed.code === "string" && parsed.code ? parsed.code : "SCRIPT_RUNTIME_ERROR",
+      message: typeof parsed.message === "string" ? parsed.message : "Host bridge call failed",
+      statusCode: typeof parsed.statusCode === "number" ? parsed.statusCode : 400,
+      ...(Array.isArray(parsed.details)
+        ? { fieldErrors: parsed.details as ScriptFieldError[] }
+        : {}),
+    };
+  } catch {
+    return null;
+  }
+}
 
 function parseAbortPayload(message: string): {
   code: string;
@@ -57,7 +90,7 @@ function parseAbortPayload(message: string): {
 async function run(): Promise<void> {
   const data = workerData as SandboxWorkerData;
   const startedAt = Date.now();
-  const deadline = startedAt + data.timeoutMs;
+  let deadline = startedAt + data.timeoutMs;
   const logs: ScriptLogItem[] = [];
 
   const QuickJS = await getQuickJS();
@@ -115,7 +148,7 @@ async function run(): Promise<void> {
       }
       const method = String(vm.dump(methodH) ?? "");
       const argsJson = argsJsonH ? String(vm.dump(argsJsonH) ?? "null") : "null";
-      const remainingMs = Math.max(1, deadline - Date.now());
+      const hostStart = Date.now();
 
       const ctrl = new Int32Array(data.sab, 0, 2);
       const dataBytes = new Uint8Array(data.sab, 8);
@@ -123,7 +156,8 @@ async function run(): Promise<void> {
       Atomics.store(ctrl, 1, 0);
 
       parentPort.postMessage({ type: "host_call", method, argsJson });
-      const waitStatus = Atomics.wait(ctrl, 0, 0, remainingMs);
+      const waitStatus = Atomics.wait(ctrl, 0, 0, 15_000);
+      deadline += Date.now() - hostStart;
       if (waitStatus === "timed-out") {
         throw new Error("Host bridge call timed out");
       }
@@ -138,7 +172,78 @@ async function run(): Promise<void> {
       return vm.newString(text);
     });
 
-    // 5. Build ctx inside QuickJS from JSON + deterministic now()
+    // 5. Build frozen synchronous db SDK inside QuickJS backed by __hostCall
+    const dbBuilderRes = vm.evalCode(
+      `
+      (function(__hostCall) {
+        "use strict";
+        function callHost(method, args) {
+          try {
+            var raw = __hostCall(method, JSON.stringify(args));
+            return JSON.parse(raw);
+          } catch (err) {
+            var msg = err && typeof err.message === "string" ? err.message : String(err);
+            var prefix = "${HOST_ERR_PREFIX}";
+            var idx = msg.indexOf(prefix);
+            if (idx !== -1) {
+              var jsonStr = msg.slice(idx + prefix.length);
+              var e = new Error(prefix + jsonStr);
+              try {
+                var parsed = JSON.parse(jsonStr);
+                if (parsed && typeof parsed.code === "string") {
+                  e.code = parsed.code;
+                }
+                if (parsed && typeof parsed.statusCode === "number") {
+                  e.statusCode = parsed.statusCode;
+                }
+                if (parsed && Array.isArray(parsed.details)) {
+                  e.details = parsed.details;
+                }
+              } catch (_) {}
+              throw e;
+            }
+            throw err;
+          }
+        }
+        return Object.freeze({
+          get: function(app, model, id) {
+            return callHost("db.get", { app: app, model: model, id: id });
+          },
+          getMany: function(app, model, ids) {
+            return callHost("db.getMany", { app: app, model: model, ids: ids });
+          },
+          query: function(app, model, options) {
+            return callHost("db.query", { app: app, model: model, options: options || {} });
+          },
+          create: function(app, model, data) {
+            return callHost("db.create", { app: app, model: model, data: data });
+          },
+          update: function(app, model, id, data) {
+            return callHost("db.update", { app: app, model: model, id: id, data: data });
+          },
+          delete: function(app, model, id) {
+            return callHost("db.delete", { app: app, model: model, id: id });
+          }
+        });
+      })
+      `,
+      "db-sdk.js",
+    );
+    if (dbBuilderRes.error) {
+      const errDump = vm.dump(dbBuilderRes.error);
+      dbBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize db SDK: ${JSON.stringify(errDump)}`);
+    }
+    const dbCallRes = vm.callFunction(dbBuilderRes.value, vm.undefined, [hostCallFn]);
+    dbBuilderRes.value.dispose();
+    if (dbCallRes.error) {
+      const errDump = vm.dump(dbCallRes.error);
+      dbCallRes.error.dispose();
+      throw new Error(`Failed to instantiate db SDK: ${JSON.stringify(errDump)}`);
+    }
+    const dbObj = dbCallRes.value;
+
+    // 6. Build ctx inside QuickJS from JSON + deterministic now()
     const ctxExpr = `(function() { var c = ${data.ctxJson}; c.now = function() { return ${JSON.stringify(data.nowIso)}; }; return c; })()`;
     const ctxRes = vm.evalCode(ctxExpr, "ctx.js");
     if (ctxRes.error) {
@@ -175,7 +280,7 @@ async function run(): Promise<void> {
     hardenRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -204,6 +309,7 @@ async function run(): Promise<void> {
       decGlobal,
       logObj,
       abortFn,
+      dbObj,
       hostCallFn,
     ]);
 
@@ -212,6 +318,7 @@ async function run(): Promise<void> {
     ctxRes.value.dispose();
     logObj.dispose();
     abortFn.dispose();
+    dbObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;
@@ -236,6 +343,32 @@ async function run(): Promise<void> {
             errorCode: abortInfo.code,
             errorMessage: abortInfo.message,
             ...(abortInfo.fieldErrors ? { fieldErrors: abortInfo.fieldErrors } : {}),
+          } satisfies SandboxWorkerResult,
+        });
+        return;
+      }
+
+      const hostErrInfo = parseHostErrorPayload(rawMsg);
+      if (hostErrInfo) {
+        const mappedStatus: ScriptRunStatus =
+          hostErrInfo.code === "SCRIPT_TIMEOUT"
+            ? "timeout"
+            : hostErrInfo.code === "SCRIPT_MEMORY_LIMIT"
+              ? "memory_limit"
+              : hostErrInfo.code === "SCRIPT_ABORTED"
+                ? "aborted"
+                : "error";
+        parentPort?.postMessage({
+          type: "result",
+          payload: {
+            status: mappedStatus,
+            result: null,
+            logs,
+            durationMs,
+            errorCode: hostErrInfo.code,
+            errorMessage: hostErrInfo.message,
+            errorStatusCode: hostErrInfo.statusCode,
+            ...(hostErrInfo.fieldErrors ? { fieldErrors: hostErrInfo.fieldErrors } : {}),
           } satisfies SandboxWorkerResult,
         });
         return;
