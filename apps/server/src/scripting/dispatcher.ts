@@ -12,6 +12,7 @@ import { QueryService } from "../data/query.js";
 import { RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import { evaluateModelRules } from "../rules/evaluator.js";
 import { ScriptError } from "./errors.js";
 import { runSandboxedScript } from "./runner.js";
 import { createSdkHostHandlers } from "./sdk-handlers.js";
@@ -201,6 +202,17 @@ export class ScriptDispatcher {
     return row !== undefined;
   }
 
+  private async hasEnabledRules(executor: DbExecutor, modelId: string): Promise<boolean> {
+    const row = await executor
+      .selectFrom("_sys_rules")
+      .select(["id"])
+      .where("model_id", "=", modelId)
+      .where("enabled", "=", true)
+      .limit(1)
+      .executeTakeFirst();
+    return row !== undefined;
+  }
+
   private async loadHooks(
     executor: DbExecutor,
     modelId: string,
@@ -339,11 +351,11 @@ export class ScriptDispatcher {
       ));
 
     if (!params.trx) {
-      const hasHooks = await this.hasEnabledHooks(this.db, runtime.modelId, [
-        "before_create",
-        "after_create",
+      const [hasHooks, hasRules] = await Promise.all([
+        this.hasEnabledHooks(this.db, runtime.modelId, ["before_create", "after_create"]),
+        this.hasEnabledRules(this.db, runtime.modelId),
       ]);
-      if (!hasHooks) {
+      if (!hasHooks && !hasRules) {
         return new RecordService(this.db, this.cache, this.logError).createRecord(
           params.appApiName,
           params.modelApiName,
@@ -359,8 +371,14 @@ export class ScriptDispatcher {
     const isTopLevel = params.trx === undefined;
 
     const runInTrx = async (trx: DbExecutor): Promise<DataRecord> => {
+      let currentBody = await evaluateModelRules({
+        trx,
+        runtime,
+        mode: "create",
+        payload: params.body,
+      });
+
       const beforeHooks = await this.loadHooks(trx, runtime.modelId, "before_create");
-      let currentBody = params.body;
 
       await this.executeHookBatch({
         trx,
@@ -443,11 +461,11 @@ export class ScriptDispatcher {
       ));
 
     if (!params.trx) {
-      const hasHooks = await this.hasEnabledHooks(this.db, runtime.modelId, [
-        "before_update",
-        "after_update",
+      const [hasHooks, hasRules] = await Promise.all([
+        this.hasEnabledHooks(this.db, runtime.modelId, ["before_update", "after_update"]),
+        this.hasEnabledRules(this.db, runtime.modelId),
       ]);
-      if (!hasHooks) {
+      if (!hasHooks && !hasRules) {
         return new RecordService(this.db, this.cache, this.logError).updateRecord(
           params.appApiName,
           params.modelApiName,
@@ -475,8 +493,15 @@ export class ScriptDispatcher {
         params.companyId,
       );
 
+      let currentBody = await evaluateModelRules({
+        trx,
+        runtime,
+        mode: "update",
+        payload: params.body,
+        previous,
+      });
+
       const beforeHooks = await this.loadHooks(trx, runtime.modelId, "before_update");
-      let currentBody = params.body;
 
       await this.executeHookBatch({
         trx,

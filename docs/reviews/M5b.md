@@ -1,10 +1,10 @@
 # Review of M5b — Data Engine SDK & Transactional Lifecycle Hooks
 
-- **Reviewed scope:** `T5b.0`–`T5b.4` (working tree / ready to commit on `main`)
+- **Reviewed scope:** `T5b.0`–`T5b.4` (`c58e665` on `main`)
 - **Previous milestone commit:** `684104f` (`M5a`, CI confirmed green)
 - **Reviewer:** Antigravity (CTO / Technical Project Manager hat)
 - **Date:** 2026-11-26
-- **Verdict:** **`accepted pending CI`** (all local gates, `T17`–`T28`, `pnpm verify:gate` `421/421`, `TZ=Pacific/Auckland` web unit `58/58`, and fresh-Postgres E2E `132/132` passed cleanly; formally closes when owner confirms GitHub Actions CI is green after push).
+- **Verdict:** **`accepted`** (`c58e665` — all local gates, `T17`–`T28`, `pnpm verify:gate` `421/421`, `TZ=Pacific/Auckland` web unit `58/58`, fresh-Postgres E2E `132/132`, and GitHub Actions CI confirmed green by owner on 2026-11-26).
 
 ---
 

@@ -34,6 +34,7 @@ import {
 } from "@/features/records/form-schema";
 import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
+import { evaluateFormUiRules } from "@/features/records/ui-rules";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { createRecord, deleteRecord, fetchRecord, updateRecord } from "@/lib/api/data";
@@ -266,6 +267,11 @@ function RecordFormEditor({
   });
 
   const watchedValues = watch();
+
+  const uiRuleState = useMemo(
+    () => evaluateFormUiRules(model.uiRules, watchedValues),
+    [model.uiRules, watchedValues],
+  );
 
   const dirtyInfo = useMemo(() => {
     if (isReadOnly) {
@@ -703,6 +709,10 @@ function RecordFormEditor({
         className="grid grid-cols-1 gap-5 rounded-lg border border-border bg-card p-6 lg:grid-cols-2"
       >
         {orderedFields.map((field) => {
+          if (uiRuleState.hiddenFields.has(field.apiName)) {
+            return null;
+          }
+          const isFieldReadOnly = uiRuleState.readonlyFields.has(field.apiName);
           const inputId = `field-${field.apiName}`;
           const errorId = `error-${field.apiName}`;
           const fieldErr = errors[field.apiName];
@@ -731,7 +741,7 @@ function RecordFormEditor({
                     value={rhfField.value ?? ""}
                     onChange={(nextVal) => rhfField.onChange(nextVal)}
                     onBlur={rhfField.onBlur}
-                    disabled={isReadOnly || isSaving}
+                    disabled={isReadOnly || isSaving || isFieldReadOnly}
                     hasError={Boolean(errMessage)}
                     ariaDescribedBy={errMessage ? errorId : undefined}
                     companyCode={companyCode}

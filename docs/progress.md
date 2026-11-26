@@ -1886,3 +1886,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M5b`, confirm GitHub Actions CI green, and confirm readiness for `M5c` (Declarative Rules Engine).
 
 **Test totals:** server `421 tests in 58 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.
+
+## T5c.0–T5c.5 — M5c Declarative Rules Engine — 2026-11-26
+
+**Built:**
+
+- Closed `M5b` (`c58e665`) as **`accepted`** in `docs/reviews/M5b.md`, updated `docs/PROJECT_MEMORY.md`, and archived `docs/briefs/M5c.md`.
+- Built zero-dependency expression parser/evaluator + topological sorter (`packages/shared/src/expression.ts`), rule contracts (`packages/shared/src/rules.ts`), `CatalogModelSchema.uiRules` (`packages/shared/src/catalog.ts`), and 5 `RULE_*` error codes (`packages/shared/src/errors.ts`, `apps/web/src/lib/i18n/en.json`, `ar.json`).
+- Added migration `009_declarative_rules.ts` (`_sys_rules`), registered it in `migrate.ts` & `db/client.ts`, and built `RuleError`, `RuleService`, and `/meta/rules` CRUD routes (`apps/server/src/rules/`, `apps/server/src/routes/rules.ts`).
+- Built `evaluateModelRules` (`apps/server/src/rules/evaluator.ts`), wired it into `ScriptDispatcher` (`apps/server/src/scripting/dispatcher.ts`) before `before_*` scripts, and exposed `uiRules` in `CatalogService.getCatalog` via `json_agg` (`apps/server/src/data/catalog.ts`).
+- Built `evaluateFormUiRules` (`apps/web/src/features/records/ui-rules.ts`), wired live `hidden`/`readonly` evaluation into `RecordFormEditor` (`apps/web/src/routes/record-form.tsx`), and added `V47`–`V48` (`apps/web/src/test/m5c.rules.test.tsx`), `T39` (`apps/web/e2e/m5c.rules.spec.ts`), and `T29`–`T38` (`apps/server/test/m5c.rules.gate.test.ts`).
+- Updated `scripts/verify-gate.mjs` (`434/434`) and wrote `docs/reviews/M5c.md`.
+
+**Tested (Full M5c Gate against fresh Postgres):**
+
+- `pnpm format && pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — **PASSED** (`434/434` scenarios, `0` violations, `0` lint warnings).
+- `pnpm --filter @erp/server test test/m5c.rules.gate.test.ts` — **PASSED** (`10 passed (10)`).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`431` server in `59` files, `1` shared in `1` file, `60` web unit in `12` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`133 passed (4.0m)`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m5c.rules.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`2 passed (7.9s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — pure `Decimal` expression engine, topological sort & cycle rejection, pre-hook evaluation in `ScriptDispatcher`, `json_agg` `uiRules` in `/catalog`, and live `evaluateFormUiRules` in `RecordFormEditor`.)
+
+**Open questions for Owner:** Approve commit & push of `M5c`, confirm GitHub Actions CI green, and confirm readiness for `M6`.
+
+**Test totals:** server `431 tests in 59 files`, shared `1 tests in 1 files`, web unit `60 tests in 12 files`, web E2E `133 tests in 11 files`.

@@ -6,7 +6,9 @@ import type {
   CatalogModel,
   CatalogPermissions,
   CatalogResponse,
+  CatalogUiRule,
 } from "@erp/shared";
+import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { parseStoredSettings } from "../metadata/repository.js";
 
@@ -41,7 +43,32 @@ export class CatalogService {
 
     const activeModels = await this.db
       .selectFrom("_sys_models")
-      .select(["id", "app_id", "api_name", "label", "scope", "revision", "settings"])
+      .select([
+        "id",
+        "app_id",
+        "api_name",
+        "label",
+        "scope",
+        "revision",
+        "settings",
+        sql<CatalogUiRule[]>`coalesce((
+          select json_agg(
+            json_build_object(
+              'name', r.name,
+              'targetField', r.target_field,
+              'effect', r.ui_effect,
+              'expression', r.expression
+            )
+            order by r.name asc
+          )
+          from _sys_rules r
+          where r.model_id = _sys_models.id
+            and r.kind = 'ui_condition'
+            and r.enabled = true
+            and r.target_field is not null
+            and r.ui_effect is not null
+        ), '[]'::json)`.as("ui_rules"),
+      ])
       .where("status", "=", "active")
       .orderBy("created_at", "asc")
       .orderBy("id", "asc")
@@ -189,6 +216,7 @@ export class CatalogService {
         defaultColumns,
         permissions: perms,
         fields: fieldsByModel.get(m.id) ?? [],
+        uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],
       });
       modelsByApp.set(m.app_id, list);
     }

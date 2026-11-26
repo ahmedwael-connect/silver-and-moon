@@ -8,6 +8,7 @@ import { authMigration } from "./migrations/005_auth.js";
 import { multiCompanyMigration } from "./migrations/006_multi_company.js";
 import { modelSettingsMigration } from "./migrations/007_model_settings.js";
 import { scriptingMigration } from "./migrations/008_scripting.js";
+import { declarativeRulesMigration } from "./migrations/009_declarative_rules.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -18,6 +19,7 @@ const migrations: Record<string, Migration> = {
   "006_multi_company": multiCompanyMigration,
   "007_model_settings": modelSettingsMigration,
   "008_scripting": scriptingMigration,
+  "009_declarative_rules": declarativeRulesMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

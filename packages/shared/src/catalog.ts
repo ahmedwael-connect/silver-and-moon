@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
+import { CatalogUiRuleSchema } from "./rules.js";
 
 export const CatalogPermissionsSchema = z.object({
   read: z.boolean(),
@@ -37,6 +38,7 @@ export const CatalogModelSchema = z.object({
   defaultColumns: z.array(z.string()).nullable().optional(),
   permissions: CatalogPermissionsSchema,
   fields: z.array(CatalogFieldSchema),
+  uiRules: z.array(CatalogUiRuleSchema).optional(),
 });
 export type CatalogModel = z.infer<typeof CatalogModelSchema>;
 

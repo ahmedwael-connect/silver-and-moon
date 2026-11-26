@@ -31,6 +31,7 @@ import type { DevUserConfig } from "./config.js";
 import { DataError } from "./data/errors.js";
 import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
+import { RuleError } from "./rules/errors.js";
 import { ScriptError } from "./scripting/errors.js";
 import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
 import { registerAdminRolesLogsRoutes } from "./routes/admin-roles-logs.js";
@@ -42,6 +43,7 @@ import { registerHealthRoutes } from "./routes/health.js";
 import { registerMeRoutes } from "./routes/me.js";
 import { registerMetaRoutes } from "./routes/meta.js";
 import { registerPermissionRoutes } from "./routes/permissions.js";
+import { registerRuleRoutes } from "./routes/rules.js";
 import { registerScriptRoutes } from "./routes/scripts.js";
 
 export interface BuildAppOptions {
@@ -114,11 +116,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.setErrorHandler(
     (
-      error: FastifyError | MetadataError | DataError | AuthError | ScriptError | ZodError,
+      error:
+        FastifyError | MetadataError | DataError | AuthError | ScriptError | RuleError | ZodError,
       request,
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof RuleError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {}),
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof ScriptError) {
         const body: ErrorResponse = {
           error: {
@@ -261,6 +274,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : {}),
   });
   await registerPermissionRoutes(app, options.db, adminPreHandlers);
+  await registerRuleRoutes(app, options.db, adminPreHandlers);
   await registerScriptRoutes(app, options.db, adminPreHandlers);
   await registerCatalogRoutes(app, options.db, authPreHandler);
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers);

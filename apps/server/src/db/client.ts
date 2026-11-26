@@ -3,9 +3,11 @@ import type {
   ModelScope,
   ModelSettings,
   OnDeleteAction,
+  RuleKind,
   ScriptLogItem,
   ScriptRunStatus,
   ScriptTrigger,
+  UiRuleEffect,
 } from "@erp/shared";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
@@ -193,6 +195,27 @@ export interface SysScriptLogsTable {
   created_at: Generated<Date>;
 }
 
+export interface SysRulesTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  label: string;
+  kind: RuleKind;
+  target_field: string | null;
+  watch_field: string | null;
+  expression: string;
+  condition_expr: string | null;
+  message: string | null;
+  ui_effect: UiRuleEffect | null;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -212,6 +235,7 @@ export interface Database {
   _sys_scripts: SysScriptsTable;
   _sys_script_versions: SysScriptVersionsTable;
   _sys_script_logs: SysScriptLogsTable;
+  _sys_rules: SysRulesTable;
 }
 
 export type DbClient = Kysely<Database>;
