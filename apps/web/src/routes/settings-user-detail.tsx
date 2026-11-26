@@ -43,7 +43,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 
 export function SettingsUserDetailPage(): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -206,8 +206,8 @@ export function SettingsUserDetailPage(): ReactElement {
     );
   }
 
-  const createdTs = formatAdminTimestamp(targetUser.createdAt);
-  const lastLoginTs = formatAdminTimestamp(targetUser.lastLoginAt);
+  const createdTs = formatAdminTimestamp(targetUser.createdAt, Date.now(), i18n.language);
+  const lastLoginTs = formatAdminTimestamp(targetUser.lastLoginAt, Date.now(), i18n.language);
   const profileDirty = isProfileSectionDirty(targetUser, { displayName });
   const statusDirty = isStatusSectionDirty(targetUser, isActive);
   const rolesDirty = isRolesSectionDirty(targetUser, roles);

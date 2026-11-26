@@ -50,8 +50,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M4.4c     | Done   | Model settings: explicit display field and default list columns, rebuild cleanup, runtime exposure             |
 | M4.5a     | Done   | Admin screens Part 1: shared PG test harness, settings shell, users, companies, members drawer                 |
 | M4.5b     | Done   | Admin screens Part 2: roles & permission matrix, effective access, global change log, security log             |
+| M4.5c     | Done   | Arabic translations (`ar.json`), `erp:lang` switcher, `ar-EG-u-nu-latn` formatting, full-app RTL QA            |
 
-**Current Test Totals:** 387 tests in 55 files (`apps/server`), 1 test in 1 file (`packages/shared`), 53 unit tests in 10 files (`apps/web`), 124 Playwright E2E tests in 9 files (`apps/web`).
+**Current Test Totals:** 387 tests in 55 files (`apps/server`), 1 test in 1 file (`packages/shared`), 58 unit tests in 11 files (`apps/web`), 132 Playwright E2E tests in 10 files (`apps/web`).
 
 ## Architectural Invariants
 

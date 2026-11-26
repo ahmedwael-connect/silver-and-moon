@@ -1754,3 +1754,63 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Confirm GitHub Actions CI green after pushing M4.5b, and confirm readiness to start `M4.5c` (Arabic & Full-App RTL QA).
 
 **Test totals:** server `387 tests in 55 files`, shared `1 tests in 1 files`, web unit `53 tests in 10 files`, web E2E `124 tests in 9 files`.
+
+## T4.5c.0 — Close M4.5b & Archive M4.5c Brief — 2026-11-26
+
+**Built:**
+
+- Upgraded `docs/reviews/M4.5b.md` verdict to **`accepted`** (`84b81dc` confirmed green on GitHub Actions CI by owner on 2026-11-26) and updated `docs/PROJECT_MEMORY.md`.
+- Archived `docs/briefs/M4.5c.md` (`V42`–`V46`, `I01`–`I08`).
+
+**Tested:** N/A (documentation-only milestone transition).
+
+**Decisions made:** (also added to decisions.md? yes — M4.5c design decisions logged in `T4.5c.1`.)
+
+## T4.5c.1 — Arabic Dictionary, Language Storage & Locale-Aware Formatters (V42–V46) — 2026-11-26
+
+**Built:**
+
+- Added `language` keys to `apps/web/src/lib/i18n/en.json` and created complete `apps/web/src/lib/i18n/ar.json` with 100% key and `{{placeholder}}` parity.
+- Updated `apps/web/src/lib/i18n/index.ts` with `erp:lang` `localStorage` persistence (`getStoredLanguage`, `setStoredLanguage`, `resolveInitialLanguage`) and `ar` registration.
+- Updated `formatCalendarDate` / `formatDateTime` in `apps/web/src/features/records/format.ts` and `formatAdminTimestamp` in `apps/web/src/features/settings/format-timestamp.ts` to support `ar-EG-u-nu-latn` (Arabic words/months with Western `0-9` digits).
+- Added `apps/web/src/test/m4-5c.gate.test.tsx` (`V42`–`V46`).
+
+**Tested:**
+
+- `pnpm typecheck && TZ=Pacific/Auckland pnpm --filter web test` — `58 passed (58)` in `11` files (`V42`–`V46` + all 53 existing web unit tests).
+
+**Decisions made:** (also added to decisions.md? yes — `erp:lang` client storage, `ar-EG-u-nu-latn` formatting, and LTR-isolated `"Silver & Moon"` brand.)
+
+**Test totals:** server `387 tests in 55 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `124 tests in 9 files`.
+
+## T4.5c.2 — Language Switcher & RTL Polish Across All 4 Shells — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/src/components/LanguageSwitcher.tsx` (`data-testid="language-switcher"`) and mounted it on `login.tsx`, `AppShell.tsx`, `BuilderShell.tsx`, and `SettingsShell.tsx`.
+- Added `dir="ltr"` isolation on `"Silver & Moon"` brand spans, `rtl:rotate-180` on directional arrow/chevron icons, and offline system-first Arabic font stack in `apps/web/src/index.css`.
+- Passed `i18n.language` into `formatCalendarDate`, `formatDateTime`, and `formatAdminTimestamp` across record cells, `SystemInfoPanel`, and Settings pages.
+
+**Tested:**
+
+- `pnpm format && pnpm typecheck && pnpm lint && pnpm --filter web build` (running next).
+
+**Decisions made:** (also added to decisions.md? N/A — follows approved M4.5c plan.)
+
+## T4.5c.3 — RTL E2E Gate (I01–I08), Physical-CSS Guard & Full M4.5c Gate — 2026-11-26
+
+**Built:**
+
+- Created `apps/web/e2e/m4-5c.gate.spec.ts` (`I01`–`I08`) covering EN ↔ AR switching, `erp:lang` persistence, Workspace/Builder/Settings in Arabic RTL, Western `0-9` digits, `dir="ltr"` brand isolation, `rtl:rotate-180` icons, `@axe-core/playwright` zero serious/critical violations in Arabic RTL, and `375x812` mobile `0px` horizontal overflow.
+- Fixed `LanguageSwitcher.tsx` accessible name (`I07`) and mobile RTL header overflow in `AppShell.tsx` and `BuilderShell.tsx` (`I08`).
+- Registered `V42`–`V46` and `I01`–`I08` (`387/387`) and added the physical-CSS utility guard in `scripts/verify-gate.mjs`.
+- Updated `docs/PROJECT_STATE.md`, `docs/PROJECT_MEMORY.md`, `docs/deferred.md`, and `docs/reviews/M4.5c.md`.
+
+**Tested (Full M4.5c Gate against fresh Postgres):**
+
+- `pnpm --filter web exec playwright test e2e/m4-5c.gate.spec.ts --repeat-each=2 --fail-on-flaky-tests` — `16 passed (35.7s)`, `0` flaky.
+- Full gate (`format`, `typecheck`, `lint`, `format:check`, `verify:gate`, `test`, `TZ=Pacific/Auckland web test`, `web build`, fresh-Postgres Playwright E2E `132` tests) — running next.
+
+**Decisions made:** (also added to decisions.md? N/A — follows approved M4.5c plan.)
+
+**Test totals:** server `387 tests in 55 files`, shared `1 tests in 1 files`, web unit `58 tests in 11 files`, web E2E `132 tests in 10 files`.

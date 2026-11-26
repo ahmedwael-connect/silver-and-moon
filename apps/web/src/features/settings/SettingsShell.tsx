@@ -15,6 +15,7 @@ import {
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -99,7 +100,7 @@ export function SettingsShell(): ReactElement {
           onClick={() => setMobileNavOpen(false)}
           className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-accent"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
           <span>{t("settings.backToWorkspace")}</span>
         </Link>
       </div>
@@ -133,7 +134,9 @@ export function SettingsShell(): ReactElement {
             )}
           </Button>
           <Link to="/settings" className="flex min-w-0 items-center gap-2 text-base font-semibold">
-            <span className="truncate">{t("brand.name")}</span>
+            <span dir="ltr" className="truncate">
+              {t("brand.name")}
+            </span>
             <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {t("settings.title")}
             </span>
@@ -141,6 +144,7 @@ export function SettingsShell(): ReactElement {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <LanguageSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" data-testid="user-menu-trigger">

@@ -16,12 +16,16 @@ export function SystemInfoPanel({
   scope,
   companyCode,
 }: SystemInfoPanelProps): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const created = record.createdAt ? formatDateTime(record.createdAt) : null;
-  const updated = record.updatedAt ? formatDateTime(record.updatedAt) : null;
+  const created = record.createdAt
+    ? formatDateTime(record.createdAt, undefined, i18n.language)
+    : null;
+  const updated = record.updatedAt
+    ? formatDateTime(record.updatedAt, undefined, i18n.language)
+    : null;
 
   function handleCopyId(): void {
     if (typeof navigator !== "undefined" && navigator.clipboard) {

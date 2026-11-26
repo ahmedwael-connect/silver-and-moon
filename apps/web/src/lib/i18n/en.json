@@ -2,6 +2,13 @@
   "brand": {
     "name": "Silver & Moon"
   },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ar": "العربية",
+    "switchToArabic": "Switch language to Arabic",
+    "switchToEnglish": "Switch language to English"
+  },
   "app": {
     "title": "Silver & Moon",
     "skipToContent": "Skip to main content",

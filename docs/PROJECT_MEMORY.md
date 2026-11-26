@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Developer:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`). Must deliberately separate the two hats via `docs/reviews/`, `docs/briefs/`, and `pnpm verify:gate`.
-- **Current milestone:** `M4.5b` implemented (pending CI confirmation); next milestone is `M4.5c` (Arabic translations, language switcher & full-app RTL QA) before `M4.6` (Self-hosting package).
+- **Current milestone:** `M4.5c` implemented (pending CI confirmation); next milestone is `M4.6` (Self-hosting package).
 - **Next DB migration number:** `008` (migrations `001`–`007` exist in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M4.5a` (`f986a9b`, `CI #18`, `6m 35s`) confirmed green by owner screenshot on 2026-11-26 (`M4.4a` `CI #15` was red and superseded by green `M4.4b`–`M4.5a`; `M4.4c` `CI #17` and `M4.5a` `CI #18` confirm the updated `--fail-on-flaky-tests` workflow).
+- **CI status:** All milestones through `M4.5b` (`84b81dc`) confirmed green by owner on 2026-11-26.
 
 ---
 
@@ -72,7 +72,8 @@
 | `W`    | Web unit (M4.1)               | `W01`–`W10`                   |
 | `E`    | End-to-end (M4.1)             | `E01`–`E13`                   |
 | `X`    | Guards & regressions          | `X01`–`X03`                   |
-| `V`    | Pure web logic (continuous)   | `V01`–`V41` (next: **`V42`**) |
+| `V`    | Pure web logic (continuous)   | `V01`–`V46` (next: **`V47`**) |
+| `I`    | Arabic & RTL E2E (M4.5c)      | `I01`–`I08`                   |
 | `L`    | List views E2E (M4.2)         | `L01`–`L15`                   |
 | `R`    | `If-Match` concurrency (M4.3) | `R01`–`R06`                   |
 | `F`    | Forms E2E (M4.3)              | `F01`–`F19`                   |
@@ -86,7 +87,7 @@
 | `U`    | Admin server (M4.5a–M4.5b)    | `U01`–`U12`                   |
 | `Z`    | Admin E2E (M4.5a–M4.5b)       | `Z01`–`Z28`                   |
 
-**Unused letters:** `I`, `M`, `O`, `T`.
+**Unused letters:** `M`, `O`, `T`.
 
 ---
 

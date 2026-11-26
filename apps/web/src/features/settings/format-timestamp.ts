@@ -3,20 +3,30 @@ export interface FormattedTimestamp {
   exact: string;
 }
 
-const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-const dtf = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "medium",
-});
+const formatters = {
+  en: {
+    rtf: new Intl.RelativeTimeFormat("en", { numeric: "auto" }),
+    dtf: new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "medium" }),
+  },
+  ar: {
+    rtf: new Intl.RelativeTimeFormat("ar-EG-u-nu-latn", { numeric: "auto" }),
+    dtf: new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+      dateStyle: "medium",
+      timeStyle: "medium",
+    }),
+  },
+};
 
 export function formatAdminTimestamp(
   iso: string | null,
   nowMs: number = Date.now(),
+  language?: string,
 ): FormattedTimestamp | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
 
+  const { rtf, dtf } = language?.startsWith("ar") ? formatters.ar : formatters.en;
   const exact = dtf.format(date);
   const diffSec = Math.round((date.getTime() - nowMs) / 1000);
   const absSec = Math.abs(diffSec);

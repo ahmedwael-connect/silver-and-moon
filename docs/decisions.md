@@ -259,3 +259,9 @@ Record every stack, tooling, and architectural decision made during the project 
 
 - **Decision (`PermissionsListSchema` `updatedAt` optional):** `GET /meta/permissions` does not return `updatedAt`; marked `updatedAt` optional in `PermissionsListSchema` in `apps/web/src/lib/api/admin.ts` so `fetchMetaPermissions` parses cleanly.
 - **Decision (Pure client-side `computeEffectiveAccess`):** Effective access on `/settings/users/:id` is computed deterministically from `user.roles`, `GET /meta/overview`, and `GET /meta/permissions` via `computeEffectiveAccess()` rather than adding a redundant server endpoint.
+
+## M4.5c — T4.5c.1 Arabic Localization & RTL Decisions (2026-11-26)
+
+- **Decision (`erp:lang` client storage):** Store language preference (`"en" | "ar"`, default `"en"`) in browser `localStorage` under `erp:lang`, enabling instant switching on `/login` and all authenticated shells with zero DB migrations.
+- **Decision (`ar-EG-u-nu-latn` date & relative time formatting):** Arabic mode formats calendar dates, datetimes, and admin relative timestamps using `ar-EG-u-nu-latn` (Arabic words and months with Western `0-9` digits), matching MENA ERP & accounting conventions.
+- **Decision (LTR-isolated `"Silver & Moon"` brand & offline font stack):** Keep `"Silver & Moon"` in English (`dir="ltr"`) across both languages and use a system-first Arabic font stack (`"IBM Plex Sans Arabic"`, `"Cairo"`, `"Noto Sans Arabic"`) in `index.css` with zero external CDN requests.

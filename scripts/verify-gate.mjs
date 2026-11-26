@@ -19,7 +19,8 @@ const SCENARIO_RANGES = [
   { prefix: "W", start: 1, end: 10 },
   { prefix: "E", start: 1, end: 13 },
   { prefix: "X", start: 1, end: 3 },
-  { prefix: "V", start: 1, end: 41 },
+  { prefix: "V", start: 1, end: 46 },
+  { prefix: "I", start: 1, end: 8 },
   { prefix: "L", start: 1, end: 15 },
   { prefix: "R", start: 1, end: 6 },
   { prefix: "F", start: 1, end: 19 },
@@ -134,7 +135,21 @@ for (const [file, content] of fileContents) {
   });
 }
 
-// 6. Inventory raw SQL surfaces in apps/server/src for visibility.
+// 6. Physical CSS utility guard: no ml-/mr-/pl-/pr-/left-/right-/text-left/text-right/border-l/border-r in apps/web/src (excluding tests).
+const physicalCssRegex = /\b(?:ml|mr|pl|pr|left|right|text-left|text-right|border-l|border-r)-/;
+for (const [file, content] of fileContents) {
+  if (!file.startsWith(webSrcDir)) continue;
+  const r = rel(file);
+  if (r.includes(".test.") || r.includes("/test/")) continue;
+  const lines = content.split("\n");
+  lines.forEach((line, idx) => {
+    if (physicalCssRegex.test(line)) {
+      failures.push(`Physical CSS utility at ${r}:${idx + 1}: ${line.trim()}`);
+    }
+  });
+}
+
+// 7. Inventory raw SQL surfaces in apps/server/src for visibility.
 const serverSrcDir = path.join(ROOT, "apps/server/src");
 const rawSqlSites = [];
 for (const [file, content] of fileContents) {

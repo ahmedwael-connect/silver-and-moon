@@ -2,6 +2,7 @@ import type { CatalogField, CatalogModel, DataRecord, FieldType } from "@erp/sha
 import { Check, Minus } from "lucide-react";
 import type { ReactElement } from "react";
 import { Badge } from "@/components/ui/badge";
+import { i18n } from "@/lib/i18n";
 import { getRecordDisplayLabel } from "./display-field";
 import {
   formatCalendarDate,
@@ -107,7 +108,7 @@ export const CELL_RENDERERS: Record<FieldType, CellRenderer> = {
     if (value === null || value === undefined || value === "") {
       return renderEmptyCell(t);
     }
-    const formatted = formatCalendarDate(String(value));
+    const formatted = formatCalendarDate(String(value), i18n.language);
     return <span className="whitespace-nowrap text-sm">{formatted}</span>;
   },
 
@@ -115,7 +116,7 @@ export const CELL_RENDERERS: Record<FieldType, CellRenderer> = {
     if (value === null || value === undefined || value === "") {
       return renderEmptyCell(t);
     }
-    const { localText, utcTooltip } = formatDateTime(String(value));
+    const { localText, utcTooltip } = formatDateTime(String(value), undefined, i18n.language);
     return (
       <span className="whitespace-nowrap text-sm" title={utcTooltip}>
         {localText}

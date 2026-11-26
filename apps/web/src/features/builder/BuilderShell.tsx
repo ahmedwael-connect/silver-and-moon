@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -85,7 +86,7 @@ export function BuilderShell(): ReactElement {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-background text-foreground">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
@@ -93,13 +94,13 @@ export function BuilderShell(): ReactElement {
         {t("app.skipToContent")}
       </a>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4">
-        <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 flex h-14 min-w-0 items-center justify-between gap-2 border-b border-border bg-card px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="shrink-0 md:hidden"
             aria-label={mobileNavOpen ? t("shell.closeNav") : t("shell.openNav")}
             aria-expanded={mobileNavOpen}
             onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -110,20 +111,25 @@ export function BuilderShell(): ReactElement {
               <Menu className="h-5 w-5" aria-hidden="true" />
             )}
           </Button>
-          <Link to="/builder" className="flex items-center gap-2 text-base font-semibold">
-            <span>{t("brand.name")}</span>
-            <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+          <Link to="/builder" className="flex min-w-0 items-center gap-2 text-base font-semibold">
+            <span dir="ltr" className="truncate">
+              {t("brand.name")}
+            </span>
+            <span className="shrink-0 rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               {t("builder.title")}
             </span>
           </Link>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <LanguageSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" data-testid="user-menu-trigger">
-                <User className="h-4 w-4" aria-hidden="true" />
-                <span className="max-w-[160px] truncate">{user?.displayName ?? user?.email}</span>
+                <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="max-w-[72px] truncate sm:max-w-[160px]">
+                  {user?.displayName ?? user?.email}
+                </span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

@@ -28,7 +28,7 @@ import { fetchAdminCompanies, fetchAdminUsers, fetchMetaPermissions } from "@/li
 import { queryKeys } from "@/lib/query-keys";
 
 export function SettingsUsersPage(): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -262,7 +262,11 @@ export function SettingsUsersPage(): ReactElement {
               </thead>
               <tbody className="divide-y divide-border">
                 {rows.map((userRow) => {
-                  const lastLogin = formatAdminTimestamp(userRow.lastLoginAt);
+                  const lastLogin = formatAdminTimestamp(
+                    userRow.lastLoginAt,
+                    Date.now(),
+                    i18n.language,
+                  );
                   return (
                     <tr key={userRow.id} className="hover:bg-muted/30">
                       <td className="whitespace-nowrap px-4 py-3 font-medium">

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -92,7 +93,7 @@ export function AppShell(): ReactElement {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-background text-foreground">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
@@ -100,12 +101,12 @@ export function AppShell(): ReactElement {
         {t("app.skipToContent")}
       </a>
 
-      <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
-        <div className="flex items-center gap-3">
+      <header className="flex h-14 min-w-0 items-center justify-between gap-2 border-b border-border bg-card px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="shrink-0 md:hidden"
             aria-label={t("app.openMenu")}
             aria-expanded={mobileNavOpen}
             onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -116,45 +117,48 @@ export function AppShell(): ReactElement {
               <Menu className="h-5 w-5" aria-hidden="true" />
             )}
           </Button>
-          <Link to={`/c/${company.code}`} className="text-base font-semibold">
-            {t("brand.name")}
+          <Link to={`/c/${company.code}`} className="min-w-0 truncate text-base font-semibold">
+            <span dir="ltr">{t("brand.name")}</span>
           </Link>
           <CompanySwitcher />
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`${t("auth.userMenu")}: ${user?.displayName ?? user?.email ?? ""}`}
-              data-testid="user-menu-trigger"
-              className="gap-2"
-            >
-              <User className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">{user?.displayName ?? user?.email ?? ""}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onSelect={() => {
-                setChangePwOpen(true);
-              }}
-            >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              <span>{t("auth.changePassword")}</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => {
-                void logout();
-              }}
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>{t("auth.logout")}</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <LanguageSwitcher />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`${t("auth.userMenu")}: ${user?.displayName ?? user?.email ?? ""}`}
+                data-testid="user-menu-trigger"
+                className="gap-2"
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{user?.displayName ?? user?.email ?? ""}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() => {
+                  setChangePwOpen(true);
+                }}
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <span>{t("auth.changePassword")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => {
+                  void logout();
+                }}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{t("auth.logout")}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </header>
 
       <div className="relative flex flex-1">
@@ -182,7 +186,7 @@ export function AppShell(): ReactElement {
           </div>
         )}
 
-        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6">
+        <main id="main-content" className="min-w-0 flex-1 overflow-x-hidden p-4 sm:p-6">
           <Outlet />
         </main>
       </div>

@@ -30,7 +30,7 @@ const CLASS_BADGE_STYLES: Record<StepClass, string> = {
 };
 
 export function SettingsChangeLogPage(): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [dismissedInvalidNotice, setDismissedInvalidNotice] = useState(false);
@@ -287,7 +287,11 @@ export function SettingsChangeLogPage(): ReactElement {
                 <tbody>
                   {rows.map((entry) => {
                     const expanded = expandedIds.has(entry.id);
-                    const formatted = formatAdminTimestamp(entry.appliedAt);
+                    const formatted = formatAdminTimestamp(
+                      entry.appliedAt,
+                      Date.now(),
+                      i18n.language,
+                    );
                     return (
                       <Fragment key={entry.id}>
                         <tr
@@ -350,7 +354,10 @@ export function SettingsChangeLogPage(): ReactElement {
                               {expanded ? (
                                 <ChevronDown className="me-1 h-4 w-4" aria-hidden="true" />
                               ) : (
-                                <ChevronRight className="me-1 h-4 w-4" aria-hidden="true" />
+                                <ChevronRight
+                                  className="me-1 h-4 w-4 rtl:rotate-180"
+                                  aria-hidden="true"
+                                />
                               )}
                               <span>
                                 {expanded

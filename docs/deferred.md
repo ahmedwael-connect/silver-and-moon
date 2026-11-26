@@ -15,10 +15,11 @@
 - **M4.4a–M4.4c:** Builder UI & Model Settings (`M4.4a` apps/models/wizard/structure/verify, `M4.4b` edit structure/remedies/rebase/hardening, `M4.4c` per-model `displayFieldId` and `defaultColumnIds` stored by field ID with rebuild `clear_setting` cleanup and `/catalog` exposure).
 - **M4.5a:** Admin screens, Part 1 (shared Postgres Testcontainer + template DB harness, `GET /admin/users`, `GET /admin/users/:id`, `GET /admin/companies` `memberCount`, `GET /admin/companies/:id/members`, Settings shell, Users list/create/detail/reset-password/self-protection, Companies list/create/edit/members drawer).
 - **M4.5b:** Admin screens, Part 2 (`GET /admin/roles`, `PUT /admin/roles/:role/permissions` atomic matrix replacement with `admin` protection & `permissions_updated` audit log, Effective Access on `/settings/users/:id`, `GET /admin/change-log`, `GET /admin/auth-events` with allow-list detail sanitization).
+- **M4.5c:** Arabic translations (`ar.json` with 100% key/placeholder parity), `erp:lang` language switcher, `ar-EG-u-nu-latn` formatting, and full-app RTL QA (`V42`–`V46`, `I01`–`I08`, physical-CSS guard in `verify:gate`).
 
 ## Still deferred
 
-- **M4.5c–M4.6:** Arabic translations, language switcher & full-app RTL QA (`M4.5c`) and self-hosting package (`M4.6`).
+- **M4.6:** Self-hosting package (`Dockerfile`, `docker-compose.yml`, Caddy, backup/restore, `LICENSE`, open-source hygiene, identifier rename decisions).
   - **Deferred from M4.4a/M4.4b/M4.4c:** Multi-field display templates (`"{number} - {customer}"`), per-user or per-role default columns, default sort or default filters, system columns (`createdAt`, `updatedAt`, etc.) in model default columns, settings import/export (`M8`), drag-and-drop field reordering (keyboard Move up / Move down buttons only), changing a model's scope (immutable), moving a model between apps, restoring/purging archived fields, rename-impact analysis for scripts/integrations (M5; M4.4b shows a warning only), translating server-generated English plan descriptions (displayed as sent), bulk data fixes/editing record data from blocked remedies, and visual layout of forms, views, or workflows.
   - **Lazy (on-demand) total counts for very large tables:** `M4.2` list views always pass `withTotal=true`; lazy or estimated counts for massive tables and virtualized rows (beyond the 100-row page cap) are deferred.
   - **Bulk list actions & alternative views:** Bulk selection/actions, CSV/Excel import/export, saved views, group by, aggregates, and kanban views are deferred.

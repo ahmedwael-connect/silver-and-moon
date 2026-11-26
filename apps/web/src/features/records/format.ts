@@ -1,6 +1,10 @@
 const DECIMAL_STRING_REGEX = /^([+-])?(\d+)(?:\.(\d+))?$/;
 const CALENDAR_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+export function resolveIntlLocale(language?: string): string {
+  return language?.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-US";
+}
+
 /**
  * Formats a decimal string with thousands separators on the integer portion
  * while keeping exact fractional digits and never converting to a JavaScript float.
@@ -43,7 +47,7 @@ export function formatIntegerNumber(value: number): string {
  * Formats a calendar date string (YYYY-MM-DD) without timezone conversion,
  * preventing off-by-one-day shifts in any browser timezone.
  */
-export function formatCalendarDate(yyyyMmDd: string): string {
+export function formatCalendarDate(yyyyMmDd: string, language?: string): string {
   const match = CALENDAR_DATE_REGEX.exec(yyyyMmDd.trim());
   if (!match) {
     return yyyyMmDd;
@@ -64,7 +68,7 @@ export function formatCalendarDate(yyyyMmDd: string): string {
     return yyyyMmDd;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(resolveIntlLocale(language), {
     timeZone: "UTC",
     year: "numeric",
     month: "short",
@@ -81,14 +85,18 @@ export interface FormattedDateTime {
  * Formats a UTC ISO datetime string in the browser's local timezone (or an explicit
  * test timezone) and returns the canonical UTC ISO string for the tooltip.
  */
-export function formatDateTime(isoUtc: string, timeZone?: string): FormattedDateTime {
+export function formatDateTime(
+  isoUtc: string,
+  timeZone?: string,
+  language?: string,
+): FormattedDateTime {
   const parsed = new Date(isoUtc);
   if (Number.isNaN(parsed.getTime())) {
     return { localText: isoUtc, utcTooltip: isoUtc };
   }
 
   const utcTooltip = parsed.toISOString();
-  const localText = new Intl.DateTimeFormat("en-US", {
+  const localText = new Intl.DateTimeFormat(resolveIntlLocale(language), {
     ...(timeZone ? { timeZone } : {}),
     year: "numeric",
     month: "short",

@@ -46,7 +46,7 @@ function formatEventDetail(detail: Record<string, unknown>, fallback: string): s
 }
 
 export function SettingsSecurityLogPage(): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [dismissedInvalidNotice, setDismissedInvalidNotice] = useState(false);
 
@@ -305,7 +305,7 @@ export function SettingsSecurityLogPage(): ReactElement {
                 </thead>
                 <tbody>
                   {rows.map((ev) => {
-                    const formatted = formatAdminTimestamp(ev.createdAt);
+                    const formatted = formatAdminTimestamp(ev.createdAt, Date.now(), i18n.language);
                     return (
                       <tr
                         key={ev.id}

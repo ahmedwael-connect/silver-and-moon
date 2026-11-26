@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -63,10 +64,16 @@ export function LoginPage(): ReactElement {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+    <main className="relative flex min-h-screen items-center justify-center bg-muted/30 p-4">
+      <div className="absolute end-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p
+            dir="ltr"
+            className="w-fit text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+          >
             {t("brand.name")}
           </p>
           <CardTitle>{t("auth.loginTitle")}</CardTitle>
