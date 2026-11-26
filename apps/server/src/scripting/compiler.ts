@@ -57,7 +57,7 @@ export async function compileScriptSource(sourceTs: string): Promise<string> {
   }
 
   // Wrap user body inside a function so top-level `return` is valid TypeScript.
-  const wrappedTs = `function __sm_script_entry(ctx: Record<string, unknown>, Decimal: unknown, log: unknown, abort: unknown, db: unknown): unknown {\n${sourceTs}\n}`;
+  const wrappedTs = `function __sm_script_entry(ctx: Record<string, unknown>, Decimal: unknown, log: unknown, abort: unknown, db: unknown, ui: unknown): unknown {\n${sourceTs}\n}`;
 
   try {
     const result = await transform(wrappedTs, {
@@ -65,7 +65,7 @@ export async function compileScriptSource(sourceTs: string): Promise<string> {
       target: "es2020",
       format: "esm",
     });
-    return `${result.code}\nreturn __sm_script_entry(ctx, Decimal, log, abort, db);`;
+    return `${result.code}\nreturn __sm_script_entry(ctx, Decimal, log, abort, db, ui);`;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Invalid TypeScript syntax";
     throw new ScriptError("SCRIPT_SYNTAX_ERROR", `Script syntax error: ${message}`, 400);

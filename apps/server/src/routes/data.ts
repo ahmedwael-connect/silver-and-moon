@@ -1,5 +1,6 @@
-import type { AuthUser } from "@erp/shared";
+import { ActionExecuteInputSchema, type AuthUser } from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
+import { ActionExecutor } from "../actions/executor.js";
 import { resolveActiveCompany } from "../data/company-context.js";
 import { DataError } from "../data/errors.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
@@ -25,6 +26,7 @@ export async function registerDataRoutes(
     app.log.error({ err }, "Unexpected database error in data API");
   };
   const dispatcher = new ScriptDispatcher(db, cache, { logError });
+  const executor = new ActionExecutor(db, cache, logError);
   const queries = new QueryService(db, cache, logError);
 
   async function resolveAndAuthorize(
@@ -180,6 +182,54 @@ export async function registerDataRoutes(
         correlationId: request.id,
       });
       return reply.status(204).send();
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string; actionName: string } }>(
+    "/data/:app/:model/actions/:actionName",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const input = ActionExecuteInputSchema.parse(request.body ?? {});
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await executor.executeAction({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        recordId: null,
+        actionName: request.params.actionName,
+        input,
+        actor: user,
+        companyId: activeCompany?.id ?? null,
+        correlationId: request.id,
+      });
+      return reply.status(200).send(res);
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string; id: string; actionName: string } }>(
+    "/data/:app/:model/:id/actions/:actionName",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const input = ActionExecuteInputSchema.parse(request.body ?? {});
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await executor.executeAction({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        recordId: request.params.id,
+        actionName: request.params.actionName,
+        input,
+        actor: user,
+        companyId: activeCompany?.id ?? null,
+        correlationId: request.id,
+      });
+      return reply.status(200).send(res);
     },
   );
 }

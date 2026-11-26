@@ -885,6 +885,13 @@
       "paginationSummary": "عرض {{from}}–{{to}} من {{total}} حدث"
     }
   },
+  "actions": {
+    "toolbarLabel": "إجراءات النموذج",
+    "confirmDefaultTitle": "تأكيد الإجراء",
+    "confirmButton": "تأكيد",
+    "running": "جارٍ التنفيذ...",
+    "completed": "تم تنفيذ الإجراء."
+  },
   "errors": {
     "TIMEOUT": "انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.",
     "NETWORK": "تعذر الاتصال بالخادم. تحقق من اتصالك.",
@@ -958,6 +965,8 @@
     "RULE_EXPRESSION_INVALID": "تعبير القاعدة غير صالح.",
     "RULE_CYCLE_DETECTED": "تم اكتشاف اعتماد دائري بين القواعد.",
     "RULE_VALIDATION_FAILED": "فشل التحقق من صحة القاعدة.",
+    "ACTION_NOT_FOUND": "لم يتم العثور على الإجراء المطلوب.",
+    "ACTION_NAME_TAKEN": "يوجد إجراء بهذا الاسم بالفعل في هذا النموذج.",
     "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
     "FORBIDDEN": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
     "BAD_REQUEST": "تعذرت معالجة الطلب.",

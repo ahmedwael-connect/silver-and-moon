@@ -1,8 +1,25 @@
 import { parentPort, workerData } from "node:worker_threads";
-import type { ScriptFieldError, ScriptLogItem, ScriptRunStatus } from "@erp/shared";
+import type { ScriptFieldError, ScriptLogItem, ScriptRunStatus, UiEffect } from "@erp/shared";
 import { getQuickJS } from "quickjs-emscripten";
 import { formatAndRedactLogArgs, MAX_LOG_ENTRIES } from "./redact.js";
 import { SANDBOX_DECIMAL_JS } from "./sandbox-decimal.js";
+
+function isSafeRelativeAppPath(path: string): boolean {
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) {
+    return false;
+  }
+  for (let i = 0; i < path.length; i += 1) {
+    const code = path.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return false;
+    }
+  }
+  const firstSlash = path.indexOf("/");
+  if (firstSlash > 0 && path.slice(0, firstSlash).includes(":")) {
+    return false;
+  }
+  return true;
+}
 
 export interface SandboxWorkerData {
   compiledJs: string;
@@ -23,6 +40,7 @@ export interface SandboxWorkerResult {
   errorMessage: string | null;
   errorStatusCode?: number;
   fieldErrors?: ScriptFieldError[];
+  uiEffects?: UiEffect[];
 }
 
 const ABORT_PREFIX = "__SM_ABORT__:";
@@ -92,6 +110,8 @@ async function run(): Promise<void> {
   const startedAt = Date.now();
   let deadline = startedAt + data.timeoutMs;
   const logs: ScriptLogItem[] = [];
+  const uiEffects: UiEffect[] = [];
+  const MAX_UI_EFFECTS = 20;
 
   const QuickJS = await getQuickJS();
   const runtime = QuickJS.newRuntime();
@@ -243,6 +263,80 @@ async function run(): Promise<void> {
     }
     const dbObj = dbCallRes.value;
 
+    // 5b. Build frozen ui SDK inside QuickJS
+    const uiObj = vm.newObject();
+    const pushUiEffect = (effect: UiEffect): void => {
+      if (uiEffects.length < MAX_UI_EFFECTS) {
+        uiEffects.push(effect);
+      }
+    };
+
+    const uiToastFn = vm.newFunction("toast", (msgH, varH) => {
+      const message = String(vm.dump(msgH) ?? "");
+      const rawVar = varH ? vm.dump(varH) : undefined;
+      const variant =
+        rawVar === "info" || rawVar === "success" || rawVar === "warning" || rawVar === "error"
+          ? rawVar
+          : undefined;
+      if (message.length > 0) {
+        pushUiEffect({ type: "toast", message, ...(variant ? { variant } : {}) });
+      }
+    });
+    vm.setProp(uiObj, "toast", uiToastFn);
+    uiToastFn.dispose();
+
+    const uiNavigateFn = vm.newFunction("navigate", (pathH) => {
+      const path = String(vm.dump(pathH) ?? "");
+      if (!isSafeRelativeAppPath(path)) {
+        throw new Error(
+          "Unsafe navigate path: must be a relative application path starting with '/'",
+        );
+      }
+      pushUiEffect({ type: "navigate", path });
+    });
+    vm.setProp(uiObj, "navigate", uiNavigateFn);
+    uiNavigateFn.dispose();
+
+    const uiRefreshFn = vm.newFunction("refresh", () => {
+      pushUiEffect({ type: "refresh" });
+    });
+    vm.setProp(uiObj, "refresh", uiRefreshFn);
+    uiRefreshFn.dispose();
+
+    const uiHighlightFn = vm.newFunction("highlightField", (fieldH, msgH) => {
+      const field = String(vm.dump(fieldH) ?? "");
+      const rawMsg = msgH ? vm.dump(msgH) : undefined;
+      const message = typeof rawMsg === "string" && rawMsg.length > 0 ? rawMsg : undefined;
+      if (field.length > 0) {
+        pushUiEffect({ type: "highlightField", field, ...(message ? { message } : {}) });
+      }
+    });
+    vm.setProp(uiObj, "highlightField", uiHighlightFn);
+    uiHighlightFn.dispose();
+
+    const uiConfirmFn = vm.newFunction("confirm", (titleH, msgH) => {
+      const title = String(vm.dump(titleH) ?? "");
+      const message = String(vm.dump(msgH) ?? "");
+      if (title.length > 0 && message.length > 0) {
+        pushUiEffect({ type: "confirm", title, message });
+      }
+    });
+    vm.setProp(uiObj, "confirm", uiConfirmFn);
+    uiConfirmFn.dispose();
+
+    const freezeUiRes = vm.evalCode("(function(o) { return Object.freeze(o); })", "freeze-ui.js");
+    if (!freezeUiRes.error) {
+      const frozenRes = vm.callFunction(freezeUiRes.value, vm.undefined, [uiObj]);
+      freezeUiRes.value.dispose();
+      if (!frozenRes.error) {
+        frozenRes.value.dispose();
+      } else {
+        frozenRes.error.dispose();
+      }
+    } else {
+      freezeUiRes.error.dispose();
+    }
+
     // 6. Build ctx inside QuickJS from JSON + deterministic now()
     const ctxExpr = `(function() { var c = ${data.ctxJson}; c.now = function() { return ${JSON.stringify(data.nowIso)}; }; return c; })()`;
     const ctxRes = vm.evalCode(ctxExpr, "ctx.js");
@@ -280,7 +374,7 @@ async function run(): Promise<void> {
     hardenRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -310,6 +404,7 @@ async function run(): Promise<void> {
       logObj,
       abortFn,
       dbObj,
+      uiObj,
       hostCallFn,
     ]);
 
@@ -319,6 +414,7 @@ async function run(): Promise<void> {
     logObj.dispose();
     abortFn.dispose();
     dbObj.dispose();
+    uiObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;
@@ -446,6 +542,7 @@ async function run(): Promise<void> {
         durationMs,
         errorCode: null,
         errorMessage: null,
+        uiEffects,
       } satisfies SandboxWorkerResult,
     });
   } finally {

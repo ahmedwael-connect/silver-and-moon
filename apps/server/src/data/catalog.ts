@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type {
+  ActionPermission,
   AuthUser,
+  CatalogAction,
   CatalogApp,
   CatalogField,
   CatalogModel,
@@ -11,6 +13,11 @@ import type {
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { parseStoredSettings } from "../metadata/repository.js";
+
+interface RawCatalogAction extends CatalogAction {
+  requiredPermission: ActionPermission;
+  allowedRoles: string[];
+}
 
 function sanitizeFieldConfig(
   type: string,
@@ -68,6 +75,26 @@ export class CatalogService {
             and r.target_field is not null
             and r.ui_effect is not null
         ), '[]'::json)`.as("ui_rules"),
+        sql<RawCatalogAction[]>`coalesce((
+          select json_agg(
+            json_build_object(
+              'name', a.name,
+              'label', a.label,
+              'placement', a.placement,
+              'variant', a.variant,
+              'requiredPermission', a.required_permission,
+              'allowedRoles', a.allowed_roles,
+              'visibilityExpr', a.visibility_expr,
+              'confirmTitle', a.confirm_title,
+              'confirmMessage', a.confirm_message,
+              'position', a.position
+            )
+            order by a.position asc, a.name asc
+          )
+          from _sys_actions a
+          where a.model_id = _sys_models.id
+            and a.enabled = true
+        ), '[]'::json)`.as("actions"),
       ])
       .where("status", "=", "active")
       .orderBy("created_at", "asc")
@@ -206,6 +233,29 @@ export class CatalogService {
         }
       }
 
+      const rawActions = Array.isArray(m.actions) ? m.actions : [];
+      const permittedActions: CatalogAction[] = rawActions
+        .filter((a) => {
+          if (!perms[a.requiredPermission]) {
+            return false;
+          }
+          if (isAdmin) {
+            return true;
+          }
+          const roles = Array.isArray(a.allowedRoles) ? a.allowedRoles : [];
+          return roles.length === 0 || roles.some((r) => user.roles.includes(r));
+        })
+        .map((a) => ({
+          name: a.name,
+          label: a.label,
+          placement: a.placement,
+          variant: a.variant,
+          visibilityExpr: a.visibilityExpr,
+          confirmTitle: a.confirmTitle,
+          confirmMessage: a.confirmMessage,
+          position: a.position,
+        }));
+
       const list = modelsByApp.get(m.app_id) ?? [];
       list.push({
         apiName: m.api_name,
@@ -217,6 +267,7 @@ export class CatalogService {
         permissions: perms,
         fields: fieldsByModel.get(m.id) ?? [],
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],
+        actions: permittedActions,
       });
       modelsByApp.set(m.app_id, list);
     }

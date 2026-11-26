@@ -55,8 +55,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M5a       | Done   | Scripting runtime & storage: BigInt Decimal, migration 008, esbuild guard, QuickJS sandbox, SAB bridge, API     |
 | M5b       | Done   | Data Engine SDK (`db.get/getMany/query/create/update/delete`) & transactional `ScriptDispatcher` hooks          |
 | M5c       | Done   | Declarative Rules Engine (`@erp/shared` expression AST + `Decimal`, `_sys_rules`, `/meta/rules`, live UI rules) |
+| M6a       | Done   | UI Effect Protocol (`toast`/`navigate`/`refresh`/`highlightField`/`confirm`), `_sys_actions`, `ActionBar`       |
 
-**Current Test Totals:** 431 tests in 59 files (`apps/server`), 1 test in 1 file (`packages/shared`), 60 unit tests in 12 files (`apps/web`), 133 Playwright E2E tests in 11 files (`apps/web`).
+**Current Test Totals:** 441 tests in 60 files (`apps/server`), 1 test in 1 file (`packages/shared`), 62 unit tests in 13 files (`apps/web`), 135 Playwright E2E tests in 12 files (`apps/web`).
 
 ## Architectural Invariants
 

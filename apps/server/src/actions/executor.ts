@@ -1,0 +1,281 @@
+import type {
+  ActionExecuteInput,
+  ActionExecuteResponse,
+  AuthUser,
+  DataRecord,
+  ErrorDetail,
+  ScriptLogItem,
+} from "@erp/shared";
+import { DataError } from "../data/errors.js";
+import { PermissionService } from "../data/permissions.js";
+import { QueryService } from "../data/query.js";
+import type { ModelRuntimeCache } from "../data/runtime.js";
+import type { DbClient } from "../db/client.js";
+import {
+  DEFAULT_MAX_DB_CALLS,
+  type HookBudget,
+  type PendingScriptLog,
+  ScriptDispatcher,
+} from "../scripting/dispatcher.js";
+import { ScriptError } from "../scripting/errors.js";
+import { runSandboxedScript } from "../scripting/runner.js";
+import { createSdkHostHandlers } from "../scripting/sdk-handlers.js";
+import { ActionError } from "./errors.js";
+
+export interface ExecuteActionParams {
+  appApiName: string;
+  modelApiName: string;
+  recordId: string | null;
+  actionName: string;
+  input: ActionExecuteInput;
+  actor: AuthUser;
+  companyId: string | null;
+  correlationId: string | null;
+}
+
+function resolveActionScriptStatusCode(errorCode: string, explicitStatus?: number): number {
+  if (explicitStatus !== undefined) {
+    return explicitStatus;
+  }
+  switch (errorCode) {
+    case "PERMISSION_DENIED":
+    case "NO_COMPANY_ACCESS":
+      return 403;
+    case "RECORD_NOT_FOUND":
+    case "MODEL_NOT_FOUND":
+    case "APP_NOT_FOUND":
+    case "ACTION_NOT_FOUND":
+      return 404;
+    case "UNIQUE_VIOLATION":
+    case "RECORD_REFERENCED":
+      return 409;
+    case "RECORD_CHANGED":
+      return 412;
+    default:
+      return 400;
+  }
+}
+
+export class ActionExecutor {
+  private readonly dispatcher: ScriptDispatcher;
+
+  constructor(
+    private readonly db: DbClient,
+    private readonly cache: ModelRuntimeCache,
+    private readonly logError?: (err: unknown) => void,
+  ) {
+    this.dispatcher = new ScriptDispatcher(db, cache, logError ? { logError } : undefined);
+  }
+
+  private async flushLogs(logs: readonly PendingScriptLog[]): Promise<void> {
+    if (logs.length === 0) {
+      return;
+    }
+    await this.db
+      .insertInto("_sys_script_logs")
+      .values(
+        logs.map((entry) => ({
+          script_id: entry.scriptId,
+          script_name: entry.scriptName,
+          revision: entry.revision,
+          trigger: entry.trigger,
+          status: entry.status,
+          duration_ms: entry.durationMs,
+          user_id: entry.userId,
+          company_id: entry.companyId,
+          correlation_id: entry.correlationId,
+          error_code: entry.errorCode,
+          error_message: entry.errorMessage,
+          logs: JSON.stringify(entry.logs) as unknown as ScriptLogItem[],
+        })),
+      )
+      .execute();
+  }
+
+  async executeAction(params: ExecuteActionParams): Promise<ActionExecuteResponse> {
+    const {
+      appApiName,
+      modelApiName,
+      recordId,
+      actionName,
+      input,
+      actor,
+      companyId,
+      correlationId,
+    } = params;
+
+    const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+    }
+
+    const action = await this.db
+      .selectFrom("_sys_actions")
+      .selectAll()
+      .where("model_id", "=", runtime.modelId)
+      .where("name", "=", actionName)
+      .where("enabled", "=", true)
+      .executeTakeFirst();
+
+    if (!action) {
+      throw new ActionError("ACTION_NOT_FOUND", `Action "${actionName}" not found`, 404);
+    }
+
+    if (recordId === null && action.placement === "form") {
+      throw new ActionError(
+        "INVALID_INPUT",
+        `Action "${actionName}" is only available on record forms`,
+        400,
+      );
+    }
+    if (recordId !== null && action.placement === "list") {
+      throw new ActionError(
+        "INVALID_INPUT",
+        `Action "${actionName}" is only available on record lists`,
+        400,
+      );
+    }
+
+    const outerPermissions = new PermissionService(this.db);
+    await outerPermissions.assertPermission(actor, runtime.modelId, action.required_permission);
+
+    const allowedRoles = Array.isArray(action.allowed_roles) ? action.allowed_roles : [];
+    if (allowedRoles.length > 0 && !actor.roles.includes("admin")) {
+      const hasRole = allowedRoles.some((r) => actor.roles.includes(r));
+      if (!hasRole) {
+        throw new ActionError(
+          "PERMISSION_DENIED",
+          `You do not have the required role to execute action "${actionName}"`,
+          403,
+        );
+      }
+    }
+
+    if (runtime.scope === "company" && !companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    const script = await this.db
+      .selectFrom("_sys_scripts")
+      .select(["id", "name", "revision", "trigger", "compiled_js"])
+      .where("id", "=", action.script_id)
+      .executeTakeFirst();
+
+    if (!script) {
+      throw new ActionError("SCRIPT_NOT_FOUND", `Script "${action.script_id}" not found`, 404);
+    }
+
+    const budget: HookBudget = {
+      hookCount: 0,
+      logs: [],
+    };
+
+    try {
+      return await this.db.transaction().execute(async (trx) => {
+        const trxPermissions = new PermissionService(trx);
+        const queries = new QueryService(trx, this.cache, this.logError);
+
+        let initialRecord: DataRecord | null = null;
+        if (recordId !== null) {
+          initialRecord = await queries.getRecord(
+            appApiName,
+            modelApiName,
+            recordId,
+            {},
+            (targetModelId) => trxPermissions.assertPermission(actor, targetModelId, "read"),
+            runtime,
+            companyId,
+          );
+        }
+
+        const hostHandlers = createSdkHostHandlers({
+          trx,
+          cache: this.cache,
+          permissions: trxPermissions,
+          dispatcher: this.dispatcher,
+          actor,
+          companyId,
+          correlationId,
+          depth: 0,
+          budget,
+          maxDbCalls: DEFAULT_MAX_DB_CALLS,
+          ...(this.logError ? { logError: this.logError } : {}),
+        });
+
+        const runRes = await runSandboxedScript({
+          compiledJs: script.compiled_js,
+          ctx: {
+            app: appApiName,
+            model: modelApiName,
+            trigger: "action",
+            action: actionName,
+            record: initialRecord,
+            confirmed: Boolean(input.confirmed),
+            payload: input.payload ?? {},
+            user: {
+              id: actor.id,
+              roles: actor.roles,
+            },
+            companyId,
+          },
+          hostHandlers,
+        });
+
+        budget.logs.push({
+          scriptId: script.id,
+          scriptName: script.name,
+          revision: script.revision,
+          trigger: script.trigger,
+          status: runRes.status,
+          durationMs: runRes.durationMs,
+          userId: actor.id,
+          companyId,
+          correlationId,
+          errorCode: runRes.errorCode,
+          errorMessage: runRes.errorMessage,
+          logs: runRes.logs,
+        });
+
+        if (runRes.status !== "ok") {
+          const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
+          const message = runRes.errorMessage ?? "Action script execution failed";
+          const statusCode = resolveActionScriptStatusCode(code, runRes.errorStatusCode);
+          const details: ErrorDetail[] | undefined = runRes.fieldErrors;
+          throw new ScriptError(code, message, statusCode, details);
+        }
+
+        let updatedRecord: DataRecord | null = null;
+        if (recordId !== null) {
+          try {
+            updatedRecord = await queries.getRecord(
+              appApiName,
+              modelApiName,
+              recordId,
+              {},
+              (targetModelId) => trxPermissions.assertPermission(actor, targetModelId, "read"),
+              runtime,
+              companyId,
+            );
+          } catch (err) {
+            if (err instanceof DataError && err.code === "RECORD_NOT_FOUND") {
+              updatedRecord = null;
+            } else {
+              throw err;
+            }
+          }
+        }
+
+        return {
+          data: updatedRecord,
+          result: runRes.result ?? null,
+          uiEffects: runRes.uiEffects ?? [],
+        };
+      });
+    } finally {
+      await this.flushLogs(budget.logs);
+    }
+  }
+}

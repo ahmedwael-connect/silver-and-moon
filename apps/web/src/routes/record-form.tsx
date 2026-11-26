@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useCatalog } from "@/features/catalog/useCatalog";
+import { ActionBar } from "@/features/actions/ActionBar";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { FIELD_WIDGETS } from "@/features/records/field-widgets";
 import { mapServerErrorToForm } from "@/features/records/form-errors";
@@ -218,6 +219,7 @@ function RecordFormEditor({
   const [backgroundChangedBanner, setBackgroundChangedBanner] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [highlightedFields, setHighlightedFields] = useState<Record<string, string>>({});
   const [conflictKind, setConflictKind] = useState<"save" | "delete" | null>(null);
 
   const allowNavigationRef = useRef(false);
@@ -556,6 +558,7 @@ function RecordFormEditor({
   function handleDiscard(): void {
     setBannerError(null);
     setBackgroundChangedBanner(false);
+    setHighlightedFields({});
     reset(initialFormValues);
   }
 
@@ -563,6 +566,7 @@ function RecordFormEditor({
     setConflictKind(null);
     setBackgroundChangedBanner(false);
     setBannerError(null);
+    setHighlightedFields({});
     const fresh = await refetchRecord();
     if (fresh) {
       setLoadedRecord(fresh);
@@ -601,6 +605,34 @@ function RecordFormEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {!isCreateMode && loadedRecord && (
+            <ActionBar
+              actions={model.actions}
+              placement="form"
+              companyId={companyId}
+              appApiName={appApiName}
+              modelApiName={model.apiName}
+              recordId={loadedRecord.id}
+              formValues={watchedValues}
+              disabled={isSaving}
+              onRefresh={async () => {
+                const fresh = await refetchRecord();
+                if (fresh) {
+                  setLoadedRecord(fresh);
+                  reset(recordToFormValues(model, fresh));
+                }
+                await queryClient.invalidateQueries({
+                  queryKey: ["data", companyCode, appApiName, model.apiName, "list"],
+                });
+              }}
+              onHighlightField={(field, message) => {
+                setHighlightedFields((prev) => ({
+                  ...prev,
+                  [field]: message ?? "",
+                }));
+              }}
+            />
+          )}
           {!isReadOnly && (
             <>
               <Button
@@ -713,6 +745,8 @@ function RecordFormEditor({
             return null;
           }
           const isFieldReadOnly = uiRuleState.readonlyFields.has(field.apiName);
+          const highlightMsg = highlightedFields[field.apiName];
+          const isHighlighted = highlightMsg !== undefined;
           const inputId = `field-${field.apiName}`;
           const errorId = `error-${field.apiName}`;
           const fieldErr = errors[field.apiName];
@@ -720,7 +754,15 @@ function RecordFormEditor({
           const Widget = FIELD_WIDGETS[field.type];
 
           return (
-            <div key={field.apiName} className="space-y-1.5">
+            <div
+              key={field.apiName}
+              data-testid={`field-container-${field.apiName}`}
+              className={
+                isHighlighted
+                  ? "space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
+                  : "space-y-1.5"
+              }
+            >
               <Label htmlFor={inputId} className="flex items-center gap-1">
                 <span>{field.label}</span>
                 {field.required && (
@@ -752,6 +794,16 @@ function RecordFormEditor({
                   />
                 )}
               />
+
+              {isHighlighted && highlightMsg.length > 0 && (
+                <p
+                  role="status"
+                  data-testid={`highlight-${field.apiName}`}
+                  className="text-xs font-medium text-amber-700 dark:text-amber-400"
+                >
+                  {highlightMsg}
+                </p>
+              )}
 
               {errMessage && (
                 <p

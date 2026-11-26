@@ -1,10 +1,10 @@
 # Review of M5c — Declarative Rules Engine
 
-- **Reviewed scope:** `T5c.0`–`T5c.5` (working tree / ready to commit on `main`)
+- **Reviewed scope:** `T5c.0`–`T5c.5` (`b3a955d` on `main`)
 - **Previous milestone commit:** `c58e665` (`M5b`, CI confirmed green)
 - **Reviewer:** Antigravity (CTO / Technical Project Manager hat)
-- **Date:** 2026-11-26
-- **Verdict:** **`accepted pending CI`** (all local gates, `T29`–`T39`, `V47`–`V48`, `pnpm verify:gate` `434/434`, `TZ=Pacific/Auckland` web unit `60/60`, fresh-Postgres E2E `133/133`, and `m5c.rules.spec.ts --repeat-each=2` `2/2` passed cleanly; formally closes when owner confirms GitHub Actions CI is green after push).
+- **Date:** 2026-11-26 (CI confirmed green 2026-11-27)
+- **Verdict:** **`accepted`** (`b3a955d` — all local gates, `T29`–`T39`, `V47`–`V48`, `pnpm verify:gate` `434/434`, `TZ=Pacific/Auckland` web unit `60/60`, fresh-Postgres E2E `133/133`, `m5c.rules.spec.ts --repeat-each=2` `2/2` passed cleanly, and owner confirmed GitHub Actions CI green on 2026-11-27).
 
 ---
 

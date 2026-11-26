@@ -1911,3 +1911,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M5c`, confirm GitHub Actions CI green, and confirm readiness for `M6`.
 
 **Test totals:** server `431 tests in 59 files`, shared `1 tests in 1 files`, web unit `60 tests in 12 files`, web E2E `133 tests in 11 files`.
+
+## T6a.0–T6a.5 — M6a UI Effect Protocol & Custom Action Buttons — 2026-11-27
+
+**Built:**
+
+- Closed `M5c` (`b3a955d`) as **`accepted`** in `docs/reviews/M5c.md`, updated `docs/PROJECT_MEMORY.md`, and archived `docs/briefs/M6a.md`.
+- Added shared UI effect & action contracts (`packages/shared/src/actions.ts`), `CatalogModelSchema.actions` (`packages/shared/src/catalog.ts`), `ACTION_NOT_FOUND` / `ACTION_NAME_TAKEN` (`packages/shared/src/errors.ts`), and EN/AR i18n parity (`apps/web/src/lib/i18n/en.json`, `ar.json`).
+- Added migration `010_actions.ts` (`_sys_actions`), registered it in `migrate.ts` & `db/client.ts`, and built `ActionError`, `ActionService`, and `/meta/actions` CRUD routes (`apps/server/src/actions/`, `apps/server/src/routes/actions.ts`).
+- Extended QuickJS `compiler.ts` & `worker.ts` with frozen `ui` helper (capped at `20` effects, safe relative path check on `ui.navigate`), built `ActionExecutor` (`apps/server/src/actions/executor.ts`), wired `POST /data/:app/:model/actions/:actionName` and `POST /data/:app/:model/:id/actions/:actionName` (`apps/server/src/routes/data.ts`), and exposed permitted `actions` in `/catalog` via `json_agg` (`apps/server/src/data/catalog.ts`).
+- Built `apps/web/src/lib/api/actions.ts`, `apps/web/src/features/actions/effect-runner.ts`, and `ActionBar.tsx` mounted in `RecordFormEditor` and `RecordListPage`, plus `V49`–`V50` (`apps/web/src/test/m6a.actions.test.tsx`), `M11`–`M12` (`apps/web/e2e/m6a.actions.spec.ts`), and `M01`–`M10` (`apps/server/test/m6a.actions.gate.test.ts`).
+- Registered `M01`–`M12` and `V01`–`V50` in `scripts/verify-gate.mjs` (`448/448`) and wrote `docs/reviews/M6a.md`.
+
+**Tested (Full M6a Gate against fresh Postgres):**
+
+- `pnpm format && pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — **PASSED** (`448/448` scenarios, `0` violations).
+- `pnpm --filter @erp/server test test/m6a.actions.gate.test.ts` — **PASSED** (`10 passed (10)`).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`441` server in `60` files, `1` shared in `1` file, `62` web unit in `13` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`135 passed (3.9m)`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m6a.actions.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`4 passed (14.4s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — `UiEffectSchema` & `isSafeRelativeAppPath`, zero runtime `@erp/shared` import in `worker.ts`, `ui` 6th param + `__hostCall` 7th param, `ActionExecutor` transactional boundary & `C38`, and `json_agg` `actions` in `/catalog`.)
+
+**Open questions for Owner:** Approve commit & push of `M6a`, confirm GitHub Actions CI green, and confirm readiness for `M6b` / `M7`.
+
+**Test totals:** server `441 tests in 60 files`, shared `1 tests in 1 files`, web unit `62 tests in 13 files`, web E2E `135 tests in 12 files`.

@@ -1,0 +1,218 @@
+import type { ActionExecuteInput, CatalogAction } from "@erp/shared";
+import { type ReactElement, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { executeModelAction, executeRecordAction } from "@/lib/api/actions";
+import { ApiError } from "@/lib/errors";
+import { evaluateActionVisibility, executeUiEffects } from "./effect-runner";
+
+export interface ActionBarProps {
+  actions: readonly CatalogAction[] | undefined;
+  placement: "form" | "list";
+  companyId: string | null;
+  appApiName: string;
+  modelApiName: string;
+  recordId?: string | null;
+  formValues?: Record<string, string>;
+  disabled?: boolean;
+  onRefresh?: () => void | Promise<void>;
+  onHighlightField?: (field: string, message?: string) => void;
+}
+
+interface PendingConfirmation {
+  action: CatalogAction;
+  title: string;
+  message: string;
+}
+
+function showToast(message: string, variant?: "info" | "success" | "warning" | "error"): void {
+  switch (variant) {
+    case "success":
+      toast.success(message);
+      break;
+    case "warning":
+      toast.warning(message);
+      break;
+    case "error":
+      toast.error(message);
+      break;
+    case "info":
+      toast.info(message);
+      break;
+    default:
+      toast(message);
+      break;
+  }
+}
+
+export function ActionBar({
+  actions,
+  placement,
+  companyId,
+  appApiName,
+  modelApiName,
+  recordId = null,
+  formValues,
+  disabled = false,
+  onRefresh,
+  onHighlightField,
+}: ActionBarProps): ReactElement | null {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [runningAction, setRunningAction] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation | null>(null);
+
+  const visibleActions = useMemo(() => {
+    if (!actions || actions.length === 0) {
+      return [];
+    }
+    return actions.filter((action) => {
+      if (action.placement !== placement && action.placement !== "both") {
+        return false;
+      }
+      if (placement === "form" && formValues !== undefined) {
+        return evaluateActionVisibility(action.visibilityExpr, formValues);
+      }
+      return true;
+    });
+  }, [actions, placement, formValues]);
+
+  if (visibleActions.length === 0) {
+    return null;
+  }
+
+  async function runAction(action: CatalogAction, input: ActionExecuteInput): Promise<void> {
+    setRunningAction(action.name);
+    try {
+      const response =
+        recordId !== null
+          ? await executeRecordAction({
+              companyId,
+              app: appApiName,
+              model: modelApiName,
+              id: recordId,
+              actionName: action.name,
+              input,
+            })
+          : await executeModelAction({
+              companyId,
+              app: appApiName,
+              model: modelApiName,
+              actionName: action.name,
+              input,
+            });
+
+      await executeUiEffects(response.uiEffects, {
+        navigate: (path) => {
+          navigate(path);
+        },
+        toast: showToast,
+        ...(onRefresh ? { onRefresh } : {}),
+        ...(onHighlightField ? { onHighlightField } : {}),
+        onConfirm: (title, message) => {
+          setPendingConfirm({ action, title, message });
+        },
+      });
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? t(`errors.${err.code}`, { defaultValue: err.message })
+          : t("errors.UNKNOWN");
+      toast.error(message);
+    } finally {
+      setRunningAction(null);
+    }
+  }
+
+  function handleActionClick(action: CatalogAction): void {
+    if (action.confirmMessage) {
+      setPendingConfirm({
+        action,
+        title: action.confirmTitle ?? t("actions.confirmDefaultTitle"),
+        message: action.confirmMessage,
+      });
+      return;
+    }
+    void runAction(action, {});
+  }
+
+  return (
+    <>
+      <div
+        role="group"
+        aria-label={t("actions.toolbarLabel")}
+        data-testid={`action-bar-${placement}`}
+        className="flex flex-wrap items-center gap-2"
+      >
+        {visibleActions.map((action) => {
+          const isRunning = runningAction === action.name;
+          return (
+            <Button
+              key={action.name}
+              type="button"
+              size="sm"
+              variant={action.variant}
+              disabled={disabled || runningAction !== null}
+              data-testid={`action-btn-${action.name}`}
+              onClick={() => handleActionClick(action)}
+            >
+              <span>{isRunning ? t("actions.running") : action.label}</span>
+            </Button>
+          );
+        })}
+      </div>
+
+      <Dialog
+        open={pendingConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingConfirm(null);
+          }
+        }}
+      >
+        <DialogContent data-testid="action-confirm-dialog">
+          <DialogHeader>
+            <DialogTitle>{pendingConfirm?.title ?? t("actions.confirmDefaultTitle")}</DialogTitle>
+            <DialogDescription>{pendingConfirm?.message ?? ""}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="action-confirm-cancel-btn"
+              onClick={() => setPendingConfirm(null)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant={pendingConfirm?.action.variant ?? "default"}
+              data-testid="action-confirm-submit-btn"
+              disabled={runningAction !== null}
+              onClick={() => {
+                if (!pendingConfirm) {
+                  return;
+                }
+                const action = pendingConfirm.action;
+                setPendingConfirm(null);
+                void runAction(action, { confirmed: true });
+              }}
+            >
+              {t("actions.confirmButton")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M5c` (Declarative Rules Engine) in progress; `M5b` (`c58e665`) accepted and CI green.
-- **Next DB migration number:** `010` (migrations `001`–`009` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M5b` (`c58e665`) confirmed green by owner on 2026-11-26.
+- **Current milestone:** `M6a` (UI Effect Protocol & Custom Action Buttons) in progress; `M5c` (`b3a955d`) accepted and CI green.
+- **Next DB migration number:** `011` (migrations `001`–`010` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M5c` (`b3a955d`) confirmed green by owner on 2026-11-27.
 
 ---
 
@@ -72,7 +72,7 @@
 | `W`    | Web unit (M4.1)                                     | `W01`–`W10`                   |
 | `E`    | End-to-end (M4.1)                                   | `E01`–`E13`                   |
 | `X`    | Guards & regressions                                | `X01`–`X03`                   |
-| `V`    | Pure web logic (continuous)                         | `V01`–`V48` (next: **`V49`**) |
+| `V`    | Pure web logic (continuous)                         | `V01`–`V50` (next: **`V51`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                            | `I01`–`I08`                   |
 | `L`    | List views E2E (M4.2)                               | `L01`–`L15`                   |
 | `R`    | `If-Match` concurrency (M4.3)                       | `R01`–`R06`                   |
@@ -88,8 +88,9 @@
 | `Z`    | Admin E2E (M4.5a–M4.5b)                             | `Z01`–`Z28`                   |
 | `O`    | Operations & self-hosting (M4.6)                    | `O01`–`O06`                   |
 | `T`    | Scripting runtime, SDK, hooks & rules (`M5a`–`M5c`) | `T01`–`T39`                   |
+| `M`    | UI Effects & Actions (`M6a`–`M6b`)                  | `M01`–`M12`                   |
 
-**Unused letters:** `M`.
+**Unused letters:** none.
 
 ---
 

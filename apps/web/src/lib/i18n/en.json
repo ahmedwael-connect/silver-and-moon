@@ -885,6 +885,13 @@
       "paginationSummary": "Showing {{from}}–{{to}} of {{total}} events"
     }
   },
+  "actions": {
+    "toolbarLabel": "Model actions",
+    "confirmDefaultTitle": "Confirm action",
+    "confirmButton": "Confirm",
+    "running": "Running...",
+    "completed": "Action completed."
+  },
   "errors": {
     "TIMEOUT": "The request timed out. Please try again.",
     "NETWORK": "Unable to reach the server. Check your connection.",
@@ -958,6 +965,8 @@
     "RULE_EXPRESSION_INVALID": "The rule expression is invalid.",
     "RULE_CYCLE_DETECTED": "A circular dependency was detected between rules.",
     "RULE_VALIDATION_FAILED": "A validation rule failed.",
+    "ACTION_NOT_FOUND": "The requested action was not found.",
+    "ACTION_NAME_TAKEN": "An action with that name already exists on this model.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",

@@ -19,6 +19,8 @@
 - **M4.6:** Self-hosting package (multi-stage `Dockerfile`, `deploy/Caddyfile`, `docker-compose.prod.yml`, `scripts/init-prod-env.mjs`, `scripts/backup.sh`, `scripts/restore.sh`, `docs/DEPLOY.md`, `LICENSE` AGPL-3.0, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `O01`–`O06`, and live Docker smoke test).
 - **M5a:** Sandboxed QuickJS scripting runtime, exact `BigInt` `Decimal`, migration `008_scripting.ts`, `esbuild` TS subset guard, `SharedArrayBuffer` host-call bridge (`T10`), and `/meta/scripts` CRUD/versions/logs/dry-run API (`T01`–`T16`).
 - **M5b:** In-sandbox synchronous `db` SDK (`get`, `getMany`, `query`, `create`, `update`, `delete`), structured `__HOST_ERR__:` error bridge, transactional `ScriptDispatcher` (`before_*` / `after_*` hooks wired into `/data/:app/:model`), out-of-band log persistence, and recursion/DB/hook budgets (`T17`–`T28`).
+- **M5c:** Declarative rules engine (`packages/shared/src/expression.ts` AST + `Decimal`, `_sys_rules`, `/meta/rules`, `ScriptDispatcher` pre-hook evaluation, `/catalog` `uiRules`, live `RecordFormEditor` UI conditions, `T29`–`T39`, `V47`–`V48`).
+- **M6a:** UI Effect Protocol & Custom Action Buttons (`packages/shared/src/actions.ts`, `_sys_actions` migration `010`, `/meta/actions`, in-sandbox `ui` helper, `ActionExecutor`, `/data/.../actions/:actionName`, `/catalog` `actions`, `effect-runner.ts` + `ActionBar.tsx`, `M01`–`M12`, `V49`–`V50`).
 
 ## Still deferred
 

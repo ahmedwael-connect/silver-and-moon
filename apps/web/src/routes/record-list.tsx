@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/state/EmptyState";
@@ -23,6 +24,7 @@ import { PageLoading } from "@/components/state/PageLoading";
 import { DataTable, type DataTableColumnSpec } from "@/components/table/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ActionBar } from "@/features/actions/ActionBar";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
@@ -132,6 +134,7 @@ function RecordListView({
 }: RecordListViewProps): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() => {
     return loadVisibleColumnIds(userId, appApiName, model.apiName, model, isNarrowViewport())
@@ -397,6 +400,18 @@ function RecordListView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ActionBar
+            actions={model.actions}
+            placement="list"
+            companyId={companyId}
+            appApiName={appApiName}
+            modelApiName={model.apiName}
+            onRefresh={async () => {
+              await queryClient.invalidateQueries({
+                queryKey: ["data", companyCode, appApiName, model.apiName, "list"],
+              });
+            }}
+          />
           <ColumnChooser
             model={model}
             visibleColumnIds={activeColumnIds}

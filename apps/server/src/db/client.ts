@@ -1,4 +1,7 @@
 import type {
+  ActionPermission,
+  ActionPlacement,
+  ActionVariant,
   FieldType,
   ModelScope,
   ModelSettings,
@@ -216,6 +219,29 @@ export interface SysRulesTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysActionsTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  script_id: string;
+  name: string;
+  label: string;
+  placement: ActionPlacement;
+  variant: ActionVariant;
+  required_permission: ActionPermission;
+  allowed_roles: Generated<string[]>;
+  visibility_expr: string | null;
+  confirm_title: string | null;
+  confirm_message: string | null;
+  position: Generated<number>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -236,6 +262,7 @@ export interface Database {
   _sys_script_versions: SysScriptVersionsTable;
   _sys_script_logs: SysScriptLogsTable;
   _sys_rules: SysRulesTable;
+  _sys_actions: SysActionsTable;
 }
 
 export type DbClient = Kysely<Database>;
