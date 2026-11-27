@@ -1961,3 +1961,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M6b`, confirm GitHub Actions CI green, and confirm readiness for `M7`.
 
 **Test totals:** server `451 tests in 61 files`, shared `1 tests in 1 files`, web unit `64 tests in 14 files`, web E2E `137 tests in 13 files`.
+
+## T7a.0–T7a.5 — M7a Script Editor — 2026-11-27
+
+**Built:**
+
+- Closed `M6b` (`a0eed90`) as **`accepted`**, archived `docs/briefs/M7a.md`, registered `T01`–`T49` and `V01`–`V56` in `scripts/verify-gate.mjs` (`476/476`), and updated `docs/PROJECT_MEMORY.md`.
+- Extended `packages/shared/src/scripting.ts` (`DryRunScriptInputSchema.sourceTs`, `ScriptTypesResponseSchema`, `ScriptListResponseSchema`, `ScriptVersionListResponseSchema`, `ScriptLogListResponseSchema`).
+- Created `apps/server/src/scripting/typegen.ts` (`generateScriptTypeDefinitions` & `loadCatalogTypeDefinitions` emitting ambient SDK + logical API names only), updated `ScriptService.dryRunScript` for in-memory unsaved `sourceTs`, registered `GET /meta/scripts/types` in `apps/server/src/routes/scripts.ts`, and added `T40`–`T43` (`apps/server/test/m7a.script-editor.gate.test.ts`).
+- Installed `monaco-editor` + `@monaco-editor/react` in `apps/web` (logged in `docs/decisions.md`), configured local Vite `?worker` bundling (`monaco-setup.ts`, `MonacoCodeEditor.tsx`, `MonacoDiffViewer.tsx`), created `apps/web/src/lib/api/scripts.ts` and `script-editor-helpers.ts`, and added `V53`–`V56` (`apps/web/src/test/m7a.gate.test.tsx`).
+- Built `CreateScriptDialog.tsx`, `ScriptTestPanel.tsx`, `ScriptVersionsPanel.tsx`, `ScriptLogsPanel.tsx`, `ModelScriptsCard.tsx`, `builder-scripts.tsx`, `builder-script-editor.tsx`, wired `/builder/scripts` & `/builder/scripts/:scriptId` in `router.tsx` and `BuilderShell.tsx`, added `ModelScriptsCard` to `builder-model-detail.tsx`, and added 100% key/placeholder-matched EN/AR translations (`en.json`, `ar.json`).
+- Added E2E gate suite `apps/web/e2e/m7a.script-editor.spec.ts` (`T44`–`T49`) including `@axe-core/playwright`, zero-CDN verification, and Arabic RTL with `dir="ltr"` code canvas.
+
+**Tested (Full M7a Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`476/476` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/server test test/m7a.script-editor.gate.test.ts` — **PASSED** (`4 passed (4)`).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`455` server in `62` files, `1` shared in `1` file, `68` web unit in `15` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`143 passed`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7a.script-editor.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`12 passed`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — locally bundled lazy-loaded Monaco with Vite `?worker`s, and live catalog `.d.ts` generator + in-memory unsaved dry-run.)
+
+**Open questions for Owner:** Approve commit & push of `M7a`, confirm GitHub Actions CI green, and confirm readiness for `M7b` (Builder UI for Rules, Actions & Wizards).
+
+**Test totals:** server `455 tests in 62 files`, shared `1 tests in 1 files`, web unit `68 tests in 15 files`, web E2E `143 tests in 14 files`.

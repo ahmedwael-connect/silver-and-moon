@@ -1,0 +1,313 @@
+import type { ScriptTrigger } from "@erp/shared";
+import type { DbClient } from "../db/client.js";
+
+export interface TypegenFieldInput {
+  apiName: string;
+  type: string;
+  required: boolean;
+  config: Record<string, unknown>;
+}
+
+export interface TypegenModelInput {
+  id: string;
+  apiName: string;
+  scope: "shared" | "company";
+  fields: TypegenFieldInput[];
+}
+
+export interface TypegenAppInput {
+  id: string;
+  apiName: string;
+  models: TypegenModelInput[];
+}
+
+export interface TypegenTargetContext {
+  appId?: string;
+  modelId?: string;
+  trigger?: ScriptTrigger;
+}
+
+const VALID_IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+function quotePropKey(key: string): string {
+  return VALID_IDENT_RE.test(key) ? key : JSON.stringify(key);
+}
+
+function toSafeInterfaceName(appApiName: string, modelApiName: string): string {
+  const raw = `Model_${appApiName}_${modelApiName}`.replace(/[^A-Za-z0-9_$]/g, "_");
+  return VALID_IDENT_RE.test(raw) ? raw : `_${raw}`;
+}
+
+function extractSelectOptionValues(config: Record<string, unknown>): string[] {
+  const options = config.options;
+  if (!Array.isArray(options)) {
+    return [];
+  }
+  const values: string[] = [];
+  for (const item of options) {
+    if (typeof item === "string" && item.length > 0) {
+      values.push(item);
+    } else if (
+      typeof item === "object" &&
+      item !== null &&
+      "value" in item &&
+      typeof (item as { value?: unknown }).value === "string"
+    ) {
+      const val = (item as { value: string }).value;
+      if (val.length > 0) {
+        values.push(val);
+      }
+    }
+  }
+  return values;
+}
+
+function fieldTypeToTs(field: TypegenFieldInput): string {
+  let baseType: string;
+  switch (field.type) {
+    case "number":
+      baseType = "number";
+      break;
+    case "boolean":
+      baseType = "boolean";
+      break;
+    case "select": {
+      const opts = extractSelectOptionValues(field.config);
+      baseType = opts.length > 0 ? opts.map((v) => JSON.stringify(v)).join(" | ") : "string";
+      break;
+    }
+    case "text":
+    case "decimal":
+    case "date":
+    case "datetime":
+    case "many_to_one":
+    default:
+      baseType = "string";
+      break;
+  }
+  return field.required ? baseType : `${baseType} | null`;
+}
+
+/**
+ * Generates ambient TypeScript `.d.ts` declarations for the Silver & Moon
+ * scripting sandbox from active catalog metadata using logical API names only.
+ */
+export function generateScriptTypeDefinitions(
+  apps: TypegenAppInput[],
+  targetContext?: TypegenTargetContext,
+): string {
+  const lines: string[] = [
+    "// Silver & Moon Scripting SDK — Live Catalog Type Definitions",
+    "// Generated using logical API names only.",
+    "",
+    "type DecimalInput = Decimal | string | number | bigint;",
+    "type DecimalRoundingMode = 'HALF_UP' | 'HALF_EVEN' | 'UP' | 'DOWN';",
+    "",
+    "declare class Decimal {",
+    "  static from(value: DecimalInput): Decimal;",
+    "  add(other: DecimalInput): Decimal;",
+    "  sub(other: DecimalInput): Decimal;",
+    "  mul(other: DecimalInput): Decimal;",
+    "  div(other: DecimalInput, scale?: number, mode?: DecimalRoundingMode): Decimal;",
+    "  round(scale?: number, mode?: DecimalRoundingMode): Decimal;",
+    "  eq(other: DecimalInput): boolean;",
+    "  lt(other: DecimalInput): boolean;",
+    "  lte(other: DecimalInput): boolean;",
+    "  gt(other: DecimalInput): boolean;",
+    "  gte(other: DecimalInput): boolean;",
+    "  isZero(): boolean;",
+    "  isNegative(): boolean;",
+    "  toString(): string;",
+    "}",
+    "",
+    "declare const log: {",
+    "  info(...args: unknown[]): void;",
+    "  warn(...args: unknown[]): void;",
+    "  error(...args: unknown[]): void;",
+    "};",
+    "",
+    "interface ScriptFieldErrorInput {",
+    "  field?: string;",
+    "  code?: string;",
+    "  message: string;",
+    "}",
+    "",
+    "declare function abort(message: string, fieldErrors?: ScriptFieldErrorInput[]): never;",
+    "declare function abort(code: string, message: string, fieldErrors?: ScriptFieldErrorInput[]): never;",
+    "",
+    "declare const ui: {",
+    "  toast(message: string, variant?: 'info' | 'success' | 'warning' | 'error'): void;",
+    "  navigate(path: string): void;",
+    "  refresh(): void;",
+    "  highlightField(field: string, message?: string): void;",
+    "  confirm(title: string, message: string): void;",
+    "  openWizard(wizard: string, initialValues?: Record<string, unknown>): void;",
+    "};",
+    "",
+  ];
+
+  const usedInterfaceNames = new Set<string>();
+  const modelInterfaceByAppModel = new Map<string, string>();
+  let targetRecordType = "Record<string, unknown>";
+
+  const sortedApps = [...apps].sort((a, b) => a.apiName.localeCompare(b.apiName));
+  for (const app of sortedApps) {
+    const sortedModels = [...app.models].sort((a, b) => a.apiName.localeCompare(b.apiName));
+    for (const model of sortedModels) {
+      let ifaceName = toSafeInterfaceName(app.apiName, model.apiName);
+      let suffix = 2;
+      while (usedInterfaceNames.has(ifaceName)) {
+        ifaceName = `${toSafeInterfaceName(app.apiName, model.apiName)}_${suffix}`;
+        suffix += 1;
+      }
+      usedInterfaceNames.add(ifaceName);
+      modelInterfaceByAppModel.set(`${app.apiName}.${model.apiName}`, ifaceName);
+
+      if (targetContext?.modelId && model.id === targetContext.modelId) {
+        targetRecordType = ifaceName;
+      }
+
+      lines.push(`interface ${ifaceName} {`);
+      lines.push("  id: string;");
+      if (model.scope === "company") {
+        lines.push("  company_id: string;");
+      }
+      lines.push("  created_at: string;");
+      lines.push("  updated_at: string;");
+      lines.push("  created_by: string | null;");
+      lines.push("  updated_by: string | null;");
+      for (const field of model.fields) {
+        lines.push(`  ${quotePropKey(field.apiName)}: ${fieldTypeToTs(field)};`);
+      }
+      lines.push("}");
+      lines.push("");
+    }
+  }
+
+  lines.push("interface ScriptModelMap {");
+  for (const [key, ifaceName] of modelInterfaceByAppModel.entries()) {
+    lines.push(`  ${JSON.stringify(key)}: ${ifaceName};`);
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("type ScriptModelKey = keyof ScriptModelMap | (string & {});");
+  lines.push(
+    "type ScriptModelRecord<K extends string> = K extends keyof ScriptModelMap ? ScriptModelMap[K] : Record<string, unknown>;",
+  );
+  lines.push("");
+  lines.push("interface DbQueryOptions {");
+  lines.push("  filter?: Record<string, unknown>;");
+  lines.push("  sort?: Array<{ field: string; dir: 'asc' | 'desc' }>;");
+  lines.push("  limit?: number;");
+  lines.push("  offset?: number;");
+  lines.push("  fields?: string[];");
+  lines.push("  withTotal?: boolean;");
+  lines.push("}");
+  lines.push("");
+  lines.push("interface DbQueryResult<T = Record<string, unknown>> {");
+  lines.push("  data: T[];");
+  lines.push("  page: { limit: number; offset: number; hasMore: boolean; total?: number };");
+  lines.push("}");
+  lines.push("");
+  lines.push("declare const db: {");
+  lines.push("  get<K extends ScriptModelKey>(model: K, id: string): ScriptModelRecord<K> | null;");
+  lines.push(
+    "  getMany<K extends ScriptModelKey>(model: K, ids: string[]): ScriptModelRecord<K>[];",
+  );
+  lines.push(
+    "  query<K extends ScriptModelKey>(model: K, options?: DbQueryOptions): DbQueryResult<ScriptModelRecord<K>>;",
+  );
+  lines.push(
+    "  create<K extends ScriptModelKey>(model: K, data: Partial<ScriptModelRecord<K>>): ScriptModelRecord<K>;",
+  );
+  lines.push(
+    "  update<K extends ScriptModelKey>(model: K, id: string, data: Partial<ScriptModelRecord<K>>): ScriptModelRecord<K>;",
+  );
+  lines.push("  delete(model: ScriptModelKey, id: string): void;");
+  lines.push("};");
+  lines.push("");
+
+  const triggerType = targetContext?.trigger
+    ? JSON.stringify(targetContext.trigger)
+    : "'before_create' | 'after_create' | 'before_update' | 'after_update' | 'before_delete' | 'after_delete' | 'field_change' | 'action'";
+
+  const changedFieldLine =
+    targetContext?.trigger === "field_change"
+      ? "  changedField: string;"
+      : "  changedField?: string;";
+
+  lines.push("interface ScriptContext {");
+  lines.push(`  trigger: ${triggerType};`);
+  lines.push("  dryRun: boolean;");
+  lines.push(`  record: ${targetRecordType};`);
+  lines.push(`  previous: ${targetRecordType} | null;`);
+  lines.push("  user: { id: string; roles: string[] } | null;");
+  lines.push("  companyId: string | null;");
+  lines.push(changedFieldLine);
+  lines.push("}");
+  lines.push("");
+  lines.push("declare const ctx: ScriptContext;");
+  lines.push("");
+
+  return lines.join("\n");
+}
+
+export async function loadCatalogTypeDefinitions(
+  db: DbClient,
+  options?: TypegenTargetContext,
+): Promise<{ dts: string; generatedAt: string }> {
+  const [apps, models, fields] = await Promise.all([
+    db.selectFrom("_sys_apps").select(["id", "api_name"]).orderBy("api_name", "asc").execute(),
+    db
+      .selectFrom("_sys_models")
+      .select(["id", "app_id", "api_name", "scope"])
+      .where("status", "=", "active")
+      .orderBy("api_name", "asc")
+      .execute(),
+    db
+      .selectFrom("_sys_fields")
+      .select(["model_id", "api_name", "type", "required", "config", "position"])
+      .where("status", "=", "active")
+      .orderBy("position", "asc")
+      .orderBy("api_name", "asc")
+      .execute(),
+  ]);
+
+  const fieldsByModel = new Map<string, TypegenFieldInput[]>();
+  for (const f of fields) {
+    const list = fieldsByModel.get(f.model_id) ?? [];
+    list.push({
+      apiName: f.api_name,
+      type: f.type,
+      required: f.required,
+      config:
+        typeof f.config === "object" && f.config !== null
+          ? (f.config as Record<string, unknown>)
+          : {},
+    });
+    fieldsByModel.set(f.model_id, list);
+  }
+
+  const modelsByApp = new Map<string, TypegenModelInput[]>();
+  for (const m of models) {
+    const list = modelsByApp.get(m.app_id) ?? [];
+    list.push({
+      id: m.id,
+      apiName: m.api_name,
+      scope: m.scope,
+      fields: fieldsByModel.get(m.id) ?? [],
+    });
+    modelsByApp.set(m.app_id, list);
+  }
+
+  const catalogApps: TypegenAppInput[] = apps.map((a) => ({
+    id: a.id,
+    apiName: a.api_name,
+    models: modelsByApp.get(a.id) ?? [],
+  }));
+
+  return {
+    dts: generateScriptTypeDefinitions(catalogApps, options),
+    generatedAt: new Date().toISOString(),
+  };
+}

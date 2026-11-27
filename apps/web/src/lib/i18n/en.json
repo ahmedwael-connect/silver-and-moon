@@ -26,7 +26,11 @@
     "emptyTitle": "Nothing here yet",
     "emptyDescription": "There are no items to display.",
     "errorTitle": "Something went wrong",
-    "goHome": "Go to home"
+    "goHome": "Go to home",
+    "saving": "Saving...",
+    "deleting": "Deleting...",
+    "refresh": "Refresh",
+    "actions": "Actions"
   },
   "health": {
     "checking": "Checking system status...",
@@ -521,6 +525,113 @@
         "emptyColumns": "Select at least one column, or click Reset to automatic.",
         "tooManyColumns": "You can choose at most {{max}} default columns.",
         "invalidColumn": "One or more selected columns are no longer active on this model."
+      }
+    },
+    "scripts": {
+      "navLabel": "Scripts",
+      "heading": "Scripts",
+      "subheading": "Manage server-side TypeScript hooks, field-change handlers, and action scripts.",
+      "newButton": "New script",
+      "filtersTitle": "Filters",
+      "allApps": "All apps",
+      "allModels": "All models",
+      "allTriggers": "All triggers",
+      "allStatuses": "All statuses",
+      "noModel": "App-level (no model)",
+      "enabledBadge": "Enabled",
+      "disabledBadge": "Disabled",
+      "enableAction": "Enable",
+      "disableAction": "Disable",
+      "openEditor": "Open editor",
+      "emptyTitle": "No scripts found",
+      "emptyDescription": "Create a script or adjust your filters to see matching scripts.",
+      "editorLoading": "Loading code editor...",
+      "watchFieldsPlaceholder": "e.g. quantity, unit_price (empty = all fields)",
+      "modelCardTitle": "Scripts",
+      "modelCardEmpty": "No scripts are bound to this model yet.",
+      "fields": {
+        "app": "App",
+        "model": "Model",
+        "label": "Label",
+        "name": "API name",
+        "trigger": "Trigger",
+        "watchFields": "Watched fields (comma-separated)",
+        "revision": "Revision",
+        "status": "Status",
+        "enabled": "Enabled"
+      },
+      "triggers": {
+        "before_create": "Before create",
+        "after_create": "After create",
+        "before_update": "Before update",
+        "after_update": "After update",
+        "before_delete": "Before delete",
+        "after_delete": "After delete",
+        "field_change": "Field change",
+        "action": "Action"
+      },
+      "create": {
+        "title": "Create script",
+        "description": "Create a new TypeScript script in the sandboxed runtime.",
+        "labelPlaceholder": "e.g. Calculate order total",
+        "namePlaceholder": "e.g. calc_order_total",
+        "submit": "Create script",
+        "appRequired": "Please select an app.",
+        "labelRequired": "Label is required.",
+        "invalidApiName": "API name must start with a lowercase letter and use only lowercase letters, numbers, or underscores.",
+        "invalidWatchField": "Invalid watched field API name: {{field}}"
+      },
+      "editor": {
+        "backToList": "Back to scripts",
+        "unsavedBadge": "Unsaved changes",
+        "deleteButton": "Delete script",
+        "reloadLatest": "Reload latest",
+        "sourceHeading": "TypeScript source",
+        "savedToast": "Script saved.",
+        "deletedToast": "Script deleted.",
+        "deleteDialogTitle": "Delete script?",
+        "deleteDialogBody": "This will permanently delete \"{{label}}\" and its version history.",
+        "deleteConfirm": "Delete script",
+        "unsavedTitle": "Unsaved script changes",
+        "unsavedBody": "You have unsaved changes in this script. Leave without saving?",
+        "stay": "Stay",
+        "discard": "Discard changes"
+      },
+      "tabs": {
+        "test": "Test Runner",
+        "versions": "Versions & Diff",
+        "logs": "Execution Logs"
+      },
+      "test": {
+        "recordLabel": "Sample record (JSON)",
+        "previousLabel": "Previous record (JSON, optional)",
+        "runButton": "Run test",
+        "running": "Running...",
+        "unsavedHint": "Runs the current unsaved editor code in-memory without saving.",
+        "invalidJson": "{{field}} must be valid JSON.",
+        "mustBeObject": "{{field}} must be a JSON object.",
+        "duration": "Duration: {{ms}}ms",
+        "returnValue": "Return value",
+        "logsHeading": "Console logs",
+        "noLogs": "No logs emitted."
+      },
+      "versions": {
+        "empty": "No saved versions yet.",
+        "baseLabel": "Original (Base)",
+        "targetLabel": "Modified (Target)",
+        "currentEditor": "Current editor buffer",
+        "revisionOption": "v{{rev}} ({{date}})",
+        "loadIntoEditor": "Load into editor",
+        "loadedToast": "Loaded selected version into editor. Save to create a new revision."
+      },
+      "logs": {
+        "subheading": "Recent sandbox executions for this script.",
+        "empty": "No execution logs recorded yet.",
+        "colTime": "Time",
+        "colRevision": "Revision",
+        "colStatus": "Status",
+        "colDuration": "Duration",
+        "colOutput": "Output"
       }
     }
   },

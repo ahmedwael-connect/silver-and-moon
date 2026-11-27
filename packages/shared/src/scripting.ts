@@ -116,6 +116,7 @@ export const DryRunScriptInputSchema = z.object({
   previous: z.record(z.string(), z.unknown()).nullable().optional(),
   companyId: z.string().uuid().nullable().optional(),
   nowIso: z.string().optional(),
+  sourceTs: z.string().min(1).optional(),
 });
 
 export type DryRunScriptInput = z.infer<typeof DryRunScriptInputSchema>;
@@ -131,3 +132,37 @@ export const DryRunScriptResultSchema = z.object({
 });
 
 export type DryRunScriptResult = z.infer<typeof DryRunScriptResultSchema>;
+
+export const ScriptTypesResponseSchema = z.object({
+  dts: z.string(),
+  generatedAt: z.string(),
+});
+
+export type ScriptTypesResponse = z.infer<typeof ScriptTypesResponseSchema>;
+
+export const ScriptPageSchema = z.object({
+  limit: z.number().int().min(1),
+  offset: z.number().int().min(0),
+  hasMore: z.boolean(),
+  total: z.number().int().min(0).optional(),
+});
+
+export const ScriptListResponseSchema = z.object({
+  data: z.array(ScriptDtoSchema),
+  page: ScriptPageSchema,
+});
+
+export type ScriptListResponse = z.infer<typeof ScriptListResponseSchema>;
+
+export const ScriptVersionListResponseSchema = z.object({
+  data: z.array(ScriptVersionDtoSchema),
+});
+
+export type ScriptVersionListResponse = z.infer<typeof ScriptVersionListResponseSchema>;
+
+export const ScriptLogListResponseSchema = z.object({
+  data: z.array(ScriptLogEntryDtoSchema),
+  page: ScriptPageSchema,
+});
+
+export type ScriptLogListResponse = z.infer<typeof ScriptLogListResponseSchema>;

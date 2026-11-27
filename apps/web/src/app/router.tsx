@@ -12,6 +12,8 @@ import { BuilderAppsPage } from "@/routes/builder-apps";
 import { BuilderModelDetailPage } from "@/routes/builder-model-detail";
 import { BuilderModelsPage } from "@/routes/builder-models";
 import { CreateModelWizardPage } from "@/routes/builder-new-model";
+import { BuilderScriptEditorPage } from "@/routes/builder-script-editor";
+import { BuilderScriptsPage } from "@/routes/builder-scripts";
 import { CompanyHomePage } from "@/routes/company-home";
 import { LoginPage } from "@/routes/login";
 import { RecordFormPage } from "@/routes/record-form";
@@ -78,6 +80,8 @@ export const appRoutes: RouteObject[] = [
                 element: <BuilderShell />,
                 children: [
                   { index: true, element: <BuilderAppsPage /> },
+                  { path: "scripts", element: <BuilderScriptsPage /> },
+                  { path: "scripts/:scriptId", element: <BuilderScriptEditorPage /> },
                   { path: "apps/:app", element: <BuilderModelsPage /> },
                   { path: "apps/:app/new-model", element: <CreateModelWizardPage /> },
                   { path: "apps/:app/models/:model", element: <BuilderModelDetailPage /> },

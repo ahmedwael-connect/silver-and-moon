@@ -18,6 +18,14 @@ export const queryKeys = {
     verify: (modelId: string) => ["meta", "verify", modelId] as const,
     changes: (modelId: string) => ["meta", "changes", modelId] as const,
     permissions: () => ["meta", "permissions"] as const,
+    scripts: (params?: Record<string, unknown>) => ["meta", "scripts", params ?? {}] as const,
+    scriptsAll: () => ["meta", "scripts"] as const,
+    script: (scriptId: string) => ["meta", "script", scriptId] as const,
+    scriptVersions: (scriptId: string) => ["meta", "script-versions", scriptId] as const,
+    scriptLogs: (scriptId: string, params?: Record<string, unknown>) =>
+      ["meta", "script-logs", scriptId, params ?? {}] as const,
+    scriptTypes: (params?: Record<string, unknown>) =>
+      ["meta", "script-types", params ?? {}] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

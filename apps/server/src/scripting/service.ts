@@ -542,8 +542,11 @@ export class ScriptService {
       throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
     }
 
+    const compiledJs =
+      input.sourceTs !== undefined ? await compileScriptSource(input.sourceTs) : script.compiled_js;
+
     const runResult = await runSandboxedScript({
-      compiledJs: script.compiled_js,
+      compiledJs,
       ...(input.nowIso !== undefined ? { nowIso: input.nowIso } : {}),
       ctx: {
         trigger: script.trigger,

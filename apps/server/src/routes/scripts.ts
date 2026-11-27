@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { DbClient } from "../db/client.js";
 import { ScriptError } from "../scripting/errors.js";
 import { ScriptService } from "../scripting/service.js";
+import { loadCatalogTypeDefinitions } from "../scripting/typegen.js";
 
 const ListScriptsQuerySchema = z.object({
   appId: z.string().min(1).optional(),
@@ -24,6 +25,12 @@ const ListLogsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
   withTotal: z.enum(["true", "false"]).optional(),
+});
+
+const ScriptTypesQuerySchema = z.object({
+  appId: z.string().min(1).optional(),
+  modelId: z.string().min(1).optional(),
+  trigger: ScriptTriggerSchema.optional(),
 });
 
 export async function registerScriptRoutes(
@@ -56,6 +63,20 @@ export async function registerScriptRoutes(
     const actorId = request.isDevUser ? null : (request.user?.id ?? null);
     const created = await service.createScript(input, actorId);
     return reply.status(201).send(created);
+  });
+
+  app.get("/meta/scripts/types", { preHandler: adminPreHandlers }, async (request, reply) => {
+    const parsed = ScriptTypesQuerySchema.safeParse(request.query);
+    if (!parsed.success) {
+      throw new ScriptError("INVALID_INPUT", "Invalid script types query parameters", 400);
+    }
+    const q = parsed.data;
+    const result = await loadCatalogTypeDefinitions(db, {
+      ...(q.appId !== undefined ? { appId: q.appId } : {}),
+      ...(q.modelId !== undefined ? { modelId: q.modelId } : {}),
+      ...(q.trigger !== undefined ? { trigger: q.trigger } : {}),
+    });
+    return reply.status(200).send(result);
   });
 
   app.get<{ Params: { scriptId: string } }>(

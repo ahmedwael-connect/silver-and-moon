@@ -1,4 +1,4 @@
-import { ArrowLeft, Blocks, KeyRound, LogOut, Menu, User, X } from "lucide-react";
+import { ArrowLeft, Blocks, Code2, KeyRound, LogOut, Menu, User, X } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
@@ -41,6 +41,20 @@ export function BuilderShell(): ReactElement {
         >
           <Blocks className="h-4 w-4" aria-hidden="true" />
           <span>{t("builder.apps.heading")}</span>
+        </NavLink>
+
+        <NavLink
+          to="/builder/scripts"
+          onClick={() => setMobileNavOpen(false)}
+          className={({ isActive }) =>
+            cn(
+              "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+              isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
+            )
+          }
+        >
+          <Code2 className="h-4 w-4" aria-hidden="true" />
+          <span>{t("builder.scripts.navLabel")}</span>
         </NavLink>
 
         {overviewQuery.isPending && <PageLoading />}

@@ -26,7 +26,11 @@
     "emptyTitle": "لا يوجد شيء هنا بعد",
     "emptyDescription": "لا توجد عناصر لعرضها.",
     "errorTitle": "حدث خطأ ما",
-    "goHome": "العودة للرئيسية"
+    "goHome": "العودة للرئيسية",
+    "saving": "جارٍ الحفظ...",
+    "deleting": "جارٍ الحذف...",
+    "refresh": "تحديث",
+    "actions": "الإجراءات"
   },
   "health": {
     "checking": "جارٍ التحقق من حالة النظام...",
@@ -521,6 +525,113 @@
         "emptyColumns": "اختر عمودًا واحدًا على الأقل، أو اضغط إعادة إلى التلقائي.",
         "tooManyColumns": "يمكنك اختيار {{max}} أعمدة افتراضية كحد أقصى.",
         "invalidColumn": "عمود أو أكثر من الأعمدة المحددة لم يعد نشطًا في هذا النموذج."
+      }
+    },
+    "scripts": {
+      "navLabel": "البرامج النصية",
+      "heading": "البرامج النصية",
+      "subheading": "إدارة خطافات TypeScript على الخادم ومعالجات تغيير الحقول ونصوص الإجراءات.",
+      "newButton": "برنامج نصي جديد",
+      "filtersTitle": "التصفية",
+      "allApps": "جميع التطبيقات",
+      "allModels": "جميع النماذج",
+      "allTriggers": "جميع المشغلات",
+      "allStatuses": "جميع الحالات",
+      "noModel": "على مستوى التطبيق (بدون نموذج)",
+      "enabledBadge": "مفعل",
+      "disabledBadge": "معطل",
+      "enableAction": "تفعيل",
+      "disableAction": "تعطيل",
+      "openEditor": "فتح المحرر",
+      "emptyTitle": "لم يتم العثور على برامج نصية",
+      "emptyDescription": "أنشئ برنامجاً نصياً أو عدل عوامل التصفية لعرض النتائج.",
+      "editorLoading": "جارٍ تحميل محرر الشيفرة...",
+      "watchFieldsPlaceholder": "مثال: quantity, unit_price (فارغ = جميع الحقول)",
+      "modelCardTitle": "البرامج النصية",
+      "modelCardEmpty": "لا توجد برامج نصية مرتبطة بهذا النموذج بعد.",
+      "fields": {
+        "app": "التطبيق",
+        "model": "النموذج",
+        "label": "التسمية",
+        "name": "اسم API",
+        "trigger": "المشغل",
+        "watchFields": "الحقول المراقبة (مفصولة بفواصل)",
+        "revision": "المراجعة",
+        "status": "الحالة",
+        "enabled": "مفعل"
+      },
+      "triggers": {
+        "before_create": "قبل الإنشاء",
+        "after_create": "بعد الإنشاء",
+        "before_update": "قبل التحديث",
+        "after_update": "بعد التحديث",
+        "before_delete": "قبل الحذف",
+        "after_delete": "بعد الحذف",
+        "field_change": "تغيير الحقل",
+        "action": "إجراء"
+      },
+      "create": {
+        "title": "إنشاء برنامج نصي",
+        "description": "أنشئ برنامج TypeScript جديداً في بيئة التشغيل المعزولة.",
+        "labelPlaceholder": "مثال: حساب إجمالي الطلب",
+        "namePlaceholder": "مثال: calc_order_total",
+        "submit": "إنشاء البرنامج النصي",
+        "appRequired": "يرجى اختيار تطبيق.",
+        "labelRequired": "التسمية مطلوبة.",
+        "invalidApiName": "يجب أن يبدأ اسم API بحرف صغير ويحتوي فقط على أحرف صغيرة أو أرقام أو شرطات سفلية.",
+        "invalidWatchField": "اسم حقل مراقب غير صالح: {{field}}"
+      },
+      "editor": {
+        "backToList": "العودة إلى البرامج النصية",
+        "unsavedBadge": "تغييرات غير محفوظة",
+        "deleteButton": "حذف البرنامج النصي",
+        "reloadLatest": "إعادة تحميل الأحدث",
+        "sourceHeading": "مصدر TypeScript",
+        "savedToast": "تم حفظ البرنامج النصي.",
+        "deletedToast": "تم حذف البرنامج النصي.",
+        "deleteDialogTitle": "حذف البرنامج النصي؟",
+        "deleteDialogBody": "سيؤدي هذا إلى حذف \"{{label}}\" وسجل إصداراته نهائياً.",
+        "deleteConfirm": "حذف البرنامج النصي",
+        "unsavedTitle": "تغييرات غير محفوظة",
+        "unsavedBody": "لديك تغييرات غير محفوظة في هذا البرنامج النصي. هل تريد المغادرة دون حفظ؟",
+        "stay": "البقاء",
+        "discard": "تجاهل التغييرات"
+      },
+      "tabs": {
+        "test": "منفذ الاختبار",
+        "versions": "الإصدارات والمقارنة",
+        "logs": "سجلات التنفيذ"
+      },
+      "test": {
+        "recordLabel": "سجل تجريبي (JSON)",
+        "previousLabel": "السجل السابق (JSON، اختياري)",
+        "runButton": "تشغيل الاختبار",
+        "running": "جارٍ التشغيل...",
+        "unsavedHint": "ينفذ الشيفرة غير المحفوظة حالياً في الذاكرة دون حفظ.",
+        "invalidJson": "يجب أن يكون {{field}} بصيغة JSON صالحة.",
+        "mustBeObject": "يجب أن يكون {{field}} كائن JSON.",
+        "duration": "المدة: {{ms}} مللي ثانية",
+        "returnValue": "القيمة المرجعة",
+        "logsHeading": "سجلات وحدة التحكم",
+        "noLogs": "لم يتم إصدار أي سجلات."
+      },
+      "versions": {
+        "empty": "لا توجد إصدارات محفوظة بعد.",
+        "baseLabel": "الأصل (الأساس)",
+        "targetLabel": "المعدل (الهدف)",
+        "currentEditor": "مسودة المحرر الحالية",
+        "revisionOption": "v{{rev}} ({{date}})",
+        "loadIntoEditor": "تحميل في المحرر",
+        "loadedToast": "تم تحميل الإصدار المحدد في المحرر. احفظ لإنشاء مراجعة جديدة."
+      },
+      "logs": {
+        "subheading": "عمليات التنفيذ الأخيرة في البيئة المعزولة لهذا البرنامج النصي.",
+        "empty": "لم يتم تسجيل أي عمليات تنفيذ بعد.",
+        "colTime": "الوقت",
+        "colRevision": "المراجعة",
+        "colStatus": "الحالة",
+        "colDuration": "المدة",
+        "colOutput": "المخرجات"
       }
     }
   },

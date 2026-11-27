@@ -21,8 +21,12 @@
 - **M5b:** In-sandbox synchronous `db` SDK (`get`, `getMany`, `query`, `create`, `update`, `delete`), structured `__HOST_ERR__:` error bridge, transactional `ScriptDispatcher` (`before_*` / `after_*` hooks wired into `/data/:app/:model`), out-of-band log persistence, and recursion/DB/hook budgets (`T17`–`T28`).
 - **M5c:** Declarative rules engine (`packages/shared/src/expression.ts` AST + `Decimal`, `_sys_rules`, `/meta/rules`, `ScriptDispatcher` pre-hook evaluation, `/catalog` `uiRules`, live `RecordFormEditor` UI conditions, `T29`–`T39`, `V47`–`V48`).
 - **M6a:** UI Effect Protocol & Custom Action Buttons (`packages/shared/src/actions.ts`, `_sys_actions` migration `010`, `/meta/actions`, in-sandbox `ui` helper, `ActionExecutor`, `/data/.../actions/:actionName`, `/catalog` `actions`, `effect-runner.ts` + `ActionBar.tsx`, `M01`–`M12`, `V49`–`V50`).
+- **M6b:** Transient Wizard Modals & Server `field_change` Events (`_sys_wizards` migration `011`, `/meta/wizards`, `WizardModal`, `openWizard`, read-only `field_change`, `M13`–`M24`, `V51`–`V52`).
+- **M7a:** Script Editor (offline-capable lazy Monaco editor & diff viewer, live catalog `.d.ts` generator `GET /meta/scripts/types`, unsaved dry-run `POST /meta/scripts/:id/test`, `/builder/scripts`, `/builder/scripts/:scriptId`, Model Detail shortcut card, `T40`–`T49`, `V53`–`V56`).
 
 ## Still deferred
+
+- **M7b:** Builder UI for Declarative Rules, Custom Actions, and Wizard Modals.
 
 - **Deferred from M4.4a/M4.4b/M4.4c:** Multi-field display templates (`"{number} - {customer}"`), per-user or per-role default columns, default sort or default filters, system columns (`createdAt`, `updatedAt`, etc.) in model default columns, settings import/export (`M8`), drag-and-drop field reordering (keyboard Move up / Move down buttons only), changing a model's scope (immutable), moving a model between apps, restoring/purging archived fields, rename-impact analysis for scripts/integrations (M5; M4.4b shows a warning only), translating server-generated English plan descriptions (displayed as sent), bulk data fixes/editing record data from blocked remedies, and visual layout of forms, views, or workflows.
 - **Lazy (on-demand) total counts for very large tables:** `M4.2` list views always pass `withTotal=true`; lazy or estimated counts for massive tables and virtualized rows (beyond the 100-row page cap) are deferred.

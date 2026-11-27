@@ -64,6 +64,7 @@ import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
+import { ModelScriptsCard } from "@/features/builder/scripts/ModelScriptsCard";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { fetchModelChanges, fetchModelDetail, verifyModel } from "@/lib/api/meta";
@@ -1050,6 +1051,12 @@ export function BuilderModelDetailPage(): ReactElement {
           )}
         </CardContent>
       </Card>
+
+      <ModelScriptsCard
+        appId={model.appId}
+        modelId={model.id}
+        apps={overviewQuery.data?.apps ?? []}
+      />
 
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent data-testid="rename-model-dialog">
