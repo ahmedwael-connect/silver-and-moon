@@ -9,6 +9,7 @@ import type {
   CatalogPermissions,
   CatalogResponse,
   CatalogUiRule,
+  CatalogWizard,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
@@ -16,6 +17,10 @@ import { parseStoredSettings } from "../metadata/repository.js";
 
 interface RawCatalogAction extends CatalogAction {
   requiredPermission: ActionPermission;
+  allowedRoles: string[];
+}
+
+interface RawCatalogWizard extends CatalogWizard {
   allowedRoles: string[];
 }
 
@@ -43,7 +48,27 @@ export class CatalogService {
 
     const apps = await this.db
       .selectFrom("_sys_apps")
-      .select(["id", "api_name", "label"])
+      .select([
+        "id",
+        "api_name",
+        "label",
+        sql<RawCatalogWizard[]>`coalesce((
+          select json_agg(
+            json_build_object(
+              'name', w.name,
+              'title', w.title,
+              'description', w.description,
+              'submitLabel', w.submit_label,
+              'fields', w.fields,
+              'allowedRoles', w.allowed_roles
+            )
+            order by w.name asc
+          )
+          from _sys_wizards w
+          where w.app_id = _sys_apps.id
+            and w.enabled = true
+        ), '[]'::json)`.as("wizards"),
+      ])
       .orderBy("created_at", "asc")
       .orderBy("id", "asc")
       .execute();
@@ -95,6 +120,13 @@ export class CatalogService {
           where a.model_id = _sys_models.id
             and a.enabled = true
         ), '[]'::json)`.as("actions"),
+        sql<Array<string[] | null>>`coalesce((
+          select json_agg(s.watch_fields)
+          from _sys_scripts s
+          where s.model_id = _sys_models.id
+            and s.trigger = 'field_change'
+            and s.enabled = true
+        ), '[]'::json)`.as("field_change_watch_lists"),
       ])
       .where("status", "=", "active")
       .orderBy("created_at", "asc")
@@ -256,6 +288,20 @@ export class CatalogService {
           position: a.position,
         }));
 
+      const rawWatchLists = Array.isArray(m.field_change_watch_lists)
+        ? m.field_change_watch_lists
+        : [];
+      let fieldChangeFields: string[] = [];
+      if (rawWatchLists.length > 0) {
+        if (rawWatchLists.some((w) => w === null)) {
+          fieldChangeFields = ["*"];
+        } else {
+          fieldChangeFields = Array.from(
+            new Set(rawWatchLists.flatMap((w) => (Array.isArray(w) ? w : []))),
+          ).sort();
+        }
+      }
+
       const list = modelsByApp.get(m.app_id) ?? [];
       list.push({
         apiName: m.api_name,
@@ -268,6 +314,7 @@ export class CatalogService {
         fields: fieldsByModel.get(m.id) ?? [],
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],
         actions: permittedActions,
+        fieldChangeFields,
       });
       modelsByApp.set(m.app_id, list);
     }
@@ -278,10 +325,27 @@ export class CatalogService {
       if (!models || models.length === 0) {
         continue;
       }
+      const rawWizards = Array.isArray(a.wizards) ? a.wizards : [];
+      const permittedWizards: CatalogWizard[] = rawWizards
+        .filter((w) => {
+          if (isAdmin) {
+            return true;
+          }
+          const roles = Array.isArray(w.allowedRoles) ? w.allowedRoles : [];
+          return roles.length === 0 || roles.some((r) => user.roles.includes(r));
+        })
+        .map((w) => ({
+          name: w.name,
+          title: w.title,
+          description: w.description,
+          submitLabel: w.submitLabel,
+          fields: Array.isArray(w.fields) ? w.fields : [],
+        }));
       catalogApps.push({
         apiName: a.api_name,
         label: a.label,
         models,
+        wizards: permittedWizards,
       });
     }
 

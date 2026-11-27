@@ -1,4 +1,4 @@
-import type { ActionExecuteInput, CatalogAction } from "@erp/shared";
+import type { ActionExecuteInput, CatalogAction, CatalogModel, CatalogWizard } from "@erp/shared";
 import { type ReactElement, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -15,15 +15,23 @@ import {
 import { executeModelAction, executeRecordAction } from "@/lib/api/actions";
 import { ApiError } from "@/lib/errors";
 import { evaluateActionVisibility, executeUiEffects } from "./effect-runner";
+import { WizardModal } from "./WizardModal";
 
 export interface ActionBarProps {
   actions: readonly CatalogAction[] | undefined;
   placement: "form" | "list";
+  companyCode?: string;
   companyId: string | null;
   appApiName: string;
   modelApiName: string;
   recordId?: string | null;
   formValues?: Record<string, string>;
+  wizards?: readonly CatalogWizard[];
+  catalogApps?: ReadonlyArray<{
+    apiName: string;
+    models: CatalogModel[];
+    wizards?: CatalogWizard[];
+  }>;
   disabled?: boolean;
   onRefresh?: () => void | Promise<void>;
   onHighlightField?: (field: string, message?: string) => void;
@@ -58,11 +66,14 @@ function showToast(message: string, variant?: "info" | "success" | "warning" | "
 export function ActionBar({
   actions,
   placement,
+  companyCode = "",
   companyId,
   appApiName,
   modelApiName,
   recordId = null,
   formValues,
+  wizards,
+  catalogApps = [],
   disabled = false,
   onRefresh,
   onHighlightField,
@@ -71,6 +82,29 @@ export function ActionBar({
   const navigate = useNavigate();
   const [runningAction, setRunningAction] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirmation | null>(null);
+  const [activeWizard, setActiveWizard] = useState<{
+    wizard: CatalogWizard;
+    initialValues?: Record<string, unknown>;
+  } | null>(null);
+
+  const availableWizards = useMemo(() => {
+    if (wizards !== undefined) {
+      return wizards;
+    }
+    return catalogApps.find((a) => a.apiName === appApiName)?.wizards ?? [];
+  }, [wizards, catalogApps, appApiName]);
+
+  const openWizardByName = (wizardName: string, initialValues?: Record<string, unknown>): void => {
+    const found = availableWizards.find((w) => w.name === wizardName);
+    if (!found) {
+      toast.error(t("wizards.notFound"));
+      return;
+    }
+    setActiveWizard({
+      wizard: found,
+      ...(initialValues !== undefined ? { initialValues } : {}),
+    });
+  };
 
   const visibleActions = useMemo(() => {
     if (!actions || actions.length === 0) {
@@ -122,6 +156,7 @@ export function ActionBar({
         onConfirm: (title, message) => {
           setPendingConfirm({ action, title, message });
         },
+        onOpenWizard: openWizardByName,
       });
     } catch (err) {
       const message =
@@ -213,6 +248,24 @@ export function ActionBar({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <WizardModal
+        open={activeWizard !== null}
+        wizard={activeWizard?.wizard ?? null}
+        {...(activeWizard?.initialValues !== undefined
+          ? { initialValues: activeWizard.initialValues }
+          : {})}
+        companyCode={companyCode}
+        companyId={companyId}
+        appApiName={appApiName}
+        modelApiName={modelApiName}
+        recordId={recordId}
+        catalogApps={catalogApps}
+        onClose={() => setActiveWizard(null)}
+        {...(onRefresh ? { onRefresh } : {})}
+        {...(onHighlightField ? { onHighlightField } : {})}
+        onOpenWizard={openWizardByName}
+      />
     </>
   );
 }

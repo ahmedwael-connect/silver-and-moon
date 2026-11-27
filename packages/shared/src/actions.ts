@@ -8,6 +8,7 @@ export const UI_EFFECT_TYPES = [
   "refresh",
   "highlightField",
   "confirm",
+  "openWizard",
 ] as const;
 
 export type UiEffectType = (typeof UI_EFFECT_TYPES)[number];
@@ -68,6 +69,11 @@ export const UiEffectSchema = z.discriminatedUnion("type", [
     type: z.literal("confirm"),
     title: z.string().min(1),
     message: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("openWizard"),
+    wizard: ApiNameSchema,
+    initialValues: z.record(z.string(), z.unknown()).optional(),
   }),
 ]);
 

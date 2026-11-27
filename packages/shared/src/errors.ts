@@ -74,6 +74,10 @@ export const ERROR_CODES = [
   // Actions (M6a)
   "ACTION_NOT_FOUND",
   "ACTION_NAME_TAKEN",
+  // Wizards & Field Change (M6b)
+  "WIZARD_NOT_FOUND",
+  "WIZARD_NAME_TAKEN",
+  "SCRIPT_READ_ONLY",
   // HTTP / Fallback
   "UNAUTHORIZED",
   "FORBIDDEN",

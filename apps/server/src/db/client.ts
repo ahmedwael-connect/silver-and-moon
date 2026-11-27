@@ -11,6 +11,7 @@ import type {
   ScriptRunStatus,
   ScriptTrigger,
   UiRuleEffect,
+  WizardField,
 } from "@erp/shared";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
@@ -161,6 +162,7 @@ export interface SysScriptsTable {
   name: string;
   label: string;
   trigger: ScriptTrigger;
+  watch_fields: string[] | null;
   source_ts: string;
   compiled_js: string;
   enabled: Generated<boolean>;
@@ -242,6 +244,24 @@ export interface SysActionsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysWizardsTable {
+  id: string;
+  app_id: string;
+  script_id: string;
+  name: string;
+  title: string;
+  description: string | null;
+  submit_label: string | null;
+  fields: Generated<WizardField[]>;
+  allowed_roles: Generated<string[]>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -263,6 +283,7 @@ export interface Database {
   _sys_script_logs: SysScriptLogsTable;
   _sys_rules: SysRulesTable;
   _sys_actions: SysActionsTable;
+  _sys_wizards: SysWizardsTable;
 }
 
 export type DbClient = Kysely<Database>;

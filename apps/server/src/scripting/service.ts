@@ -48,6 +48,7 @@ function toScriptDto(row: {
   name: string;
   label: string;
   trigger: ScriptTrigger;
+  watch_fields: string[] | null;
   source_ts: string;
   enabled: boolean;
   revision: number;
@@ -63,6 +64,7 @@ function toScriptDto(row: {
     name: row.name,
     label: row.label,
     trigger: row.trigger,
+    watchFields: Array.isArray(row.watch_fields) ? row.watch_fields : null,
     sourceTs: row.source_ts,
     enabled: row.enabled,
     revision: row.revision,
@@ -89,6 +91,7 @@ export class ScriptService {
         "name",
         "label",
         "trigger",
+        "watch_fields",
         "source_ts",
         "enabled",
         "revision",
@@ -163,6 +166,7 @@ export class ScriptService {
         "name",
         "label",
         "trigger",
+        "watch_fields",
         "source_ts",
         "enabled",
         "revision",
@@ -220,6 +224,10 @@ export class ScriptService {
             name: input.name,
             label: input.label,
             trigger: input.trigger,
+            watch_fields:
+              input.watchFields !== undefined && input.watchFields !== null
+                ? (JSON.stringify(input.watchFields) as unknown as string[])
+                : null,
             source_ts: input.sourceTs,
             compiled_js: compiledJs,
             enabled: input.enabled ?? true,
@@ -234,6 +242,7 @@ export class ScriptService {
             "name",
             "label",
             "trigger",
+            "watch_fields",
             "source_ts",
             "enabled",
             "revision",
@@ -323,6 +332,14 @@ export class ScriptService {
           label: input.label ?? existing.label,
           trigger: input.trigger ?? existing.trigger,
           model_id: input.modelId !== undefined ? input.modelId : existing.model_id,
+          watch_fields:
+            input.watchFields !== undefined
+              ? input.watchFields === null
+                ? null
+                : (JSON.stringify(input.watchFields) as unknown as string[])
+              : existing.watch_fields === null
+                ? null
+                : (JSON.stringify(existing.watch_fields) as unknown as string[]),
           source_ts: nextSourceTs,
           compiled_js: nextCompiledJs,
           enabled: input.enabled !== undefined ? input.enabled : existing.enabled,
@@ -339,6 +356,7 @@ export class ScriptService {
           "name",
           "label",
           "trigger",
+          "watch_fields",
           "source_ts",
           "enabled",
           "revision",

@@ -23,7 +23,9 @@ import {
 import { Label } from "@/components/ui/label";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { ActionBar } from "@/features/actions/ActionBar";
+import { executeUiEffects } from "@/features/actions/effect-runner";
 import { useCompany } from "@/features/companies/CompanyContext";
+import { mergeFieldChangeValues, shouldTriggerFieldChange } from "@/features/records/field-change";
 import { FIELD_WIDGETS } from "@/features/records/field-widgets";
 import { mapServerErrorToForm } from "@/features/records/form-errors";
 import {
@@ -38,6 +40,7 @@ import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { evaluateFormUiRules } from "@/features/records/ui-rules";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
+import { triggerFieldChange } from "@/lib/api/actions";
 import { createRecord, deleteRecord, fetchRecord, updateRecord } from "@/lib/api/data";
 import { ApiError } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
@@ -260,6 +263,7 @@ function RecordFormEditor({
     reset,
     watch,
     setError,
+    setValue,
     getValues,
     formState: { errors },
   } = useForm<FormValues>({
@@ -269,6 +273,80 @@ function RecordFormEditor({
   });
 
   const watchedValues = watch();
+
+  const fieldChangeSeqRef = useRef(0);
+  const fieldChangeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (fieldChangeTimerRef.current !== null) {
+        clearTimeout(fieldChangeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleFieldChange = useCallback(
+    (fieldName: string, nextValue: string) => {
+      if (isReadOnly || !shouldTriggerFieldChange(model.fieldChangeFields, fieldName)) {
+        return;
+      }
+      if (fieldChangeTimerRef.current !== null) {
+        clearTimeout(fieldChangeTimerRef.current);
+      }
+      fieldChangeTimerRef.current = setTimeout(() => {
+        fieldChangeTimerRef.current = null;
+        const seq = (fieldChangeSeqRef.current += 1);
+        const snapshotValues: FormValues = { ...getValues(), [fieldName]: nextValue };
+        const apiValues = formValuesToCreatePayload(model, snapshotValues);
+
+        void triggerFieldChange({
+          companyId,
+          app: appApiName,
+          model: model.apiName,
+          input: {
+            field: fieldName,
+            values: apiValues,
+            recordId: loadedRecord?.id ?? null,
+          },
+        })
+          .then(async (res) => {
+            if (seq !== fieldChangeSeqRef.current) {
+              return;
+            }
+            mergeFieldChangeValues(model.fields, res.values, getValues(), setValue);
+            await executeUiEffects(res.uiEffects, {
+              navigate: (path) => {
+                navigate(path);
+              },
+              toast: (message, variant) => {
+                if (variant === "success") toast.success(message);
+                else if (variant === "warning") toast.warning(message);
+                else if (variant === "error") toast.error(message);
+                else if (variant === "info") toast.info(message);
+                else toast(message);
+              },
+              onHighlightField: (targetField, msg) => {
+                setHighlightedFields((prev) => ({
+                  ...prev,
+                  [targetField]: msg ?? "",
+                }));
+              },
+            });
+          })
+          .catch((err: unknown) => {
+            if (seq !== fieldChangeSeqRef.current) {
+              return;
+            }
+            const message =
+              err instanceof ApiError
+                ? t(`errors.${err.code}`, { defaultValue: err.message })
+                : t("errors.UNKNOWN");
+            toast.error(message);
+          });
+      }, 300);
+    },
+    [isReadOnly, model, getValues, companyId, appApiName, loadedRecord?.id, setValue, navigate, t],
+  );
 
   const uiRuleState = useMemo(
     () => evaluateFormUiRules(model.uiRules, watchedValues),
@@ -609,11 +687,13 @@ function RecordFormEditor({
             <ActionBar
               actions={model.actions}
               placement="form"
+              companyCode={companyCode}
               companyId={companyId}
               appApiName={appApiName}
               modelApiName={model.apiName}
               recordId={loadedRecord.id}
               formValues={watchedValues}
+              catalogApps={catalogApps}
               disabled={isSaving}
               onRefresh={async () => {
                 const fresh = await refetchRecord();
@@ -781,7 +861,10 @@ function RecordFormEditor({
                     id={inputId}
                     field={field}
                     value={rhfField.value ?? ""}
-                    onChange={(nextVal) => rhfField.onChange(nextVal)}
+                    onChange={(nextVal) => {
+                      rhfField.onChange(nextVal);
+                      scheduleFieldChange(field.apiName, nextVal);
+                    }}
                     onBlur={rhfField.onBlur}
                     disabled={isReadOnly || isSaving || isFieldReadOnly}
                     hasError={Boolean(errMessage)}

@@ -403,9 +403,11 @@ function RecordListView({
           <ActionBar
             actions={model.actions}
             placement="list"
+            companyCode={companyCode}
             companyId={companyId}
             appApiName={appApiName}
             modelApiName={model.apiName}
+            catalogApps={catalogApps}
             onRefresh={async () => {
               await queryClient.invalidateQueries({
                 queryKey: ["data", companyCode, appApiName, model.apiName, "list"],

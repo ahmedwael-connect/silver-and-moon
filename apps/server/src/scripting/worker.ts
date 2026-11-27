@@ -324,6 +324,25 @@ async function run(): Promise<void> {
     vm.setProp(uiObj, "confirm", uiConfirmFn);
     uiConfirmFn.dispose();
 
+    const uiOpenWizardFn = vm.newFunction("openWizard", (wizardH, initialValuesH) => {
+      const wizard = String(vm.dump(wizardH) ?? "");
+      if (wizard.length === 0) {
+        return;
+      }
+      const rawInit = initialValuesH ? (vm.dump(initialValuesH) as unknown) : undefined;
+      const initialValues =
+        typeof rawInit === "object" && rawInit !== null && !Array.isArray(rawInit)
+          ? (rawInit as Record<string, unknown>)
+          : undefined;
+      pushUiEffect({
+        type: "openWizard",
+        wizard,
+        ...(initialValues !== undefined ? { initialValues } : {}),
+      });
+    });
+    vm.setProp(uiObj, "openWizard", uiOpenWizardFn);
+    uiOpenWizardFn.dispose();
+
     const freezeUiRes = vm.evalCode("(function(o) { return Object.freeze(o); })", "freeze-ui.js");
     if (!freezeUiRes.error) {
       const frozenRes = vm.callFunction(freezeUiRes.value, vm.undefined, [uiObj]);

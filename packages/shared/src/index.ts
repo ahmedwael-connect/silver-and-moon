@@ -39,3 +39,4 @@ export * from "./routes.js";
 export * from "./rules.js";
 export * from "./scripting.js";
 export * from "./validators.js";
+export * from "./wizards.js";

@@ -21,6 +21,7 @@ export interface CreateSdkHostHandlersOptions {
   depth: number;
   budget: HookBudget;
   maxDbCalls?: number;
+  readOnly?: boolean;
   logError?: (err: unknown) => void;
 }
 
@@ -82,8 +83,19 @@ export function createSdkHostHandlers(
     depth,
     budget,
     maxDbCalls = 50,
+    readOnly = false,
     logError,
   } = options;
+
+  function assertWritable(): void {
+    if (readOnly) {
+      throw new ScriptError(
+        "SCRIPT_READ_ONLY",
+        "Database writes are not allowed in read-only scripts",
+        400,
+      );
+    }
+  }
 
   const queries = new QueryService(trx, cache, logError);
   let dbCallCount = 0;
@@ -177,6 +189,7 @@ export function createSdkHostHandlers(
     },
 
     "db.create": async (rawArgs: unknown): Promise<DataRecord> => {
+      assertWritable();
       recordDbCall();
       const args = asRecordObject(rawArgs);
       const app = asNonEmptyString(args.app, "app");
@@ -196,6 +209,7 @@ export function createSdkHostHandlers(
     },
 
     "db.update": async (rawArgs: unknown): Promise<DataRecord> => {
+      assertWritable();
       recordDbCall();
       const args = asRecordObject(rawArgs);
       const app = asNonEmptyString(args.app, "app");
@@ -218,6 +232,7 @@ export function createSdkHostHandlers(
     },
 
     "db.delete": async (rawArgs: unknown): Promise<{ deleted: true }> => {
+      assertWritable();
       recordDbCall();
       const args = asRecordObject(rawArgs);
       const app = asNonEmptyString(args.app, "app");

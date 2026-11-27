@@ -1,4 +1,9 @@
-import { ActionExecuteInputSchema, type AuthUser } from "@erp/shared";
+import {
+  ActionExecuteInputSchema,
+  type AuthUser,
+  FieldChangeInputSchema,
+  WizardSubmitInputSchema,
+} from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { ActionExecutor } from "../actions/executor.js";
 import { resolveActiveCompany } from "../data/company-context.js";
@@ -9,6 +14,7 @@ import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { parseIfMatchHeader } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
+import { WizardExecutor } from "../wizards/executor.js";
 
 export interface DataRoutesOptions {
   runtimeCache?: ModelRuntimeCache;
@@ -27,6 +33,7 @@ export async function registerDataRoutes(
   };
   const dispatcher = new ScriptDispatcher(db, cache, { logError });
   const executor = new ActionExecutor(db, cache, logError);
+  const wizardExecutor = new WizardExecutor(db, cache, logError);
   const queries = new QueryService(db, cache, logError);
 
   async function resolveAndAuthorize(
@@ -224,6 +231,50 @@ export async function registerDataRoutes(
         modelApiName: request.params.model,
         recordId: request.params.id,
         actionName: request.params.actionName,
+        input,
+        actor: user,
+        companyId: activeCompany?.id ?? null,
+        correlationId: request.id,
+      });
+      return reply.status(200).send(res);
+    },
+  );
+
+  app.post<{ Params: { app: string; wizardName: string } }>(
+    "/data/:app/wizards/:wizardName/submit",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const input = WizardSubmitInputSchema.parse(request.body ?? {});
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await wizardExecutor.submitWizard({
+        appApiName: request.params.app,
+        wizardName: request.params.wizardName,
+        input,
+        actor: user,
+        companyId: activeCompany?.id ?? null,
+        correlationId: request.id,
+      });
+      return reply.status(200).send(res);
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string } }>(
+    "/data/:app/:model/field-change",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const input = FieldChangeInputSchema.parse(request.body ?? {});
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await wizardExecutor.runFieldChange({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
         input,
         actor: user,
         companyId: activeCompany?.id ?? null,

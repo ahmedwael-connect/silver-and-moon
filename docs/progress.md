@@ -1936,3 +1936,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M6a`, confirm GitHub Actions CI green, and confirm readiness for `M6b` / `M7`.
 
 **Test totals:** server `441 tests in 60 files`, shared `1 tests in 1 files`, web unit `62 tests in 13 files`, web E2E `135 tests in 12 files`.
+
+## T6b.0–T6b.5 — M6b Transient Wizard Modals & Server `field_change` Events — 2026-11-27
+
+**Built:**
+
+- Closed `M6a` (`41b70eb`) as **`accepted`** in `docs/reviews/M6a.md`, updated `docs/PROJECT_MEMORY.md`, and archived `docs/briefs/M6b.md`.
+- Extended `packages/shared` (`actions.ts`, `wizards.ts`, `scripting.ts`, `catalog.ts`, `errors.ts`, `index.ts`) with `openWizard`, wizard DTO/input contracts, `watchFields` on scripts, `CatalogApp.wizards`, `CatalogModel.fieldChangeFields`, and `WIZARD_NOT_FOUND` / `WIZARD_NAME_TAKEN` / `SCRIPT_READ_ONLY` + EN/AR i18n parity.
+- Added migration `011_wizards.ts` (`_sys_wizards` + `_sys_scripts.watch_fields`), registered it in `migrate.ts` & `db/client.ts`, updated `ScriptService` for `watchFields`, and built `WizardError`, `WizardService`, and `/meta/wizards` CRUD routes (`apps/server/src/wizards/`, `apps/server/src/routes/wizards.ts`).
+- Added `ui.openWizard` in `worker.ts`, `readOnly` enforcement in `sdk-handlers.ts`, `WizardExecutor` (`submitWizard` & `runFieldChange`) wired into `/data/:app/wizards/:wizardName/submit` and `/data/:app/:model/field-change`, and `wizards` + `fieldChangeFields` in `CatalogService` (`<= 4` queries).
+- Built `WizardModal.tsx`, `field-change.ts`, API helpers in `lib/api/actions.ts`, wired `openWizard` into `effect-runner.ts` & `ActionBar.tsx`, and wired debounced (`300ms`) `field_change` into `record-form.tsx`.
+- Added `M13`–`M22` (`apps/server/test/m6b.wizards.gate.test.ts`), `V51`–`V52` (`apps/web/src/test/m6b.wizards.test.tsx`), `M23`–`M24` (`apps/web/e2e/m6b.wizards.spec.ts`), registered `M01`–`M24` & `V01`–`V52` in `scripts/verify-gate.mjs` (`462/462`), and wrote `docs/reviews/M6b.md`.
+
+**Tested (Full M6b Gate against fresh Postgres):**
+
+- `pnpm format && pnpm build && pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate` — **PASSED** (`462/462` scenarios, `0` violations).
+- `pnpm --filter @erp/server test test/m6b.wizards.gate.test.ts` — **PASSED** (`10 passed (10)`).
+- `pnpm test && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`451` server in `61` files, `1` shared in `1` file, `64` web unit in `14` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`137 passed (4.0m)`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m6b.wizards.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`4 passed (12.9s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — reuse `validateFieldDefinition` & `@erp/shared` validators, `readOnly` SDK host handlers, `json_agg` `wizards` & `fieldChangeFields` in `/catalog`, synthetic `CatalogModel` in `WizardModal`, and `requestSeqRef` debounced `field_change` in `RecordFormEditor`.)
+
+**Open questions for Owner:** Approve commit & push of `M6b`, confirm GitHub Actions CI green, and confirm readiness for `M7`.
+
+**Test totals:** server `451 tests in 61 files`, shared `1 tests in 1 files`, web unit `64 tests in 14 files`, web E2E `137 tests in 13 files`.

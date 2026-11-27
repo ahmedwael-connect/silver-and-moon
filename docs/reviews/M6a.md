@@ -1,10 +1,10 @@
 # Review of M6a — UI Effect Protocol & Custom Action Buttons
 
-- **Reviewed scope:** `T6a.0`–`T6a.5` (working tree / ready to commit on `main`)
+- **Reviewed scope:** `T6a.0`–`T6a.5` (`41b70eb` on `main`)
 - **Previous milestone commit:** `b3a955d` (`M5c`, CI confirmed green)
 - **Reviewer:** Antigravity (CTO / Technical Project Manager hat)
 - **Date:** 2026-11-27
-- **Verdict:** **`accepted pending CI`** (all local gates, `M01`–`M12`, `V49`–`V50`, `pnpm verify:gate` `448/448`, `TZ=Pacific/Auckland` web unit `62/62`, fresh-Postgres E2E `135/135`, and `m6a.actions.spec.ts --repeat-each=2` `4/4` passed cleanly; formally closes when owner confirms GitHub Actions CI is green after push).
+- **Verdict:** **`accepted`** (`41b70eb`, owner confirmed CI green on 2026-11-27; all local gates, `M01`–`M12`, `V49`–`V50`, `pnpm verify:gate` `448/448`, `TZ=Pacific/Auckland` web unit `62/62`, fresh-Postgres E2E `135/135`, and `m6a.actions.spec.ts --repeat-each=2` `4/4` passed cleanly).
 
 ---
 

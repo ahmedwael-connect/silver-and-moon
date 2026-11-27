@@ -44,6 +44,7 @@ export const ScriptDtoSchema = z.object({
   name: ApiNameSchema,
   label: z.string().min(1),
   trigger: ScriptTriggerSchema,
+  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
   sourceTs: z.string(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
@@ -91,6 +92,7 @@ export const CreateScriptInputSchema = z.object({
   name: ApiNameSchema,
   label: z.string().trim().min(1).max(120),
   trigger: ScriptTriggerSchema,
+  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
   sourceTs: z.string().min(1),
   enabled: z.boolean().optional(),
 });
@@ -102,6 +104,7 @@ export const UpdateScriptInputSchema = z.object({
   label: z.string().trim().min(1).max(120).optional(),
   trigger: ScriptTriggerSchema.optional(),
   modelId: z.string().min(1).nullable().optional(),
+  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
   sourceTs: z.string().min(1).optional(),
   enabled: z.boolean().optional(),
 });

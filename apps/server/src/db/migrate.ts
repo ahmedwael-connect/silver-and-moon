@@ -10,6 +10,7 @@ import { modelSettingsMigration } from "./migrations/007_model_settings.js";
 import { scriptingMigration } from "./migrations/008_scripting.js";
 import { declarativeRulesMigration } from "./migrations/009_declarative_rules.js";
 import { actionsMigration } from "./migrations/010_actions.js";
+import { wizardsMigration } from "./migrations/011_wizards.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -22,6 +23,7 @@ const migrations: Record<string, Migration> = {
   "008_scripting": scriptingMigration,
   "009_declarative_rules": declarativeRulesMigration,
   "010_actions": actionsMigration,
+  "011_wizards": wizardsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

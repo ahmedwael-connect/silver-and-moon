@@ -892,6 +892,14 @@
     "running": "Running...",
     "completed": "Action completed."
   },
+  "wizards": {
+    "submit": "Submit",
+    "submitting": "Submitting...",
+    "cancel": "Cancel",
+    "confirmDefaultTitle": "Confirm action",
+    "confirmButton": "Confirm",
+    "notFound": "The requested wizard is not available."
+  },
   "errors": {
     "TIMEOUT": "The request timed out. Please try again.",
     "NETWORK": "Unable to reach the server. Check your connection.",
@@ -967,6 +975,9 @@
     "RULE_VALIDATION_FAILED": "A validation rule failed.",
     "ACTION_NOT_FOUND": "The requested action was not found.",
     "ACTION_NAME_TAKEN": "An action with that name already exists on this model.",
+    "WIZARD_NOT_FOUND": "The requested wizard was not found.",
+    "WIZARD_NAME_TAKEN": "A wizard with that name already exists in this app.",
+    "SCRIPT_READ_ONLY": "Database writes are not allowed in read-only scripts.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",

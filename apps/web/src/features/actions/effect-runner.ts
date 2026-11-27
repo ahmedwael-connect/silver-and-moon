@@ -54,6 +54,7 @@ export interface EffectRunnerHandlers {
   onRefresh?: () => void | Promise<void>;
   onHighlightField?: (field: string, message?: string) => void;
   onConfirm?: (title: string, message: string) => void;
+  onOpenWizard?: (wizard: string, initialValues?: Record<string, unknown>) => void;
 }
 
 export async function executeUiEffects(
@@ -83,6 +84,11 @@ export async function executeUiEffects(
       case "confirm":
         if (handlers.onConfirm) {
           handlers.onConfirm(effect.title, effect.message);
+        }
+        break;
+      case "openWizard":
+        if (handlers.onOpenWizard) {
+          handlers.onOpenWizard(effect.wizard, effect.initialValues);
         }
         break;
     }
