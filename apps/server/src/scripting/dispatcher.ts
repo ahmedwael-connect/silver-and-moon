@@ -10,6 +10,7 @@ import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
 import { RecordService } from "../data/service.js";
+import { applyFieldDefaults } from "../data/validate.js";
 import type { DbClient } from "../db/client.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { evaluateModelRules } from "../rules/evaluator.js";
@@ -255,6 +256,7 @@ export class ScriptDispatcher {
 
   private async executeHookBatch(params: {
     trx: DbExecutor;
+    appId: string;
     scripts: readonly LoadedHookScript[];
     actor: AuthUser;
     companyId: string | null;
@@ -264,8 +266,18 @@ export class ScriptDispatcher {
     buildCtx: (index: number) => Record<string, unknown>;
     onHookResult?: (script: LoadedHookScript, result: unknown) => void;
   }): Promise<void> {
-    const { trx, scripts, actor, companyId, correlationId, depth, budget, buildCtx, onHookResult } =
-      params;
+    const {
+      trx,
+      appId,
+      scripts,
+      actor,
+      companyId,
+      correlationId,
+      depth,
+      budget,
+      buildCtx,
+      onHookResult,
+    } = params;
     const permissions = new PermissionService(trx);
 
     for (let i = 0; i < scripts.length; i += 1) {
@@ -294,6 +306,7 @@ export class ScriptDispatcher {
         depth,
         budget,
         maxDbCalls: this.maxDbCalls,
+        appId,
         ...(this.logError ? { logError: this.logError } : {}),
       });
 
@@ -371,17 +384,19 @@ export class ScriptDispatcher {
     const isTopLevel = params.trx === undefined;
 
     const runInTrx = async (trx: DbExecutor): Promise<DataRecord> => {
+      const payloadWithDefaults = applyFieldDefaults(runtime, params.body);
       let currentBody = await evaluateModelRules({
         trx,
         runtime,
         mode: "create",
-        payload: params.body,
+        payload: payloadWithDefaults,
       });
 
       const beforeHooks = await this.loadHooks(trx, runtime.modelId, "before_create");
 
       await this.executeHookBatch({
         trx,
+        appId: runtime.appId,
         scripts: beforeHooks,
         actor: params.actor,
         companyId: params.companyId,
@@ -413,6 +428,7 @@ export class ScriptDispatcher {
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_create");
       await this.executeHookBatch({
         trx,
+        appId: runtime.appId,
         scripts: afterHooks,
         actor: params.actor,
         companyId: params.companyId,
@@ -505,6 +521,7 @@ export class ScriptDispatcher {
 
       await this.executeHookBatch({
         trx,
+        appId: runtime.appId,
         scripts: beforeHooks,
         actor: params.actor,
         companyId: params.companyId,
@@ -538,6 +555,7 @@ export class ScriptDispatcher {
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_update");
       await this.executeHookBatch({
         trx,
+        appId: runtime.appId,
         scripts: afterHooks,
         actor: params.actor,
         companyId: params.companyId,
@@ -620,6 +638,7 @@ export class ScriptDispatcher {
       const beforeHooks = await this.loadHooks(trx, runtime.modelId, "before_delete");
       await this.executeHookBatch({
         trx,
+        appId: runtime.appId,
         scripts: beforeHooks,
         actor: params.actor,
         companyId: params.companyId,
@@ -648,6 +667,7 @@ export class ScriptDispatcher {
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_delete");
       await this.executeHookBatch({
         trx,
+        appId: runtime.appId,
         scripts: afterHooks,
         actor: params.actor,
         companyId: params.companyId,

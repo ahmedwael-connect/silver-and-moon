@@ -8,6 +8,12 @@ import {
   type ModelWithFieldsDto,
   type OnDeleteAction,
   RESERVED_FIELD_NAMES,
+  validateBooleanValue,
+  validateCalendarDate,
+  validateDecimalString,
+  validateIsoDatetime,
+  validateSafeInteger,
+  validateSelectOption,
 } from "@erp/shared";
 import type { TFunction } from "i18next";
 
@@ -29,6 +35,8 @@ export interface DraftField {
   selectOptions: DraftSelectOption[];
   targetModelId: string;
   onDelete: OnDeleteAction;
+  defaultValue?: string | number | boolean | null;
+  sequenceId?: string;
 }
 
 export interface DraftModel {
@@ -140,10 +148,82 @@ export function validateDraftField(
     }
   }
 
+  if (
+    field.type === "text" &&
+    field.sequenceId &&
+    field.sequenceId.trim().length > 0 &&
+    field.defaultValue !== undefined &&
+    field.defaultValue !== null &&
+    field.defaultValue !== ""
+  ) {
+    errors.defaultValue = t("builder.fieldEditor.errors.defaultAndSequenceConflict");
+  } else {
+    const defCheck = parseDraftDefaultValue(field);
+    if (!defCheck.ok) {
+      errors.defaultValue = defCheck.message;
+    }
+  }
+
   return errors;
 }
 
-export function draftFieldToCreateInput(field: DraftField): CreateFieldInput {
+export function parseDraftDefaultValue(
+  field: DraftField,
+): { ok: true; value: string | number | boolean | undefined } | { ok: false; message: string } {
+  if (
+    field.type === "many_to_one" ||
+    field.defaultValue === undefined ||
+    field.defaultValue === null ||
+    field.defaultValue === ""
+  ) {
+    return { ok: true, value: undefined };
+  }
+
+  const raw = field.defaultValue;
+  switch (field.type) {
+    case "text":
+      return typeof raw === "string"
+        ? { ok: true, value: raw }
+        : { ok: false, message: "Expected text string" };
+    case "number": {
+      const res = validateSafeInteger(typeof raw === "string" ? raw.trim() : raw, {
+        allowString: true,
+      });
+      return res.ok ? { ok: true, value: res.value } : { ok: false, message: res.message };
+    }
+    case "decimal": {
+      const res = validateDecimalString(typeof raw === "string" ? raw.trim() : raw, {
+        precision: field.decimalPrecision,
+        scale: field.decimalScale,
+        allowNumber: true,
+      });
+      return res.ok ? { ok: true, value: res.value } : { ok: false, message: res.message };
+    }
+    case "boolean": {
+      if (raw === "true") return { ok: true, value: true };
+      if (raw === "false") return { ok: true, value: false };
+      const res = validateBooleanValue(raw);
+      return res.ok ? { ok: true, value: res.value } : { ok: false, message: res.message };
+    }
+    case "date": {
+      const res = validateCalendarDate(typeof raw === "string" ? raw.trim() : raw);
+      return res.ok ? { ok: true, value: res.value } : { ok: false, message: res.message };
+    }
+    case "datetime": {
+      const res = validateIsoDatetime(typeof raw === "string" ? raw.trim() : raw);
+      return res.ok ? { ok: true, value: res.value } : { ok: false, message: res.message };
+    }
+    case "select": {
+      const allowed = new Set(
+        field.selectOptions.map((o) => o.value.trim()).filter((v) => v.length > 0),
+      );
+      const res = validateSelectOption(raw, allowed);
+      return res.ok ? { ok: true, value: res.value } : { ok: false, message: res.message };
+    }
+  }
+}
+
+export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
   let config: Record<string, unknown> = {};
   if (field.type === "decimal") {
     config = { precision: field.decimalPrecision, scale: field.decimalScale };
@@ -161,13 +241,26 @@ export function draftFieldToCreateInput(field: DraftField): CreateFieldInput {
     };
   }
 
+  if (field.type === "text" && field.sequenceId && field.sequenceId.trim().length > 0) {
+    config.sequenceId = field.sequenceId.trim();
+  } else {
+    const parsed = parseDraftDefaultValue(field);
+    if (parsed.ok && parsed.value !== undefined) {
+      config.defaultValue = parsed.value;
+    }
+  }
+
+  return config;
+}
+
+export function draftFieldToCreateInput(field: DraftField): CreateFieldInput {
   return {
     apiName: field.apiName.trim(),
     label: field.label.trim(),
     type: field.type,
     required: field.required,
     unique: field.unique,
-    config,
+    config: draftFieldToConfig(field),
   };
 }
 

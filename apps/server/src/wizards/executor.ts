@@ -279,6 +279,7 @@ export class WizardExecutor {
           depth: 0,
           budget,
           maxDbCalls: DEFAULT_MAX_DB_CALLS,
+          appId: wizard.app_id,
           ...(this.logError ? { logError: this.logError } : {}),
         });
 

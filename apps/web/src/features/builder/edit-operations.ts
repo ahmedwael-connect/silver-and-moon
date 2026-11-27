@@ -16,7 +16,11 @@ import {
   validateUuid,
 } from "@erp/shared";
 import type { TFunction } from "i18next";
-import { type DraftField, type DraftSelectOption } from "@/features/builder/draft";
+import {
+  type DraftField,
+  type DraftSelectOption,
+  draftFieldToConfig,
+} from "@/features/builder/draft";
 import { localInputToUtcIso } from "@/features/records/datetime";
 
 export type EditOperation =
@@ -61,6 +65,17 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     label: o.label,
   }));
 
+  const rawDef = field.config.defaultValue;
+  const defaultValue =
+    rawDef === null ||
+    typeof rawDef === "string" ||
+    typeof rawDef === "number" ||
+    typeof rawDef === "boolean"
+      ? rawDef
+      : undefined;
+  const sequenceId =
+    typeof field.config.sequenceId === "string" ? field.config.sequenceId : undefined;
+
   return {
     clientKey: field.id,
     label: field.label,
@@ -74,6 +89,8 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     selectOptions: selectOptions.length > 0 ? selectOptions : [{ value: "", label: "" }],
     targetModelId: field.relation?.targetModelId ?? "",
     onDelete: field.relation?.onDelete ?? "restrict",
+    ...(defaultValue !== undefined ? { defaultValue } : {}),
+    ...(sequenceId !== undefined ? { sequenceId } : {}),
   };
 }
 
@@ -145,24 +162,7 @@ export function applyOperations(
 }
 
 function draftFieldConfig(field: DraftField): Record<string, unknown> {
-  if (field.type === "decimal") {
-    return { precision: field.decimalPrecision, scale: field.decimalScale };
-  }
-  if (field.type === "select") {
-    return {
-      options: field.selectOptions.map((o) => ({
-        value: o.value.trim(),
-        label: o.label.trim(),
-      })),
-    };
-  }
-  if (field.type === "many_to_one") {
-    return {
-      targetModelId: field.targetModelId,
-      onDelete: field.onDelete,
-    };
-  }
-  return {};
+  return draftFieldToConfig(field);
 }
 
 export function draftToDesiredSpec(

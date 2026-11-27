@@ -4,8 +4,17 @@ import {
   OnDeleteSchema,
   type ParsedCreateFieldInput,
   SelectOptionSchema,
+  validateBooleanValue,
+  validateCalendarDate,
+  validateDecimalString,
+  validateIsoDatetime,
+  validateSafeInteger,
+  validateSelectOption,
+  validateTextValue,
 } from "@erp/shared";
+import type { Kysely } from "kysely";
 import { z } from "zod";
+import type { Database } from "../db/client.js";
 import { MetadataError } from "./errors.js";
 
 export interface ValidatedFieldSpec {
@@ -20,6 +29,19 @@ export interface ValidatedFieldSpec {
 
 export interface FieldTypeEntry {
   validateAndPlan: (field: ParsedCreateFieldInput) => ValidatedFieldSpec;
+}
+
+function assertValidDefaultValue(
+  fieldApiName: string,
+  fieldType: FieldType,
+  result: { ok: true; value: unknown } | { ok: false; code: string; message: string },
+): void {
+  if (!result.ok) {
+    throw new MetadataError(
+      "INVALID_FIELD_CONFIG",
+      `Invalid defaultValue for field "${fieldApiName}" (${fieldType}): ${result.message}`,
+    );
+  }
 }
 
 function defineFieldType<TConfig extends Record<string, unknown>>(options: {
@@ -57,12 +79,26 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
   };
 }
 
-const emptyConfigSchema = z.object({}).strict().default({});
+const textConfigSchema = z
+  .object({
+    defaultValue: z.unknown().optional(),
+    sequenceId: z.string().min(1).optional(),
+  })
+  .strict()
+  .default({});
+
+const defaultOnlyConfigSchema = z
+  .object({
+    defaultValue: z.unknown().optional(),
+  })
+  .strict()
+  .default({});
 
 const decimalConfigSchema = z
   .object({
     precision: z.number().int().min(1).max(38),
     scale: z.number().int().min(0).max(38),
+    defaultValue: z.unknown().optional(),
   })
   .strict()
   .refine((c) => c.scale <= c.precision, {
@@ -78,6 +114,7 @@ const selectConfigSchema = z
         (opts) => new Set(opts.map((o) => o.value)).size === opts.length,
         "select option values must be unique",
       ),
+    defaultValue: z.unknown().optional(),
   })
   .strict();
 
@@ -91,44 +128,109 @@ const manyToOneConfigSchema = z
 export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
   text: defineFieldType({
     type: "text",
-    configSchema: emptyConfigSchema,
+    configSchema: textConfigSchema,
     sqlType: () => "text",
+    validateFlags: (field, config) => {
+      if (
+        config.sequenceId !== undefined &&
+        config.defaultValue !== undefined &&
+        config.defaultValue !== null
+      ) {
+        throw new MetadataError(
+          "INVALID_FIELD_CONFIG",
+          `Field "${field.apiName}" cannot have both defaultValue and sequenceId`,
+        );
+      }
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        assertValidDefaultValue(field.apiName, "text", validateTextValue(config.defaultValue));
+      }
+    },
   }),
 
   number: defineFieldType({
     type: "number",
-    configSchema: emptyConfigSchema,
+    configSchema: defaultOnlyConfigSchema,
     sqlType: () => "bigint",
+    validateFlags: (field, config) => {
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        assertValidDefaultValue(field.apiName, "number", validateSafeInteger(config.defaultValue));
+      }
+    },
   }),
 
   decimal: defineFieldType({
     type: "decimal",
     configSchema: decimalConfigSchema,
     sqlType: (config) => `numeric(${config.precision}, ${config.scale})`,
+    validateFlags: (field, config) => {
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        assertValidDefaultValue(
+          field.apiName,
+          "decimal",
+          validateDecimalString(config.defaultValue, {
+            precision: config.precision,
+            scale: config.scale,
+          }),
+        );
+      }
+    },
   }),
 
   boolean: defineFieldType({
     type: "boolean",
-    configSchema: emptyConfigSchema,
+    configSchema: defaultOnlyConfigSchema,
     sqlType: () => "boolean",
+    validateFlags: (field, config) => {
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        assertValidDefaultValue(
+          field.apiName,
+          "boolean",
+          validateBooleanValue(config.defaultValue),
+        );
+      }
+    },
   }),
 
   date: defineFieldType({
     type: "date",
-    configSchema: emptyConfigSchema,
+    configSchema: defaultOnlyConfigSchema,
     sqlType: () => "date",
+    validateFlags: (field, config) => {
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        assertValidDefaultValue(field.apiName, "date", validateCalendarDate(config.defaultValue));
+      }
+    },
   }),
 
   datetime: defineFieldType({
     type: "datetime",
-    configSchema: emptyConfigSchema,
+    configSchema: defaultOnlyConfigSchema,
     sqlType: () => "timestamptz",
+    validateFlags: (field, config) => {
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        assertValidDefaultValue(
+          field.apiName,
+          "datetime",
+          validateIsoDatetime(config.defaultValue),
+        );
+      }
+    },
   }),
 
   select: defineFieldType({
     type: "select",
     configSchema: selectConfigSchema,
     sqlType: () => "text",
+    validateFlags: (field, config) => {
+      if (config.defaultValue !== undefined && config.defaultValue !== null) {
+        const allowed = new Set(config.options.map((o) => o.value));
+        assertValidDefaultValue(
+          field.apiName,
+          "select",
+          validateSelectOption(config.defaultValue, allowed),
+        );
+      }
+    },
   }),
 
   many_to_one: defineFieldType({
@@ -152,4 +254,33 @@ export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
 
 export function validateFieldDefinition(field: ParsedCreateFieldInput): ValidatedFieldSpec {
   return FIELD_TYPE_REGISTRY[field.type].validateAndPlan(field);
+}
+
+/**
+ * Verifies that every `config.sequenceId` referenced by fields exists in `_sys_sequences`
+ * for the given `appId`.
+ */
+export async function verifyFieldSequences(
+  db: Kysely<Database>,
+  appId: string,
+  fields: ReadonlyArray<{ apiName: string; config: Record<string, unknown> }>,
+): Promise<void> {
+  for (const field of fields) {
+    const seqId = field.config.sequenceId;
+    if (typeof seqId !== "string" || seqId.length === 0) {
+      continue;
+    }
+    const seq = await db
+      .selectFrom("_sys_sequences")
+      .select("id")
+      .where("id", "=", seqId)
+      .where("app_id", "=", appId)
+      .executeTakeFirst();
+    if (!seq) {
+      throw new MetadataError(
+        "INVALID_FIELD_CONFIG",
+        `Sequence "${seqId}" for field "${field.apiName}" was not found in this app`,
+      );
+    }
+  }
 }

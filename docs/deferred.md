@@ -24,13 +24,14 @@
 - **M6b:** Transient Wizard Modals & Server `field_change` Events (`_sys_wizards` migration `011`, `/meta/wizards`, `WizardModal`, `openWizard`, read-only `field_change`, `M13`–`M24`, `V51`–`V52`).
 - **M7a:** Script Editor (offline-capable lazy Monaco editor & diff viewer, live catalog `.d.ts` generator `GET /meta/scripts/types`, unsaved dry-run `POST /meta/scripts/:id/test`, `/builder/scripts`, `/builder/scripts/:scriptId`, Model Detail shortcut card, `T40`–`T49`, `V53`–`V56`).
 - **M7b:** Builder UI for Declarative Rules (`ModelRulesCard`, `RuleEditorDialog`, `ExpressionInput`), Custom Actions (`ModelActionsCard`, `ActionEditorDialog`), and Transient Wizards (`/builder/wizards`, `/builder/wizards/:wizardId`, `WizardPreviewModal`, `V57`–`V60`, `M25`–`M30`).
+- **M7.5a:** Persistent field `defaultValue` across all 7 non-relation field types, blank-required-text guard on `POST`/`PATCH`, M2 `metadata_only` classification, race-safe sequences (`012_sequences.ts`, `/meta/sequences`, `seq.next`), `/catalog` `defaultValue` & `autoSequence`, and `/builder/sequences` UI (`D37`–`D46`, `V61`–`V64`, `M31`–`M34`).
 
 ## Still deferred
 
 - **Deferred from M4.4a/M4.4b/M4.4c:** Multi-field display templates (`"{number} - {customer}"`), per-user or per-role default columns, default sort or default filters, system columns (`createdAt`, `updatedAt`, etc.) in model default columns, settings import/export (`M8`), drag-and-drop field reordering (keyboard Move up / Move down buttons only), changing a model's scope (immutable), moving a model between apps, restoring/purging archived fields, rename-impact analysis for scripts/integrations (M5; M4.4b shows a warning only), translating server-generated English plan descriptions (displayed as sent), bulk data fixes/editing record data from blocked remedies, and visual layout of forms, views, or workflows.
 - **Lazy (on-demand) total counts for very large tables:** `M4.2` list views always pass `withTotal=true`; lazy or estimated counts for massive tables and virtualized rows (beyond the 100-row page cap) are deferred.
 - **Bulk list actions & alternative views:** Bulk selection/actions, CSV/Excel import/export, saved views, group by, aggregates, and kanban views are deferred.
-- **Deferred from M4.3:** Server-side validation rejecting blank (`""` or whitespace-only) required `text` values (M4.3 UI blocks blank required text while server keeps accepting `""`), builder-configured form layouts/sections/tabs and text widget variants (multi-line, rich text, toggles vs radio), "Save and new", duplicate record, inline create in relation picker, and internal identifier renaming (`@erp/*`, `erp_session`, `erp:` localStorage prefix, Docker names — deferred to M4.6/M8).
+- **Deferred from M4.3:** Builder-configured form layouts/sections/tabs and text widget variants (multi-line, rich text, toggles vs radio), "Save and new", duplicate record, inline create in relation picker, and internal identifier renaming (`@erp/*`, `erp_session`, `erp:` localStorage prefix, Docker names — deferred to M4.6/M8).
 - **Known M4.1 UI limitation:** A user with **no company memberships** can still access `shared` models via the HTTP Data API, but the UI routes company views under `/c/:companyCode/...` and displays a "no company access, ask an administrator" page. Shared-model-only UI without a company is deferred.
 - **i18n / RTL & Dark Mode:** Groundwork (`i18next` `t()` keys and logical CSS utilities + `dir` attribute plumbing) lands in M4.1; Arabic translation, RTL visual QA, and dark mode are deferred.
 - **M5c:** Declarative rules engine (field validations, defaults, computed expressions).
@@ -51,7 +52,6 @@
   - Record history / audit trail UI (optimistic concurrency via `If-Match` landed in M4.3).
   - User-defined indexes and keyset (cursor) pagination.
   - Restoring or purging archived `z_` columns and `zm_` tables.
-  - Persistent default values on fields (M2 uses transient `backfillValue` only).
   - Zero-downtime rewrites for very large tables (M2 emits a `> 1,000,000` row warning only).
   - Moving a model to another app, app archive, and merging models.
   - Production-grade `node` version switching / CI matrix if multiple Node versions are supported later.

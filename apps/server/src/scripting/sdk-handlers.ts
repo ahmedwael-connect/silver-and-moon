@@ -1,9 +1,12 @@
 import type { AuthUser, DataRecord, ListDataResponse } from "@erp/shared";
+import type { Kysely } from "kysely";
 import { DataError } from "../data/errors.js";
 import type { DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
+import type { Database, DbClient } from "../db/client.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import { SequenceService } from "../sequences/service.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
 import type { HostBridgeHandler } from "./runner.js";
@@ -22,6 +25,7 @@ export interface CreateSdkHostHandlersOptions {
   budget: HookBudget;
   maxDbCalls?: number;
   readOnly?: boolean;
+  appId?: string;
   logError?: (err: unknown) => void;
 }
 
@@ -84,6 +88,7 @@ export function createSdkHostHandlers(
     budget,
     maxDbCalls = 50,
     readOnly = false,
+    appId,
     logError,
   } = options;
 
@@ -252,6 +257,22 @@ export function createSdkHostHandlers(
         budget,
       });
       return { deleted: true };
+    },
+
+    "seq.next": async (rawArgs) => {
+      assertWritable();
+      recordDbCall();
+      if (!appId) {
+        throw new ScriptError("INVALID_INPUT", "Sequence allocation requires an app context", 400);
+      }
+      const args = asRecordObject(rawArgs);
+      const name = asNonEmptyString(args.name, "name");
+      const seqService = new SequenceService(trx as DbClient);
+      return seqService.nextValue(trx as Kysely<Database>, {
+        appId,
+        name,
+        companyId,
+      });
     },
   };
 }

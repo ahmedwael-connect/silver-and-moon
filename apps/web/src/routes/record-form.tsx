@@ -235,8 +235,13 @@ function RecordFormEditor({
   );
 
   const formSchema = useMemo(
-    () => buildFormSchema(model, { initialValues: initialFormValues, t }),
-    [model, initialFormValues, t],
+    () =>
+      buildFormSchema(model, {
+        initialValues: initialFormValues,
+        mode: isCreateMode ? "create" : "edit",
+        t,
+      }),
+    [model, initialFormValues, isCreateMode, t],
   );
 
   const formResolver: Resolver<FormValues> = useCallback(

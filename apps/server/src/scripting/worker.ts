@@ -243,6 +243,9 @@ async function run(): Promise<void> {
           },
           delete: function(app, model, id) {
             return callHost("db.delete", { app: app, model: model, id: id });
+          },
+          _seqNext: function(name) {
+            return callHost("seq.next", { name: name });
           }
         });
       })
@@ -392,8 +395,35 @@ async function run(): Promise<void> {
     }
     hardenRes.value.dispose();
 
+    const seqBuilderRes = vm.evalCode(
+      `
+      (function(dbObj) {
+        "use strict";
+        return Object.freeze({
+          next: function(name) {
+            return dbObj._seqNext(name);
+          }
+        });
+      })
+      `,
+      "seq-sdk.js",
+    );
+    if (seqBuilderRes.error) {
+      const errDump = vm.dump(seqBuilderRes.error);
+      seqBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize seq SDK: ${JSON.stringify(errDump)}`);
+    }
+    const seqCallRes = vm.callFunction(seqBuilderRes.value, vm.undefined, [dbObj]);
+    seqBuilderRes.value.dispose();
+    if (seqCallRes.error) {
+      const errDump = vm.dump(seqCallRes.error);
+      seqCallRes.error.dispose();
+      throw new Error(`Failed to construct seq SDK: ${JSON.stringify(errDump)}`);
+    }
+    const seqObj = seqCallRes.value;
+
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -424,6 +454,7 @@ async function run(): Promise<void> {
       abortFn,
       dbObj,
       uiObj,
+      seqObj,
       hostCallFn,
     ]);
 
@@ -434,6 +465,7 @@ async function run(): Promise<void> {
     abortFn.dispose();
     dbObj.dispose();
     uiObj.dispose();
+    seqObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;

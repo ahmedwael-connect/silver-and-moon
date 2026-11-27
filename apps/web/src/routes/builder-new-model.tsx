@@ -593,6 +593,7 @@ export function CreateModelWizardPage(): ReactElement {
         modelScope={draft.scope}
         existingApiNames={existingApiNamesForEditor}
         overviewApps={overviewApps}
+        appId={currentApp.id}
         onSave={handleSaveField}
       />
 

@@ -16,7 +16,7 @@ import {
   planCreateModel,
 } from "./ddl.js";
 import { MetadataError } from "./errors.js";
-import { validateFieldDefinition } from "./field-types.js";
+import { validateFieldDefinition, verifyFieldSequences } from "./field-types.js";
 import { generateId } from "./ids.js";
 import { validateApiName } from "./names.js";
 import {
@@ -167,6 +167,12 @@ export class MetadataService {
       if (!app) {
         throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
       }
+
+      await verifyFieldSequences(
+        trx,
+        appId,
+        validatedFields.map((f) => ({ apiName: f.input.apiName, config: f.validated.config })),
+      );
 
       const existingModel = await trx
         .selectFrom("_sys_models")

@@ -202,6 +202,7 @@ export class ActionExecutor {
           depth: 0,
           budget,
           maxDbCalls: DEFAULT_MAX_DB_CALLS,
+          appId: runtime.appId,
           ...(this.logError ? { logError: this.logError } : {}),
         });
 

@@ -28,14 +28,11 @@ function sanitizeFieldConfig(
   type: string,
   config: Record<string, unknown>,
 ): Record<string, unknown> {
-  if (type !== "many_to_one") {
-    return config;
-  }
   const rest: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(config)) {
-    if (k !== "targetModelId") {
-      rest[k] = v;
-    }
+    if (k === "sequenceId") continue;
+    if (type === "many_to_one" && k === "targetModelId") continue;
+    rest[k] = v;
   }
   return rest;
 }
@@ -217,6 +214,14 @@ export class CatalogService {
       const targetInfo =
         f.target_model_id !== null ? activeModelInfoById.get(f.target_model_id) : undefined;
 
+      const rawDefault = f.config.defaultValue;
+      const hasDefault =
+        rawDefault === null ||
+        typeof rawDefault === "string" ||
+        typeof rawDefault === "number" ||
+        typeof rawDefault === "boolean";
+      const hasAutoSeq = typeof f.config.sequenceId === "string" && f.config.sequenceId.length > 0;
+
       list.push({
         apiName: f.api_name,
         label: f.label,
@@ -225,6 +230,8 @@ export class CatalogService {
         unique: f.is_unique,
         position: f.position,
         config: sanitizeFieldConfig(f.type, f.config),
+        ...(hasDefault ? { defaultValue: rawDefault } : {}),
+        ...(hasAutoSeq ? { autoSequence: true } : {}),
         ...(f.target_model_id !== null && targetInfo !== undefined
           ? {
               relation: {

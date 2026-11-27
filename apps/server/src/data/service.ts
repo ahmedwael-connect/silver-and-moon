@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { type DataRecord, validateIsoDatetime } from "@erp/shared";
-import { CompiledQuery } from "kysely";
+import { CompiledQuery, type Kysely } from "kysely";
+import type { Database, DbClient } from "../db/client.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import { SequenceError } from "../sequences/errors.js";
+import { SequenceService } from "../sequences/service.js";
 import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
-import { validateCreatePayload, validatePatchPayload } from "./validate.js";
+import { applyFieldDefaults, validateCreatePayload, validatePatchPayload } from "./validate.js";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -108,6 +111,9 @@ export async function withRebuildRetry<T>(
   try {
     return await fn(initialRuntime);
   } catch (err) {
+    if (err instanceof SequenceError) {
+      throw err;
+    }
     if (!isUndefinedSchemaError(err)) {
       throw mapPgError(err, initialRuntime, operation, logError);
     }
@@ -121,6 +127,9 @@ export async function withRebuildRetry<T>(
     try {
       return await fn(fresh);
     } catch (retryErr) {
+      if (retryErr instanceof SequenceError) {
+        throw retryErr;
+      }
       throw mapPgError(retryErr, fresh, operation, logError);
     }
   }
@@ -144,12 +153,13 @@ export class RecordService {
   private async validateCompanyRelations(
     dbValues: Map<RuntimeField, unknown>,
     companyId: string | null,
+    executor: DbExecutor = this.db,
   ): Promise<void> {
     for (const [field, val] of dbValues.entries()) {
       if (val === null || val === undefined || !field.relation) {
         continue;
       }
-      const targetRt = await this.cache.getById(this.db, field.relation.targetModelId);
+      const targetRt = await this.cache.getById(executor, field.relation.targetModelId);
       if (!targetRt || targetRt.scope !== "company") {
         continue;
       }
@@ -158,7 +168,7 @@ export class RecordService {
         params: [val],
       });
       const checkSql = `SELECT "id" FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`;
-      const res = await this.db.executeQuery<{ id: string }>(
+      const res = await executor.executeQuery<{ id: string }>(
         CompiledQuery.raw(checkSql, scoped.params),
       );
       if (res.rows.length === 0) {
@@ -193,39 +203,87 @@ export class RecordService {
           );
         }
 
-        const validation = validateCreatePayload(rt, body);
-        if (!validation.ok) {
-          throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
+        const bodyWithDefaults = applyFieldDefaults(rt, body);
+        const isObj =
+          typeof bodyWithDefaults === "object" &&
+          bodyWithDefaults !== null &&
+          !Array.isArray(bodyWithDefaults);
+        const bodyObj = isObj ? (bodyWithDefaults as Record<string, unknown>) : null;
+
+        const sequenceFields = bodyObj
+          ? rt.fields.filter((f) => {
+              if (f.type !== "text" || typeof f.config.sequenceId !== "string") {
+                return false;
+              }
+              const val = bodyObj[f.apiName];
+              return (
+                !(f.apiName in bodyObj) ||
+                val === null ||
+                val === undefined ||
+                (typeof val === "string" && val.trim().length === 0)
+              );
+            })
+          : [];
+
+        const runInsert = async (exec: DbExecutor): Promise<DataRecord> => {
+          let payload: unknown = bodyWithDefaults;
+          if (sequenceFields.length > 0 && bodyObj) {
+            const seqService = new SequenceService(exec as DbClient);
+            const nextObj: Record<string, unknown> = { ...bodyObj };
+            for (const f of sequenceFields) {
+              nextObj[f.apiName] = await seqService.nextValue(exec as Kysely<Database>, {
+                appId: rt.appId,
+                sequenceId: f.config.sequenceId as string,
+                companyId,
+              });
+            }
+            payload = nextObj;
+          }
+
+          const validation = validateCreatePayload(rt, payload);
+          if (!validation.ok) {
+            throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
+          }
+
+          await this.validateCompanyRelations(validation.dbValues, companyId, exec);
+
+          const id = randomUUID();
+          const cols = ['"id"', '"created_at"', '"updated_at"', '"created_by"', '"updated_by"'];
+          const placeholders = ["$1", "now()", "now()", "$2", "$2"];
+          const params: unknown[] = [id, userId];
+
+          if (rt.scope === "company") {
+            cols.push('"company_id"');
+            params.push(companyId);
+            placeholders.push(`$${params.length}`);
+          }
+
+          for (const [field, val] of validation.dbValues.entries()) {
+            cols.push(`"${field.physicalColumn}"`);
+            params.push(val);
+            placeholders.push(`$${params.length}`);
+          }
+
+          const sqlText = `INSERT INTO ${tableRefSql(rt)} (${cols.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING ${selectColumnsSql(rt)}`;
+          const result = await exec.executeQuery<Record<string, unknown>>(
+            CompiledQuery.raw(sqlText, params),
+          );
+          const row = result.rows[0];
+          if (!row) {
+            throw new DataError("INTERNAL_ERROR", "Insert did not return a row");
+          }
+          return serializeRow(row, rt);
+        };
+
+        if (
+          sequenceFields.length > 0 &&
+          "transaction" in this.db &&
+          typeof this.db.transaction === "function"
+        ) {
+          return this.db.transaction().execute((trx) => runInsert(trx));
         }
 
-        await this.validateCompanyRelations(validation.dbValues, companyId);
-
-        const id = randomUUID();
-        const cols = ['"id"', '"created_at"', '"updated_at"', '"created_by"', '"updated_by"'];
-        const placeholders = ["$1", "now()", "now()", "$2", "$2"];
-        const params: unknown[] = [id, userId];
-
-        if (rt.scope === "company") {
-          cols.push('"company_id"');
-          params.push(companyId);
-          placeholders.push(`$${params.length}`);
-        }
-
-        for (const [field, val] of validation.dbValues.entries()) {
-          cols.push(`"${field.physicalColumn}"`);
-          params.push(val);
-          placeholders.push(`$${params.length}`);
-        }
-
-        const sqlText = `INSERT INTO ${tableRefSql(rt)} (${cols.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING ${selectColumnsSql(rt)}`;
-        const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, params),
-        );
-        const row = result.rows[0];
-        if (!row) {
-          throw new DataError("INTERNAL_ERROR", "Insert did not return a row");
-        }
-        return serializeRow(row, rt);
+        return runInsert(this.db);
       },
       this.logError,
     );

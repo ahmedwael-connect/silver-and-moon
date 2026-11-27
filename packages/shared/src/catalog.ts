@@ -27,6 +27,8 @@ export const CatalogFieldSchema = z.object({
   unique: z.boolean(),
   position: z.number().int(),
   config: z.record(z.string(), z.unknown()),
+  defaultValue: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
+  autoSequence: z.boolean().optional(),
   relation: CatalogRelationSchema.optional(),
 });
 export type CatalogField = z.infer<typeof CatalogFieldSchema>;

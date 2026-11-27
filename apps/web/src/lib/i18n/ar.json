@@ -31,6 +31,7 @@
     "deleting": "جارٍ الحذف...",
     "refresh": "تحديث",
     "actions": "الإجراءات",
+    "edit": "تعديل",
     "delete": "حذف",
     "submit": "إرسال",
     "unexpectedError": "حدث خطأ غير متوقع."
@@ -179,6 +180,7 @@
     "savedToast": "تم حفظ السجل.",
     "createdToast": "تم إنشاء السجل.",
     "deletedToast": "تم حذف السجل.",
+    "autoSequencePlaceholder": "يُنشأ تلقائيًا",
     "validation": {
       "required": "هذا الحقل مطلوب.",
       "integer": "أدخل رقمًا صحيحًا صالحًا.",
@@ -360,7 +362,16 @@
         "selectValueDuplicate": "يجب أن تكون قيم الخيارات فريدة.",
         "relationTargetRequired": "اختر نموذجًا هدفًا.",
         "relationSharedToCompany": "لا يمكن للنموذج المشترك الإشارة إلى نموذج خاص بشركة.",
-        "relationSetNullRequired": "لا يمكن لعلاقة مطلوبة استخدام التعيين كفارغ عند الحذف."
+        "relationSetNullRequired": "لا يمكن لعلاقة مطلوبة استخدام التعيين كفارغ عند الحذف.",
+        "defaultAndSequenceConflict": "لا يمكن للحقل أن يحتوي على قيمة افتراضية وتسلسل تلقائي معًا."
+      },
+      "defaults": {
+        "sequenceLabel": "التسلسل التلقائي",
+        "sequenceNone": "بدون (إدخال يدوي)",
+        "sequenceHint": "يُنشئ رقمًا منسقًا تلقائيًا عند إنشاء السجل.",
+        "defaultLabel": "القيمة الافتراضية",
+        "none": "بدون",
+        "placeholder": "قيمة افتراضية اختيارية"
       },
       "apiNameBreakWarning": "يؤدي تغيير الاسم البرمجي لحقل موجود إلى تعطيل البرمجيات والروابط والتكاملات التي تشير إليه.",
       "typeConversionNote": "يتم تفعيل تحويلات الأنواع المدعومة لهذا النوع فقط.",
@@ -755,6 +766,59 @@
         "labelRequired": "التسمية مطلوبة.",
         "nameInvalid": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة وأرقام وشرطات سفلية.",
         "scriptRequired": "يجب اختيار برنامج إجراء."
+      }
+    },
+    "sequences": {
+      "navLabel": "التسلسلات",
+      "heading": "تسلسلات الترقيم",
+      "subtitle": "إعداد أنماط ترقيم تلقائي آمنة من التزامن لكل تطبيق وشركة وفترة.",
+      "newButton": "تسلسل جديد",
+      "createTitle": "إنشاء تسلسل",
+      "editTitle": "تعديل التسلسل",
+      "dialogDescription": "أعدد البادئة واللاحقة وطول الأرقام وفترة إعادة الضبط لهذا التسلسل.",
+      "filtersHeading": "عوامل التصفية",
+      "allAppsOption": "جميع التطبيقات",
+      "allStatusesOption": "جميع الحالات",
+      "enabled": "مفعّل",
+      "disabled": "معطّل",
+      "enable": "تفعيل",
+      "disable": "تعطيل",
+      "emptyTitle": "لا توجد تسلسلات بعد",
+      "emptyDescription": "أنشئ تسلسل ترقيم لتوليد أرقام المستندات تلقائيًا.",
+      "previewLabel": "معاينة",
+      "tokensHint": "الرموز المدعومة: {YYYY}، {YY}، {MM}",
+      "labelPlaceholder": "مثال: رقم فاتورة المبيعات",
+      "createdToast": "تم إنشاء التسلسل.",
+      "updatedToast": "تم تحديث التسلسل.",
+      "deletedToast": "تم حذف التسلسل.",
+      "deleteTitle": "حذف التسلسل",
+      "deleteDescription": "هل أنت متأكد من حذف \"{{name}}\"؟ ستحتفظ السجلات الحالية بأرقامها المولدة.",
+      "deleteAria": "حذف التسلسل {{name}}",
+      "fields": {
+        "app": "التطبيق",
+        "name": "الاسم البرمجي",
+        "label": "التسمية",
+        "prefix": "البادئة",
+        "suffix": "اللاحقة",
+        "padding": "طول الأرقام",
+        "step": "الخطوة",
+        "startValue": "قيمة البداية",
+        "resetPeriod": "فترة إعادة الضبط",
+        "enabled": "مفعّل",
+        "status": "الحالة"
+      },
+      "resetPeriods": {
+        "none": "أبدًا (عام)",
+        "yearly": "سنويًا (UTC)",
+        "monthly": "شهريًا (UTC)"
+      },
+      "validation": {
+        "appRequired": "اختر تطبيقًا.",
+        "invalidName": "يجب أن يبدأ الاسم البرمجي بحرف لاتيني صغير ويحتوي فقط على a–z و0–9 و_.",
+        "labelRequired": "التسمية مطلوبة.",
+        "invalidPadding": "يجب أن يكون طول الأرقام عددًا صحيحًا بين 1 و12.",
+        "invalidStep": "يجب أن تكون الخطوة عددًا صحيحًا بين 1 و1000.",
+        "invalidStart": "يجب أن تكون قيمة البداية 0 أو أكبر."
       }
     },
     "wizards": {
@@ -1271,6 +1335,9 @@
     "WIZARD_NOT_FOUND": "لم يتم العثور على المعالج المطلوب.",
     "WIZARD_NAME_TAKEN": "يوجد معالج بهذا الاسم بالفعل في هذا التطبيق.",
     "SCRIPT_READ_ONLY": "لا يُسمح بعمليات الكتابة في قاعدة البيانات داخل النصوص البرمجية للقراءة فقط.",
+    "SEQUENCE_NOT_FOUND": "لم يتم العثور على التسلسل المطلوب.",
+    "SEQUENCE_NAME_TAKEN": "يوجد تسلسل بهذا الاسم بالفعل في هذا التطبيق.",
+    "SEQUENCE_DISABLED": "هذا التسلسل معطّل حاليًا.",
     "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
     "FORBIDDEN": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
     "BAD_REQUEST": "تعذرت معالجة الطلب.",

@@ -7,6 +7,7 @@ import {
   type OverviewAppDto,
 } from "@erp/shared";
 import { type FormEvent, type ReactElement, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,8 +28,10 @@ import {
   getAllowedConversionTargets,
   validateExistingSelectOptions,
 } from "@/features/builder/edit-operations";
-import { FIELD_CONFIG_EDITORS } from "@/features/builder/field-config-editors";
+import { FIELD_CONFIG_EDITORS, FieldDefaultsEditor } from "@/features/builder/field-config-editors";
 import { slugifyApiName } from "@/features/builder/slugify";
+import { listSequences } from "@/lib/api/sequences";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface FieldEditorDialogProps {
   open: boolean;
@@ -40,6 +43,8 @@ export interface FieldEditorDialogProps {
   modelScope: ModelScope;
   existingApiNames: string[];
   overviewApps: OverviewAppDto[];
+  appId?: string;
+  hideDefaultsAndSequences?: boolean;
   onSave: (field: DraftField) => void;
 }
 
@@ -53,6 +58,8 @@ export function FieldEditorDialog({
   modelScope,
   existingApiNames,
   overviewApps,
+  appId,
+  hideDefaultsAndSequences = false,
   onSave,
 }: FieldEditorDialogProps): ReactElement {
   const { t } = useTranslation();
@@ -77,6 +84,13 @@ export function FieldEditorDialog({
   }, [overviewApps]);
 
   const isExistingPersistedField = mode === "edit_existing" && originalField !== null;
+
+  const sequencesQuery = useQuery({
+    queryKey: queryKeys.meta.sequences({ appId, enabled: true, limit: 100 }),
+    queryFn: ({ signal }) =>
+      listSequences({ ...(appId ? { appId } : {}), enabled: true, limit: 100 }, signal),
+    enabled: open && !hideDefaultsAndSequences && Boolean(appId) && draft.type === "text",
+  });
 
   const allowedTypes = useMemo(() => {
     if (!isExistingPersistedField || !originalField) {
@@ -303,6 +317,16 @@ export function FieldEditorDialog({
             lockedSelectValues={lockedSelectValues}
             onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
           />
+
+          {!hideDefaultsAndSequences && (
+            <FieldDefaultsEditor
+              field={draft}
+              sequences={sequencesQuery.data?.data ?? []}
+              hasAppContext={Boolean(appId)}
+              error={visibleErrors.defaultValue}
+              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
 
           <DialogFooter className="gap-2 sm:justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

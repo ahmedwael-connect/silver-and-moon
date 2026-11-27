@@ -31,6 +31,7 @@
     "deleting": "Deleting...",
     "refresh": "Refresh",
     "actions": "Actions",
+    "edit": "Edit",
     "delete": "Delete",
     "submit": "Submit",
     "unexpectedError": "An unexpected error occurred."
@@ -179,6 +180,7 @@
     "savedToast": "Record saved.",
     "createdToast": "Record created.",
     "deletedToast": "Record deleted.",
+    "autoSequencePlaceholder": "Auto-generated",
     "validation": {
       "required": "This field is required.",
       "integer": "Enter a valid whole number.",
@@ -360,7 +362,16 @@
         "selectValueDuplicate": "Option values must be unique.",
         "relationTargetRequired": "Choose a target model.",
         "relationSharedToCompany": "A shared model cannot reference a per-company model.",
-        "relationSetNullRequired": "A required relation cannot use Set null on delete."
+        "relationSetNullRequired": "A required relation cannot use Set null on delete.",
+        "defaultAndSequenceConflict": "A field cannot have both a default value and an auto-sequence."
+      },
+      "defaults": {
+        "sequenceLabel": "Auto-sequence",
+        "sequenceNone": "None (manual input)",
+        "sequenceHint": "Automatically generates a formatted number when creating a record.",
+        "defaultLabel": "Default value",
+        "none": "None",
+        "placeholder": "Optional default value"
       },
       "apiNameBreakWarning": "Changing the API name of an existing field breaks scripts, URLs, and integrations that reference it.",
       "typeConversionNote": "Only supported type conversions for this field type are enabled.",
@@ -755,6 +766,59 @@
         "labelRequired": "Label is required.",
         "nameInvalid": "API name must be lowercase letters, numbers, or underscores.",
         "scriptRequired": "An action script must be selected."
+      }
+    },
+    "sequences": {
+      "navLabel": "Sequences",
+      "heading": "Numbering sequences",
+      "subtitle": "Configure race-safe auto-numbering patterns per app, company, and period.",
+      "newButton": "New sequence",
+      "createTitle": "Create sequence",
+      "editTitle": "Edit sequence",
+      "dialogDescription": "Configure the prefix, suffix, padding, and reset period for this sequence.",
+      "filtersHeading": "Filters",
+      "allAppsOption": "All apps",
+      "allStatusesOption": "All statuses",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "enable": "Enable",
+      "disable": "Disable",
+      "emptyTitle": "No sequences yet",
+      "emptyDescription": "Create a numbering sequence to auto-generate document codes.",
+      "previewLabel": "Preview",
+      "tokensHint": "Supported tokens: {YYYY}, {YY}, {MM}",
+      "labelPlaceholder": "e.g. Sales Invoice Number",
+      "createdToast": "Sequence created.",
+      "updatedToast": "Sequence updated.",
+      "deletedToast": "Sequence deleted.",
+      "deleteTitle": "Delete sequence",
+      "deleteDescription": "Are you sure you want to delete \"{{name}}\"? Existing records keep their generated numbers.",
+      "deleteAria": "Delete sequence {{name}}",
+      "fields": {
+        "app": "App",
+        "name": "API name",
+        "label": "Label",
+        "prefix": "Prefix",
+        "suffix": "Suffix",
+        "padding": "Padding",
+        "step": "Step",
+        "startValue": "Start value",
+        "resetPeriod": "Reset period",
+        "enabled": "Enabled",
+        "status": "Status"
+      },
+      "resetPeriods": {
+        "none": "Never (global)",
+        "yearly": "Yearly (UTC)",
+        "monthly": "Monthly (UTC)"
+      },
+      "validation": {
+        "appRequired": "Select an app.",
+        "invalidName": "API name must start with a lowercase letter and contain only a–z, 0–9, and _.",
+        "labelRequired": "Label is required.",
+        "invalidPadding": "Padding must be an integer between 1 and 12.",
+        "invalidStep": "Step must be an integer between 1 and 1000.",
+        "invalidStart": "Start value must be 0 or greater."
       }
     },
     "wizards": {
@@ -1271,6 +1335,9 @@
     "WIZARD_NOT_FOUND": "The requested wizard was not found.",
     "WIZARD_NAME_TAKEN": "A wizard with that name already exists in this app.",
     "SCRIPT_READ_ONLY": "Database writes are not allowed in read-only scripts.",
+    "SEQUENCE_NOT_FOUND": "The requested sequence was not found.",
+    "SEQUENCE_NAME_TAKEN": "A sequence with that name already exists in this app.",
+    "SEQUENCE_DISABLED": "This sequence is currently disabled.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",

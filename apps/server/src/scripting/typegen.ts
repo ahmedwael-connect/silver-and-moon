@@ -144,6 +144,10 @@ export function generateScriptTypeDefinitions(
     "  openWizard(wizard: string, initialValues?: Record<string, unknown>): void;",
     "};",
     "",
+    "declare const seq: {",
+    "  next(name: string): string;",
+    "};",
+    "",
   ];
 
   const usedInterfaceNames = new Set<string>();

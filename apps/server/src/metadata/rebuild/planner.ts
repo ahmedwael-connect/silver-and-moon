@@ -516,6 +516,17 @@ async function planOperation(
       });
       return;
 
+    case "change_field_defaults":
+      out.push({
+        phase: 6,
+        op: "change_field_defaults",
+        targetFieldId: op.fieldId,
+        class: "metadata_only",
+        description: `Update default/sequence settings for "${op.apiName}"`,
+        sql: [],
+      });
+      return;
+
     case "add_field": {
       const f = op.field;
       const colName = physicalColumnName(f.id);

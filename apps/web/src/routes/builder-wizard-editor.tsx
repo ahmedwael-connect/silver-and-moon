@@ -513,6 +513,7 @@ export function BuilderWizardEditorPage(): ReactElement {
         modelScope="shared"
         existingApiNames={existingApiNamesForDialog}
         overviewApps={overviewApps}
+        hideDefaultsAndSequences
         onSave={(draft) => {
           const nextField = draftFieldToWizardField(draft);
           setFields((prev) => {

@@ -38,5 +38,6 @@ export * from "./rebuild.js";
 export * from "./routes.js";
 export * from "./rules.js";
 export * from "./scripting.js";
+export * from "./sequences.js";
 export * from "./validators.js";
 export * from "./wizards.js";

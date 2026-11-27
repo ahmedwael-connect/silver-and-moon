@@ -10,6 +10,7 @@ import type {
   ScriptLogItem,
   ScriptRunStatus,
   ScriptTrigger,
+  SequenceResetPeriod,
   UiRuleEffect,
   WizardField,
 } from "@erp/shared";
@@ -262,6 +263,33 @@ export interface SysWizardsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysSequencesTable {
+  id: string;
+  app_id: string;
+  name: string;
+  label: string;
+  prefix: Generated<string>;
+  suffix: Generated<string>;
+  padding: Generated<number>;
+  step: Generated<number>;
+  start_value: Generated<number>;
+  reset_period: Generated<SequenceResetPeriod>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysSequenceCountersTable {
+  sequence_id: string;
+  company_key: string;
+  period_key: string;
+  current_value: string;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -284,6 +312,8 @@ export interface Database {
   _sys_rules: SysRulesTable;
   _sys_actions: SysActionsTable;
   _sys_wizards: SysWizardsTable;
+  _sys_sequences: SysSequencesTable;
+  _sys_sequence_counters: SysSequenceCountersTable;
 }
 
 export type DbClient = Kysely<Database>;

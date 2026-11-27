@@ -1,10 +1,11 @@
-import type { FieldType, ModelScope, OverviewAppDto } from "@erp/shared";
+import type { FieldType, ModelScope, OverviewAppDto, SequenceDto } from "@erp/shared";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatOptionLabel } from "@/features/builder/automation/automation-helpers";
 import type { DraftField } from "@/features/builder/draft";
 
 export interface FieldConfigEditorProps {
@@ -317,3 +318,147 @@ export const FIELD_CONFIG_EDITORS: Record<FieldType, FieldConfigEditorComponent>
   select: SelectConfigEditor,
   many_to_one: RelationConfigEditor,
 };
+
+export interface FieldDefaultsEditorProps {
+  field: DraftField;
+  sequences: SequenceDto[];
+  hasAppContext: boolean;
+  error?: string;
+  onChange: (patch: Partial<DraftField>) => void;
+}
+
+export function FieldDefaultsEditor({
+  field,
+  sequences,
+  hasAppContext,
+  error,
+  onChange,
+}: FieldDefaultsEditorProps): ReactElement | null {
+  const { t } = useTranslation();
+
+  if (field.type === "many_to_one") {
+    return null;
+  }
+
+  const hasSequence = field.type === "text" && Boolean(field.sequenceId);
+  const defaultStr =
+    field.defaultValue === undefined || field.defaultValue === null
+      ? ""
+      : String(field.defaultValue);
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      {field.type === "text" && hasAppContext && (
+        <div className="space-y-1.5">
+          <Label htmlFor="field-editor-sequence">
+            {t("builder.fieldEditor.defaults.sequenceLabel")}
+          </Label>
+          <select
+            id="field-editor-sequence"
+            data-testid="field-editor-sequence"
+            value={field.sequenceId ?? ""}
+            onChange={(e) => {
+              const nextSeq = e.target.value;
+              if (nextSeq) {
+                onChange({ sequenceId: nextSeq, defaultValue: undefined });
+              } else {
+                onChange({ sequenceId: undefined });
+              }
+            }}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t("builder.fieldEditor.defaults.sequenceNone")}</option>
+            {sequences.map((seq) => (
+              <option key={seq.id} value={seq.id}>
+                {formatOptionLabel(seq.label, seq.name)}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">
+            {t("builder.fieldEditor.defaults.sequenceHint")}
+          </p>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <Label htmlFor="field-editor-default">
+          {t("builder.fieldEditor.defaults.defaultLabel")}
+        </Label>
+        {field.type === "boolean" ? (
+          <select
+            id="field-editor-default"
+            data-testid="field-editor-default"
+            value={defaultStr}
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange({
+                defaultValue: v === "" ? undefined : v === "true",
+              });
+            }}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t("builder.fieldEditor.defaults.none")}</option>
+            <option value="true">{t("common.yes")}</option>
+            <option value="false">{t("common.no")}</option>
+          </select>
+        ) : field.type === "select" ? (
+          <select
+            id="field-editor-default"
+            data-testid="field-editor-default"
+            value={defaultStr}
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange({ defaultValue: v === "" ? undefined : v });
+            }}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t("builder.fieldEditor.defaults.none")}</option>
+            {field.selectOptions
+              .filter((o) => o.value.trim().length > 0)
+              .map((o) => (
+                <option key={o.value} value={o.value.trim()}>
+                  {o.label.trim() || o.value.trim()}
+                </option>
+              ))}
+          </select>
+        ) : (
+          <Input
+            id="field-editor-default"
+            data-testid="field-editor-default"
+            type={field.type === "date" ? "date" : "text"}
+            dir={
+              field.type === "number" ||
+              field.type === "decimal" ||
+              field.type === "date" ||
+              field.type === "datetime"
+                ? "ltr"
+                : undefined
+            }
+            className={
+              field.type === "decimal" || field.type === "datetime" ? "font-mono" : undefined
+            }
+            disabled={hasSequence}
+            value={defaultStr}
+            placeholder={
+              field.type === "datetime"
+                ? "2026-01-15T09:30:00Z"
+                : t("builder.fieldEditor.defaults.placeholder")
+            }
+            onChange={(e) => {
+              const v = e.target.value;
+              onChange({
+                defaultValue: v === "" ? undefined : v,
+                ...(field.type === "text" && v !== "" ? { sequenceId: undefined } : {}),
+              });
+            }}
+          />
+        )}
+        {error && (
+          <p role="alert" className="text-xs text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

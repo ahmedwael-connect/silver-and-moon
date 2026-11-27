@@ -416,6 +416,12 @@ export function BuilderModelDetailPage(): ReactElement {
     if (saved.onDelete !== originalDraft.onDelete) {
       patch.onDelete = saved.onDelete;
     }
+    if ((saved.defaultValue ?? null) !== (originalDraft.defaultValue ?? null)) {
+      patch.defaultValue = saved.defaultValue ?? null;
+    }
+    if ((saved.sequenceId ?? "") !== (originalDraft.sequenceId ?? "")) {
+      patch.sequenceId = saved.sequenceId ?? "";
+    }
 
     setOperations((prev) => {
       const withoutPrevEdit = prev.filter(
@@ -1173,6 +1179,7 @@ export function BuilderModelDetailPage(): ReactElement {
           )
           .map((entry) => entry.field.apiName)}
         overviewApps={overviewQuery.data?.apps ?? []}
+        appId={model.appId}
         onSave={handleSaveFieldDialog}
       />
 

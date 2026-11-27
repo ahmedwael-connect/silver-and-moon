@@ -21,6 +21,29 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Applies persistent `field.config.defaultValue` for fields omitted from a create payload.
+ */
+export function applyFieldDefaults(runtime: ModelRuntime, body: unknown): unknown {
+  if (!isPlainObject(body)) {
+    return body;
+  }
+  let next: Record<string, unknown> | null = null;
+  for (const field of runtime.fields) {
+    if (field.apiName in body) {
+      continue;
+    }
+    const def = field.config.defaultValue;
+    if (def !== undefined && def !== null) {
+      if (!next) {
+        next = { ...body };
+      }
+      next[field.apiName] = def;
+    }
+  }
+  return next ?? body;
+}
+
 function pushError(errors: ErrorDetail[], detail: ErrorDetail): boolean {
   if (errors.length >= MAX_VALIDATION_ERRORS) {
     return false;
@@ -94,6 +117,24 @@ export function validateCreatePayload(runtime: ModelRuntime, body: unknown): Val
           field: key,
           code: failure.code,
           message: failure.message,
+        })
+      ) {
+        return { ok: false, errors };
+      }
+      continue;
+    }
+
+    if (
+      field.type === "text" &&
+      field.required &&
+      typeof value === "string" &&
+      value.trim().length === 0
+    ) {
+      if (
+        !pushError(errors, {
+          field: key,
+          code: "REQUIRED_FIELD",
+          message: `Field "${key}" is required`,
         })
       ) {
         return { ok: false, errors };
@@ -202,6 +243,24 @@ export function validatePatchPayload(runtime: ModelRuntime, body: unknown): Vali
           field: key,
           code: failure.code,
           message: failure.message,
+        })
+      ) {
+        return { ok: false, errors };
+      }
+      continue;
+    }
+
+    if (
+      field.type === "text" &&
+      field.required &&
+      typeof value === "string" &&
+      value.trim().length === 0
+    ) {
+      if (
+        !pushError(errors, {
+          field: key,
+          code: "REQUIRED_FIELD",
+          message: `Field "${key}" is required`,
         })
       ) {
         return { ok: false, errors };

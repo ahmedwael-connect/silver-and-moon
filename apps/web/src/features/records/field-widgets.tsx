@@ -217,12 +217,13 @@ function RelationFormPicker({
 }
 
 export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
-  text: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy }) => (
+  text: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t }) => (
     <Input
       id={id}
       type="text"
       data-testid={`widget-${field.apiName}`}
       value={value}
+      placeholder={field.autoSequence ? t("form.autoSequencePlaceholder") : undefined}
       onChange={(e) => onChange(e.target.value)}
       onBlur={onBlur}
       disabled={disabled}

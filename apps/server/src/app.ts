@@ -34,6 +34,7 @@ import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
 import { RuleError } from "./rules/errors.js";
 import { ScriptError } from "./scripting/errors.js";
+import { SequenceError } from "./sequences/errors.js";
 import { WizardError } from "./wizards/errors.js";
 import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
 import { registerAdminRolesLogsRoutes } from "./routes/admin-roles-logs.js";
@@ -48,6 +49,7 @@ import { registerPermissionRoutes } from "./routes/permissions.js";
 import { registerActionRoutes } from "./routes/actions.js";
 import { registerRuleRoutes } from "./routes/rules.js";
 import { registerScriptRoutes } from "./routes/scripts.js";
+import { registerSequenceRoutes } from "./routes/sequences.js";
 import { registerWizardRoutes } from "./routes/wizards.js";
 
 export interface BuildAppOptions {
@@ -134,6 +136,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof SequenceError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {}),
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof WizardError) {
         const body: ErrorResponse = {
           error: {
@@ -309,6 +321,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerActionRoutes(app, options.db, adminPreHandlers);
   await registerRuleRoutes(app, options.db, adminPreHandlers);
   await registerScriptRoutes(app, options.db, adminPreHandlers);
+  await registerSequenceRoutes(app, options.db, adminPreHandlers);
   await registerWizardRoutes(app, options.db, adminPreHandlers);
   await registerCatalogRoutes(app, options.db, authPreHandler);
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers);

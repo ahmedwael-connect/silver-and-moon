@@ -2011,3 +2011,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7b`, confirm GitHub Actions CI green.
 
 **Test totals:** server `455 tests in 62 files`, shared `1 tests in 1 files`, web unit `72 tests in 16 files`, web E2E `149 tests in 15 files`.
+
+## T7.5a.0–T7.5a.5 — M7.5a Persistent Field Defaults, Blank-Required-Text Guard & Race-Safe Sequences — 2026-11-27
+
+**Built:**
+
+- Archived `docs/briefs/M7.5a.md`, registered `D01`–`D46`, `V01`–`V64`, `M01`–`M34` in `scripts/verify-gate.mjs` (`504/504`), and updated `docs/PROJECT_MEMORY.md` (closing `M7b` `cdb4640` and setting next migration `013`).
+- Created `packages/shared/src/sequences.ts` (`SEQUENCE_RESET_PERIODS`, `SequenceDtoSchema`, `CreateSequenceInputSchema`, `UpdateSequenceInputSchema`, `SequenceListResponseSchema`, `formatSequenceValue`, `computeSequencePeriodKey`), added `SEQUENCE_NOT_FOUND`/`SEQUENCE_NAME_TAKEN`/`SEQUENCE_DISABLED` to `packages/shared/src/errors.ts`, and added `defaultValue`/`autoSequence` to `CatalogFieldSchema` (`packages/shared/src/catalog.ts`).
+- Added migration `apps/server/src/db/migrations/012_sequences.ts` (`_sys_sequences`, `_sys_sequence_counters`), `SequenceError`, `SequenceService`, and `/meta/sequences` CRUD routes (`apps/server/src/routes/sequences.ts`).
+- Updated `apps/server/src/metadata/field-types.ts`, `metadata/service.ts`, `rebuild/differ.ts`, `rebuild/planner.ts`, and `rebuild/executor.ts` for `defaultValue` validation, `sequenceId` verification, mutual exclusivity, and `metadata_only` classification.
+- Updated `apps/server/src/data/validate.ts`, `data/service.ts`, `data/catalog.ts`, `scripting/dispatcher.ts`, `scripting/compiler.ts`, `scripting/worker.ts`, `scripting/sdk-handlers.ts`, `scripting/typegen.ts`, `actions/executor.ts`, and `wizards/executor.ts` for blank-required-text guard, persistent defaults, transactional auto-sequencing, `/catalog` exposure, and `seq.next(name)`.
+- Added `apps/web/src/lib/api/sequences.ts`, `SequenceEditorDialog.tsx`, `builder-sequences.tsx`, `/builder/sequences` nav & route, `FieldDefaultsEditor` in `field-config-editors.tsx` + `FieldEditorDialog.tsx` + `draft.ts` + `edit-operations.ts`, Record Form `defaultValue` pre-fill & `autoSequence` placeholder/validation, and 100% EN/AR translations (`en.json`, `ar.json`).
+- Added server gate tests `apps/server/test/m7.5a.defaults-sequences.gate.test.ts` (`D37`–`D46`), web unit tests `apps/web/src/test/m7.5a.gate.test.tsx` (`V61`–`V64`), and E2E gate suite `apps/web/e2e/m7.5a.defaults-sequences.spec.ts` (`M31`–`M34`).
+
+**Tested (Full M7.5a Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`504/504` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server test -- --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `465` server in `63` files, `76` web unit in `17` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`153 passed (5.2m)`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5a.defaults-sequences.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (25.1s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — atomic Postgres sequence upsert, `metadata_only` classification for `defaultValue`/`sequenceId`, `/catalog` exposure without `sequenceId` leakage, and `seq.next(name)` over the SAB bridge.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5a`, confirm GitHub Actions CI green.
+
+**Test totals:** server `465 tests in 63 files`, shared `1 tests in 1 files`, web unit `76 tests in 17 files`, web E2E `153 tests in 16 files`.

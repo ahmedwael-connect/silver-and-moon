@@ -48,6 +48,11 @@ export type ChangeOp =
       toTargetModelId: string;
       fromOnDelete: OnDeleteAction;
       toOnDelete: OnDeleteAction;
+    }
+  | {
+      kind: "change_field_defaults";
+      fieldId: string;
+      apiName: string;
     };
 
 export interface ChangeSet {
@@ -259,6 +264,23 @@ export function diffModel(
           toOnDelete,
         });
       }
+    }
+
+    const oldDefault = currentField.config.defaultValue ?? null;
+    const newDefault = desiredField.validated.config.defaultValue ?? null;
+    const oldSeq =
+      typeof currentField.config.sequenceId === "string" ? currentField.config.sequenceId : null;
+    const newSeq =
+      typeof desiredField.validated.config.sequenceId === "string"
+        ? desiredField.validated.config.sequenceId
+        : null;
+
+    if (oldDefault !== newDefault || oldSeq !== newSeq) {
+      operations.push({
+        kind: "change_field_defaults",
+        fieldId: currentField.id,
+        apiName: desiredField.input.apiName,
+      });
     }
   }
 

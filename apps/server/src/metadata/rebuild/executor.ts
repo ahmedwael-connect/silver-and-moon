@@ -9,6 +9,7 @@ import type {
 import { CompiledQuery, sql } from "kysely";
 import type { DbClient } from "../../db/client.js";
 import { MetadataError } from "../errors.js";
+import { verifyFieldSequences } from "../field-types.js";
 import { generateId, physicalColumnName } from "../ids.js";
 import {
   type DbExecutor,
@@ -139,6 +140,16 @@ export async function applyModelChange(
       }
 
       const validatedSpec = validateDesiredModelSpec(currentModel, rawSpec);
+      if (validatedSpec.kind === "update") {
+        await verifyFieldSequences(
+          trx,
+          currentModel.appId,
+          validatedSpec.fields.map((f) => ({
+            apiName: f.input.apiName,
+            config: f.validated.config,
+          })),
+        );
+      }
       const changeSet = diffModel(currentModel, validatedSpec);
       const targetRevision = currentModel.revision + 1;
 

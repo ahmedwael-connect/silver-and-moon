@@ -33,7 +33,18 @@ export function recordToFormValues(
   const values: FormValues = {};
   for (const field of getOrderedFields(model)) {
     if (!record) {
-      values[field.apiName] = field.type === "boolean" && field.required ? "false" : "";
+      const def = field.defaultValue;
+      if (def !== undefined && def !== null) {
+        if (field.type === "boolean") {
+          values[field.apiName] = def ? "true" : "false";
+        } else if (field.type === "datetime") {
+          values[field.apiName] = utcIsoToLocalInput(String(def));
+        } else {
+          values[field.apiName] = String(def);
+        }
+      } else {
+        values[field.apiName] = field.type === "boolean" && field.required ? "false" : "";
+      }
       continue;
     }
 
@@ -73,6 +84,7 @@ export function recordToFormValues(
 
 export interface BuildFormSchemaOptions {
   initialValues?: FormValues;
+  mode?: "create" | "edit";
   t?: TFunction;
 }
 
@@ -106,7 +118,8 @@ export function buildFormSchema(
       const isEmpty = field.type === "text" ? val.trim().length === 0 : val.length === 0;
 
       if (isEmpty) {
-        if (field.required) {
+        const allowAutoSeqBlank = Boolean(field.autoSequence) && options?.mode === "create";
+        if (field.required && !allowAutoSeqBlank) {
           ctx.addIssue({
             code: "custom",
             message: msg(t, "form.validation.required", "This field is required."),

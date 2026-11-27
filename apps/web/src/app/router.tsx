@@ -14,6 +14,7 @@ import { BuilderModelsPage } from "@/routes/builder-models";
 import { CreateModelWizardPage } from "@/routes/builder-new-model";
 import { BuilderScriptEditorPage } from "@/routes/builder-script-editor";
 import { BuilderScriptsPage } from "@/routes/builder-scripts";
+import { BuilderSequencesPage } from "@/routes/builder-sequences";
 import { BuilderWizardEditorPage } from "@/routes/builder-wizard-editor";
 import { BuilderWizardsPage } from "@/routes/builder-wizards";
 import { CompanyHomePage } from "@/routes/company-home";
@@ -86,6 +87,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "scripts/:scriptId", element: <BuilderScriptEditorPage /> },
                   { path: "wizards", element: <BuilderWizardsPage /> },
                   { path: "wizards/:wizardId", element: <BuilderWizardEditorPage /> },
+                  { path: "sequences", element: <BuilderSequencesPage /> },
                   { path: "apps/:app", element: <BuilderModelsPage /> },
                   { path: "apps/:app/new-model", element: <CreateModelWizardPage /> },
                   { path: "apps/:app/models/:model", element: <BuilderModelDetailPage /> },

@@ -35,6 +35,9 @@ export const queryKeys = {
     wizards: (params?: Record<string, unknown>) => ["meta", "wizards", params ?? {}] as const,
     wizardsAll: () => ["meta", "wizards"] as const,
     wizard: (wizardId: string) => ["meta", "wizard", wizardId] as const,
+    sequences: (params?: Record<string, unknown>) => ["meta", "sequences", params ?? {}] as const,
+    sequencesAll: () => ["meta", "sequences"] as const,
+    sequence: (sequenceId: string) => ["meta", "sequence", sequenceId] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,
