@@ -26,6 +26,15 @@ export const queryKeys = {
       ["meta", "script-logs", scriptId, params ?? {}] as const,
     scriptTypes: (params?: Record<string, unknown>) =>
       ["meta", "script-types", params ?? {}] as const,
+    rules: (params?: Record<string, unknown>) => ["meta", "rules", params ?? {}] as const,
+    rulesAll: () => ["meta", "rules"] as const,
+    rule: (ruleId: string) => ["meta", "rule", ruleId] as const,
+    actions: (params?: Record<string, unknown>) => ["meta", "actions", params ?? {}] as const,
+    actionsAll: () => ["meta", "actions"] as const,
+    action: (actionId: string) => ["meta", "action", actionId] as const,
+    wizards: (params?: Record<string, unknown>) => ["meta", "wizards", params ?? {}] as const,
+    wizardsAll: () => ["meta", "wizards"] as const,
+    wizard: (wizardId: string) => ["meta", "wizard", wizardId] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

@@ -64,6 +64,8 @@ import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
+import { ModelActionsCard } from "@/features/builder/automation/ModelActionsCard";
+import { ModelRulesCard } from "@/features/builder/automation/ModelRulesCard";
 import { ModelScriptsCard } from "@/features/builder/scripts/ModelScriptsCard";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
@@ -1057,6 +1059,10 @@ export function BuilderModelDetailPage(): ReactElement {
         modelId={model.id}
         apps={overviewQuery.data?.apps ?? []}
       />
+
+      <ModelRulesCard modelId={model.id} fields={model.fields} />
+
+      <ModelActionsCard appId={model.appId} modelId={model.id} fields={model.fields} />
 
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent data-testid="rename-model-dialog">

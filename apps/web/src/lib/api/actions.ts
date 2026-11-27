@@ -1,10 +1,17 @@
 import {
+  type ActionDto,
+  ActionDtoSchema,
   type ActionExecuteInput,
   type ActionExecuteResponse,
   ActionExecuteResponseSchema,
+  type ActionListResponse,
+  ActionListResponseSchema,
+  type ActionPlacement,
+  type CreateActionInput,
   type FieldChangeInput,
   type FieldChangeResponse,
   FieldChangeResponseSchema,
+  type UpdateActionInput,
   type WizardSubmitInput,
 } from "@erp/shared";
 import { apiRequest } from "./client.js";
@@ -78,5 +85,62 @@ export async function triggerFieldChange(
     companyId: params.companyId,
     body: params.input,
     schema: FieldChangeResponseSchema,
+  });
+}
+
+export interface ListActionsParams {
+  modelId?: string;
+  placement?: ActionPlacement;
+  enabled?: boolean;
+  limit?: number;
+  offset?: number;
+  withTotal?: boolean;
+}
+
+export async function listActions(
+  params?: ListActionsParams,
+  signal?: AbortSignal,
+): Promise<ActionListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.modelId) qs.set("modelId", params.modelId);
+  if (params?.placement) qs.set("placement", params.placement);
+  if (params?.enabled !== undefined) qs.set("enabled", String(params.enabled));
+  if (params?.limit !== undefined) qs.set("limit", String(params.limit));
+  if (params?.offset !== undefined) qs.set("offset", String(params.offset));
+  if (params?.withTotal !== undefined) qs.set("withTotal", String(params.withTotal));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+  return apiRequest<ActionListResponse>(`/meta/actions${suffix}`, {
+    schema: ActionListResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export async function getAction(actionId: string, signal?: AbortSignal): Promise<ActionDto> {
+  return apiRequest<ActionDto>(`/meta/actions/${encodeURIComponent(actionId)}`, {
+    schema: ActionDtoSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export async function createAction(input: CreateActionInput): Promise<ActionDto> {
+  return apiRequest<ActionDto>("/meta/actions", {
+    method: "POST",
+    body: input,
+    schema: ActionDtoSchema,
+  });
+}
+
+export async function updateAction(actionId: string, input: UpdateActionInput): Promise<ActionDto> {
+  return apiRequest<ActionDto>(`/meta/actions/${encodeURIComponent(actionId)}`, {
+    method: "PATCH",
+    body: input,
+    schema: ActionDtoSchema,
+  });
+}
+
+export async function deleteAction(actionId: string): Promise<void> {
+  await apiRequest<unknown>(`/meta/actions/${encodeURIComponent(actionId)}`, {
+    method: "DELETE",
   });
 }

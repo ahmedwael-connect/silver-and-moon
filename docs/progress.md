@@ -1986,3 +1986,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7a`, confirm GitHub Actions CI green, and confirm readiness for `M7b` (Builder UI for Rules, Actions & Wizards).
 
 **Test totals:** server `455 tests in 62 files`, shared `1 tests in 1 files`, web unit `68 tests in 15 files`, web E2E `143 tests in 14 files`.
+
+## T7b.0–T7b.5 — M7b Builder UI for Declarative Rules, Custom Actions & Transient Wizards — 2026-11-27
+
+**Built:**
+
+- Archived `docs/briefs/M7b.md`, registered `M01`–`M30` and `V01`–`V60` in `scripts/verify-gate.mjs` (`486/486`), and updated `docs/PROJECT_MEMORY.md`.
+- Exported `RuleListResponseSchema` (`packages/shared/src/rules.ts`), `ActionListResponseSchema` (`packages/shared/src/actions.ts`), and `WizardListResponseSchema` (`packages/shared/src/wizards.ts`).
+- Created `apps/web/src/lib/api/rules.ts`, `apps/web/src/lib/api/wizards.ts`, extended `apps/web/src/lib/api/actions.ts`, and added `meta.rules*`, `meta.actions*`, `meta.wizards*` query keys in `apps/web/src/lib/query-keys.ts`.
+- Created `apps/web/src/features/builder/automation/automation-helpers.ts` and `apps/web/src/test/m7b.gate.test.tsx` (`V57`–`V60`).
+- Created `ExpressionInput.tsx`, `ModelRulesCard.tsx`, `RuleEditorDialog.tsx`, `ModelActionsCard.tsx`, `ActionEditorDialog.tsx`, and wired `<ModelRulesCard />` & `<ModelActionsCard />` into `apps/web/src/routes/builder-model-detail.tsx`.
+- Created `CreateWizardDialog.tsx`, `WizardPreviewModal.tsx`, `apps/web/src/routes/builder-wizards.tsx`, `apps/web/src/routes/builder-wizard-editor.tsx`, added **"Wizards"** `NavLink` in `BuilderShell.tsx`, registered `/builder/wizards` & `/builder/wizards/:wizardId` in `router.tsx`, and added 100% key/placeholder-matched EN/AR translations (`en.json`, `ar.json`).
+- Created E2E gate suite `apps/web/e2e/m7b.automation-builder.spec.ts` (`M25`–`M30`) and wrote `docs/reviews/M7b.md` (`accepted pending CI`).
+
+**Tested (Full M7b Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`486/486` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server test -- --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `455` server in `62` files, `72` web unit in `16` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`149 passed (4.7m)`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7b.automation-builder.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`12 passed (29.4s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — list response schemas matched to existing `/meta` endpoints, live `@erp/shared` `parseExpression` validation in `ExpressionInput`, and `FieldEditorDialog` reuse + non-submitting `WizardPreviewModal`.)
+
+**Open questions for Owner:** Approve commit & push of `M7b`, confirm GitHub Actions CI green.
+
+**Test totals:** server `455 tests in 62 files`, shared `1 tests in 1 files`, web unit `72 tests in 16 files`, web E2E `149 tests in 15 files`.

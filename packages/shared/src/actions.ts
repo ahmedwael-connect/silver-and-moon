@@ -167,3 +167,10 @@ export const ActionExecuteResponseSchema = z.object({
 });
 
 export type ActionExecuteResponse = z.infer<typeof ActionExecuteResponseSchema>;
+
+export const ActionListResponseSchema = z.object({
+  data: z.array(ActionDtoSchema),
+  total: z.number().int().min(0).optional(),
+});
+
+export type ActionListResponse = z.infer<typeof ActionListResponseSchema>;

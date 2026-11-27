@@ -135,3 +135,17 @@ export const FieldChangeResponseSchema = z.object({
 });
 
 export type FieldChangeResponse = z.infer<typeof FieldChangeResponseSchema>;
+
+export const WizardPageSchema = z.object({
+  limit: z.number().int().min(1),
+  offset: z.number().int().min(0),
+  hasMore: z.boolean(),
+  total: z.number().int().min(0).optional(),
+});
+
+export const WizardListResponseSchema = z.object({
+  data: z.array(WizardDtoSchema),
+  page: WizardPageSchema,
+});
+
+export type WizardListResponse = z.infer<typeof WizardListResponseSchema>;

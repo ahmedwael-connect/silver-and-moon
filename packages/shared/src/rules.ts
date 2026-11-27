@@ -130,3 +130,16 @@ export const UpdateRuleInputSchema = z.object({
 });
 
 export type UpdateRuleInput = z.infer<typeof UpdateRuleInputSchema>;
+
+export const RulePagingSchema = z.object({
+  limit: z.number().int().min(1),
+  offset: z.number().int().min(0),
+  total: z.number().int().min(0).optional(),
+});
+
+export const RuleListResponseSchema = z.object({
+  data: z.array(RuleDtoSchema),
+  paging: RulePagingSchema,
+});
+
+export type RuleListResponse = z.infer<typeof RuleListResponseSchema>;
