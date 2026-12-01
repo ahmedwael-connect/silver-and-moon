@@ -7,6 +7,7 @@ import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import type { Database, DbClient } from "../db/client.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { JobService } from "../jobs/service.js";
+import { enqueueEmailJob, sendInAppNotification } from "../notifications/service.js";
 import { SequenceService } from "../sequences/service.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
@@ -356,6 +357,68 @@ export function createSdkHostHandlers(
       });
 
       return enqueued.id;
+    },
+
+    "notify.send": async (rawArgs) => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const title = asNonEmptyString(args.title, "title");
+      const body = typeof args.body === "string" ? args.body : "";
+      const userId =
+        args.userId !== undefined && args.userId !== null
+          ? asNonEmptyString(args.userId, "userId")
+          : undefined;
+      const role =
+        args.role !== undefined && args.role !== null
+          ? asNonEmptyString(args.role, "role")
+          : undefined;
+      const variant =
+        args.variant !== undefined && args.variant !== null
+          ? (asNonEmptyString(args.variant, "variant") as "info" | "success" | "warning" | "error")
+          : undefined;
+      const linkPath =
+        args.linkPath !== undefined && args.linkPath !== null
+          ? asNonEmptyString(args.linkPath, "linkPath")
+          : undefined;
+
+      return sendInAppNotification(trx, {
+        ...(userId !== undefined ? { userId } : {}),
+        ...(role !== undefined ? { role } : {}),
+        companyId,
+        title,
+        body,
+        ...(variant !== undefined ? { variant } : {}),
+        ...(linkPath !== undefined ? { linkPath } : {}),
+      });
+    },
+
+    "notify.email": async (rawArgs) => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const to = asNonEmptyString(args.to, "to");
+      const subject = asNonEmptyString(args.subject, "subject");
+      const text = asNonEmptyString(args.text, "text");
+      const html =
+        args.html !== undefined && args.html !== null
+          ? asNonEmptyString(args.html, "html")
+          : undefined;
+      const dedupeKey =
+        args.dedupeKey !== undefined && args.dedupeKey !== null
+          ? asNonEmptyString(args.dedupeKey, "dedupeKey")
+          : undefined;
+
+      return enqueueEmailJob(trx, {
+        appId: appId ?? "__system__",
+        companyId,
+        actorId: actor.id,
+        to,
+        subject,
+        text,
+        ...(html !== undefined ? { html } : {}),
+        ...(dedupeKey !== undefined ? { dedupeKey } : {}),
+      });
     },
   };
 }

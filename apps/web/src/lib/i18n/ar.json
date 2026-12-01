@@ -992,7 +992,8 @@
       "roles": "الأدوار والصلاحيات",
       "changeLog": "سجل التغييرات",
       "securityLog": "سجل الأمان",
-      "jobs": "المهام الخلفية"
+      "jobs": "المهام الخلفية",
+      "notifications": "الإشعارات"
     },
     "home": {
       "heading": "الإدارة",
@@ -1386,6 +1387,35 @@
         "retry": "إعادة المحاولة",
         "cancel": "إلغاء"
       }
+    },
+    "notifications": {
+      "title": "الإشعارات والبريد الإلكتروني",
+      "subtitle": "فحص إعدادات خادم SMTP الصادر وإرسال بريد إلكتروني تجريبي.",
+      "smtpHeading": "حالة SMTP الصادر",
+      "modeSmtp": "تم تكوين SMTP",
+      "modeCapture": "وضع الالتقاط (بدون مضيف SMTP)",
+      "hostLabel": "مضيف SMTP",
+      "portLabel": "المنفذ",
+      "secureLabel": "اتصال آمن / TLS",
+      "fromLabel": "عنوان المرسل",
+      "notConfigured": "غير مهيأ",
+      "testHeading": "إرسال بريد تجريبي",
+      "testDescription": "تحقق من تسليم البريد الإلكتروني عبر صندوق الصادر.",
+      "toLabel": "البريد الإلكتروني للمستلم",
+      "toPlaceholder": "user@example.com",
+      "subjectLabel": "الموضوع (اختياري)",
+      "subjectPlaceholder": "Silver & Moon — بريد تجريبي",
+      "bodyLabel": "نص الرسالة (اختياري)",
+      "bodyPlaceholder": "نص الرسالة التجريبية...",
+      "sendTest": "إرسال بريد تجريبي",
+      "sending": "جارٍ الإرسال...",
+      "testSentSmtp": "تم إرسال البريد التجريبي عبر SMTP.",
+      "testSentCapture": "تم التقاط البريد التجريبي في صندوق الصادر (SMTP_HOST غير مضبوط).",
+      "validation": {
+        "to": "أدخل عنوان بريد إلكتروني صالح للمستلم.",
+        "subject": "يجب أن يكون الموضوع بين 1 و200 حرف.",
+        "text": "يجب أن يكون نص الرسالة بين 1 و4000 حرف."
+      }
     }
   },
   "actions": {
@@ -1498,6 +1528,9 @@
     "SCHEDULE_NOT_FOUND": "لم يتم العثور على الجدول الزمني المطلوب.",
     "SCHEDULE_NAME_TAKEN": "يوجد جدول زمني بهذا الاسم بالفعل في هذا التطبيق.",
     "INVALID_CRON_EXPRESSION": "تعبير كرون غير صالح. استخدم 5 حقول بتوقيت UTC (دقيقة ساعة يوم شهر يوم_الأسبوع).",
+    "NOTIFICATION_NOT_FOUND": "لم يتم العثور على الإشعار المطلوب.",
+    "INVALID_NOTIFICATION_LINK": "يجب أن تكون روابط الإشعارات مسارات نسبية آمنة داخل التطبيق.",
+    "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. تحقق من إعدادات SMTP.",
     "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
     "FORBIDDEN": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
     "BAD_REQUEST": "تعذرت معالجة الطلب.",
@@ -1545,5 +1578,14 @@
     "lockedBadge": "مقفل",
     "lockedBanner": "هذا السجل في حالة سير عمل مقفلة ولا يمكن تعديله أو حذفه مباشرة.",
     "transitionSuccess": "تم تحديث الحالة: {{label}}"
+  },
+  "notifications": {
+    "bellAria": "الإشعارات",
+    "bellAriaUnread": "الإشعارات ({{count}} غير مقروءة)",
+    "inboxTitle": "الإشعارات",
+    "markAllRead": "تحديد الكل كمقروء",
+    "markRead": "تحديد كمقروء",
+    "openLink": "فتح",
+    "empty": "لا توجد إشعارات."
   }
 }

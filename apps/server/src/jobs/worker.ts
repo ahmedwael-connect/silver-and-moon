@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import { CaptureMailer, type Mailer } from "../notifications/mailer.js";
 import { ScriptDispatcher, type HookBudget } from "../scripting/dispatcher.js";
 import { runSandboxedScript } from "../scripting/runner.js";
 import { createSdkHostHandlers } from "../scripting/sdk-handlers.js";
@@ -15,6 +16,7 @@ export interface JobWorkerOptions {
   pollIntervalMs?: number;
   leaseTimeoutMs?: number;
   workerId?: string;
+  mailer?: Mailer;
   onError?: (err: unknown) => void;
 }
 
@@ -29,6 +31,7 @@ export class JobWorker {
   private readonly pollIntervalMs: number;
   private readonly leaseTimeoutMs: number;
   private readonly workerId: string;
+  private readonly mailer: Mailer;
   private readonly onError?: (err: unknown) => void;
   private readonly jobService: JobService;
   private readonly scriptService: ScriptService;
@@ -44,6 +47,7 @@ export class JobWorker {
     this.pollIntervalMs = options.pollIntervalMs ?? 2000;
     this.leaseTimeoutMs = options.leaseTimeoutMs ?? 60_000;
     this.workerId = options.workerId ?? `worker-${randomUUID().slice(0, 8)}`;
+    this.mailer = options.mailer ?? new CaptureMailer();
     if (options.onError) {
       this.onError = options.onError;
     }
@@ -137,6 +141,49 @@ export class JobWorker {
 
       return dueSchedules.length;
     });
+  }
+
+  private async processEmailJob(
+    jobId: string,
+    payload: Record<string, unknown>,
+    markFailure: (errorMessage: string) => Promise<JobDto>,
+  ): Promise<JobDto> {
+    const to = typeof payload.to === "string" ? payload.to.trim() : "";
+    const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
+    const text = typeof payload.text === "string" ? payload.text : "";
+    const html = typeof payload.html === "string" ? payload.html : undefined;
+
+    if (!to || !subject || !text) {
+      return markFailure("Invalid email job payload: missing to, subject, or text");
+    }
+
+    try {
+      const sendResult = await this.mailer.send({
+        to,
+        subject,
+        text,
+        ...(html !== undefined ? { html } : {}),
+      });
+
+      const finishedAt = new Date();
+      await this.db
+        .updateTable("_sys_jobs")
+        .set({
+          status: "completed",
+          completed_at: finishedAt,
+          locked_at: null,
+          locked_by: null,
+          result: JSON.stringify(sendResult) as unknown as Record<string, unknown>,
+          updated_at: finishedAt,
+        })
+        .where("id", "=", jobId)
+        .execute();
+
+      return this.jobService.getJob(jobId);
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      return markFailure(errMsg);
+    }
   }
 
   private async resolveActor(actorId: string | null): Promise<AuthUser> {
@@ -234,6 +281,10 @@ export class JobWorker {
       }
       return this.jobService.getJob(claimed.id);
     };
+
+    if (claimed.kind === "email") {
+      return this.processEmailJob(claimed.id, claimed.payload, markFailure);
+    }
 
     if (!claimed.script_id) {
       return markFailure("Job has no scriptId");

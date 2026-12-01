@@ -15,6 +15,7 @@ import { sequencesMigration } from "./migrations/012_sequences.js";
 import { historyAndArchivesMigration } from "./migrations/013_history_and_archives.js";
 import { workflowsMigration } from "./migrations/014_workflows.js";
 import { jobsAndSchedulesMigration } from "./migrations/015_jobs_and_schedules.js";
+import { notificationsMigration } from "./migrations/016_notifications.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -32,6 +33,7 @@ const migrations: Record<string, Migration> = {
   "013_history_and_archives": historyAndArchivesMigration,
   "014_workflows": workflowsMigration,
   "015_jobs_and_schedules": jobsAndSchedulesMigration,
+  "016_notifications": notificationsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

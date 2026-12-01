@@ -41,6 +41,14 @@ async function main(): Promise<void> {
     jobWorkerEnabled: config.JOB_WORKER_ENABLED,
     jobPollIntervalMs: config.JOB_POLL_INTERVAL_MS,
     jobLeaseTimeoutMs: config.JOB_LEASE_TIMEOUT_MS,
+    smtp: {
+      ...(config.SMTP_HOST !== undefined ? { host: config.SMTP_HOST } : {}),
+      port: config.SMTP_PORT,
+      secure: config.SMTP_SECURE,
+      ...(config.SMTP_USER !== undefined ? { user: config.SMTP_USER } : {}),
+      ...(config.SMTP_PASS !== undefined ? { pass: config.SMTP_PASS } : {}),
+      from: config.SMTP_FROM,
+    },
   });
 
   const shutdown = async (signal: string): Promise<void> => {

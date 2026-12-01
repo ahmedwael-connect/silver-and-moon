@@ -98,6 +98,12 @@ const envSchema = z
     JOB_WORKER_ENABLED: z.enum(["true", "false"]).optional(),
     JOB_POLL_INTERVAL_MS: z.coerce.number().int().min(100).max(300000).default(2000),
     JOB_LEASE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
+    SMTP_HOST: z.string().trim().min(1).optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: booleanEnvSchema,
+    SMTP_USER: z.string().trim().min(1).optional(),
+    SMTP_PASS: z.string().min(1).optional(),
+    SMTP_FROM: z.string().trim().min(1).default("Silver & Moon <noreply@localhost>"),
   })
   .transform((data) => ({
     ...data,

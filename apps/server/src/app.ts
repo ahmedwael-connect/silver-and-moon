@@ -39,7 +39,11 @@ import { SequenceError } from "./sequences/errors.js";
 import { WizardError } from "./wizards/errors.js";
 import { WorkflowError } from "./workflows/errors.js";
 import { JobError } from "./jobs/errors.js";
+import { JobService } from "./jobs/service.js";
 import { JobWorker } from "./jobs/worker.js";
+import { NotificationError } from "./notifications/errors.js";
+import { createMailer, type Mailer, type SmtpConfig } from "./notifications/mailer.js";
+import { NotificationService } from "./notifications/service.js";
 import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
 import { registerAdminRolesLogsRoutes } from "./routes/admin-roles-logs.js";
 import { registerAdminUserRoutes } from "./routes/admin-users.js";
@@ -57,6 +61,7 @@ import { registerSequenceRoutes } from "./routes/sequences.js";
 import { registerWizardRoutes } from "./routes/wizards.js";
 import { registerWorkflowRoutes } from "./routes/workflows.js";
 import { registerJobRoutes } from "./routes/jobs.js";
+import { registerNotificationRoutes } from "./routes/notifications.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -82,6 +87,8 @@ export interface BuildAppOptions {
   jobWorkerEnabled?: boolean;
   jobPollIntervalMs?: number;
   jobLeaseTimeoutMs?: number;
+  smtp?: Partial<SmtpConfig>;
+  mailer?: Mailer;
 }
 
 const LOG_REDACT_PATHS = [
@@ -147,6 +154,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof NotificationError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof JobError) {
         const body: ErrorResponse = {
           error: {
@@ -356,7 +372,49 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerSequenceRoutes(app, options.db, adminPreHandlers);
   await registerWizardRoutes(app, options.db, adminPreHandlers);
   await registerWorkflowRoutes(app, options.db, runtimeCache, adminPreHandlers);
+  const smtpPortRaw =
+    options.smtp?.port ??
+    (process.env.SMTP_PORT !== undefined ? Number(process.env.SMTP_PORT) : 587);
+  const smtpConfig: SmtpConfig = {
+    ...(options.smtp?.host !== undefined
+      ? { host: options.smtp.host }
+      : process.env.SMTP_HOST !== undefined && process.env.SMTP_HOST.trim().length > 0
+        ? { host: process.env.SMTP_HOST.trim() }
+        : {}),
+    port: Number.isSafeInteger(smtpPortRaw) && smtpPortRaw > 0 ? smtpPortRaw : 587,
+    secure: options.smtp?.secure ?? process.env.SMTP_SECURE === "true",
+    ...(options.smtp?.user !== undefined
+      ? { user: options.smtp.user }
+      : process.env.SMTP_USER !== undefined && process.env.SMTP_USER.trim().length > 0
+        ? { user: process.env.SMTP_USER.trim() }
+        : {}),
+    ...(options.smtp?.pass !== undefined
+      ? { pass: options.smtp.pass }
+      : process.env.SMTP_PASS !== undefined && process.env.SMTP_PASS.length > 0
+        ? { pass: process.env.SMTP_PASS }
+        : {}),
+    from:
+      options.smtp?.from ??
+      (process.env.SMTP_FROM !== undefined && process.env.SMTP_FROM.trim().length > 0
+        ? process.env.SMTP_FROM.trim()
+        : "Silver & Moon <noreply@localhost>"),
+  };
+  const mailer = options.mailer ?? createMailer(smtpConfig);
+  const notificationService = new NotificationService(
+    options.db,
+    new JobService(options.db),
+    mailer,
+    smtpConfig,
+  );
+
   await registerJobRoutes(app, options.db, adminPreHandlers);
+  await registerNotificationRoutes(
+    app,
+    notificationService,
+    authPreHandler,
+    authedCsrfPreHandlers,
+    adminPreHandlers,
+  );
   await registerCatalogRoutes(app, options.db, authPreHandler);
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, { runtimeCache });
 
@@ -374,6 +432,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       ...(options.jobLeaseTimeoutMs !== undefined
         ? { leaseTimeoutMs: options.jobLeaseTimeoutMs }
         : {}),
+      mailer,
       onError: (err) => {
         app.log.error({ err }, "JobWorker tick failed");
       },

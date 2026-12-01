@@ -3,6 +3,12 @@ export const queryKeys = {
   auth: {
     me: () => ["auth", "me"] as const,
   },
+  me: {
+    notifications: (params?: Record<string, unknown>) =>
+      ["me", "notifications", params ?? {}] as const,
+    notificationsAll: () => ["me", "notifications"] as const,
+    notificationsUnreadCount: () => ["me", "notifications", "unread-count"] as const,
+  },
   catalog: {
     byCompany: (companyCode: string) => ["catalog", companyCode] as const,
   },
@@ -65,5 +71,6 @@ export const queryKeys = {
     jobs: (params?: Record<string, unknown>) => ["admin", "jobs", params ?? {}] as const,
     jobsAll: () => ["admin", "jobs"] as const,
     job: (jobId: string) => ["admin", "job", jobId] as const,
+    notificationsStatus: () => ["admin", "notifications", "status"] as const,
   },
 };

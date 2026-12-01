@@ -18,6 +18,7 @@ import { ChangePasswordDialog } from "@/features/auth/ChangePasswordDialog";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { CompanySwitcher } from "@/features/companies/CompanySwitcher";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { cn } from "@/lib/utils";
 
 export function AppShell(): ReactElement {
@@ -124,6 +125,7 @@ export function AppShell(): ReactElement {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <NotificationBell />
           <LanguageSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -7,7 +7,7 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const JobStatusSchema = z.enum(JOB_STATUSES);
 
-export const JOB_KINDS = ["script", "scheduled_script"] as const;
+export const JOB_KINDS = ["script", "scheduled_script", "email"] as const;
 
 export type JobKind = (typeof JOB_KINDS)[number];
 

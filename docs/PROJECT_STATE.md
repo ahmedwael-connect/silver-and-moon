@@ -63,8 +63,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5b     | Done   | Record History (`_sys_record_history` with logical `apiName` diffs) & Soft Delete (`_sys_record_archives`, `softDelete` setting, archive/restore, & UI)     |
 | M7.5c     | Done   | Status Workflows (`_sys_workflows`, state machine transitions, `guardExpr`, `allowedRoles`, locked states, confirm + script actions, & `WorkflowStatusBar`) |
 | M7.5d     | Done   | Transactional Outbox, Background Jobs & Scheduled Scripts (`_sys_jobs`/`_sys_scheduled_jobs`, UTC cron parser, `JobWorker`, `jobs.enqueue`, UI)             |
+| M7.5e     | Done   | Notifications: In-App Inbox (`_sys_notifications`, `NotificationBell`) & Transactional Outbox SMTP Email (`nodemailer`, `notify.send`/`notify.email`, UI)   |
 
-**Current Test Totals:** 495 tests in 66 files (`apps/server`), 1 test in 1 file (`packages/shared`), 88 unit tests in 20 files (`apps/web`), 165 Playwright E2E tests in 19 files (`apps/web`).
+**Current Test Totals:** 503 tests in 67 files (`apps/server`), 1 test in 1 file (`packages/shared`), 92 unit tests in 21 files (`apps/web`), 169 Playwright E2E tests in 20 files (`apps/web`).
 
 ## Architectural Invariants
 

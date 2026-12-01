@@ -2108,3 +2108,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5d`, confirm GitHub Actions CI green.
 
 **Test totals:** server `495 tests in 66 files`, shared `1 tests in 1 files`, web unit `88 tests in 20 files`, web E2E `165 tests in 19 files`.
+
+## T7.5e.0–T7.5e.4 — M7.5e Notifications (In-App Inbox & Transactional Outbox SMTP Email) — 2026-12-01
+
+**Built:**
+
+- Archived `docs/briefs/M7.5e.md`, registered `T60`–`T67`, `V77`–`V80`, `M47`–`M50` in `scripts/verify-gate.mjs` (`574/574`), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5d` `9c0a465` and setting next migration `017`).
+- Created `packages/shared/src/notifications.ts` (`NOTIFICATION_VARIANTS`, `NotificationDtoSchema`, `NotificationListResponseSchema`, `UnreadCountResponseSchema`, `MarkReadResponseSchema`, `MarkAllReadResponseSchema`, `SmtpStatusDtoSchema`, `SendTestEmailInputSchema`, `SendTestEmailResponseSchema`, `SafeNotificationLinkSchema`), re-exported via `index.ts`, added `"email"` to `JOB_KINDS` (`jobs.ts`), and added 3 notification error codes (`errors.ts`).
+- Installed `nodemailer` + `@types/nodemailer` in `apps/server` (logged in `docs/decisions.md`), added migration `apps/server/src/db/migrations/016_notifications.ts` (`_sys_notifications` + indexes), registered in `migrate.ts` & `client.ts`, and added `SMTP_*` env vars to `config.ts` & `.env.example`.
+- Built `apps/server/src/notifications/errors.ts` (`NotificationError`), `apps/server/src/notifications/mailer.ts` (`Mailer`, `SmtpMailer`, `CaptureMailer`, `createMailer`), `apps/server/src/notifications/service.ts` (`NotificationService`, `sendInAppNotification`, `enqueueEmailJob`), `apps/server/src/routes/notifications.ts` (`/me/notifications*`, `/admin/notifications/*`), and `JobWorker` `"email"` delivery + backoff/dead-lettering (`jobs/worker.ts`, `app.ts`, `index.ts`).
+- Extended Scripting SDK (`compiler.ts`, `worker.ts`, `sdk-handlers.ts`, `typegen.ts`) with `notify.send` and `notify.email` as the 9th parameter of `__sm_script_entry` (blocked in `dryRun: true` and read-only `field_change` hooks with `SCRIPT_READ_ONLY`).
+- Added web support (`lib/api/notifications.ts`, `lib/query-keys.ts`, `notifications-helpers.ts`, `NotificationBell.tsx`, `AppShell.tsx`, `settings-notifications.tsx`, `SettingsShell.tsx`, `router.tsx`, and 100% EN/AR i18n parity in `en.json` / `ar.json`).
+- Added server gate tests `apps/server/test/m7.5e.notifications.gate.test.ts` (`T60`–`T67`), web unit tests `apps/web/src/test/m7.5e.gate.test.tsx` (`V77`–`V80`), E2E gate suite `apps/web/e2e/m7.5e.notifications.spec.ts` (`M47`–`M50`), and `docs/reviews/M7.5e.md` (`accepted pending CI`).
+
+**Tested (Full M7.5e Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`574/574` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `503` server in `67` files, `92` web unit in `21` files).
+- `docker compose down -v && docker compose up -d --wait && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`169 passed`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5e.notifications.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — `nodemailer` behind `Mailer` interface with `SmtpMailer`/`CaptureMailer` fallback.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5e`, confirm GitHub Actions CI green.
+
+**Test totals:** server `503 tests in 67 files`, shared `1 tests in 1 files`, web unit `92 tests in 21 files`, web E2E `169 tests in 20 files`.

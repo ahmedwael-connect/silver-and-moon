@@ -992,7 +992,8 @@
       "roles": "Roles & permissions",
       "changeLog": "Change log",
       "securityLog": "Security log",
-      "jobs": "Background jobs"
+      "jobs": "Background jobs",
+      "notifications": "Notifications"
     },
     "home": {
       "heading": "Administration",
@@ -1386,6 +1387,35 @@
         "retry": "Retry",
         "cancel": "Cancel"
       }
+    },
+    "notifications": {
+      "title": "Notifications & Email",
+      "subtitle": "Inspect outbound SMTP configuration and send a test email.",
+      "smtpHeading": "Outbound SMTP Status",
+      "modeSmtp": "SMTP configured",
+      "modeCapture": "Capture mode (no SMTP host)",
+      "hostLabel": "SMTP host",
+      "portLabel": "Port",
+      "secureLabel": "TLS / Secure",
+      "fromLabel": "From address",
+      "notConfigured": "Not configured",
+      "testHeading": "Send Test Email",
+      "testDescription": "Verify email delivery through the outbox mailer.",
+      "toLabel": "Recipient email",
+      "toPlaceholder": "user@example.com",
+      "subjectLabel": "Subject (optional)",
+      "subjectPlaceholder": "Silver & Moon — Test Email",
+      "bodyLabel": "Message (optional)",
+      "bodyPlaceholder": "Test message body...",
+      "sendTest": "Send test email",
+      "sending": "Sending...",
+      "testSentSmtp": "Test email sent via SMTP.",
+      "testSentCapture": "Test email captured in outbox (SMTP_HOST is not set).",
+      "validation": {
+        "to": "Enter a valid recipient email address.",
+        "subject": "Subject must be between 1 and 200 characters.",
+        "text": "Message body must be between 1 and 4000 characters."
+      }
     }
   },
   "actions": {
@@ -1498,6 +1528,9 @@
     "SCHEDULE_NOT_FOUND": "The requested schedule was not found.",
     "SCHEDULE_NAME_TAKEN": "A schedule with that name already exists in this app.",
     "INVALID_CRON_EXPRESSION": "The cron expression is invalid. Use 5 UTC fields (minute hour day month weekday).",
+    "NOTIFICATION_NOT_FOUND": "The requested notification was not found.",
+    "INVALID_NOTIFICATION_LINK": "Notification links must be safe relative application paths.",
+    "EMAIL_DELIVERY_FAILED": "Email delivery failed. Check your SMTP configuration.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",
@@ -1545,5 +1578,14 @@
     "lockedBadge": "Locked",
     "lockedBanner": "This record is in a locked workflow state and cannot be edited or deleted directly.",
     "transitionSuccess": "Status updated: {{label}}"
+  },
+  "notifications": {
+    "bellAria": "Notifications",
+    "bellAriaUnread": "Notifications ({{count}} unread)",
+    "inboxTitle": "Notifications",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "openLink": "Open",
+    "empty": "You have no notifications."
   }
 }

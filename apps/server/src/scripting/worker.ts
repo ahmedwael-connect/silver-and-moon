@@ -253,6 +253,12 @@ async function run(): Promise<void> {
               payload: payload || {},
               options: options || {}
             });
+          },
+          _notifySend: function(input) {
+            return callHost("notify.send", input || {});
+          },
+          _notifyEmail: function(input) {
+            return callHost("notify.email", input || {});
           }
         });
       })
@@ -477,8 +483,57 @@ async function run(): Promise<void> {
     }
     const jobsObj = jobsCallRes.value;
 
+    const notifyBuilderRes = vm.evalCode(
+      `
+      (function(dbObj, isDryRun) {
+        "use strict";
+        function throwReadOnly(fnName) {
+          var e = new Error("${HOST_ERR_PREFIX}" + JSON.stringify({
+            code: "SCRIPT_READ_ONLY",
+            message: fnName + " is not allowed in dry-run mode",
+            statusCode: 403
+          }));
+          e.code = "SCRIPT_READ_ONLY";
+          e.statusCode = 403;
+          throw e;
+        }
+        return Object.freeze({
+          send: function(input) {
+            if (isDryRun) {
+              throwReadOnly("notify.send");
+            }
+            return dbObj._notifySend(input);
+          },
+          email: function(input) {
+            if (isDryRun) {
+              throwReadOnly("notify.email");
+            }
+            return dbObj._notifyEmail(input);
+          }
+        });
+      })
+      `,
+      "notify-sdk.js",
+    );
+    if (notifyBuilderRes.error) {
+      const errDump = vm.dump(notifyBuilderRes.error);
+      notifyBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize notify SDK: ${JSON.stringify(errDump)}`);
+    }
+    const notifyCallRes = vm.callFunction(notifyBuilderRes.value, vm.undefined, [
+      dbObj,
+      isDryRun ? vm.true : vm.false,
+    ]);
+    notifyBuilderRes.value.dispose();
+    if (notifyCallRes.error) {
+      const errDump = vm.dump(notifyCallRes.error);
+      notifyCallRes.error.dispose();
+      throw new Error(`Failed to construct notify SDK: ${JSON.stringify(errDump)}`);
+    }
+    const notifyObj = notifyCallRes.value;
+
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -511,6 +566,7 @@ async function run(): Promise<void> {
       uiObj,
       seqObj,
       jobsObj,
+      notifyObj,
       hostCallFn,
     ]);
 
@@ -523,6 +579,7 @@ async function run(): Promise<void> {
     uiObj.dispose();
     seqObj.dispose();
     jobsObj.dispose();
+    notifyObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;

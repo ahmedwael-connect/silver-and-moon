@@ -35,6 +35,9 @@ describe("loadConfig", () => {
       JOB_WORKER_ENABLED: true,
       JOB_POLL_INTERVAL_MS: 2000,
       JOB_LEASE_TIMEOUT_MS: 60000,
+      SMTP_PORT: 587,
+      SMTP_SECURE: false,
+      SMTP_FROM: "Silver & Moon <noreply@localhost>",
     });
   });
 

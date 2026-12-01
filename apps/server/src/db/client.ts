@@ -7,6 +7,7 @@ import type {
   JobStatus,
   ModelScope,
   ModelSettings,
+  NotificationVariant,
   OnDeleteAction,
   RuleKind,
   ScriptLogItem,
@@ -372,6 +373,18 @@ export interface SysJobsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysNotificationsTable {
+  id: Generated<string>;
+  user_id: string;
+  company_id: string | null;
+  title: string;
+  body: string;
+  variant: Generated<NotificationVariant>;
+  link_path: string | null;
+  read_at: Date | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -401,6 +414,7 @@ export interface Database {
   _sys_workflows: SysWorkflowsTable;
   _sys_scheduled_jobs: SysScheduledJobsTable;
   _sys_jobs: SysJobsTable;
+  _sys_notifications: SysNotificationsTable;
 }
 
 export type DbClient = Kysely<Database>;

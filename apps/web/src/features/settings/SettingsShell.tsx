@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  Bell,
   Building2,
   History,
   KeyRound,
@@ -100,6 +101,14 @@ export function SettingsShell(): ReactElement {
         >
           <ListChecks className="h-4 w-4" aria-hidden="true" />
           <span>{t("settings.nav.jobs")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/notifications"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <Bell className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.notifications")}</span>
         </NavLink>
       </nav>
 
