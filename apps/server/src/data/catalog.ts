@@ -7,6 +7,7 @@ import type {
   CatalogField,
   CatalogModel,
   CatalogPermissions,
+  CatalogPrintTemplate,
   CatalogResponse,
   CatalogUiRule,
   CatalogWizard,
@@ -148,6 +149,18 @@ export class CatalogService {
             and f.status = 'active'
           limit 1
         )`.as("workflow"),
+        sql<CatalogPrintTemplate[]>`coalesce((
+          select json_agg(
+            json_build_object(
+              'name', pt.name,
+              'label', pt.label
+            )
+            order by pt.name asc
+          )
+          from _sys_print_templates pt
+          where pt.model_id = _sys_models.id
+            and pt.enabled = true
+        ), '[]'::json)`.as("print_templates"),
       ])
       .where("status", "=", "active")
       .orderBy("created_at", "asc")
@@ -380,6 +393,7 @@ export class CatalogService {
         actions: permittedActions,
         fieldChangeFields,
         workflow: catalogWorkflow,
+        printTemplates: Array.isArray(m.print_templates) ? m.print_templates : [],
       });
       modelsByApp.set(m.app_id, list);
     }

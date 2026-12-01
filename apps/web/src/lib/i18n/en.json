@@ -979,6 +979,43 @@
         "payloadObject": "Payload must be a JSON object.",
         "payloadJson": "Payload must be valid JSON."
       }
+    },
+    "printTemplates": {
+      "cardTitle": "Print Templates",
+      "cardDesc": "Design HTML/CSS templates for PDF export and Arabic/RTL-ready printouts.",
+      "addBtn": "New template",
+      "empty": "No print templates configured yet.",
+      "disabledBadge": "Disabled",
+      "createTitle": "Create print template",
+      "editTitle": "Edit print template",
+      "dialogDesc": "Use {{record.field}} and {{company.name}} placeholders. HTML is automatically escaped and sandboxed.",
+      "nameLabel": "API Name",
+      "labelLabel": "Label",
+      "labelPlaceholder": "Standard Invoice",
+      "paperSizeLabel": "Paper size",
+      "orientationLabel": "Orientation",
+      "orientations": {
+        "portrait": "Portrait",
+        "landscape": "Landscape"
+      },
+      "directionLabel": "Text direction",
+      "directions": {
+        "auto": "Auto (follows language)",
+        "ltr": "Left-to-Right (LTR)",
+        "rtl": "Right-to-Left (RTL)"
+      },
+      "chipsLabel": "Insert placeholder",
+      "htmlBodyLabel": "HTML Body",
+      "cssLabel": "Custom CSS",
+      "enabledLabel": "Template enabled",
+      "livePreviewLabel": "Live preview (sandboxed)",
+      "livePreviewTitle": "Print template live preview",
+      "createdToast": "Print template created.",
+      "updatedToast": "Print template updated.",
+      "deletedToast": "Print template deleted.",
+      "previewLangEn": "EN",
+      "previewLangAr": "AR",
+      "paperBadge": "{{size}} · {{orientation}}"
     }
   },
   "settings": {
@@ -1538,7 +1575,10 @@
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",
-    "INTERNAL_SERVER_ERROR": "A server error occurred. Please try again."
+    "INTERNAL_SERVER_ERROR": "A server error occurred. Please try again.",
+    "PRINT_TEMPLATE_NOT_FOUND": "Print template was not found.",
+    "PRINT_TEMPLATE_NAME_TAKEN": "A print template with this API name already exists on this model.",
+    "PDF_RENDER_FAILED": "Failed to generate PDF document."
   },
   "records": {
     "archive": "Archive",
@@ -1575,6 +1615,13 @@
         "archive": "Archived",
         "restore": "Restored"
       }
+    },
+    "print": {
+      "menuButton": "Print / PDF",
+      "downloadPdf": "Download PDF",
+      "previewHtml": "Print Preview (HTML)",
+      "previewDialogTitle": "Print Preview — {{label}}",
+      "previewDialogDesc": "Sandboxed preview rendered with the active company and record data."
     }
   },
   "workflows": {

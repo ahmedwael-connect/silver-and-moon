@@ -2142,3 +2142,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Open questions for Owner:** Approve commit & push of `M7.5f`, confirm GitHub Actions CI green.
 
 **Test totals:** server `512 tests in 68 files`, shared `1 test in 1 file`, web unit `96 tests in 22 files`, web E2E `173 tests in 21 files`.
+
+## T7.5g.0–T7.5g.4 — M7.5g Print Templates & PDF Generation (Arabic & RTL Ready) — 2026-12-01
+
+**Built:**
+
+- Archived `docs/briefs/M7.5g.md`, registered `D01`–`D82`, `V01`–`V88`, `M01`–`M58` in `scripts/verify-gate.mjs` (`606/606`), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5f` `e6f4994` and setting next migration `019`).
+- Created `packages/shared/src/print-templates.ts` (`PRINT_PAPER_SIZES`, `PRINT_ORIENTATIONS`, `PRINT_DIRECTIONS`, `escapeHtml`, `renderPrintTemplate`, `stripDangerousHtml`, `buildPrintDocumentHtml` with strict CSP & Arabic font stack, and Zod DTO/input schemas), re-exported via `index.ts`, added `printTemplates` to `CatalogModelSchema` (`catalog.ts`), and added `PRINT_TEMPLATE_NOT_FOUND`, `PRINT_TEMPLATE_NAME_TAKEN`, `PDF_RENDER_FAILED` (`errors.ts`).
+- Installed `playwright-core@^1.65.1` in `apps/server` (logged in `docs/decisions.md`), added migration `apps/server/src/db/migrations/018_print_templates.ts` (`_sys_print_templates`), registered in `migrate.ts` & `client.ts`.
+- Built `apps/server/src/print/errors.ts` (`PrintTemplateError`), `apps/server/src/print/pdf.ts` (`PdfRenderer`, `ChromiumPdfRenderer` with isolated context, non-`data:` request abort, 15s timeout, `close()`), `apps/server/src/print/service.ts` (`PrintTemplateService` using `RecordService.getRecord` / `applyCompanyScope`), `apps/server/src/routes/print-templates.ts` (`/meta/print-templates*` & `/data/:app/:model/:id/print/:templateName`), and exposed enabled `printTemplates` in `CatalogService` (`data/catalog.ts`) within `K10`.
+- Added web support (`lib/api/print-templates.ts`, `lib/query-keys.ts`, `print-helpers.ts`, `PrintTemplateEditorDialog.tsx`, `ModelPrintTemplatesCard.tsx`, `builder-model-detail.tsx`, `RecordPrintMenu.tsx`, `record-form.tsx`, and 100% EN/AR i18n parity in `en.json` / `ar.json`).
+- Added server gate tests `apps/server/test/m7.5g.print-templates.gate.test.ts` (`D75`–`D82`), web unit tests `apps/web/src/test/m7.5g.gate.test.tsx` (`V85`–`V88`), E2E gate suite `apps/web/e2e/m7.5g.print-templates.spec.ts` (`M55`–`M58`), and `docs/reviews/M7.5g.md` (`accepted pending CI`).
+
+**Tested (Full M7.5g Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`606/606` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `520` server in `69` files, `100` web unit in `23` files).
+- `docker compose down -v && docker compose up -d --wait && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`177 passed (6.4m)`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5g.print-templates.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (19.4s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — `playwright-core` behind `PdfRenderer`, zero-dependency Mustache renderer & CSP in `@erp/shared`, and `_sys_print_templates` + `<iframe sandbox="" srcDoc>` previews.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5g`, confirm GitHub Actions CI green.
+
+**Test totals:** server `520 tests in 69 files`, shared `1 test in 1 file`, web unit `100 tests in 23 files`, web E2E `177 tests in 22 files`.

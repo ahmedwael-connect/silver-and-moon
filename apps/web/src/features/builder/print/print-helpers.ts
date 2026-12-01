@@ -1,0 +1,109 @@
+import {
+  buildPrintDocumentHtml,
+  type FieldDto,
+  type PrintDirection,
+  type PrintOrientation,
+  type PrintPaperSize,
+} from "@erp/shared";
+
+export interface PrintPlaceholderChip {
+  label: string;
+  token: string;
+}
+
+export function buildPrintTemplateChips(fields: readonly FieldDto[]): PrintPlaceholderChip[] {
+  const chips: PrintPlaceholderChip[] = [
+    { label: "company.name", token: "{{company.name}}" },
+    { label: "company.code", token: "{{company.code}}" },
+  ];
+  for (const field of fields) {
+    chips.push({
+      label: `record.${field.apiName}`,
+      token: `{{record.${field.apiName}}}`,
+    });
+  }
+  return chips;
+}
+
+export function buildStarterPrintHtml(modelLabel: string, fields: readonly FieldDto[]): string {
+  const rows = fields
+    .slice(0, 6)
+    .map((field) => `    <tr><th>${field.label}</th><td>{{record.${field.apiName}}}</td></tr>`)
+    .join("\n");
+
+  return `<div class="print-doc">
+  <header class="print-header">
+    <h1>{{company.name}}</h1>
+    <p>${modelLabel}</p>
+  </header>
+  <table>
+    <tbody>
+${rows || "    <tr><th>ID</th><td>{{record.id}}</td></tr>"}
+    </tbody>
+  </table>
+</div>`;
+}
+
+export function buildSamplePrintContext(
+  modelLabel: string,
+  fields: readonly FieldDto[],
+  lang: "en" | "ar" = "en",
+): Record<string, unknown> {
+  const record: Record<string, unknown> = {
+    id: "00000000-0000-4000-8000-000000000001",
+  };
+  for (const field of fields) {
+    if (field.type === "number" || field.type === "decimal") {
+      record[field.apiName] = "1250.00";
+    } else if (field.type === "boolean") {
+      record[field.apiName] = true;
+    } else if (field.type === "date") {
+      record[field.apiName] = "2026-12-01";
+    } else {
+      record[field.apiName] = lang === "ar" ? `نموذج ${field.label}` : `Sample ${field.label}`;
+    }
+  }
+  return {
+    record,
+    company: {
+      id: "00000000-0000-4000-8000-000000000099",
+      code: "MAIN",
+      name: lang === "ar" ? "شركة النيل للتجارة" : "Nile Trading LLC",
+    },
+    model: { apiName: "preview", label: modelLabel },
+    app: { apiName: "app", label: "App" },
+    lang,
+  };
+}
+
+export function buildLivePreviewHtml(params: {
+  title: string;
+  htmlBody: string;
+  css: string;
+  paperSize: PrintPaperSize;
+  orientation: PrintOrientation;
+  direction: PrintDirection;
+  lang: "en" | "ar";
+  fields: readonly FieldDto[];
+}): string {
+  try {
+    return buildPrintDocumentHtml({
+      title: params.title || "Print Preview",
+      htmlBody: params.htmlBody,
+      css: params.css,
+      paperSize: params.paperSize,
+      orientation: params.orientation,
+      direction: params.direction,
+      lang: params.lang,
+      context: buildSamplePrintContext(params.title, params.fields, params.lang),
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Template syntax error";
+    return `<!doctype html><html><body><pre style="color:#b91c1c;font-family:monospace;">${msg}</pre></body></html>`;
+  }
+}
+
+export function sanitizePrintFilename(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  return cleaned.length > 0 ? cleaned.slice(0, 120) : "document";
+}

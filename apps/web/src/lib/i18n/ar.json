@@ -979,6 +979,43 @@
         "payloadObject": "يجب أن تكون الحمولة كائن JSON.",
         "payloadJson": "يجب أن تكون الحمولة بصيغة JSON صالحة."
       }
+    },
+    "printTemplates": {
+      "cardTitle": "قوالب الطباعة",
+      "cardDesc": "تصميم قوالب HTML/CSS لتصدير PDF والطباعة المتوافقة مع العربية والاتجاه من اليمين لليسار.",
+      "addBtn": "قالب جديد",
+      "empty": "لا توجد قوالب طباعة مهيأة بعد.",
+      "disabledBadge": "معطّل",
+      "createTitle": "إنشاء قالب طباعة",
+      "editTitle": "تعديل قالب الطباعة",
+      "dialogDesc": "استخدم العناصر النائبة {{record.field}} و {{company.name}}. يتم ترميز HTML وعزله تلقائياً.",
+      "nameLabel": "الاسم البرمجي",
+      "labelLabel": "التسمية",
+      "labelPlaceholder": "فاتورة قياسية",
+      "paperSizeLabel": "حجم الورق",
+      "orientationLabel": "الاتجاه",
+      "orientations": {
+        "portrait": "عمودي",
+        "landscape": "أفقي"
+      },
+      "directionLabel": "اتجاه النص",
+      "directions": {
+        "auto": "تلقائي (يتبع اللغة)",
+        "ltr": "من اليسار إلى اليمين (LTR)",
+        "rtl": "من اليمين إلى اليسار (RTL)"
+      },
+      "chipsLabel": "إدراج عنصر نائب",
+      "htmlBodyLabel": "محتوى HTML",
+      "cssLabel": "تنسيقات CSS مخصصة",
+      "enabledLabel": "تفعيل القالب",
+      "livePreviewLabel": "معاينة مباشرة (معزولة)",
+      "livePreviewTitle": "معاينة مباشرة لقالب الطباعة",
+      "createdToast": "تم إنشاء قالب الطباعة.",
+      "updatedToast": "تم تحديث قالب الطباعة.",
+      "deletedToast": "تم حذف قالب الطباعة.",
+      "previewLangEn": "إنجليزي (EN)",
+      "previewLangAr": "عربي (AR)",
+      "paperBadge": "{{size}} · {{orientation}}"
     }
   },
   "settings": {
@@ -1538,7 +1575,10 @@
     "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
     "FORBIDDEN": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
     "BAD_REQUEST": "تعذرت معالجة الطلب.",
-    "INTERNAL_SERVER_ERROR": "حدث خطأ في الخادم. يرجى المحاولة مرة أخرى."
+    "INTERNAL_SERVER_ERROR": "حدث خطأ في الخادم. يرجى المحاولة مرة أخرى.",
+    "PRINT_TEMPLATE_NOT_FOUND": "لم يتم العثور على قالب الطباعة.",
+    "PRINT_TEMPLATE_NAME_TAKEN": "يوجد قالب طباعة بنفس الاسم البرمجي في هذا النموذج بالفعل.",
+    "PDF_RENDER_FAILED": "فشل إنشاء مستند PDF."
   },
   "records": {
     "archive": "أرشفة",
@@ -1575,6 +1615,13 @@
         "archive": "تمت الأرشفة",
         "restore": "تمت الاستعادة"
       }
+    },
+    "print": {
+      "menuButton": "طباعة / PDF",
+      "downloadPdf": "تنزيل PDF",
+      "previewHtml": "معاينة الطباعة (HTML)",
+      "previewDialogTitle": "معاينة الطباعة — {{label}}",
+      "previewDialogDesc": "معاينة معزولة معروضة ببيانات الشركة النشطة والسجل."
     }
   },
   "workflows": {

@@ -401,6 +401,25 @@ export interface SysAttachmentsTable {
   created_at: Generated<Date>;
 }
 
+export interface SysPrintTemplatesTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  label: string;
+  paper_size: string;
+  orientation: string;
+  direction: string;
+  html_body: string;
+  css: string;
+  enabled: boolean;
+  revision: number;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -432,6 +451,7 @@ export interface Database {
   _sys_jobs: SysJobsTable;
   _sys_notifications: SysNotificationsTable;
   _sys_attachments: SysAttachmentsTable;
+  _sys_print_templates: SysPrintTemplatesTable;
 }
 
 export type DbClient = Kysely<Database>;

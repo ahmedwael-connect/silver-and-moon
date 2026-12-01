@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CatalogActionSchema } from "./actions.js";
 import { FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
+import { CatalogPrintTemplateSchema } from "./print-templates.js";
 import { CatalogUiRuleSchema } from "./rules.js";
 import { CatalogWizardSchema } from "./wizards.js";
 import { CatalogWorkflowSchema } from "./workflows.js";
@@ -48,6 +49,7 @@ export const CatalogModelSchema = z.object({
   actions: z.array(CatalogActionSchema).optional(),
   fieldChangeFields: z.array(z.string()).optional(),
   workflow: CatalogWorkflowSchema.nullable().optional(),
+  printTemplates: z.array(CatalogPrintTemplateSchema).optional(),
 });
 export type CatalogModel = z.infer<typeof CatalogModelSchema>;
 

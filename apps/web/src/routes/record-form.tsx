@@ -49,6 +49,7 @@ import {
 import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
 import { RecordAttachmentsPanel } from "@/features/records/RecordAttachmentsPanel";
 import { RecordHistoryPanel } from "@/features/records/RecordHistoryPanel";
+import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
 import { isRecordArchived, isRecordFormReadOnly } from "@/features/records/history-helpers";
@@ -749,6 +750,19 @@ function RecordFormEditor({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {!isCreateMode &&
+            loadedRecord &&
+            model.printTemplates &&
+            model.printTemplates.length > 0 && (
+              <RecordPrintMenu
+                templates={model.printTemplates}
+                companyId={companyId}
+                appApiName={appApiName}
+                modelApiName={model.apiName}
+                recordId={loadedRecord.id}
+                disabled={isSaving}
+              />
+            )}
           {!isCreateMode && loadedRecord && (
             <ActionBar
               actions={model.actions}

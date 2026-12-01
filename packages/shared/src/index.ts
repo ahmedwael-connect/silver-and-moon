@@ -37,6 +37,7 @@ export * from "./expression.js";
 export * from "./jobs.js";
 export * from "./metadata.js";
 export * from "./notifications.js";
+export * from "./print-templates.js";
 export * from "./rebuild.js";
 export * from "./routes.js";
 export * from "./rules.js";

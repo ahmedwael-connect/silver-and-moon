@@ -68,6 +68,10 @@ import { registerWorkflowRoutes } from "./routes/workflows.js";
 import { registerJobRoutes } from "./routes/jobs.js";
 import { registerNotificationRoutes } from "./routes/notifications.js";
 import { registerAttachmentRoutes } from "./routes/attachments.js";
+import { PrintTemplateError } from "./print/errors.js";
+import { ChromiumPdfRenderer, type PdfRenderer } from "./print/pdf.js";
+import { PrintTemplateService } from "./print/service.js";
+import { registerPrintTemplateRoutes } from "./routes/print-templates.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -100,6 +104,7 @@ export interface BuildAppOptions {
   attachmentMaxBytes?: number;
   attachmentAllowedMimes?: readonly string[];
   attachmentScanner?: MalwareScanner;
+  pdfRenderer?: PdfRenderer;
 }
 
 const LOG_REDACT_PATHS = [
@@ -172,11 +177,21 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | WizardError
         | WorkflowError
         | JobError
+        | PrintTemplateError
         | ZodError,
       request,
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof PrintTemplateError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof AttachmentError) {
         const body: ErrorResponse = {
           error: {
@@ -498,6 +513,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     },
   });
   await registerAttachmentRoutes(app, options.db, attachmentService, authedCsrfPreHandlers);
+
+  const pdfRenderer = options.pdfRenderer ?? new ChromiumPdfRenderer();
+  const printTemplateService = new PrintTemplateService(options.db, runtimeCache, pdfRenderer);
+  await registerPrintTemplateRoutes(
+    app,
+    options.db,
+    printTemplateService,
+    adminPreHandlers,
+    authedCsrfPreHandlers,
+  );
+  app.addHook("onClose", async () => {
+    await pdfRenderer.close();
+  });
 
   const jobWorkerEnabled =
     options.jobWorkerEnabled ??
