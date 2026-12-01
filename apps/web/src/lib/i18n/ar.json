@@ -1531,6 +1531,10 @@
     "NOTIFICATION_NOT_FOUND": "لم يتم العثور على الإشعار المطلوب.",
     "INVALID_NOTIFICATION_LINK": "يجب أن تكون روابط الإشعارات مسارات نسبية آمنة داخل التطبيق.",
     "EMAIL_DELIVERY_FAILED": "فشل إرسال البريد الإلكتروني. تحقق من إعدادات SMTP.",
+    "ATTACHMENT_NOT_FOUND": "لم يتم العثور على المرفق المطلوب.",
+    "ATTACHMENT_TOO_LARGE": "يتجاوز الملف المحدد الحد الأقصى المسموح به للحجم.",
+    "ATTACHMENT_TYPE_NOT_ALLOWED": "نوع الملف هذا غير مسموح به.",
+    "ATTACHMENT_SCAN_FAILED": "فشل فحص الأمان للملف الذي تم رفعه.",
     "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
     "FORBIDDEN": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
     "BAD_REQUEST": "تعذرت معالجة الطلب.",
@@ -1587,5 +1591,21 @@
     "markRead": "تحديد كمقروء",
     "openLink": "فتح",
     "empty": "لا توجد إشعارات."
+  },
+  "attachments": {
+    "title": "المرفقات",
+    "upload": "رفع ملف",
+    "uploading": "جارٍ الرفع...",
+    "uploaded": "تم رفع المرفق.",
+    "empty": "لا توجد مرفقات بعد.",
+    "download": "تنزيل",
+    "downloadAria": "تنزيل {{filename}}",
+    "delete": "حذف",
+    "deleteAria": "حذف {{filename}}",
+    "deleted": "تم حذف المرفق.",
+    "deleteConfirmTitle": "حذف المرفق",
+    "deleteConfirmDescription": "هل أنت متأكد أنك تريد حذف \"{{filename}}\" نهائيًا؟",
+    "deleteConfirmAction": "حذف",
+    "readOnlyHint": "للقراءة فقط"
   }
 }

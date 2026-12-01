@@ -16,6 +16,9 @@ build/
 # Backups
 backups/
 
+# Attachments (local disk storage)
+data/attachments/
+
 # Logs
 *.log
 npm-debug.log*

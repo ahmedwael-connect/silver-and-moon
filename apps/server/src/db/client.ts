@@ -385,6 +385,22 @@ export interface SysNotificationsTable {
   created_at: Generated<Date>;
 }
 
+export interface SysAttachmentsTable {
+  id: Generated<string>;
+  app_id: string;
+  model_id: string;
+  record_id: string;
+  company_id: string | null;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  sha256: string;
+  storage_driver: string;
+  storage_key: string;
+  uploaded_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -415,6 +431,7 @@ export interface Database {
   _sys_scheduled_jobs: SysScheduledJobsTable;
   _sys_jobs: SysJobsTable;
   _sys_notifications: SysNotificationsTable;
+  _sys_attachments: SysAttachmentsTable;
 }
 
 export type DbClient = Kysely<Database>;

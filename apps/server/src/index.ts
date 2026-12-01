@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { createAttachmentStorage } from "./attachments/storage.js";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
@@ -49,6 +50,28 @@ async function main(): Promise<void> {
       ...(config.SMTP_PASS !== undefined ? { pass: config.SMTP_PASS } : {}),
       from: config.SMTP_FROM,
     },
+    attachmentStorage: createAttachmentStorage({
+      driver: config.STORAGE_DRIVER,
+      localDir: config.STORAGE_LOCAL_DIR,
+      ...(config.S3_BUCKET
+        ? {
+            s3: {
+              bucket: config.S3_BUCKET,
+              region: config.S3_REGION,
+              ...(config.S3_ENDPOINT ? { endpoint: config.S3_ENDPOINT } : {}),
+              ...(config.S3_ACCESS_KEY_ID ? { accessKeyId: config.S3_ACCESS_KEY_ID } : {}),
+              ...(config.S3_SECRET_ACCESS_KEY
+                ? { secretAccessKey: config.S3_SECRET_ACCESS_KEY }
+                : {}),
+              forcePathStyle: config.S3_FORCE_PATH_STYLE,
+            },
+          }
+        : {}),
+    }),
+    attachmentMaxBytes: config.ATTACHMENT_MAX_BYTES,
+    ...(config.ATTACHMENT_ALLOWED_MIMES !== undefined
+      ? { attachmentAllowedMimes: config.ATTACHMENT_ALLOWED_MIMES }
+      : {}),
   });
 
   const shutdown = async (signal: string): Promise<void> => {

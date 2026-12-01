@@ -47,6 +47,7 @@ import {
   recordToFormValues,
 } from "@/features/records/form-schema";
 import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
+import { RecordAttachmentsPanel } from "@/features/records/RecordAttachmentsPanel";
 import { RecordHistoryPanel } from "@/features/records/RecordHistoryPanel";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
@@ -1057,6 +1058,16 @@ function RecordFormEditor({
 
       {!isCreateMode && loadedRecord && (
         <>
+          <RecordAttachmentsPanel
+            companyCode={companyCode}
+            companyId={companyId}
+            appApiName={appApiName}
+            modelApiName={model.apiName}
+            recordId={loadedRecord.id}
+            canUpdate={model.permissions.update}
+            isArchived={isArchived}
+            isLocked={isStateLocked}
+          />
           <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
           <RecordHistoryPanel
             companyCode={companyCode}

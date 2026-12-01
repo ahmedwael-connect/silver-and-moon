@@ -57,3 +57,4 @@
   - Zero-downtime rewrites for very large tables (M2 emits a `> 1,000,000` row warning only).
   - Moving a model to another app, app archive, and merging models.
   - Production-grade `node` version switching / CI matrix if multiple Node versions are supported later.
+  - **Deferred from M7.5f:** ClamAV / external antivirus daemon adapter for `MalwareScanner` (stubbed via `NoopMalwareScanner` interface), image thumbnails / inline PDF previewer, chunked/resumable uploads, and attachment-type model fields (`field.type = "attachment"`).

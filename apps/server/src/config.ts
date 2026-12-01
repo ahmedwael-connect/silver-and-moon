@@ -1,4 +1,9 @@
-import { FORBIDDEN_DEV_TOKENS, RoleNameSchema, TEST_DEV_TOKEN } from "@erp/shared";
+import {
+  DEFAULT_ATTACHMENT_MAX_BYTES,
+  FORBIDDEN_DEV_TOKENS,
+  RoleNameSchema,
+  TEST_DEV_TOKEN,
+} from "@erp/shared";
 import { z } from "zod";
 import {
   DEFAULT_SCRYPT_MAX_CONCURRENT,
@@ -104,6 +109,36 @@ const envSchema = z
     SMTP_USER: z.string().trim().min(1).optional(),
     SMTP_PASS: z.string().min(1).optional(),
     SMTP_FROM: z.string().trim().min(1).default("Silver & Moon <noreply@localhost>"),
+    STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+    STORAGE_LOCAL_DIR: z.string().trim().min(1).default("./data/attachments"),
+    ATTACHMENT_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100 * 1024 * 1024)
+      .default(DEFAULT_ATTACHMENT_MAX_BYTES),
+    ATTACHMENT_ALLOWED_MIMES: z
+      .string()
+      .optional()
+      .transform((raw): string[] | undefined => {
+        if (raw === undefined || raw.trim() === "") {
+          return undefined;
+        }
+        const items = raw
+          .split(",")
+          .map((item) => item.trim().toLowerCase())
+          .filter((item) => item.length > 0);
+        return items.length > 0 ? items : undefined;
+      }),
+    S3_ENDPOINT: z.string().trim().min(1).optional(),
+    S3_BUCKET: z.string().trim().min(1).optional(),
+    S3_REGION: z.string().trim().min(1).default("us-east-1"),
+    S3_ACCESS_KEY_ID: z.string().trim().min(1).optional(),
+    S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((v) => (v === undefined ? true : v === "true")),
   })
   .transform((data) => ({
     ...data,
@@ -150,6 +185,14 @@ const envSchema = z
             "ENABLE_DEV_AUTH=true on a non-loopback HOST requires DEV_AUTH_ALLOW_REMOTE=true",
         });
       }
+    }
+
+    if (data.STORAGE_DRIVER === "s3" && !data.S3_BUCKET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["S3_BUCKET"],
+        message: "S3_BUCKET is required when STORAGE_DRIVER=s3",
+      });
     }
 
     if (data.NODE_ENV === "production") {

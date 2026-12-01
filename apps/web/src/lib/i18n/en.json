@@ -1531,6 +1531,10 @@
     "NOTIFICATION_NOT_FOUND": "The requested notification was not found.",
     "INVALID_NOTIFICATION_LINK": "Notification links must be safe relative application paths.",
     "EMAIL_DELIVERY_FAILED": "Email delivery failed. Check your SMTP configuration.",
+    "ATTACHMENT_NOT_FOUND": "The requested attachment was not found.",
+    "ATTACHMENT_TOO_LARGE": "The selected file exceeds the maximum allowed size.",
+    "ATTACHMENT_TYPE_NOT_ALLOWED": "This file type is not allowed.",
+    "ATTACHMENT_SCAN_FAILED": "The uploaded file failed the security scan.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",
@@ -1587,5 +1591,21 @@
     "markRead": "Mark as read",
     "openLink": "Open",
     "empty": "You have no notifications."
+  },
+  "attachments": {
+    "title": "Attachments",
+    "upload": "Upload file",
+    "uploading": "Uploading...",
+    "uploaded": "Attachment uploaded.",
+    "empty": "No attachments yet.",
+    "download": "Download",
+    "downloadAria": "Download {{filename}}",
+    "delete": "Delete",
+    "deleteAria": "Delete {{filename}}",
+    "deleted": "Attachment deleted.",
+    "deleteConfirmTitle": "Delete attachment",
+    "deleteConfirmDescription": "Are you sure you want to permanently delete \"{{filename}}\"?",
+    "deleteConfirmAction": "Delete",
+    "readOnlyHint": "Read-only"
   }
 }

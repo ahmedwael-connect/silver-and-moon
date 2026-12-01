@@ -1,5 +1,6 @@
 import fastifyCookie from "@fastify/cookie";
-import type { ErrorResponse } from "@erp/shared";
+import fastifyMultipart from "@fastify/multipart";
+import { DEFAULT_ATTACHMENT_MAX_BYTES, type ErrorResponse } from "@erp/shared";
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -29,6 +30,10 @@ import { LoginThrottleService } from "./auth/throttle.js";
 import { UserService } from "./auth/users.js";
 import type { DevUserConfig } from "./config.js";
 import { ActionError } from "./actions/errors.js";
+import { AttachmentError } from "./attachments/errors.js";
+import type { MalwareScanner } from "./attachments/scanner.js";
+import { AttachmentService } from "./attachments/service.js";
+import { type AttachmentStorage, createAttachmentStorage } from "./attachments/storage.js";
 import { DataError } from "./data/errors.js";
 import { ModelRuntimeCache } from "./data/runtime.js";
 import type { DbClient } from "./db/client.js";
@@ -62,6 +67,7 @@ import { registerWizardRoutes } from "./routes/wizards.js";
 import { registerWorkflowRoutes } from "./routes/workflows.js";
 import { registerJobRoutes } from "./routes/jobs.js";
 import { registerNotificationRoutes } from "./routes/notifications.js";
+import { registerAttachmentRoutes } from "./routes/attachments.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -89,6 +95,11 @@ export interface BuildAppOptions {
   jobLeaseTimeoutMs?: number;
   smtp?: Partial<SmtpConfig>;
   mailer?: Mailer;
+  attachmentStorage?: AttachmentStorage;
+  attachmentLocalDir?: string;
+  attachmentMaxBytes?: number;
+  attachmentAllowedMimes?: readonly string[];
+  attachmentScanner?: MalwareScanner;
 }
 
 const LOG_REDACT_PATHS = [
@@ -134,7 +145,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
   });
 
+  const attachmentMaxBytes =
+    options.attachmentMaxBytes ??
+    (process.env.ATTACHMENT_MAX_BYTES !== undefined && Number(process.env.ATTACHMENT_MAX_BYTES) > 0
+      ? Number(process.env.ATTACHMENT_MAX_BYTES)
+      : DEFAULT_ATTACHMENT_MAX_BYTES);
+
   await app.register(fastifyCookie);
+  await app.register(fastifyMultipart, {
+    limits: {
+      fileSize: attachmentMaxBytes + 1,
+      files: 1,
+    },
+  });
 
   app.setErrorHandler(
     (
@@ -154,6 +177,24 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof AttachmentError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if ("code" in error && error.code === "FST_REQ_FILE_TOO_LARGE") {
+        const body: ErrorResponse = {
+          error: {
+            code: "ATTACHMENT_TOO_LARGE",
+            message: `Attachment exceeds maximum allowed size of ${attachmentMaxBytes} bytes`,
+          },
+        };
+        return reply.status(413).send(body);
+      }
       if (error instanceof NotificationError) {
         const body: ErrorResponse = {
           error: {
@@ -417,6 +458,46 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
   await registerCatalogRoutes(app, options.db, authPreHandler);
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, { runtimeCache });
+  const attachmentStorage =
+    options.attachmentStorage ??
+    createAttachmentStorage({
+      driver: process.env.STORAGE_DRIVER === "s3" ? "s3" : "local",
+      localDir: options.attachmentLocalDir ?? process.env.STORAGE_LOCAL_DIR ?? "./data/attachments",
+      ...(process.env.S3_BUCKET
+        ? {
+            s3: {
+              bucket: process.env.S3_BUCKET,
+              region: process.env.S3_REGION ?? "us-east-1",
+              ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT } : {}),
+              ...(process.env.S3_ACCESS_KEY_ID
+                ? { accessKeyId: process.env.S3_ACCESS_KEY_ID }
+                : {}),
+              ...(process.env.S3_SECRET_ACCESS_KEY
+                ? { secretAccessKey: process.env.S3_SECRET_ACCESS_KEY }
+                : {}),
+              forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
+            },
+          }
+        : {}),
+    });
+  const attachmentAllowedMimes =
+    options.attachmentAllowedMimes ??
+    (process.env.ATTACHMENT_ALLOWED_MIMES
+      ? process.env.ATTACHMENT_ALLOWED_MIMES.split(",")
+          .map((m) => m.trim().toLowerCase())
+          .filter((m) => m.length > 0)
+      : undefined);
+  const attachmentService = new AttachmentService(options.db, runtimeCache, attachmentStorage, {
+    maxBytes: attachmentMaxBytes,
+    ...(attachmentAllowedMimes && attachmentAllowedMimes.length > 0
+      ? { allowedMimes: attachmentAllowedMimes }
+      : {}),
+    ...(options.attachmentScanner ? { scanner: options.attachmentScanner } : {}),
+    logError: (err) => {
+      app.log.error({ err }, "Unexpected database error in attachment service");
+    },
+  });
+  await registerAttachmentRoutes(app, options.db, attachmentService, authedCsrfPreHandlers);
 
   const jobWorkerEnabled =
     options.jobWorkerEnabled ??

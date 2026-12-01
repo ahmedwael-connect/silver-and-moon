@@ -38,7 +38,26 @@ describe("loadConfig", () => {
       SMTP_PORT: 587,
       SMTP_SECURE: false,
       SMTP_FROM: "Silver & Moon <noreply@localhost>",
+      STORAGE_DRIVER: "local",
+      STORAGE_LOCAL_DIR: "./data/attachments",
+      ATTACHMENT_MAX_BYTES: 10 * 1024 * 1024,
+      ATTACHMENT_ALLOWED_MIMES: undefined,
+      S3_ENDPOINT: undefined,
+      S3_BUCKET: undefined,
+      S3_REGION: "us-east-1",
+      S3_ACCESS_KEY_ID: undefined,
+      S3_SECRET_ACCESS_KEY: undefined,
+      S3_FORCE_PATH_STYLE: true,
     });
+  });
+
+  it("requires S3_BUCKET when STORAGE_DRIVER=s3", () => {
+    expect(() =>
+      loadConfig({
+        DATABASE_URL: "postgresql://erp:erp_dev_password@localhost:5432/erp_dev",
+        STORAGE_DRIVER: "s3",
+      }),
+    ).toThrowError(/S3_BUCKET/);
   });
 
   it("throws a readable error when DATABASE_URL is missing", () => {

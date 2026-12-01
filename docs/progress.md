@@ -2133,3 +2133,12 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5e`, confirm GitHub Actions CI green.
 
 **Test totals:** server `503 tests in 67 files`, shared `1 tests in 1 files`, web unit `92 tests in 21 files`, web E2E `169 tests in 20 files`.
+
+## M7.5f — Record Attachments (Storage Abstraction, Security Limits & UI) (2026-12-01)
+
+- **Built:** Shared attachment contracts & error codes (`packages/shared/src/attachments.ts`, `errors.ts`), migration `017_attachments.ts` (`_sys_attachments`), `@fastify/multipart` & `@aws-sdk/client-s3` integration, `AttachmentStorage` (`LocalDiskStorage` + `S3Storage`), `MalwareScanner` (`NoopMalwareScanner`), `AttachmentService` (`sanitizeFilename`, permissions, `applyCompanyScope`, archived/locked checks, size/MIME/scan limits, SHA-256), `/data/:app/:model/:id/attachments*` routes, `apps/web/src/lib/api/attachments.ts`, `attachments-helpers.ts`, `RecordAttachmentsPanel.tsx` on `record-form.tsx`, and EN/AR translations.
+- **Tests:** `pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate` (`590/590`), `pnpm build`, `@erp/shared` (`1/1`), `@erp/server` (`512/512` in 68 files incl. `D67`–`D74`), `web` unit (`96/96` in 22 files incl. `V81`–`V84`), and fresh-Postgres Playwright E2E (`NODE_ENV=test`, `173/173` in 21 files incl. `M51`–`M54` with `--repeat-each=2` and axe-core LTR/RTL).
+- **Deferred:** ClamAV/external antivirus daemon adapter, image thumbnails / inline PDF preview, chunked/resumable uploads, and attachment-type model fields (`docs/deferred.md`).
+- **Open questions for Owner:** Approve commit & push of `M7.5f`, confirm GitHub Actions CI green.
+
+**Test totals:** server `512 tests in 68 files`, shared `1 test in 1 file`, web unit `96 tests in 22 files`, web E2E `173 tests in 21 files`.
