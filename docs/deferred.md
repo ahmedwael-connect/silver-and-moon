@@ -25,6 +25,7 @@
 - **M7a:** Script Editor (offline-capable lazy Monaco editor & diff viewer, live catalog `.d.ts` generator `GET /meta/scripts/types`, unsaved dry-run `POST /meta/scripts/:id/test`, `/builder/scripts`, `/builder/scripts/:scriptId`, Model Detail shortcut card, `T40`–`T49`, `V53`–`V56`).
 - **M7b:** Builder UI for Declarative Rules (`ModelRulesCard`, `RuleEditorDialog`, `ExpressionInput`), Custom Actions (`ModelActionsCard`, `ActionEditorDialog`), and Transient Wizards (`/builder/wizards`, `/builder/wizards/:wizardId`, `WizardPreviewModal`, `V57`–`V60`, `M25`–`M30`).
 - **M7.5a:** Persistent field `defaultValue` across all 7 non-relation field types, blank-required-text guard on `POST`/`PATCH`, M2 `metadata_only` classification, race-safe sequences (`012_sequences.ts`, `/meta/sequences`, `seq.next`), `/catalog` `defaultValue` & `autoSequence`, and `/builder/sequences` UI (`D37`–`D46`, `V61`–`V64`, `M31`–`M34`).
+- **M7.5b:** Record History (Audit Trail) & Soft Delete (Archive & Restore): `_sys_record_history` & `_sys_record_archives` (`013_history_and_archives.ts`), logical `apiName` field diffs, `GET /data/:app/:model/:id/history`, `softDelete` model setting preserved across M2 rebuilds, `DELETE`/`POST /archive`/`POST /restore` with `If-Match`, `?archived=active|all|only`, `RecordHistoryPanel`, and archived read-only UX (`D47`–`D56`, `V65`–`V68`, `M35`–`M38`).
 
 ## Still deferred
 
@@ -48,8 +49,6 @@
   - Field-level and row-level permissions.
   - Filtering through relations (`customer.country = "EG"`), full-text search, aggregates, and `GROUP BY`.
   - Bulk create/update/delete and import/export.
-  - Soft delete and record history/audit trail (`DELETE` is a hard delete).
-  - Record history / audit trail UI (optimistic concurrency via `If-Match` landed in M4.3).
   - User-defined indexes and keyset (cursor) pagination.
   - Restoring or purging archived `z_` columns and `zm_` tables.
   - Zero-downtime rewrites for very large tables (M2 emits a `> 1,000,000` row warning only).

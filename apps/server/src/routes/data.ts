@@ -8,10 +8,11 @@ import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fas
 import { ActionExecutor } from "../actions/executor.js";
 import { resolveActiveCompany } from "../data/company-context.js";
 import { DataError } from "../data/errors.js";
+import { type ListHistoryQueryInput, listRecordHistory } from "../data/history.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
-import { parseIfMatchHeader } from "../data/service.js";
+import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
 import { WizardExecutor } from "../wizards/executor.js";
@@ -35,12 +36,13 @@ export async function registerDataRoutes(
   const executor = new ActionExecutor(db, cache, logError);
   const wizardExecutor = new WizardExecutor(db, cache, logError);
   const queries = new QueryService(db, cache, logError);
+  const records = new RecordService(db, cache, logError);
 
   async function resolveAndAuthorize(
     request: FastifyRequest,
     appApiName: string,
     modelApiName: string,
-    action: DataAction,
+    action: DataAction | readonly DataAction[],
   ): Promise<{
     runtime: ModelRuntime;
     userId: string;
@@ -55,7 +57,11 @@ export async function registerDataRoutes(
     if (!runtime) {
       throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
     }
-    await permissions.assertPermission(user, runtime.modelId, action);
+    if (Array.isArray(action)) {
+      await permissions.assertAnyPermission(user, runtime.modelId, action);
+    } else {
+      await permissions.assertPermission(user, runtime.modelId, action as DataAction);
+    }
     const activeCompany = await resolveActiveCompany(db, request);
     if (runtime.scope === "company" && !activeCompany) {
       throw new DataError(
@@ -189,6 +195,70 @@ export async function registerDataRoutes(
         correlationId: request.id,
       });
       return reply.status(204).send();
+    },
+  );
+
+  app.get<{
+    Params: { app: string; model: string; id: string };
+    Querystring: ListHistoryQueryInput;
+  }>("/data/:app/:model/:id/history", { preHandler: authPreHandler }, async (request) => {
+    const { runtime, companyId } = await resolveAndAuthorize(
+      request,
+      request.params.app,
+      request.params.model,
+      "read",
+    );
+
+    return listRecordHistory(db, runtime, companyId, request.params.id, request.query);
+  });
+
+  app.post<{ Params: { app: string; model: string; id: string } }>(
+    "/data/:app/:model/:id/archive",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
+      const { runtime, userId, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "delete",
+      );
+
+      const archived = await records.archiveRecord(
+        request.params.app,
+        request.params.model,
+        request.params.id,
+        userId,
+        runtime,
+        companyId,
+        ifMatch,
+      );
+      return { data: archived };
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string; id: string } }>(
+    "/data/:app/:model/:id/restore",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
+      const { runtime, userId, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        ["update", "delete"],
+      );
+
+      const restored = await records.restoreRecord(
+        request.params.app,
+        request.params.model,
+        request.params.id,
+        userId,
+        runtime,
+        companyId,
+        ifMatch,
+      );
+      return { data: restored };
     },
   );
 

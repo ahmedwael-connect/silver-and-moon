@@ -35,8 +35,13 @@ export function computeCleanedSettings(
 ): CleanedSettingsResult {
   const existingDisplayId = currentSettings?.displayFieldId;
   const existingCols = currentSettings?.defaultColumnIds;
+  const existingSoftDelete = currentSettings?.softDelete;
 
-  if (!existingDisplayId && (!existingCols || existingCols.length === 0)) {
+  if (
+    !existingDisplayId &&
+    (!existingCols || existingCols.length === 0) &&
+    existingSoftDelete === undefined
+  ) {
     return { nextSettings: {}, changed: false, clearSteps: [] };
   }
 
@@ -95,6 +100,7 @@ export function computeCleanedSettings(
   const nextSettings: ModelSettings = {
     ...(nextDisplayId !== undefined ? { displayFieldId: nextDisplayId } : {}),
     ...(nextCols !== undefined ? { defaultColumnIds: nextCols } : {}),
+    ...(existingSoftDelete !== undefined ? { softDelete: existingSoftDelete } : {}),
   };
 
   return {
@@ -105,12 +111,18 @@ export function computeCleanedSettings(
 }
 
 const DDL_ADVISORY_LOCK_KEY = 7357001;
-const ALLOWED_SETTING_KEYS = new Set(["baseRevision", "displayFieldId", "defaultColumnIds"]);
+const ALLOWED_SETTING_KEYS = new Set([
+  "baseRevision",
+  "displayFieldId",
+  "defaultColumnIds",
+  "softDelete",
+]);
 
 interface ParsedSettingsRequest {
   baseRevision: number;
   displayFieldId: string | null;
   defaultColumnIds: string[] | null;
+  softDelete: boolean | undefined;
   preValidationDetails: ErrorDetail[];
 }
 
@@ -209,10 +221,24 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     }
   }
 
+  let softDelete: boolean | undefined;
+  if (record.softDelete !== undefined) {
+    if (typeof record.softDelete !== "boolean") {
+      preValidationDetails.push({
+        field: "softDelete",
+        code: "SETTINGS_INVALID",
+        message: "softDelete must be a boolean",
+      });
+    } else {
+      softDelete = record.softDelete;
+    }
+  }
+
   return {
     baseRevision: baseRevRaw,
     displayFieldId,
     defaultColumnIds,
+    softDelete,
     preValidationDetails,
   };
 }
@@ -284,6 +310,7 @@ export async function updateModelSettings(
     const nextSettings: ModelSettings = ModelSettingsSchema.parse({
       ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
       ...(parsed.defaultColumnIds !== null ? { defaultColumnIds: parsed.defaultColumnIds } : {}),
+      ...(parsed.softDelete !== undefined ? { softDelete: parsed.softDelete } : {}),
     });
 
     const targetRevision = currentModel.revision + 1;
@@ -311,6 +338,10 @@ export async function updateModelSettings(
             .join(", ")})`
         : "default columns automatic";
 
+    const softDeleteSummary = nextSettings.softDelete
+      ? "soft delete enabled"
+      : "soft delete disabled";
+
     await insertChangeLog(trx, {
       id: generateId(),
       appId: currentModel.appId,
@@ -324,7 +355,7 @@ export async function updateModelSettings(
           id: "s1",
           op: "update_model_settings",
           class: "metadata_only",
-          description: `Update model settings: ${displaySummary}; ${columnsSummary}`,
+          description: `Update model settings: ${displaySummary}; ${columnsSummary}; ${softDeleteSummary}`,
           sql: [],
         },
       ],

@@ -290,6 +290,26 @@ export interface SysSequenceCountersTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysRecordHistoryTable {
+  id: Generated<string>;
+  app_id: string;
+  model_id: string;
+  record_id: string;
+  company_id: string | null;
+  action: string;
+  actor_id: string | null;
+  changes: Generated<Record<string, { old: unknown; new: unknown }>>;
+  created_at: Generated<Date>;
+}
+
+export interface SysRecordArchivesTable {
+  model_id: string;
+  record_id: string;
+  company_key: string;
+  archived_at: Generated<Date>;
+  archived_by: string | null;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -314,6 +334,8 @@ export interface Database {
   _sys_wizards: SysWizardsTable;
   _sys_sequences: SysSequencesTable;
   _sys_sequence_counters: SysSequenceCountersTable;
+  _sys_record_history: SysRecordHistoryTable;
+  _sys_record_archives: SysRecordArchivesTable;
 }
 
 export type DbClient = Kysely<Database>;

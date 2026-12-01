@@ -71,6 +71,38 @@ export class PermissionService {
     }
   }
 
+  async assertAnyPermission(
+    user: AuthUser,
+    modelId: string,
+    actions: readonly DataAction[],
+  ): Promise<void> {
+    if (this.isAdmin(user)) {
+      return;
+    }
+
+    if (user.roles.length === 0 || actions.length === 0) {
+      throw new DataError("PERMISSION_DENIED", "Permission denied");
+    }
+
+    const cols = actions.map((a) => ACTION_COLUMN[a]);
+    const rows = await this.db
+      .selectFrom("_sys_permissions")
+      .select(cols)
+      .where("model_id", "=", modelId)
+      .where("role", "in", user.roles)
+      .execute();
+
+    const allowed = rows.some((row) =>
+      cols.some((col) => Boolean((row as Record<string, unknown>)[col])),
+    );
+    if (!allowed) {
+      throw new DataError(
+        "PERMISSION_DENIED",
+        `Missing "${actions.join('" or "')}" permission on model`,
+      );
+    }
+  }
+
   async upsertPermission(rawInput: unknown): Promise<PermissionDto> {
     const input: PermissionInput = PermissionInputSchema.parse(rawInput);
 

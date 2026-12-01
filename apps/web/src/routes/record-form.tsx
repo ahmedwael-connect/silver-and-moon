@@ -1,6 +1,16 @@
 import { type CatalogModel, type DataRecord, validateUuid } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowLeft, Asterisk, Info, Save, Trash2, Undo2 } from "lucide-react";
+import {
+  AlertCircle,
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Asterisk,
+  Info,
+  Save,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldErrors, type Resolver, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -36,12 +46,20 @@ import {
   recordToFormValues,
 } from "@/features/records/form-schema";
 import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
+import { RecordHistoryPanel } from "@/features/records/RecordHistoryPanel";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
+import { isRecordArchived, isRecordFormReadOnly } from "@/features/records/history-helpers";
 import { evaluateFormUiRules } from "@/features/records/ui-rules";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { triggerFieldChange } from "@/lib/api/actions";
-import { createRecord, deleteRecord, fetchRecord, updateRecord } from "@/lib/api/data";
+import {
+  createRecord,
+  deleteRecord,
+  fetchRecord,
+  restoreRecord,
+  updateRecord,
+} from "@/lib/api/data";
 import { ApiError } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -213,10 +231,19 @@ function RecordFormEditor({
   const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
 
   const isCreateMode = initialRecord === null;
-  const isReadOnly = !isCreateMode && !model.permissions.update;
-  const canDelete = !isCreateMode && model.permissions.delete;
-
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
+  const isArchived = isRecordArchived(loadedRecord);
+  const isReadOnly = isRecordFormReadOnly({
+    isCreateMode,
+    canUpdate: model.permissions.update,
+    archived: isArchived,
+  });
+  const canDelete = !isCreateMode && model.permissions.delete && !isArchived;
+  const canRestore =
+    !isCreateMode &&
+    isArchived &&
+    Boolean(model.softDelete) &&
+    (model.permissions.update || model.permissions.delete);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [notFoundBanner, setNotFoundBanner] = useState(false);
   const [backgroundChangedBanner, setBackgroundChangedBanner] = useState(false);
@@ -551,7 +578,7 @@ function RecordFormEditor({
         ifMatch: vars.ifMatch,
       }),
     onSuccess: () => {
-      toast.success(t("form.deletedToast"));
+      toast.success(model.softDelete ? t("records.archivedToast") : t("form.deletedToast"));
       allowNavigationRef.current = true;
       setFormDirty(false);
       setDeleteDialogOpen(false);
@@ -569,6 +596,31 @@ function RecordFormEditor({
         return;
       }
       setDeleteError(mapped.bannerError ?? t("form.errors.generic"));
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: () =>
+      restoreRecord({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        id: loadedRecord?.id ?? "",
+      }),
+    onSuccess: (res) => {
+      const restored = res.data;
+      setLoadedRecord(restored);
+      reset(recordToFormValues(model, restored));
+      setFormDirty(false);
+      setBannerError(null);
+      toast.success(t("records.restoredToast"));
+      void queryClient.invalidateQueries({
+        queryKey: ["data", companyCode, appApiName, model.apiName],
+      });
+    },
+    onError: (err) => {
+      const mapped = mapServerErrorToForm(err, model, t);
+      setBannerError(mapped.bannerError ?? t("form.errors.generic"));
     },
   });
 
@@ -749,18 +801,65 @@ function RecordFormEditor({
               variant="destructive"
               size="sm"
               disabled={isSaving}
-              data-testid="delete-record-btn"
+              data-testid={model.softDelete ? "archive-record-btn" : "delete-record-btn"}
               onClick={() => {
                 setDeleteError(null);
                 setDeleteDialogOpen(true);
               }}
             >
-              <Trash2 className="me-1.5 h-4 w-4" aria-hidden="true" />
-              <span>{t("form.delete")}</span>
+              {model.softDelete ? (
+                <Archive className="me-1.5 h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Trash2 className="me-1.5 h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{model.softDelete ? t("records.archive") : t("form.delete")}</span>
+            </Button>
+          )}
+          {canRestore && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={restoreMutation.isPending}
+              data-testid="restore-record-btn"
+              onClick={() => restoreMutation.mutate()}
+            >
+              <ArchiveRestore className="me-1.5 h-4 w-4" aria-hidden="true" />
+              <span>
+                {restoreMutation.isPending ? t("records.restoring") : t("records.restore")}
+              </span>
             </Button>
           )}
         </div>
       </div>
+
+      {isArchived && (
+        <div
+          role="status"
+          data-testid="archived-record-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground"
+        >
+          <div className="flex items-center gap-2">
+            <Archive className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span>{t("records.archivedBanner")}</span>
+          </div>
+          {canRestore && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={restoreMutation.isPending}
+              data-testid="archived-banner-restore-btn"
+              onClick={() => restoreMutation.mutate()}
+            >
+              <ArchiveRestore className="me-1.5 h-4 w-4" aria-hidden="true" />
+              <span>
+                {restoreMutation.isPending ? t("records.restoring") : t("records.restore")}
+              </span>
+            </Button>
+          )}
+        </div>
+      )}
 
       {bannerError && (
         <div
@@ -909,13 +1008,26 @@ function RecordFormEditor({
       </form>
 
       {!isCreateMode && loadedRecord && (
-        <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
+        <>
+          <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
+          <RecordHistoryPanel
+            companyCode={companyCode}
+            companyId={companyId}
+            appApiName={appApiName}
+            modelApiName={model.apiName}
+            recordId={loadedRecord.id}
+            recordUpdatedAt={loadedRecord.updatedAt}
+            recordArchivedAt={loadedRecord.archivedAt}
+            fields={model.fields}
+          />
+        </>
       )}
 
       <DeleteRecordDialog
         open={deleteDialogOpen}
         modelLabel={model.label}
         isDeleting={deleteMutation.isPending}
+        isSoftDelete={Boolean(model.softDelete)}
         errorMessage={deleteError}
         onConfirm={() => {
           setDeleteError(null);

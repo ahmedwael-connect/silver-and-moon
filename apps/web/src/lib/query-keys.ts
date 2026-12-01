@@ -11,6 +11,13 @@ export const queryKeys = {
       ["data", companyCode, app, model, "list", params ?? {}] as const,
     detail: (companyCode: string, app: string, model: string, id: string) =>
       ["data", companyCode, app, model, "detail", id] as const,
+    history: (
+      companyCode: string,
+      app: string,
+      model: string,
+      id: string,
+      params?: Record<string, unknown>,
+    ) => ["data", companyCode, app, model, "history", id, params ?? {}] as const,
   },
   meta: {
     overview: () => ["meta", "overview"] as const,

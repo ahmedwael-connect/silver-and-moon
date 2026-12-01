@@ -616,6 +616,7 @@ export class ScriptDispatcher {
           runtime,
           params.companyId,
           params.ifMatch,
+          params.actor.id,
         );
         return;
       }
@@ -662,6 +663,7 @@ export class ScriptDispatcher {
         runtime,
         params.companyId,
         params.ifMatch,
+        params.actor.id,
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_delete");

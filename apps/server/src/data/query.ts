@@ -1,4 +1,10 @@
-import type { DataPageMeta, DataRecord, ListDataResponse } from "@erp/shared";
+import {
+  ARCHIVED_FILTER_VALUES,
+  type ArchivedFilter,
+  type DataPageMeta,
+  type DataRecord,
+  type ListDataResponse,
+} from "@erp/shared";
 import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
 import { DataError } from "./errors.js";
@@ -27,6 +33,20 @@ export interface ListQueryInput {
   withTotal?: unknown;
   fields?: string;
   expand?: string;
+  archived?: string;
+}
+
+function parseArchivedFilter(raw: unknown): ArchivedFilter {
+  if (raw === undefined || raw === null || raw === "") {
+    return "active";
+  }
+  if (typeof raw === "string" && (ARCHIVED_FILTER_VALUES as readonly string[]).includes(raw)) {
+    return raw as ArchivedFilter;
+  }
+  throw new DataError(
+    "INVALID_QUERY",
+    `Invalid archived filter "${String(raw)}". Expected one of: ${ARCHIVED_FILTER_VALUES.join(", ")}`,
+  );
 }
 
 export type ExpandAuthorizer = (targetModelId: string) => Promise<void>;
@@ -60,6 +80,7 @@ export class QueryService {
           const paging = parsePagination(query);
           const selected = parseFieldsProjection(rt, query.fields);
           const expand = parseExpand(rt, query.expand);
+          const archivedFilter = parseArchivedFilter(query.archived);
 
           if (authorizeExpandTarget) {
             for (const expField of expand) {
@@ -69,11 +90,26 @@ export class QueryService {
             }
           }
 
-          const scoped = applyCompanyScope(
-            rt,
-            companyId,
-            compiledFilter ? { sql: compiledFilter.sql, params: compiledFilter.params } : undefined,
-          );
+          let baseCondition = compiledFilter
+            ? { sql: compiledFilter.sql, params: [...compiledFilter.params] }
+            : undefined;
+
+          if (rt.softDelete && archivedFilter !== "all") {
+            const nextParamIdx = (baseCondition?.params.length ?? 0) + 1;
+            const existsPrefix = archivedFilter === "only" ? "EXISTS" : "NOT EXISTS";
+            const archiveSql = `${existsPrefix} (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${nextParamIdx} AND _ra."record_id" = "id")`;
+            baseCondition = baseCondition
+              ? {
+                  sql: `(${baseCondition.sql}) AND ${archiveSql}`,
+                  params: [...baseCondition.params, rt.modelId],
+                }
+              : {
+                  sql: archiveSql,
+                  params: [rt.modelId],
+                };
+          }
+
+          const scoped = applyCompanyScope(rt, companyId, baseCondition);
           const whereSql = scoped.sql.length > 0 ? ` WHERE ${scoped.sql}` : "";
           const orderSql = sortKeys
             .map((k) => `"${k.physicalColumn}" ${k.direction.toUpperCase()}`)
@@ -114,7 +150,28 @@ export class QueryService {
 
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;
-    const records = pageRows.map((row) => serializeRow(row, activeRuntime, selectedFields));
+
+    let archiveDatesById: Map<string, Date> | null = null;
+    if (activeRuntime.softDelete && pageRows.length > 0) {
+      const ids = pageRows.map((r) => String(r.id));
+      const archiveRows = await this.db
+        .selectFrom("_sys_record_archives")
+        .select(["record_id", "archived_at"])
+        .where("model_id", "=", activeRuntime.modelId)
+        .where("record_id", "in", ids)
+        .execute();
+      archiveDatesById = new Map(archiveRows.map((a) => [a.record_id, a.archived_at]));
+    }
+
+    const records = pageRows.map((row) =>
+      serializeRow(
+        archiveDatesById
+          ? { ...row, archived_at: archiveDatesById.get(String(row.id)) ?? null }
+          : row,
+        activeRuntime,
+        selectedFields,
+      ),
+    );
 
     if (expandFields.length > 0 && records.length > 0) {
       await this.applyExpand(records, expandFields, selectedFields, companyId);
@@ -179,7 +236,18 @@ export class QueryService {
       this.logError,
     );
 
-    const record = serializeRow(row, activeRuntime, selectedFields);
+    let rowWithArchive = row;
+    if (activeRuntime.softDelete) {
+      const archiveRow = await this.db
+        .selectFrom("_sys_record_archives")
+        .select("archived_at")
+        .where("model_id", "=", activeRuntime.modelId)
+        .where("record_id", "=", id)
+        .executeTakeFirst();
+      rowWithArchive = { ...row, archived_at: archiveRow?.archived_at ?? null };
+    }
+
+    const record = serializeRow(rowWithArchive, activeRuntime, selectedFields);
     if (expandFields.length > 0) {
       await this.applyExpand([record], expandFields, selectedFields, companyId);
     }

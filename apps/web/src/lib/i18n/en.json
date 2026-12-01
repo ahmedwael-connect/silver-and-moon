@@ -534,6 +534,8 @@
       "reloadBtn": "Reload model",
       "cleanupTitle": "Model settings were automatically updated",
       "dismissNotice": "Dismiss",
+      "softDeleteLabel": "Enable soft delete (archive & restore)",
+      "softDeleteHelp": "When enabled, deleting a record archives it instead of permanently removing it. Archived records can be viewed and restored later.",
       "errors": {
         "invalidDisplayField": "The selected display field must be an active text field on this model.",
         "emptyColumns": "Select at least one column, or click Reset to automatic.",
@@ -1288,6 +1290,9 @@
     "SETTINGS_INVALID": "One or more model settings are invalid.",
     "RECORD_NOT_FOUND": "The requested record was not found.",
     "RECORD_CHANGED": "This record was modified by someone else.",
+    "RECORD_ARCHIVED": "This record is archived and cannot be modified.",
+    "RECORD_NOT_ARCHIVED": "This record is not archived.",
+    "SOFT_DELETE_NOT_ENABLED": "Soft delete is not enabled for this model.",
     "VALIDATION_FAILED": "One or more fields failed validation.",
     "FILTER_INVALID": "The filter query is invalid.",
     "EXPAND_INVALID": "The requested relation expansion is invalid.",
@@ -1342,5 +1347,42 @@
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",
     "INTERNAL_SERVER_ERROR": "A server error occurred. Please try again."
+  },
+  "records": {
+    "archive": "Archive",
+    "archiving": "Archiving...",
+    "archivedToast": "Record archived.",
+    "archivedBadge": "Archived",
+    "archivedBanner": "This record is archived and read-only. Restore it to make changes.",
+    "restore": "Restore",
+    "restoring": "Restoring...",
+    "restoredToast": "Record restored.",
+    "archivedFilterLabel": "Filter by archive status",
+    "archivedFilter": {
+      "active": "Active only",
+      "all": "All records",
+      "only": "Archived only"
+    },
+    "archiveDialog": {
+      "title": "Archive record?",
+      "description": "This {{model}} record will be archived and hidden from active lists. You can restore it later.",
+      "confirm": "Archive"
+    },
+    "history": {
+      "title": "History",
+      "loading": "Loading history...",
+      "empty": "No history entries yet.",
+      "emptyValue": "(empty)",
+      "byActor": "by {{actor}}",
+      "bySystem": "by system",
+      "loadMore": "Load more",
+      "actions": {
+        "create": "Created",
+        "update": "Updated",
+        "delete": "Deleted",
+        "archive": "Archived",
+        "restore": "Restored"
+      }
+    }
   }
 }

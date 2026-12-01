@@ -111,6 +111,7 @@ export const ModelSettingsSchema = z
   .object({
     displayFieldId: z.string().min(1).optional(),
     defaultColumnIds: z.array(z.string().min(1)).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
+    softDelete: z.boolean().optional(),
   })
   .strict();
 export type ModelSettings = z.infer<typeof ModelSettingsSchema>;
@@ -120,6 +121,7 @@ export const UpdateModelSettingsInputSchema = z
     baseRevision: z.number().int().min(0),
     displayFieldId: z.string().min(1).nullable().optional(),
     defaultColumnIds: z.array(z.string().min(1)).nullable().optional(),
+    softDelete: z.boolean().optional(),
   })
   .strict();
 export type UpdateModelSettingsInput = z.input<typeof UpdateModelSettingsInputSchema>;

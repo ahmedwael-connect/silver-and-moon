@@ -7,6 +7,7 @@ import { SequenceError } from "../sequences/errors.js";
 import { SequenceService } from "../sequences/service.js";
 import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
+import { computeFieldDiff, insertRecordHistory } from "./history.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
 import { applyFieldDefaults, validateCreatePayload, validatePatchPayload } from "./validate.js";
@@ -78,6 +79,14 @@ export function serializeRow(
       row.created_by === null || row.created_by === undefined ? null : String(row.created_by),
     updatedBy:
       row.updated_by === null || row.updated_by === undefined ? null : String(row.updated_by),
+    ...(runtime.softDelete
+      ? {
+          archivedAt:
+            row.archived_at === null || row.archived_at === undefined
+              ? null
+              : toIsoTimestamp(row.archived_at),
+        }
+      : {}),
   };
 
   for (const field of runtime.fields) {
@@ -93,7 +102,7 @@ export function serializeRow(
 
   const projected: Record<string, unknown> = { id: full.id };
   for (const key of Object.keys(full)) {
-    if (key !== "id" && selectedFields.has(key)) {
+    if (key !== "id" && (selectedFields.has(key) || (runtime.softDelete && key === "archivedAt"))) {
       projected[key] = full[key];
     }
   }
@@ -272,14 +281,20 @@ export class RecordService {
           if (!row) {
             throw new DataError("INTERNAL_ERROR", "Insert did not return a row");
           }
-          return serializeRow(row, rt);
+          const created = serializeRow(row, rt);
+          await insertRecordHistory(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            recordId: created.id,
+            companyId: rt.scope === "company" ? companyId : null,
+            action: "create",
+            actorId: userId,
+            changes: computeFieldDiff(rt.fields, null, created),
+          });
+          return created;
         };
 
-        if (
-          sequenceFields.length > 0 &&
-          "transaction" in this.db &&
-          typeof this.db.transaction === "function"
-        ) {
+        if (!this.db.isTransaction) {
           return this.db.transaction().execute((trx) => runInsert(trx));
         }
 
@@ -344,58 +359,293 @@ export class RecordService {
           throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
         }
 
-        await this.validateCompanyRelations(validation.dbValues, companyId);
+        const runUpdate = async (exec: DbExecutor): Promise<DataRecord> => {
+          await this.validateCompanyRelations(validation.dbValues, companyId, exec);
 
-        const params: unknown[] = [userId];
-        // Monotonic updated_at guarantees rapid same-millisecond writes never collide
-        const sets = [
-          "\"updated_at\" = greatest(now(), date_trunc('milliseconds', \"updated_at\") + interval '1 millisecond')",
-          '"updated_by" = $1',
-        ];
+          const existScope = applyCompanyScope(rt, companyId, {
+            sql: '"id" = $1',
+            params: [id],
+          });
+          const existingRes = await exec.executeQuery<Record<string, unknown>>(
+            CompiledQuery.raw(
+              `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${existScope.sql} FOR UPDATE`,
+              existScope.params,
+            ),
+          );
+          const existingRow = existingRes.rows[0];
+          if (!existingRow) {
+            throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+          }
 
-        for (const [field, val] of validation.dbValues.entries()) {
-          params.push(val);
-          sets.push(`"${field.physicalColumn}" = $${params.length}`);
-        }
+          if (rt.softDelete) {
+            const archived = await exec
+              .selectFrom("_sys_record_archives")
+              .select("record_id")
+              .where("model_id", "=", rt.modelId)
+              .where("record_id", "=", id)
+              .executeTakeFirst();
+            if (archived) {
+              throw new DataError(
+                "RECORD_ARCHIVED",
+                "Archived records cannot be modified; restore the record first",
+              );
+            }
+          }
 
-        params.push(id);
-        const idPlaceholder = `$${params.length}`;
-        let whereCondition = `"id" = ${idPlaceholder}`;
+          const params: unknown[] = [userId];
+          // Monotonic updated_at guarantees rapid same-millisecond writes never collide
+          const sets = [
+            "\"updated_at\" = greatest(now(), date_trunc('milliseconds', \"updated_at\") + interval '1 millisecond')",
+            '"updated_by" = $1',
+          ];
 
-        if (ifMatch !== null) {
-          params.push(ifMatch.toISOString());
-          const ifMatchPlaceholder = `$${params.length}`;
-          whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', ${ifMatchPlaceholder}::timestamptz)`;
-        }
+          for (const [field, val] of validation.dbValues.entries()) {
+            params.push(val);
+            sets.push(`"${field.physicalColumn}" = $${params.length}`);
+          }
 
-        const scoped = applyCompanyScope(rt, companyId, {
-          sql: whereCondition,
-          params,
-        });
-        const sqlText = `UPDATE ${tableRefSql(rt)} SET ${sets.join(", ")} WHERE ${scoped.sql} RETURNING ${selectColumnsSql(rt)}`;
-        const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, scoped.params),
-        );
-        const row = result.rows[0];
-        if (!row) {
+          params.push(id);
+          const idPlaceholder = `$${params.length}`;
+          let whereCondition = `"id" = ${idPlaceholder}`;
+
           if (ifMatch !== null) {
-            const existScope = applyCompanyScope(rt, companyId, {
-              sql: '"id" = $1',
-              params: [id],
+            params.push(ifMatch.toISOString());
+            const ifMatchPlaceholder = `$${params.length}`;
+            whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', ${ifMatchPlaceholder}::timestamptz)`;
+          }
+
+          const scoped = applyCompanyScope(rt, companyId, {
+            sql: whereCondition,
+            params,
+          });
+          const sqlText = `UPDATE ${tableRefSql(rt)} SET ${sets.join(", ")} WHERE ${scoped.sql} RETURNING ${selectColumnsSql(rt)}`;
+          const result = await exec.executeQuery<Record<string, unknown>>(
+            CompiledQuery.raw(sqlText, scoped.params),
+          );
+          const row = result.rows[0];
+          if (!row) {
+            if (ifMatch !== null) {
+              throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+            }
+            throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+          }
+
+          const before = serializeRow(existingRow, rt);
+          const after = serializeRow(row, rt);
+          await insertRecordHistory(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            recordId: id,
+            companyId: rt.scope === "company" ? companyId : null,
+            action: "update",
+            actorId: userId,
+            changes: computeFieldDiff(rt.fields, before, after),
+          });
+          return after;
+        };
+
+        if (!this.db.isTransaction) {
+          return this.db.transaction().execute((trx) => runUpdate(trx));
+        }
+
+        return runUpdate(this.db);
+      },
+      this.logError,
+    );
+  }
+
+  private async archiveInTrx(
+    exec: DbExecutor,
+    rt: ModelRuntime,
+    id: string,
+    userId: string | null,
+    companyId: string | null,
+    ifMatch: Date | null,
+  ): Promise<DataRecord> {
+    const existScope = applyCompanyScope(rt, companyId, {
+      sql: '"id" = $1',
+      params: [id],
+    });
+    const existRes = await exec.executeQuery<Record<string, unknown>>(
+      CompiledQuery.raw(
+        `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${existScope.sql} FOR UPDATE`,
+        existScope.params,
+      ),
+    );
+    const row = existRes.rows[0];
+    if (!row) {
+      throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+    }
+
+    if (ifMatch !== null) {
+      const matchScope = applyCompanyScope(rt, companyId, {
+        sql: "\"id\" = $1 AND date_trunc('milliseconds', \"updated_at\") = date_trunc('milliseconds', $2::timestamptz)",
+        params: [id, ifMatch.toISOString()],
+      });
+      const matchRes = await exec.executeQuery<{ id: string }>(
+        CompiledQuery.raw(
+          `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${matchScope.sql}`,
+          matchScope.params,
+        ),
+      );
+      if (matchRes.rows.length === 0) {
+        throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+      }
+    }
+
+    const existingArchive = await exec
+      .selectFrom("_sys_record_archives")
+      .select("record_id")
+      .where("model_id", "=", rt.modelId)
+      .where("record_id", "=", id)
+      .executeTakeFirst();
+    if (existingArchive) {
+      throw new DataError("RECORD_ARCHIVED", `Record "${id}" is already archived`);
+    }
+
+    const insertedArchive = await exec
+      .insertInto("_sys_record_archives")
+      .values({
+        model_id: rt.modelId,
+        record_id: id,
+        company_key: companyId ?? "__shared__",
+        archived_by: userId,
+      })
+      .returning("archived_at")
+      .executeTakeFirstOrThrow();
+
+    await insertRecordHistory(exec, {
+      appId: rt.appId,
+      modelId: rt.modelId,
+      recordId: id,
+      companyId: rt.scope === "company" ? companyId : null,
+      action: "archive",
+      actorId: userId,
+      changes: {},
+    });
+
+    return serializeRow({ ...row, archived_at: insertedArchive.archived_at }, rt);
+  }
+
+  async archiveRecord(
+    appApiName: string,
+    modelApiName: string,
+    id: string,
+    userId: string | null,
+    preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
+    ifMatch: Date | null = null,
+  ): Promise<DataRecord> {
+    assertValidUuid(id);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
+
+    return withRebuildRetry(
+      this.db,
+      this.cache,
+      runtime,
+      "delete",
+      async (rt) => {
+        if (!rt.softDelete) {
+          throw new DataError(
+            "SOFT_DELETE_NOT_ENABLED",
+            `Soft delete is not enabled for model "${appApiName}.${modelApiName}"`,
+          );
+        }
+        if (!this.db.isTransaction) {
+          return this.db
+            .transaction()
+            .execute((trx) => this.archiveInTrx(trx, rt, id, userId, companyId, ifMatch));
+        }
+        return this.archiveInTrx(this.db, rt, id, userId, companyId, ifMatch);
+      },
+      this.logError,
+    );
+  }
+
+  async restoreRecord(
+    appApiName: string,
+    modelApiName: string,
+    id: string,
+    userId: string | null,
+    preResolvedRuntime?: ModelRuntime,
+    companyId: string | null = null,
+    ifMatch: Date | null = null,
+  ): Promise<DataRecord> {
+    assertValidUuid(id);
+    const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
+
+    return withRebuildRetry(
+      this.db,
+      this.cache,
+      runtime,
+      "update",
+      async (rt) => {
+        if (!rt.softDelete) {
+          throw new DataError(
+            "SOFT_DELETE_NOT_ENABLED",
+            `Soft delete is not enabled for model "${appApiName}.${modelApiName}"`,
+          );
+        }
+
+        const runRestore = async (exec: DbExecutor): Promise<DataRecord> => {
+          const existScope = applyCompanyScope(rt, companyId, {
+            sql: '"id" = $1',
+            params: [id],
+          });
+          const existRes = await exec.executeQuery<Record<string, unknown>>(
+            CompiledQuery.raw(
+              `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${existScope.sql} FOR UPDATE`,
+              existScope.params,
+            ),
+          );
+          const row = existRes.rows[0];
+          if (!row) {
+            throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+          }
+
+          if (ifMatch !== null) {
+            const matchScope = applyCompanyScope(rt, companyId, {
+              sql: "\"id\" = $1 AND date_trunc('milliseconds', \"updated_at\") = date_trunc('milliseconds', $2::timestamptz)",
+              params: [id, ifMatch.toISOString()],
             });
-            const existRes = await this.db.executeQuery<{ id: string }>(
+            const matchRes = await exec.executeQuery<{ id: string }>(
               CompiledQuery.raw(
-                `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${existScope.sql}`,
-                existScope.params,
+                `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${matchScope.sql}`,
+                matchScope.params,
               ),
             );
-            if (existRes.rows.length > 0) {
+            if (matchRes.rows.length === 0) {
               throw new DataError("RECORD_CHANGED", "Record was modified by another user");
             }
           }
-          throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+
+          const deletedArchive = await exec
+            .deleteFrom("_sys_record_archives")
+            .where("model_id", "=", rt.modelId)
+            .where("record_id", "=", id)
+            .returning("record_id")
+            .executeTakeFirst();
+          if (!deletedArchive) {
+            throw new DataError("RECORD_NOT_ARCHIVED", `Record "${id}" is not archived`);
+          }
+
+          await insertRecordHistory(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            recordId: id,
+            companyId: rt.scope === "company" ? companyId : null,
+            action: "restore",
+            actorId: userId,
+            changes: {},
+          });
+
+          return serializeRow({ ...row, archived_at: null }, rt);
+        };
+
+        if (!this.db.isTransaction) {
+          return this.db.transaction().execute((trx) => runRestore(trx));
         }
-        return serializeRow(row, rt);
+        return runRestore(this.db);
       },
       this.logError,
     );
@@ -408,6 +658,7 @@ export class RecordService {
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
     ifMatch: Date | null = null,
+    userId: string | null = null,
   ): Promise<void> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -418,39 +669,62 @@ export class RecordService {
       runtime,
       "delete",
       async (rt) => {
-        const params: unknown[] = [id];
-        let whereCondition = '"id" = $1';
-        if (ifMatch !== null) {
-          params.push(ifMatch.toISOString());
-          whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', $2::timestamptz)`;
-        }
-
-        const scoped = applyCompanyScope(rt, companyId, {
-          sql: whereCondition,
-          params,
-        });
-        const sqlText = `DELETE FROM ${tableRefSql(rt)} WHERE ${scoped.sql} RETURNING "id"`;
-        const result = await this.db.executeQuery<{ id: string }>(
-          CompiledQuery.raw(sqlText, scoped.params),
-        );
-        if (result.rows.length === 0) {
-          if (ifMatch !== null) {
-            const existScope = applyCompanyScope(rt, companyId, {
-              sql: '"id" = $1',
-              params: [id],
-            });
-            const existRes = await this.db.executeQuery<{ id: string }>(
-              CompiledQuery.raw(
-                `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${existScope.sql}`,
-                existScope.params,
-              ),
-            );
-            if (existRes.rows.length > 0) {
-              throw new DataError("RECORD_CHANGED", "Record was modified by another user");
-            }
+        const runDelete = async (exec: DbExecutor): Promise<void> => {
+          if (rt.softDelete) {
+            await this.archiveInTrx(exec, rt, id, userId, companyId, ifMatch);
+            return;
           }
-          throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+
+          const params: unknown[] = [id];
+          let whereCondition = '"id" = $1';
+          if (ifMatch !== null) {
+            params.push(ifMatch.toISOString());
+            whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', $2::timestamptz)`;
+          }
+
+          const scoped = applyCompanyScope(rt, companyId, {
+            sql: whereCondition,
+            params,
+          });
+          const sqlText = `DELETE FROM ${tableRefSql(rt)} WHERE ${scoped.sql} RETURNING "id"`;
+          const result = await exec.executeQuery<{ id: string }>(
+            CompiledQuery.raw(sqlText, scoped.params),
+          );
+          if (result.rows.length === 0) {
+            if (ifMatch !== null) {
+              const existScope = applyCompanyScope(rt, companyId, {
+                sql: '"id" = $1',
+                params: [id],
+              });
+              const existRes = await exec.executeQuery<{ id: string }>(
+                CompiledQuery.raw(
+                  `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${existScope.sql}`,
+                  existScope.params,
+                ),
+              );
+              if (existRes.rows.length > 0) {
+                throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+              }
+            }
+            throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+          }
+
+          await insertRecordHistory(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            recordId: id,
+            companyId: rt.scope === "company" ? companyId : null,
+            action: "delete",
+            actorId: userId,
+            changes: {},
+          });
+        };
+
+        if (!this.db.isTransaction) {
+          await this.db.transaction().execute((trx) => runDelete(trx));
+          return;
         }
+        await runDelete(this.db);
       },
       this.logError,
     );

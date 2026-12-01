@@ -40,6 +40,7 @@ export const CatalogModelSchema = z.object({
   revision: z.number().int(),
   displayField: z.string().nullable().optional(),
   defaultColumns: z.array(z.string()).nullable().optional(),
+  softDelete: z.boolean().optional(),
   permissions: CatalogPermissionsSchema,
   fields: z.array(CatalogFieldSchema),
   uiRules: z.array(CatalogUiRuleSchema).optional(),

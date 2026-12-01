@@ -462,9 +462,14 @@ describe("RecordService CRUD & error mapping (integration)", () => {
       fields: [{ apiName: "name", label: "Name", type: "text", required: true }],
     });
 
-    const spy = vi
-      .spyOn(db, "executeQuery")
-      .mockRejectedValueOnce(new Error("syntax error at or near SELECT tbl_secret"));
+    const spy = vi.spyOn(db, "transaction").mockImplementationOnce(
+      () =>
+        ({
+          execute: async () => {
+            throw new Error("syntax error at or near SELECT tbl_secret");
+          },
+        }) as never,
+    );
 
     let caught: unknown;
     try {

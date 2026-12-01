@@ -1,4 +1,6 @@
 import {
+  ARCHIVED_FILTER_VALUES,
+  type ArchivedFilter,
   type CatalogModel,
   type DataRecord,
   UI_SYSTEM_COLUMN_NAMES,
@@ -223,6 +225,7 @@ function RecordListView({
         },
         page: 1,
         size: decoded.size,
+        archived: decoded.archived,
       };
       latestStateRef.current = nextState;
       const encoded = encodeListUrlState(nextState);
@@ -238,6 +241,7 @@ function RecordListView({
     decoded.filter,
     decoded.q,
     decoded.size,
+    decoded.archived,
     rawSearchStr,
     setSearchParams,
   ]);
@@ -259,6 +263,7 @@ function RecordListView({
     size: decoded.size,
     q: decoded.q,
     filter: decoded.filter,
+    archived: decoded.archived,
     onStaleCatalogDetected: handleStaleCatalogDetected,
   });
 
@@ -378,6 +383,16 @@ function RecordListView({
       ...current,
       q: "",
       filter: { match: "all", conditions: [] },
+      archived: "active",
+      page: 1,
+    });
+  }
+
+  function handleArchivedChange(nextArchived: ArchivedFilter): void {
+    const current = latestStateRef.current;
+    applyUrlState({
+      ...current,
+      archived: nextArchived,
       page: 1,
     });
   }
@@ -388,7 +403,9 @@ function RecordListView({
 
   const rows = listQuery.data?.data ?? [];
   const hasActiveFilterOrSearch =
-    decoded.q.trim().length > 0 || decoded.filter.conditions.length > 0;
+    decoded.q.trim().length > 0 ||
+    decoded.filter.conditions.length > 0 ||
+    (decoded.archived ?? "active") !== "active";
   const isEmptyResult = !listQuery.isInitialLoading && !listQuery.pageError && rows.length === 0;
 
   return (
@@ -420,6 +437,21 @@ function RecordListView({
             onToggleColumn={handleToggleColumn}
             onResetColumns={handleResetColumns}
           />
+          {model.softDelete && (
+            <select
+              aria-label={t("records.archivedFilterLabel")}
+              data-testid="archived-filter-select"
+              value={decoded.archived ?? "active"}
+              onChange={(e) => handleArchivedChange(e.target.value as ArchivedFilter)}
+              className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {ARCHIVED_FILTER_VALUES.map((val) => (
+                <option key={val} value={val}>
+                  {t(`records.archivedFilter.${val}`)}
+                </option>
+              ))}
+            </select>
+          )}
           {model.permissions.create && (
             <Button asChild size="sm" data-testid="new-record-btn" className="gap-1.5">
               <Link to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`}>

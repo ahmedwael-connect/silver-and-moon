@@ -1,4 +1,6 @@
 import {
+  ARCHIVED_FILTER_VALUES,
+  type ArchivedFilter,
   type CatalogField,
   type CatalogModel,
   type FieldType,
@@ -45,6 +47,7 @@ export interface ListUrlState {
   sort: SortEntry[];
   page: number;
   size: PageSize;
+  archived?: ArchivedFilter;
 }
 
 export interface DecodedListUrlState extends ListUrlState {
@@ -62,6 +65,7 @@ export const DEFAULT_LIST_URL_STATE: ListUrlState = {
   sort: [],
   page: 1,
   size: DEFAULT_PAGE_SIZE,
+  archived: "active",
 };
 
 const RawUiFilterConditionSchema = z
@@ -432,12 +436,23 @@ export function decodeListUrlState(
     }
   }
 
+  let archived: ArchivedFilter = "active";
+  const rawArchived = searchParams.get("archived");
+  if (rawArchived !== null && rawArchived !== "") {
+    if ((ARCHIVED_FILTER_VALUES as readonly string[]).includes(rawArchived)) {
+      archived = rawArchived as ArchivedFilter;
+    } else {
+      hadInvalidUrlState = true;
+    }
+  }
+
   return {
     q,
     filter,
     sort,
     page,
     size,
+    ...(archived !== "active" ? { archived } : {}),
     hadInvalidUrlState,
   };
 }
@@ -461,6 +476,9 @@ export function encodeListUrlState(state: ListUrlState): URLSearchParams {
   }
   if (state.size !== DEFAULT_PAGE_SIZE) {
     params.set("size", String(state.size));
+  }
+  if (state.archived && state.archived !== "active") {
+    params.set("archived", state.archived);
   }
   return params;
 }

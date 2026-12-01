@@ -2036,3 +2036,26 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5a`, confirm GitHub Actions CI green.
 
 **Test totals:** server `465 tests in 63 files`, shared `1 tests in 1 files`, web unit `76 tests in 17 files`, web E2E `153 tests in 16 files`.
+
+## T7.5b.0–T7.5b.4 — M7.5b Record History (Audit Trail) & Soft Delete (Archive & Restore) — 2026-12-01
+
+**Built:**
+
+- Archived `docs/briefs/M7.5b.md`, registered `D01`–`D56`, `V01`–`V68`, `M01`–`M38` in `scripts/verify-gate.mjs` (`522/522`), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5a` `2d17c68` and setting next migration `014`).
+- Updated `packages/shared` (`metadata.ts`, `catalog.ts`, `data.ts`, `errors.ts`): `softDelete` on `ModelSettingsSchema` / `UpdateModelSettingsInputSchema` / `CatalogModelSchema`, `RECORD_HISTORY_ACTIONS`, `RecordHistoryEntrySchema`, `RecordHistoryListResponseSchema`, `ARCHIVED_FILTER_VALUES`, `DataRecordSchema.archivedAt`, and `RECORD_ARCHIVED` / `RECORD_NOT_ARCHIVED` / `SOFT_DELETE_NOT_ENABLED`.
+- Added migration `apps/server/src/db/migrations/013_history_and_archives.ts` (`_sys_record_history` with `clock_timestamp()` default & `_sys_record_archives`), `apps/server/src/data/history.ts` (`computeFieldDiff`, `insertRecordHistory`, `listRecordHistory`), `softDelete` preservation in `metadata/settings.ts`, `ModelRuntime.softDelete` & `CatalogModel.softDelete`, transactional history & archive/restore in `data/service.ts` / `data/query.ts` / `data/permissions.ts` / `routes/data.ts`, and `actor.id` propagation in `scripting/dispatcher.ts`.
+- Added web support (`lib/api/data.ts`, `lib/query-keys.ts`, `ModelSettingsPanel.tsx` + `model-settings.ts`, `list-state.ts` + `useRecordList.ts` + `record-list.tsx` + `DataTable.tsx`, `history-helpers.ts`, `RecordHistoryPanel.tsx`, `RecordDialogs.tsx`, `record-form.tsx`, and 100% EN/AR translations in `en.json` / `ar.json`).
+- Added server gate tests `apps/server/test/m7.5b.history-soft-delete.gate.test.ts` (`D47`–`D56`), web unit tests `apps/web/src/test/m7.5b.gate.test.tsx` (`V65`–`V68`), and E2E gate suite `apps/web/e2e/m7.5b.history-soft-delete.spec.ts` (`M35`–`M38`).
+
+**Tested (Full M7.5b Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`522/522` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server test -- --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `475` server in `64` files, `80` web unit in `18` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`157 passed`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5b.history-soft-delete.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (20.0s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — sidecar `_sys_record_archives` & `_sys_record_history` with `clock_timestamp()`, logical `apiName` diffs with preserved hard-delete audit trail, and `softDelete` archive/restore + `If-Match` semantics.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5b`, confirm GitHub Actions CI green.
+
+**Test totals:** server `475 tests in 64 files`, shared `1 tests in 1 files`, web unit `80 tests in 18 files`, web E2E `157 tests in 17 files`.

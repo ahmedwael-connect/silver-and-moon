@@ -60,8 +60,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7a       | Done   | Offline-capable Monaco Script Editor (`/builder/scripts`), live catalog `.d.ts` (`GET /meta/scripts/types`), unsaved dry-run, version diff & logs         |
 | M7b       | Done   | Builder UI for Declarative Rules (`ModelRulesCard`), Custom Actions (`ModelActionsCard`), and Transient Wizards (`/builder/wizards` + Live Preview)       |
 | M7.5a     | Done   | Persistent field defaults, blank-required-text guard, race-safe sequences (`_sys_sequences`/`_sys_sequence_counters`, `seq.next`), & Builder Sequences UI |
+| M7.5b     | Done   | Record History (`_sys_record_history` with logical `apiName` diffs) & Soft Delete (`_sys_record_archives`, `softDelete` setting, archive/restore, & UI)   |
 
-**Current Test Totals:** 465 tests in 63 files (`apps/server`), 1 test in 1 file (`packages/shared`), 76 unit tests in 17 files (`apps/web`), 153 Playwright E2E tests in 16 files (`apps/web`).
+**Current Test Totals:** 475 tests in 64 files (`apps/server`), 1 test in 1 file (`packages/shared`), 80 unit tests in 18 files (`apps/web`), 157 Playwright E2E tests in 17 files (`apps/web`).
 
 ## Architectural Invariants
 

@@ -193,6 +193,7 @@ export interface DataRecord extends Record<string, unknown> {
   updatedAt?: string;
   createdBy?: string | null;
   updatedBy?: string | null;
+  archivedAt?: string | null;
 }
 
 export const DataRecordSchema = z
@@ -202,8 +203,38 @@ export const DataRecordSchema = z
     updatedAt: z.string().optional(),
     createdBy: z.string().nullable().optional(),
     updatedBy: z.string().nullable().optional(),
+    archivedAt: z.string().nullable().optional(),
   })
   .passthrough();
+
+export const ARCHIVED_FILTER_VALUES = ["active", "all", "only"] as const;
+export const ArchivedFilterSchema = z.enum(ARCHIVED_FILTER_VALUES);
+export type ArchivedFilter = z.infer<typeof ArchivedFilterSchema>;
+
+export const RECORD_HISTORY_ACTIONS = ["create", "update", "delete", "archive", "restore"] as const;
+export const RecordHistoryActionSchema = z.enum(RECORD_HISTORY_ACTIONS);
+export type RecordHistoryAction = z.infer<typeof RecordHistoryActionSchema>;
+
+export const RecordHistoryChangeSchema = z.object({
+  old: z.unknown(),
+  new: z.unknown(),
+});
+export type RecordHistoryChange = z.infer<typeof RecordHistoryChangeSchema>;
+
+export const RecordHistoryEntrySchema = z.object({
+  id: z.string(),
+  action: RecordHistoryActionSchema,
+  actorId: z.string().nullable(),
+  changes: z.record(z.string(), RecordHistoryChangeSchema),
+  createdAt: z.string(),
+});
+export type RecordHistoryEntry = z.infer<typeof RecordHistoryEntrySchema>;
+
+export const RecordHistoryListResponseSchema = z.object({
+  data: z.array(RecordHistoryEntrySchema),
+  page: DataPageMetaSchema,
+});
+export type RecordHistoryListResponse = z.infer<typeof RecordHistoryListResponseSchema>;
 
 export interface ListDataResponse<T = DataRecord> {
   data: T[];

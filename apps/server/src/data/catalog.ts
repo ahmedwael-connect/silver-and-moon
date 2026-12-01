@@ -317,6 +317,7 @@ export class CatalogService {
         revision: m.revision,
         displayField,
         defaultColumns,
+        softDelete: Boolean(parsedSettings.softDelete),
         permissions: perms,
         fields: fieldsByModel.get(m.id) ?? [],
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],

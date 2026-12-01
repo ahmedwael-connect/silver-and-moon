@@ -429,6 +429,33 @@ export function ModelSettingsPanel({
           )}
         </div>
 
+        <div className="space-y-2 border-t border-border pt-4">
+          <div className="flex items-start gap-2.5">
+            <input
+              id="settings-soft-delete"
+              type="checkbox"
+              checked={Boolean(formState.softDelete)}
+              disabled={controlsDisabled}
+              data-testid="settings-soft-delete-checkbox"
+              onChange={(e) =>
+                setFormState((prev) => ({
+                  ...prev,
+                  softDelete: e.target.checked,
+                }))
+              }
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-input text-primary focus:ring-2 focus:ring-ring disabled:cursor-not-allowed"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="settings-soft-delete" className="cursor-pointer text-sm font-medium">
+                {t("builder.settings.softDeleteLabel")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t("builder.settings.softDeleteHelp")}
+              </p>
+            </div>
+          </div>
+        </div>
+
         <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
           <Button
             type="button"

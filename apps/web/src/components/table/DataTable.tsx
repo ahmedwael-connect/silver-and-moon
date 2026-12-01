@@ -9,6 +9,7 @@ import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tan
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactElement, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CELL_RENDERERS, isRightAlignedFieldType } from "@/features/records/cell-renderers";
 import { formatDateTime } from "@/features/records/format";
@@ -232,6 +233,7 @@ export function DataTable({
                     tabIndex={0}
                     data-testid="record-row"
                     data-record-id={row.original.id}
+                    data-archived={typeof row.original.archivedAt === "string" ? "true" : undefined}
                     onClick={() => onRowActivate?.(row.original)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && e.target === e.currentTarget) {
@@ -239,12 +241,16 @@ export function DataTable({
                         onRowActivate?.(row.original);
                       }
                     }}
-                    className="cursor-pointer transition-colors hover:bg-muted/40 focus:bg-accent/50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring"
+                    className={cn(
+                      "cursor-pointer transition-colors hover:bg-muted/40 focus:bg-accent/50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring",
+                      typeof row.original.archivedAt === "string" && "opacity-75",
+                    )}
                   >
-                    {row.getVisibleCells().map((cell) => {
+                    {row.getVisibleCells().map((cell, cellIdx) => {
                       const colSpec = columns.find((c) => c.id === cell.column.id);
                       const isRight =
                         colSpec?.field !== undefined && isRightAlignedFieldType(colSpec.field.type);
+                      const isRowArchived = typeof row.original.archivedAt === "string";
                       return (
                         <td
                           key={cell.id}
@@ -255,6 +261,15 @@ export function DataTable({
                           )}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {cellIdx === 0 && isRowArchived && (
+                            <Badge
+                              variant="secondary"
+                              data-testid="archived-row-badge"
+                              className="ms-2"
+                            >
+                              {t("records.archivedBadge")}
+                            </Badge>
+                          )}
                         </td>
                       );
                     })}

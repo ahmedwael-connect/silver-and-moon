@@ -11,6 +11,7 @@ import { ApiError, getErrorMessage } from "@/lib/errors";
 export interface ModelSettingsFormState {
   displayFieldId: string | null;
   defaultColumnIds: string[] | null;
+  softDelete?: boolean;
 }
 
 export interface ModelSettingsValidationResult {
@@ -82,6 +83,7 @@ export function modelSettingsToFormState(
   return {
     displayFieldId,
     defaultColumnIds,
+    ...(model.settings?.softDelete !== undefined ? { softDelete: model.settings.softDelete } : {}),
   };
 }
 
@@ -89,6 +91,9 @@ export function isModelSettingsDirty(
   initial: ModelSettingsFormState,
   current: ModelSettingsFormState,
 ): boolean {
+  if (Boolean(initial.softDelete) !== Boolean(current.softDelete)) {
+    return true;
+  }
   if (initial.displayFieldId !== current.displayFieldId) {
     return true;
   }
@@ -210,6 +215,7 @@ export function formStateToSettingsPayload(
     baseRevision,
     displayFieldId: form.displayFieldId,
     defaultColumnIds: form.defaultColumnIds ? [...form.defaultColumnIds] : null,
+    ...(form.softDelete !== undefined ? { softDelete: form.softDelete } : {}),
   };
 }
 

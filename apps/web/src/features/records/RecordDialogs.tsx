@@ -14,6 +14,7 @@ export interface DeleteRecordDialogProps {
   open: boolean;
   modelLabel: string;
   isDeleting: boolean;
+  isSoftDelete?: boolean;
   errorMessage: string | null;
   onConfirm: () => void;
   onCancel: () => void;
@@ -23,6 +24,7 @@ export function DeleteRecordDialog({
   open,
   modelLabel,
   isDeleting,
+  isSoftDelete = false,
   errorMessage,
   onConfirm,
   onCancel,
@@ -39,9 +41,13 @@ export function DeleteRecordDialog({
     >
       <DialogContent data-testid="delete-record-dialog">
         <DialogHeader>
-          <DialogTitle>{t("form.deleteDialog.title")}</DialogTitle>
+          <DialogTitle>
+            {isSoftDelete ? t("records.archiveDialog.title") : t("form.deleteDialog.title")}
+          </DialogTitle>
           <DialogDescription>
-            {t("form.deleteDialog.description", { model: modelLabel })}
+            {isSoftDelete
+              ? t("records.archiveDialog.description", { model: modelLabel })
+              : t("form.deleteDialog.description", { model: modelLabel })}
           </DialogDescription>
         </DialogHeader>
         {errorMessage && (
@@ -70,7 +76,13 @@ export function DeleteRecordDialog({
             data-testid="delete-confirm-btn"
             onClick={onConfirm}
           >
-            {isDeleting ? t("form.deleting") : t("form.actions.confirmDelete")}
+            {isDeleting
+              ? isSoftDelete
+                ? t("records.archiving")
+                : t("form.deleting")
+              : isSoftDelete
+                ? t("records.archiveDialog.confirm")
+                : t("form.actions.confirmDelete")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,8 +1,11 @@
 import {
+  type ArchivedFilter,
   DataRecordSchema,
   type FilterNode,
   type ListDataResponse,
   ListDataResponseSchema,
+  type RecordHistoryListResponse,
+  RecordHistoryListResponseSchema,
   type SingleDataResponse,
 } from "@erp/shared";
 import { z } from "zod";
@@ -23,6 +26,7 @@ export interface FetchRecordListParams {
   limit: number;
   offset: number;
   withTotal?: boolean;
+  archived?: ArchivedFilter;
 }
 
 export async function fetchRecordList(
@@ -47,6 +51,9 @@ export async function fetchRecordList(
   qs.set("offset", String(params.offset));
   if (params.withTotal !== false) {
     qs.set("withTotal", "true");
+  }
+  if (params.archived && params.archived !== "active") {
+    qs.set("archived", params.archived);
   }
 
   const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}?${qs.toString()}`;
@@ -133,5 +140,68 @@ export async function deleteRecord(params: DeleteRecordParams): Promise<void> {
     method: "DELETE",
     companyId: params.companyId,
     ...(params.ifMatch ? { headers: { "If-Match": `"${params.ifMatch}"` } } : {}),
+  });
+}
+
+export interface ArchiveRestoreRecordParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  id: string;
+  ifMatch?: string | null;
+}
+
+export async function archiveRecord(
+  params: ArchiveRestoreRecordParams,
+): Promise<SingleDataResponse> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/${encodeURIComponent(params.id)}/archive`;
+  return apiRequest<SingleDataResponse>(path, {
+    method: "POST",
+    companyId: params.companyId,
+    body: {},
+    schema: SingleDataResponseSchema,
+    ...(params.ifMatch ? { headers: { "If-Match": `"${params.ifMatch}"` } } : {}),
+  });
+}
+
+export async function restoreRecord(
+  params: ArchiveRestoreRecordParams,
+): Promise<SingleDataResponse> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/${encodeURIComponent(params.id)}/restore`;
+  return apiRequest<SingleDataResponse>(path, {
+    method: "POST",
+    companyId: params.companyId,
+    body: {},
+    schema: SingleDataResponseSchema,
+    ...(params.ifMatch ? { headers: { "If-Match": `"${params.ifMatch}"` } } : {}),
+  });
+}
+
+export interface FetchRecordHistoryParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  id: string;
+  limit?: number;
+  offset?: number;
+}
+
+export async function fetchRecordHistory(
+  params: FetchRecordHistoryParams,
+  signal?: AbortSignal,
+): Promise<RecordHistoryListResponse> {
+  const qs = new URLSearchParams();
+  if (params.limit !== undefined) {
+    qs.set("limit", String(params.limit));
+  }
+  if (params.offset !== undefined) {
+    qs.set("offset", String(params.offset));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/${encodeURIComponent(params.id)}/history${suffix}`;
+  return apiRequest<RecordHistoryListResponse>(path, {
+    companyId: params.companyId,
+    schema: RecordHistoryListResponseSchema,
+    ...(signal ? { signal } : {}),
   });
 }

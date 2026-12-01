@@ -1,4 +1,4 @@
-import type { CatalogModel, ListDataResponse } from "@erp/shared";
+import type { ArchivedFilter, CatalogModel, ListDataResponse } from "@erp/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
@@ -50,6 +50,7 @@ export interface UseRecordListOptions {
   size: PageSize;
   q: string;
   filter: UiFilterState;
+  archived?: ArchivedFilter;
   onStaleCatalogDetected: () => void;
 }
 
@@ -74,6 +75,7 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
     size,
     q,
     filter,
+    archived = "active",
     onStaleCatalogDetected,
   } = options;
 
@@ -102,8 +104,9 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
       limit,
       offset,
       withTotal: true,
+      archived,
     };
-  }, [visibleColumnIds, model, sort, filter, q, size, page]);
+  }, [visibleColumnIds, model, sort, filter, q, size, page, archived]);
 
   const query = useQuery({
     queryKey: queryKeys.data.list(companyCode, appApiName, model.apiName, queryParams),
@@ -120,6 +123,7 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
           limit: queryParams.limit,
           offset: queryParams.offset,
           withTotal: true,
+          archived: queryParams.archived,
         },
         signal,
       ),

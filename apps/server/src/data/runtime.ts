@@ -45,6 +45,7 @@ export interface ModelRuntime {
   modelApiName: string;
   scope: ModelScope;
   revision: number;
+  softDelete: boolean;
   physicalSchema: string;
   physicalTable: string;
   fields: readonly RuntimeField[];
@@ -165,6 +166,7 @@ export class ModelRuntimeCache {
       modelApiName: full.apiName,
       scope: full.scope,
       revision: full.revision,
+      softDelete: Boolean(full.settings?.softDelete),
       physicalSchema,
       physicalTable,
       fields,
