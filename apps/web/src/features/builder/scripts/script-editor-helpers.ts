@@ -42,6 +42,12 @@ export const SCRIPT_STARTER_TEMPLATES: Record<ScriptTrigger, string> = {
     'ui.toast("Action completed", "success");',
     "return { ok: true };",
   ].join("\n"),
+  scheduled: [
+    "// Runs asynchronously in a background job or on a UTC cron schedule.",
+    "// Access ctx.payload for job input and use db.* / seq.next() / jobs.enqueue().",
+    'log.info("Scheduled/background script running", ctx.payload);',
+    "return { ok: true };",
+  ].join("\n"),
 };
 
 export type ParseSampleJsonResult =

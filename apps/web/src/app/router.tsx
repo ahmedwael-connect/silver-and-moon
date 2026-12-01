@@ -13,6 +13,7 @@ import { BuilderModelDetailPage } from "@/routes/builder-model-detail";
 import { BuilderModelsPage } from "@/routes/builder-models";
 import { CreateModelWizardPage } from "@/routes/builder-new-model";
 import { BuilderScriptEditorPage } from "@/routes/builder-script-editor";
+import { BuilderSchedulesPage } from "@/routes/builder-schedules";
 import { BuilderScriptsPage } from "@/routes/builder-scripts";
 import { BuilderSequencesPage } from "@/routes/builder-sequences";
 import { BuilderWizardEditorPage } from "@/routes/builder-wizard-editor";
@@ -24,6 +25,7 @@ import { RecordListPage } from "@/routes/record-list";
 import { SettingsChangeLogPage } from "@/routes/settings-change-log";
 import { SettingsCompaniesPage } from "@/routes/settings-companies";
 import { SettingsHomePage } from "@/routes/settings-home";
+import { SettingsJobsPage } from "@/routes/settings-jobs";
 import { SettingsRolesPage } from "@/routes/settings-roles";
 import { SettingsSecurityLogPage } from "@/routes/settings-security-log";
 import { SettingsUserDetailPage } from "@/routes/settings-user-detail";
@@ -88,6 +90,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "wizards", element: <BuilderWizardsPage /> },
                   { path: "wizards/:wizardId", element: <BuilderWizardEditorPage /> },
                   { path: "sequences", element: <BuilderSequencesPage /> },
+                  { path: "schedules", element: <BuilderSchedulesPage /> },
                   { path: "apps/:app", element: <BuilderModelsPage /> },
                   { path: "apps/:app/new-model", element: <CreateModelWizardPage /> },
                   { path: "apps/:app/models/:model", element: <BuilderModelDetailPage /> },
@@ -105,6 +108,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "roles", element: <SettingsRolesPage /> },
                   { path: "change-log", element: <SettingsChangeLogPage /> },
                   { path: "security-log", element: <SettingsSecurityLogPage /> },
+                  { path: "jobs", element: <SettingsJobsPage /> },
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },

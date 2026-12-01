@@ -6,6 +6,7 @@ import { type ListQueryInput, QueryService } from "../data/query.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import type { Database, DbClient } from "../db/client.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import { JobService } from "../jobs/service.js";
 import { SequenceService } from "../sequences/service.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
@@ -273,6 +274,88 @@ export function createSdkHostHandlers(
         name,
         companyId,
       });
+    },
+
+    "jobs.enqueue": async (rawArgs) => {
+      assertWritable();
+      recordDbCall();
+      if (!appId) {
+        throw new ScriptError("INVALID_INPUT", "Job enqueue requires an app context", 400);
+      }
+      const args = asRecordObject(rawArgs);
+      const scriptName = asNonEmptyString(args.scriptName, "scriptName");
+      const payload =
+        args.payload !== undefined && args.payload !== null ? asRecordObject(args.payload) : {};
+      const opts =
+        args.options !== undefined && args.options !== null ? asRecordObject(args.options) : {};
+
+      let delaySeconds = 0;
+      if (opts.delaySeconds !== undefined && opts.delaySeconds !== null) {
+        if (
+          typeof opts.delaySeconds !== "number" ||
+          !Number.isFinite(opts.delaySeconds) ||
+          opts.delaySeconds < 0
+        ) {
+          throw new ScriptError(
+            "INVALID_INPUT",
+            "options.delaySeconds must be a non-negative number",
+            400,
+          );
+        }
+        delaySeconds = opts.delaySeconds;
+      }
+
+      let dedupeKey: string | null = null;
+      if (opts.dedupeKey !== undefined && opts.dedupeKey !== null) {
+        dedupeKey = asNonEmptyString(opts.dedupeKey, "options.dedupeKey");
+      }
+
+      let maxAttempts = 3;
+      if (opts.maxAttempts !== undefined && opts.maxAttempts !== null) {
+        if (
+          typeof opts.maxAttempts !== "number" ||
+          !Number.isInteger(opts.maxAttempts) ||
+          opts.maxAttempts < 1 ||
+          opts.maxAttempts > 20
+        ) {
+          throw new ScriptError(
+            "INVALID_INPUT",
+            "options.maxAttempts must be an integer between 1 and 20",
+            400,
+          );
+        }
+        maxAttempts = opts.maxAttempts;
+      }
+
+      const targetScript = await trx
+        .selectFrom("_sys_scripts")
+        .select(["id"])
+        .where("app_id", "=", appId)
+        .where("name", "=", scriptName)
+        .executeTakeFirst();
+
+      if (!targetScript) {
+        throw new ScriptError(
+          "SCRIPT_NOT_FOUND",
+          `Script "${scriptName}" not found in app "${appId}"`,
+          404,
+        );
+      }
+
+      const runAt = delaySeconds > 0 ? new Date(Date.now() + delaySeconds * 1000) : new Date();
+      const enqueued = await JobService.enqueueJob(trx, {
+        kind: "script",
+        appId,
+        scriptId: targetScript.id,
+        companyId,
+        actorId: actor.id,
+        payload,
+        dedupeKey,
+        maxAttempts,
+        runAt,
+      });
+
+      return enqueued.id;
     },
   };
 }

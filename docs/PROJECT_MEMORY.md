@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M7.5c` (Status Workflows) in progress; `M7.5b` (`569a0fd`) accepted and CI green.
-- **Next DB migration number:** `015` (migrations `001`–`014` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M7.5b` (`569a0fd`) confirmed green.
+- **Current milestone:** `M7.5d` (Transactional Outbox, Background Jobs & Scheduled Scripts) in progress; `M7.5c` (`269a82f`) accepted and CI green.
+- **Next DB migration number:** `016` (migrations `001`–`015` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M7.5c` (`269a82f`) confirmed green.
 
 ---
 
@@ -72,7 +72,7 @@
 | `W`    | Web unit (M4.1)                                                                         | `W01`–`W10`                   |
 | `E`    | End-to-end (M4.1)                                                                       | `E01`–`E13`                   |
 | `X`    | Guards & regressions                                                                    | `X01`–`X03`                   |
-| `V`    | Pure web logic (continuous)                                                             | `V01`–`V72` (next: **`V73`**) |
+| `V`    | Pure web logic (continuous)                                                             | `V01`–`V76` (next: **`V77`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                                                                | `I01`–`I08`                   |
 | `L`    | List views E2E (M4.2)                                                                   | `L01`–`L15`                   |
 | `R`    | `If-Match` concurrency (M4.3)                                                           | `R01`–`R06`                   |
@@ -87,8 +87,8 @@
 | `U`    | Admin server (M4.5a–M4.5b)                                                              | `U01`–`U012`                  |
 | `Z`    | Admin E2E (M4.5a–M4.5b)                                                                 | `Z01`–`Z28`                   |
 | `O`    | Operations & self-hosting (M4.6)                                                        | `O01`–`O06`                   |
-| `T`    | Scripting runtime, SDK, hooks, rules & editor (`M5a`–`M5c`, `M7a`)                      | `T01`–`T49`                   |
-| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5c`) | `M01`–`M42`                   |
+| `T`    | Scripting runtime, SDK, hooks, rules, editor & jobs (`M5a`–`M5c`, `M7a`, `M7.5d`)       | `T01`–`T59`                   |
+| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5d`) | `M01`–`M46`                   |
 
 **Unused letters:** none.
 

@@ -148,6 +148,14 @@ export function generateScriptTypeDefinitions(
     "  next(name: string): string;",
     "};",
     "",
+    "declare const jobs: {",
+    "  enqueue(",
+    "    scriptName: string,",
+    "    payload?: Record<string, unknown>,",
+    "    options?: { delaySeconds?: number; dedupeKey?: string; maxAttempts?: number },",
+    "  ): string;",
+    "};",
+    "",
   ];
 
   const usedInterfaceNames = new Set<string>();

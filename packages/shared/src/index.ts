@@ -33,6 +33,7 @@ export * from "./data.js";
 export * from "./decimal.js";
 export * from "./errors.js";
 export * from "./expression.js";
+export * from "./jobs.js";
 export * from "./metadata.js";
 export * from "./rebuild.js";
 export * from "./routes.js";

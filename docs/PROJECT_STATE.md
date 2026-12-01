@@ -62,8 +62,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5a     | Done   | Persistent field defaults, blank-required-text guard, race-safe sequences (`_sys_sequences`/`_sys_sequence_counters`, `seq.next`), & Builder Sequences UI   |
 | M7.5b     | Done   | Record History (`_sys_record_history` with logical `apiName` diffs) & Soft Delete (`_sys_record_archives`, `softDelete` setting, archive/restore, & UI)     |
 | M7.5c     | Done   | Status Workflows (`_sys_workflows`, state machine transitions, `guardExpr`, `allowedRoles`, locked states, confirm + script actions, & `WorkflowStatusBar`) |
+| M7.5d     | Done   | Transactional Outbox, Background Jobs & Scheduled Scripts (`_sys_jobs`/`_sys_scheduled_jobs`, UTC cron parser, `JobWorker`, `jobs.enqueue`, UI)             |
 
-**Current Test Totals:** 485 tests in 65 files (`apps/server`), 1 test in 1 file (`packages/shared`), 84 unit tests in 19 files (`apps/web`), 161 Playwright E2E tests in 18 files (`apps/web`).
+**Current Test Totals:** 495 tests in 66 files (`apps/server`), 1 test in 1 file (`packages/shared`), 88 unit tests in 20 files (`apps/web`), 165 Playwright E2E tests in 19 files (`apps/web`).
 
 ## Architectural Invariants
 

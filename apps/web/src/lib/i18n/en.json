@@ -584,7 +584,8 @@
         "before_delete": "Before delete",
         "after_delete": "After delete",
         "field_change": "Field change",
-        "action": "Action"
+        "action": "Action",
+        "scheduled": "Scheduled / Job"
       },
       "create": {
         "title": "Create script",
@@ -923,6 +924,61 @@
         "nameInvalid": "API name must be lowercase letters, numbers, or underscores.",
         "scriptRequired": "An action script must be selected."
       }
+    },
+    "schedules": {
+      "navLabel": "Schedules",
+      "heading": "Scheduled Scripts",
+      "subtitle": "Configure UTC cron schedules that enqueue background script jobs.",
+      "newButton": "New schedule",
+      "createTitle": "New schedule",
+      "editTitle": "Edit schedule",
+      "dialogDescription": "Run a scheduled script automatically on a 5-field UTC cron cadence.",
+      "selectScriptPlaceholder": "Select a scheduled script...",
+      "nextRunPreview": "Next UTC run: {{time}}",
+      "nextRunLabel": "Next run",
+      "lastRunLabel": "Last run",
+      "neverRan": "Never",
+      "runNow": "Run now",
+      "enable": "Enable",
+      "disable": "Disable",
+      "createdToast": "Schedule created.",
+      "updatedToast": "Schedule updated.",
+      "deletedToast": "Schedule deleted.",
+      "runNowToast": "Job enqueued for immediate execution.",
+      "emptyTitle": "No schedules yet",
+      "emptyDescription": "Create a scheduled script and attach a UTC cron schedule here.",
+      "deleteTitle": "Delete schedule",
+      "deleteDescription": "Are you sure you want to delete \"{{name}}\"? Existing job history will be preserved.",
+      "filters": {
+        "app": "Application",
+        "allApps": "All apps",
+        "status": "Status",
+        "allStatuses": "All statuses"
+      },
+      "status": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      },
+      "fields": {
+        "app": "Application",
+        "script": "Scheduled script",
+        "name": "API name",
+        "label": "Label",
+        "cronExpr": "Cron expression (UTC)",
+        "maxAttempts": "Max attempts",
+        "enabled": "Enabled",
+        "payload": "Default payload (JSON)"
+      },
+      "errors": {
+        "appRequired": "Please select an application.",
+        "scriptRequired": "Please select a scheduled script.",
+        "invalidName": "API name must be lowercase letters, numbers, or underscores.",
+        "labelRequired": "Label is required.",
+        "invalidCron": "Enter a valid 5-field UTC cron expression (e.g. 0 * * * *).",
+        "invalidAttempts": "Max attempts must be an integer between 1 and 20.",
+        "payloadObject": "Payload must be a JSON object.",
+        "payloadJson": "Payload must be valid JSON."
+      }
     }
   },
   "settings": {
@@ -935,7 +991,8 @@
       "companies": "Companies",
       "roles": "Roles & permissions",
       "changeLog": "Change log",
-      "securityLog": "Security log"
+      "securityLog": "Security log",
+      "jobs": "Background jobs"
     },
     "home": {
       "heading": "Administration",
@@ -1284,6 +1341,51 @@
       "noResultsTitle": "No matching events",
       "noResultsDescription": "Try adjusting your event, email, or date filters.",
       "paginationSummary": "Showing {{from}}–{{to}} of {{total}} events"
+    },
+    "jobs": {
+      "heading": "Background Jobs",
+      "subtitle": "Inspect outbox and scheduled script jobs, view errors, and retry or cancel runs.",
+      "refresh": "Refresh",
+      "emptyTitle": "No background jobs",
+      "emptyDescription": "Enqueued outbox jobs and scheduled runs will appear here.",
+      "retriedToast": "Job queued for retry.",
+      "cancelledToast": "Job cancelled.",
+      "detailTitle": "Job Details",
+      "detailDuration": "Duration",
+      "detailError": "Last error",
+      "detailPayload": "Payload",
+      "detailResult": "Result",
+      "filters": {
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "kind": "Kind",
+        "allKinds": "All kinds"
+      },
+      "statuses": {
+        "pending": "Pending",
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "kinds": {
+        "script": "Outbox script",
+        "scheduled_script": "Scheduled script"
+      },
+      "columns": {
+        "script": "Script",
+        "kind": "Kind",
+        "status": "Status",
+        "attempts": "Attempts",
+        "runAt": "Run at",
+        "completedAt": "Completed at",
+        "actions": "Actions"
+      },
+      "actions": {
+        "inspect": "Inspect job",
+        "retry": "Retry",
+        "cancel": "Cancel"
+      }
     }
   },
   "actions": {
@@ -1391,6 +1493,11 @@
     "INVALID_WORKFLOW_TRANSITION": "This status transition is not allowed from the current state.",
     "WORKFLOW_GUARD_FAILED": "This transition's guard condition was not met.",
     "INVALID_INITIAL_STATE": "New records must start in the workflow's initial state.",
+    "JOB_NOT_FOUND": "The requested background job was not found.",
+    "JOB_INVALID_STATE": "This action is not allowed for the job's current status.",
+    "SCHEDULE_NOT_FOUND": "The requested schedule was not found.",
+    "SCHEDULE_NAME_TAKEN": "A schedule with that name already exists in this app.",
+    "INVALID_CRON_EXPRESSION": "The cron expression is invalid. Use 5 UTC fields (minute hour day month weekday).",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",

@@ -246,6 +246,13 @@ async function run(): Promise<void> {
           },
           _seqNext: function(name) {
             return callHost("seq.next", { name: name });
+          },
+          _jobsEnqueue: function(scriptName, payload, options) {
+            return callHost("jobs.enqueue", {
+              scriptName: scriptName,
+              payload: payload || {},
+              options: options || {}
+            });
           }
         });
       })
@@ -422,8 +429,56 @@ async function run(): Promise<void> {
     }
     const seqObj = seqCallRes.value;
 
+    let isDryRun = false;
+    try {
+      const parsedCtx = JSON.parse(data.ctxJson) as { dryRun?: unknown };
+      isDryRun = parsedCtx.dryRun === true;
+    } catch {
+      isDryRun = false;
+    }
+
+    const jobsBuilderRes = vm.evalCode(
+      `
+      (function(dbObj, isDryRun) {
+        "use strict";
+        return Object.freeze({
+          enqueue: function(scriptName, payload, options) {
+            if (isDryRun) {
+              var e = new Error("${HOST_ERR_PREFIX}" + JSON.stringify({
+                code: "SCRIPT_READ_ONLY",
+                message: "jobs.enqueue is not allowed in dry-run mode",
+                statusCode: 403
+              }));
+              e.code = "SCRIPT_READ_ONLY";
+              e.statusCode = 403;
+              throw e;
+            }
+            return dbObj._jobsEnqueue(scriptName, payload, options);
+          }
+        });
+      })
+      `,
+      "jobs-sdk.js",
+    );
+    if (jobsBuilderRes.error) {
+      const errDump = vm.dump(jobsBuilderRes.error);
+      jobsBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize jobs SDK: ${JSON.stringify(errDump)}`);
+    }
+    const jobsCallRes = vm.callFunction(jobsBuilderRes.value, vm.undefined, [
+      dbObj,
+      isDryRun ? vm.true : vm.false,
+    ]);
+    jobsBuilderRes.value.dispose();
+    if (jobsCallRes.error) {
+      const errDump = vm.dump(jobsCallRes.error);
+      jobsCallRes.error.dispose();
+      throw new Error(`Failed to construct jobs SDK: ${JSON.stringify(errDump)}`);
+    }
+    const jobsObj = jobsCallRes.value;
+
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -455,6 +510,7 @@ async function run(): Promise<void> {
       dbObj,
       uiObj,
       seqObj,
+      jobsObj,
       hostCallFn,
     ]);
 
@@ -466,6 +522,7 @@ async function run(): Promise<void> {
     dbObj.dispose();
     uiObj.dispose();
     seqObj.dispose();
+    jobsObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;

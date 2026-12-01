@@ -1,0 +1,406 @@
+import { randomUUID } from "node:crypto";
+import { getNextCronRun, type AuthUser, type JobDto, type ScriptRunStatus } from "@erp/shared";
+import { sql } from "kysely";
+import { PermissionService } from "../data/permissions.js";
+import type { ModelRuntimeCache } from "../data/runtime.js";
+import type { DbClient } from "../db/client.js";
+import { ScriptDispatcher, type HookBudget } from "../scripting/dispatcher.js";
+import { runSandboxedScript } from "../scripting/runner.js";
+import { createSdkHostHandlers } from "../scripting/sdk-handlers.js";
+import { ScriptService } from "../scripting/service.js";
+import type { SandboxWorkerResult } from "../scripting/worker.js";
+import { JobService } from "./service.js";
+
+export interface JobWorkerOptions {
+  pollIntervalMs?: number;
+  leaseTimeoutMs?: number;
+  workerId?: string;
+  onError?: (err: unknown) => void;
+}
+
+class JobScriptExecutionError extends Error {
+  constructor(public readonly runResult: SandboxWorkerResult) {
+    super(runResult.errorMessage ?? "Script execution failed");
+    this.name = "JobScriptExecutionError";
+  }
+}
+
+export class JobWorker {
+  private readonly pollIntervalMs: number;
+  private readonly leaseTimeoutMs: number;
+  private readonly workerId: string;
+  private readonly onError?: (err: unknown) => void;
+  private readonly jobService: JobService;
+  private readonly scriptService: ScriptService;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private running = false;
+  private activeTick: Promise<void> | null = null;
+
+  constructor(
+    private readonly db: DbClient,
+    private readonly runtimeCache: ModelRuntimeCache,
+    options: JobWorkerOptions = {},
+  ) {
+    this.pollIntervalMs = options.pollIntervalMs ?? 2000;
+    this.leaseTimeoutMs = options.leaseTimeoutMs ?? 60_000;
+    this.workerId = options.workerId ?? `worker-${randomUUID().slice(0, 8)}`;
+    if (options.onError) {
+      this.onError = options.onError;
+    }
+    this.jobService = new JobService(db);
+    this.scriptService = new ScriptService(db);
+  }
+
+  /**
+   * Reclaims `running` jobs whose `locked_at` lease has expired.
+   */
+  async reclaimStaleLeases(now: Date = new Date()): Promise<{ requeued: number; failed: number }> {
+    const cutoff = new Date(now.getTime() - this.leaseTimeoutMs);
+
+    const failedRows = await this.db
+      .updateTable("_sys_jobs")
+      .set({
+        status: "failed",
+        locked_at: null,
+        locked_by: null,
+        completed_at: now,
+        last_error: sql<string>`coalesce(last_error, 'Job lease expired after max attempts')`,
+        updated_at: now,
+      })
+      .where("status", "=", "running")
+      .where("locked_at", "<", cutoff)
+      .where(sql<boolean>`attempts >= max_attempts`)
+      .returning(["id"])
+      .execute();
+
+    const requeuedRows = await this.db
+      .updateTable("_sys_jobs")
+      .set({
+        status: "pending",
+        locked_at: null,
+        locked_by: null,
+        run_at: now,
+        last_error: sql<string>`coalesce(last_error, 'Job lease expired; requeued')`,
+        updated_at: now,
+      })
+      .where("status", "=", "running")
+      .where("locked_at", "<", cutoff)
+      .where(sql<boolean>`attempts < max_attempts`)
+      .returning(["id"])
+      .execute();
+
+    return {
+      requeued: requeuedRows.length,
+      failed: failedRows.length,
+    };
+  }
+
+  /**
+   * Claims due enabled scheduled jobs (`next_run_at <= now`), enqueues a `scheduled_script` job,
+   * and advances `last_run_at` and `next_run_at`.
+   */
+  async tickScheduler(now: Date = new Date()): Promise<number> {
+    return this.db.transaction().execute(async (trx) => {
+      const dueSchedules = await trx
+        .selectFrom("_sys_scheduled_jobs")
+        .selectAll()
+        .where("enabled", "=", true)
+        .where("next_run_at", "<=", now)
+        .forUpdate()
+        .skipLocked()
+        .execute();
+
+      for (const sched of dueSchedules) {
+        await JobService.enqueueJob(trx, {
+          kind: "scheduled_script",
+          appId: sched.app_id,
+          scriptId: sched.script_id,
+          scheduledJobId: sched.id,
+          companyId: sched.company_id,
+          actorId: sched.created_by,
+          payload: sched.payload,
+          maxAttempts: sched.max_attempts,
+          runAt: now,
+        });
+
+        const nextRunAt = getNextCronRun(sched.cron_expr, now);
+        await trx
+          .updateTable("_sys_scheduled_jobs")
+          .set({
+            last_run_at: now,
+            next_run_at: nextRunAt,
+            updated_at: now,
+          })
+          .where("id", "=", sched.id)
+          .execute();
+      }
+
+      return dueSchedules.length;
+    });
+  }
+
+  private async resolveActor(actorId: string | null): Promise<AuthUser> {
+    if (!actorId) {
+      return { id: "system", roles: ["admin"] };
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actorId)) {
+      return { id: actorId, roles: ["admin"] };
+    }
+    const roleRows = await this.db
+      .selectFrom("_sys_user_roles")
+      .select(["role"])
+      .where("user_id", "=", actorId)
+      .execute();
+    const roles = roleRows.map((r) => r.role);
+    return {
+      id: actorId,
+      roles: roles.length > 0 ? roles : ["admin"],
+    };
+  }
+
+  /**
+   * Atomically claims one due `pending` job via `FOR UPDATE SKIP LOCKED`, executes it in QuickJS,
+   * records `_sys_script_logs`, and marks it `completed` or reschedules/dead-letters on failure.
+   */
+  async processNextJob(
+    workerId: string = this.workerId,
+    now: Date = new Date(),
+  ): Promise<JobDto | null> {
+    const claimed = await this.db.transaction().execute(async (trx) => {
+      const next = await trx
+        .selectFrom("_sys_jobs")
+        .select(["id"])
+        .where("status", "=", "pending")
+        .where("run_at", "<=", now)
+        .orderBy("run_at", "asc")
+        .orderBy("created_at", "asc")
+        .limit(1)
+        .forUpdate()
+        .skipLocked()
+        .executeTakeFirst();
+
+      if (!next) {
+        return null;
+      }
+
+      return trx
+        .updateTable("_sys_jobs")
+        .set({
+          status: "running",
+          attempts: sql<number>`attempts + 1`,
+          locked_at: now,
+          locked_by: workerId,
+          updated_at: now,
+        })
+        .where("id", "=", next.id)
+        .returningAll()
+        .executeTakeFirstOrThrow();
+    });
+
+    if (!claimed) {
+      return null;
+    }
+
+    const markFailure = async (errorMessage: string): Promise<JobDto> => {
+      const finishedAt = new Date();
+      if (claimed.attempts >= claimed.max_attempts) {
+        await this.db
+          .updateTable("_sys_jobs")
+          .set({
+            status: "failed",
+            completed_at: finishedAt,
+            locked_at: null,
+            locked_by: null,
+            last_error: errorMessage,
+            updated_at: finishedAt,
+          })
+          .where("id", "=", claimed.id)
+          .execute();
+      } else {
+        const backoffSeconds = Math.min(300, 5 * Math.pow(2, claimed.attempts - 1));
+        const nextRunAt = new Date(now.getTime() + backoffSeconds * 1000);
+        await this.db
+          .updateTable("_sys_jobs")
+          .set({
+            status: "pending",
+            run_at: nextRunAt,
+            locked_at: null,
+            locked_by: null,
+            last_error: errorMessage,
+            updated_at: finishedAt,
+          })
+          .where("id", "=", claimed.id)
+          .execute();
+      }
+      return this.jobService.getJob(claimed.id);
+    };
+
+    if (!claimed.script_id) {
+      return markFailure("Job has no scriptId");
+    }
+
+    const script = await this.db
+      .selectFrom("_sys_scripts")
+      .selectAll()
+      .where("id", "=", claimed.script_id)
+      .executeTakeFirst();
+
+    if (!script) {
+      return markFailure(`Script "${claimed.script_id}" not found`);
+    }
+
+    const actor = await this.resolveActor(claimed.actor_id);
+    let capturedResult: SandboxWorkerResult | null = null;
+    let unexpectedError: unknown = null;
+    const budget: HookBudget = { hookCount: 0, logs: [] };
+
+    try {
+      const runResult = await this.db.transaction().execute(async (trx) => {
+        const dispatcher = new ScriptDispatcher(trx, this.runtimeCache);
+        const permissions = new PermissionService(trx);
+        const hostHandlers = createSdkHostHandlers({
+          trx,
+          cache: this.runtimeCache,
+          permissions,
+          dispatcher,
+          actor,
+          companyId: claimed.company_id,
+          correlationId: claimed.id,
+          depth: 0,
+          budget,
+          appId: claimed.app_id,
+          ...(this.onError ? { logError: this.onError } : {}),
+        });
+
+        const res = await runSandboxedScript({
+          compiledJs: script.compiled_js,
+          ctx: {
+            trigger: script.trigger,
+            dryRun: false,
+            payload: claimed.payload,
+            jobId: claimed.id,
+            scheduledJobId: claimed.scheduled_job_id,
+            user: { id: actor.id, roles: actor.roles },
+            companyId: claimed.company_id,
+          },
+          hostHandlers,
+        });
+
+        if (res.status !== "ok") {
+          throw new JobScriptExecutionError(res);
+        }
+
+        return res;
+      });
+      capturedResult = runResult;
+    } catch (err) {
+      if (err instanceof JobScriptExecutionError) {
+        capturedResult = err.runResult;
+      } else {
+        unexpectedError = err;
+      }
+    }
+
+    if (budget.logs.length > 0) {
+      await Promise.all(
+        budget.logs.map((entry) =>
+          this.scriptService.recordLog(entry).catch((logErr: unknown) => {
+            this.onError?.(logErr);
+          }),
+        ),
+      );
+    }
+
+    if (capturedResult) {
+      await this.scriptService
+        .recordLog({
+          scriptId: script.id,
+          scriptName: script.name,
+          revision: script.revision,
+          trigger: script.trigger,
+          status: capturedResult.status as ScriptRunStatus,
+          durationMs: capturedResult.durationMs,
+          userId: actor.id,
+          companyId: claimed.company_id,
+          correlationId: claimed.id,
+          errorCode: capturedResult.errorCode,
+          errorMessage: capturedResult.errorMessage,
+          logs: capturedResult.logs,
+        })
+        .catch((logErr: unknown) => {
+          this.onError?.(logErr);
+        });
+    }
+
+    if (capturedResult && capturedResult.status === "ok") {
+      const finishedAt = new Date();
+      await this.db
+        .updateTable("_sys_jobs")
+        .set({
+          status: "completed",
+          result:
+            capturedResult.result !== undefined
+              ? (JSON.stringify(capturedResult.result) as unknown)
+              : null,
+          completed_at: finishedAt,
+          locked_at: null,
+          locked_by: null,
+          last_error: null,
+          updated_at: finishedAt,
+        })
+        .where("id", "=", claimed.id)
+        .execute();
+
+      return this.jobService.getJob(claimed.id);
+    }
+
+    const errMsg = capturedResult
+      ? capturedResult.errorCode
+        ? `${capturedResult.errorCode}: ${capturedResult.errorMessage ?? "Script failed"}`
+        : (capturedResult.errorMessage ?? "Script failed")
+      : unexpectedError instanceof Error
+        ? unexpectedError.message
+        : "Job execution failed";
+
+    return markFailure(errMsg);
+  }
+
+  private async runTick(): Promise<void> {
+    if (!this.running) return;
+    try {
+      await this.reclaimStaleLeases();
+      await this.tickScheduler();
+      let processed = 0;
+      while (this.running && processed < 10) {
+        const job = await this.processNextJob();
+        if (!job) break;
+        processed += 1;
+      }
+    } catch (err) {
+      this.onError?.(err);
+    }
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.timer = setInterval(() => {
+      if (this.activeTick) return;
+      this.activeTick = this.runTick().finally(() => {
+        this.activeTick = null;
+      });
+    }, this.pollIntervalMs);
+    this.timer.unref?.();
+  }
+
+  async stop(): Promise<void> {
+    this.running = false;
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+    if (this.activeTick) {
+      await this.activeTick;
+    }
+  }
+}

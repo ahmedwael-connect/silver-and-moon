@@ -38,6 +38,8 @@ import { ScriptError } from "./scripting/errors.js";
 import { SequenceError } from "./sequences/errors.js";
 import { WizardError } from "./wizards/errors.js";
 import { WorkflowError } from "./workflows/errors.js";
+import { JobError } from "./jobs/errors.js";
+import { JobWorker } from "./jobs/worker.js";
 import { registerAdminCompanyRoutes } from "./routes/admin-companies.js";
 import { registerAdminRolesLogsRoutes } from "./routes/admin-roles-logs.js";
 import { registerAdminUserRoutes } from "./routes/admin-users.js";
@@ -54,6 +56,7 @@ import { registerScriptRoutes } from "./routes/scripts.js";
 import { registerSequenceRoutes } from "./routes/sequences.js";
 import { registerWizardRoutes } from "./routes/wizards.js";
 import { registerWorkflowRoutes } from "./routes/workflows.js";
+import { registerJobRoutes } from "./routes/jobs.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -76,6 +79,9 @@ export interface BuildAppOptions {
   throttleService?: LoginThrottleService;
   lockTimeoutMs?: number;
   statementTimeoutMs?: number;
+  jobWorkerEnabled?: boolean;
+  jobPollIntervalMs?: number;
+  jobLeaseTimeoutMs?: number;
 }
 
 const LOG_REDACT_PATHS = [
@@ -135,11 +141,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | ActionError
         | WizardError
         | WorkflowError
+        | JobError
         | ZodError,
       request,
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof JobError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {}),
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof WorkflowError) {
         const body: ErrorResponse = {
           error: {
@@ -339,8 +356,35 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerSequenceRoutes(app, options.db, adminPreHandlers);
   await registerWizardRoutes(app, options.db, adminPreHandlers);
   await registerWorkflowRoutes(app, options.db, runtimeCache, adminPreHandlers);
+  await registerJobRoutes(app, options.db, adminPreHandlers);
   await registerCatalogRoutes(app, options.db, authPreHandler);
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, { runtimeCache });
+
+  const jobWorkerEnabled =
+    options.jobWorkerEnabled ??
+    (process.env.JOB_WORKER_ENABLED !== undefined
+      ? process.env.JOB_WORKER_ENABLED === "true"
+      : process.env.NODE_ENV !== "test");
+
+  if (jobWorkerEnabled) {
+    const jobWorker = new JobWorker(options.db, runtimeCache, {
+      ...(options.jobPollIntervalMs !== undefined
+        ? { pollIntervalMs: options.jobPollIntervalMs }
+        : {}),
+      ...(options.jobLeaseTimeoutMs !== undefined
+        ? { leaseTimeoutMs: options.jobLeaseTimeoutMs }
+        : {}),
+      onError: (err) => {
+        app.log.error({ err }, "JobWorker tick failed");
+      },
+    });
+    app.addHook("onReady", async () => {
+      jobWorker.start();
+    });
+    app.addHook("onClose", async () => {
+      await jobWorker.stop();
+    });
+  }
 
   return app;
 }

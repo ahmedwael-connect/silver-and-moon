@@ -4,6 +4,7 @@ import {
   History,
   KeyRound,
   LayoutGrid,
+  ListChecks,
   LogOut,
   Menu,
   Shield,
@@ -91,6 +92,14 @@ export function SettingsShell(): ReactElement {
         >
           <ShieldAlert className="h-4 w-4" aria-hidden="true" />
           <span>{t("settings.nav.securityLog")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/jobs"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <ListChecks className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.jobs")}</span>
         </NavLink>
       </nav>
 

@@ -46,6 +46,8 @@ export const queryKeys = {
     sequencesAll: () => ["meta", "sequences"] as const,
     sequence: (sequenceId: string) => ["meta", "sequence", sequenceId] as const,
     workflow: (modelId: string) => ["meta", "workflow", modelId] as const,
+    schedules: (params?: Record<string, unknown>) => ["meta", "schedules", params ?? {}] as const,
+    schedulesAll: () => ["meta", "schedules"] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,
@@ -60,5 +62,8 @@ export const queryKeys = {
     authEvents: (params?: Record<string, unknown>) =>
       ["admin", "auth-events", params ?? {}] as const,
     authEventsAll: () => ["admin", "auth-events"] as const,
+    jobs: (params?: Record<string, unknown>) => ["admin", "jobs", params ?? {}] as const,
+    jobsAll: () => ["admin", "jobs"] as const,
+    job: (jobId: string) => ["admin", "job", jobId] as const,
   },
 };

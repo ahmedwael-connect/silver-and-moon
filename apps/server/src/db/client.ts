@@ -3,6 +3,8 @@ import type {
   ActionPlacement,
   ActionVariant,
   FieldType,
+  JobKind,
+  JobStatus,
   ModelScope,
   ModelSettings,
   OnDeleteAction,
@@ -327,6 +329,49 @@ export interface SysWorkflowsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysScheduledJobsTable {
+  id: string;
+  app_id: string;
+  script_id: string;
+  name: string;
+  label: string;
+  cron_expr: string;
+  company_id: string | null;
+  payload: Generated<Record<string, unknown>>;
+  max_attempts: Generated<number>;
+  enabled: Generated<boolean>;
+  last_run_at: Date | null;
+  next_run_at: Date;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysJobsTable {
+  id: Generated<string>;
+  kind: JobKind;
+  app_id: string;
+  script_id: string | null;
+  scheduled_job_id: string | null;
+  company_id: string | null;
+  actor_id: string | null;
+  payload: Generated<Record<string, unknown>>;
+  dedupe_key: string | null;
+  status: Generated<JobStatus>;
+  attempts: Generated<number>;
+  max_attempts: Generated<number>;
+  run_at: Generated<Date>;
+  locked_at: Date | null;
+  locked_by: string | null;
+  completed_at: Date | null;
+  last_error: string | null;
+  result: unknown | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -354,6 +399,8 @@ export interface Database {
   _sys_record_history: SysRecordHistoryTable;
   _sys_record_archives: SysRecordArchivesTable;
   _sys_workflows: SysWorkflowsTable;
+  _sys_scheduled_jobs: SysScheduledJobsTable;
+  _sys_jobs: SysJobsTable;
 }
 
 export type DbClient = Kysely<Database>;

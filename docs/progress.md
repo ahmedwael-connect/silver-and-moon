@@ -2083,3 +2083,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5c`, confirm GitHub Actions CI green.
 
 **Test totals:** server `485 tests in 65 files`, shared `1 tests in 1 files`, web unit `84 tests in 19 files`, web E2E `161 tests in 18 files`.
+
+## T7.5d.0–T7.5d.4 — M7.5d Transactional Outbox, Background Jobs & Scheduled Scripts — 2026-12-01
+
+**Built:**
+
+- Archived `docs/briefs/M7.5d.md`, registered `T50`–`T59`, `V73`–`V76`, `M43`–`M46` in `scripts/verify-gate.mjs` (`558/558`), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5c` `269a82f` and setting next migration `016`).
+- Created `packages/shared/src/jobs.ts` (`JOB_STATUSES`, `JOB_KINDS`, pure 5-field UTC cron parser `validateCronExpression` & `getNextCronRun`, and Zod DTOs/input schemas), re-exported via `packages/shared/src/index.ts`, added `"scheduled"` to `SCRIPT_TRIGGERS` (`scripting.ts`), and added 5 job/schedule error codes to `errors.ts`.
+- Added migration `apps/server/src/db/migrations/015_jobs_and_schedules.ts` (`_sys_scheduled_jobs`, `_sys_jobs`, `(status, run_at)` index, partial unique `uq_sys_jobs_active_dedupe` index), registered in `migrate.ts` & `client.ts`, and added `JOB_WORKER_ENABLED`/`JOB_POLL_INTERVAL_MS`/`JOB_LEASE_TIMEOUT_MS` to `config.ts` & `index.ts`.
+- Built `apps/server/src/jobs/errors.ts` (`JobError`), `apps/server/src/jobs/service.ts` (`JobService` with `ON CONFLICT DO NOTHING` `dedupeKey` idempotency, schedule CRUD + `baseRevision`, `runScheduleNow`, `retryJob`, `cancelJob`), `apps/server/src/jobs/worker.ts` (`JobWorker` with `reclaimStaleLeases`, `tickScheduler`, `processNextJob` via `FOR UPDATE SKIP LOCKED`, exponential backoff, dead-lettering, and `_sys_script_logs`), and `apps/server/src/routes/jobs.ts` (`/meta/schedules*`, `/admin/jobs*`) wired into `app.ts`.
+- Extended Scripting SDK (`compiler.ts`, `worker.ts`, `sdk-handlers.ts`, `typegen.ts`) with `jobs.enqueue(scriptName, payload?, options?)` as the 8th parameter of `__sm_script_entry` (blocked in `dryRun: true` and read-only `field_change` hooks with `SCRIPT_READ_ONLY`).
+- Added web support (`lib/api/jobs.ts`, `lib/query-keys.ts`, `script-editor-helpers.ts` `"scheduled"` template, `ScheduleEditorDialog.tsx`, `builder-schedules.tsx`, `jobs-helpers.ts`, `JobDetailDialog.tsx`, `settings-jobs.tsx`, `BuilderShell.tsx`, `SettingsShell.tsx`, `router.tsx`, and 100% EN/AR i18n parity in `en.json` / `ar.json`).
+- Added server gate tests `apps/server/test/m7.5d.jobs-outbox.gate.test.ts` (`T50`–`T59`), web unit tests `apps/web/src/test/m7.5d.gate.test.tsx` (`V73`–`V76`), E2E gate suite `apps/web/e2e/m7.5d.jobs-schedules.spec.ts` (`M43`–`M46`), and `docs/reviews/M7.5d.md` (`accepted pending CI`).
+
+**Tested (Full M7.5d Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`558/558` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `495` server in `66` files, `88` web unit in `20` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`165 passed`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5d.jobs-schedules.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (29.7s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — native Postgres transactional outbox with `SKIP LOCKED` & partial unique `dedupe_key` index, pure UTC 5-field cron parser in `@erp/shared`, `jobs.enqueue` over SAB bridge with `ON CONFLICT DO NOTHING`, and `JOB_WORKER_ENABLED` defaulting to `false` in `NODE_ENV === "test"`.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5d`, confirm GitHub Actions CI green.
+
+**Test totals:** server `495 tests in 66 files`, shared `1 tests in 1 files`, web unit `88 tests in 20 files`, web E2E `165 tests in 19 files`.

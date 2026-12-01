@@ -38,6 +38,9 @@ async function main(): Promise<void> {
     loginIpWindowMinutes: config.LOGIN_IP_WINDOW_MINUTES,
     lockTimeoutMs: config.LOCK_TIMEOUT_MS,
     statementTimeoutMs: config.STATEMENT_TIMEOUT_MS,
+    jobWorkerEnabled: config.JOB_WORKER_ENABLED,
+    jobPollIntervalMs: config.JOB_POLL_INTERVAL_MS,
+    jobLeaseTimeoutMs: config.JOB_LEASE_TIMEOUT_MS,
   });
 
   const shutdown = async (signal: string): Promise<void> => {

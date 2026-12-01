@@ -10,6 +10,7 @@ export const SCRIPT_TRIGGERS = [
   "after_delete",
   "field_change",
   "action",
+  "scheduled",
 ] as const;
 
 export type ScriptTrigger = (typeof SCRIPT_TRIGGERS)[number];

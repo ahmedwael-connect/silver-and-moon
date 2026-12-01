@@ -32,6 +32,9 @@ describe("loadConfig", () => {
       LOGIN_IP_WINDOW_MINUTES: 1,
       LOCK_TIMEOUT_MS: 5000,
       STATEMENT_TIMEOUT_MS: 120000,
+      JOB_WORKER_ENABLED: true,
+      JOB_POLL_INTERVAL_MS: 2000,
+      JOB_LEASE_TIMEOUT_MS: 60000,
     });
   });
 

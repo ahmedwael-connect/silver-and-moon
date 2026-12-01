@@ -95,6 +95,9 @@ const envSchema = z
     LOGIN_IP_WINDOW_MINUTES: z.coerce.number().positive().max(1440).default(1),
     LOCK_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(5000),
     STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
+    JOB_WORKER_ENABLED: z.enum(["true", "false"]).optional(),
+    JOB_POLL_INTERVAL_MS: z.coerce.number().int().min(100).max(300000).default(2000),
+    JOB_LEASE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
   })
   .transform((data) => ({
     ...data,
@@ -103,6 +106,10 @@ const envSchema = z
       data.COOKIE_SECURE !== undefined
         ? data.COOKIE_SECURE === "true"
         : data.NODE_ENV === "production",
+    JOB_WORKER_ENABLED:
+      data.JOB_WORKER_ENABLED !== undefined
+        ? data.JOB_WORKER_ENABLED === "true"
+        : data.NODE_ENV !== "test",
   }))
   .superRefine((data, ctx) => {
     if (data.ENABLE_DEV_AUTH) {
