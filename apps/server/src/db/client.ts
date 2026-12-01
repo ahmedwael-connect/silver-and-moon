@@ -13,6 +13,7 @@ import type {
   SequenceResetPeriod,
   UiRuleEffect,
   WizardField,
+  WorkflowTransition,
 } from "@erp/shared";
 import { type Generated, Kysely, PostgresDialect } from "kysely";
 import { Pool } from "pg";
@@ -310,6 +311,22 @@ export interface SysRecordArchivesTable {
   archived_by: string | null;
 }
 
+export interface SysWorkflowsTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  field_id: string;
+  initial_state: string;
+  locked_states: Generated<string[]>;
+  transitions: Generated<WorkflowTransition[]>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -336,6 +353,7 @@ export interface Database {
   _sys_sequence_counters: SysSequenceCountersTable;
   _sys_record_history: SysRecordHistoryTable;
   _sys_record_archives: SysRecordArchivesTable;
+  _sys_workflows: SysWorkflowsTable;
 }
 
 export type DbClient = Kysely<Database>;

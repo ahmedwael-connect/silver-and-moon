@@ -2059,3 +2059,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5b`, confirm GitHub Actions CI green.
 
 **Test totals:** server `475 tests in 64 files`, shared `1 tests in 1 files`, web unit `80 tests in 18 files`, web E2E `157 tests in 17 files`.
+
+## T7.5c.0–T7.5c.4 — M7.5c Status Workflows (State Machines, Guards, Locked States & Transition Actions) — 2026-12-01
+
+**Built:**
+
+- Archived `docs/briefs/M7.5c.md`, registered `D01`–`D66`, `V01`–`V72`, `M01`–`M42` in `scripts/verify-gate.mjs` (`540/540`), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5b` `569a0fd` and setting next migration `015`).
+- Created `packages/shared/src/workflows.ts` (`WorkflowTransitionSchema`, `WorkflowDtoSchema`, `UpsertWorkflowInputSchema`, `CatalogWorkflowTransitionSchema`, `CatalogWorkflowSchema`, `WorkflowTransitionExecuteInputSchema`, `WorkflowTransitionExecuteResponseSchema`), re-exported via `packages/shared/src/index.ts`, added `workflow` to `CatalogModelSchema` (`catalog.ts`), and added 6 workflow error codes to `errors.ts`.
+- Added migration `apps/server/src/db/migrations/014_workflows.ts` (`_sys_workflows`), `apps/server/src/workflows/errors.ts`, `apps/server/src/workflows/service.ts` (`WorkflowService`), `apps/server/src/workflows/executor.ts` (`WorkflowExecutor`), and `apps/server/src/routes/workflows.ts` (`GET/PUT/DELETE /meta/models/:modelId/workflow`).
+- Wired `ModelRuntime.workflow` (`data/runtime.ts`), role-filtered `workflow` in `CatalogService` (`data/catalog.ts`), `RecordService` enforcement (`initialState`, `WORKFLOW_STATE_PROTECTED`, `RECORD_STATE_LOCKED` on update/delete/archive, `lockRecordForWorkflow`, `applyWorkflowStateUpdate`), `POST /data/:app/:model/:id/transitions/:transitionName` (`routes/data.ts`), and shared `ModelRuntimeCache` + `WorkflowError` handling (`app.ts`).
+- Added web support (`lib/api/workflows.ts`, `lib/query-keys.ts`, `workflow-helpers.ts`, `WorkflowStatusBar.tsx`, `record-form.tsx` locked-state banner & protected status field, `ModelWorkflowCard.tsx`, `WorkflowTransitionDialog.tsx`, `builder-model-detail.tsx`, and 100% EN/AR i18n parity in `en.json` / `ar.json`).
+- Added server gate tests `apps/server/test/m7.5c.workflows.gate.test.ts` (`D57`–`D66`), web unit tests `apps/web/src/test/m7.5c.gate.test.tsx` (`V69`–`V72`), E2E gate suite `apps/web/e2e/m7.5c.workflows.spec.ts` (`M39`–`M42`), and `docs/reviews/M7.5c.md` (`accepted pending CI`).
+
+**Tested (Full M7.5c Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`540/540` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `485` server in `65` files, `84` web unit in `19` files).
+- `docker compose down -v && docker compose up -d --wait && SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`161 passed (5.1m)`, `0` flaky).
+- `SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5c.workflows.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (19.1s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — `_sys_workflows` & `C38` data-layer boundary via `RecordService`, running transition `action` scripts before state-lock update in the same transaction, and role-filtered `workflow` in `GET /catalog`.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5c`, confirm GitHub Actions CI green.
+
+**Test totals:** server `485 tests in 65 files`, shared `1 tests in 1 files`, web unit `84 tests in 19 files`, web E2E `161 tests in 18 files`.

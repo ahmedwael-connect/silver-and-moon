@@ -770,6 +770,48 @@
         "scriptRequired": "يجب اختيار برنامج إجراء."
       }
     },
+    "workflows": {
+      "cardTitle": "سير عمل الحالة",
+      "removeBtn": "إزالة سير العمل",
+      "saveBtn": "حفظ سير العمل",
+      "noSelectFields": "أضف حقل اختيار نشط إلى هذا النموذج لإعداد سير عمل الحالة.",
+      "statusField": "حقل الحالة",
+      "initialState": "الحالة الابتدائية",
+      "enabled": "مفعّل",
+      "lockedStates": "الحالات المقفلة (للقراءة فقط)",
+      "transitionsHeading": "الانتقالات",
+      "addTransitionBtn": "إضافة انتقال",
+      "noTransitions": "لا توجد انتقالات مُعدّة بعد.",
+      "guardedBadge": "بشرط",
+      "editTransitionAria": "تعديل الانتقال {{label}}",
+      "deleteTransitionAria": "حذف الانتقال {{label}}",
+      "savedToast": "تم حفظ سير العمل.",
+      "deletedToast": "تمت إزالة سير العمل.",
+      "editTransitionTitle": "تعديل الانتقال",
+      "addTransitionTitle": "إضافة انتقال",
+      "transitionDialogDesc": "حدد الحالات التي ينتقل بينها هذا الإجراء، وتعبير الشرط الاختياري، والتأكيد، والبرنامج النصي.",
+      "transitionName": "الاسم البرمجي للانتقال",
+      "transitionLabel": "تسمية الزر",
+      "fromStates": "الحالات المسموح بالانتقال منها",
+      "toState": "الحالة المستهدفة",
+      "variant": "نمط الزر",
+      "guardExpr": "تعبير الشرط (اختياري)",
+      "guardPlaceholder": "مثال: amount > 0",
+      "guardHelp": "يتاح الانتقال فقط عندما تكون نتيجة هذا التعبير صحيحة.",
+      "allowedRoles": "الأدوار المسموح لها (مفصولة بفواصل، اختياري)",
+      "allowedRolesPlaceholder": "مثال: manager, finance",
+      "script": "برنامج الإجراء (اختياري)",
+      "noScript": "بدون",
+      "confirmTitle": "عنوان التأكيد (اختياري)",
+      "confirmMessage": "رسالة التأكيد (اختياري)",
+      "errors": {
+        "selectFieldRequired": "اختر حقل الحالة والحالة الابتدائية.",
+        "duplicateTransition": "يوجد انتقال بهذا الاسم البرمجي بالفعل.",
+        "invalidName": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة وأرقام وشرطات سفلية.",
+        "required": "هذا الحقل مطلوب.",
+        "fromStatesRequired": "اختر حالة مصدر واحدة على الأقل."
+      }
+    },
     "sequences": {
       "navLabel": "التسلسلات",
       "heading": "تسلسلات الترقيم",
@@ -1343,6 +1385,12 @@
     "SEQUENCE_NOT_FOUND": "لم يتم العثور على التسلسل المطلوب.",
     "SEQUENCE_NAME_TAKEN": "يوجد تسلسل بهذا الاسم بالفعل في هذا التطبيق.",
     "SEQUENCE_DISABLED": "هذا التسلسل معطّل حاليًا.",
+    "WORKFLOW_NOT_FOUND": "لا يوجد سير عمل نشط مُعدّ لهذا النموذج.",
+    "WORKFLOW_STATE_PROTECTED": "حقل الحالة هذا مُدار بواسطة سير العمل ولا يمكن تعديله مباشرة.",
+    "RECORD_STATE_LOCKED": "هذا السجل في حالة سير عمل مقفلة ولا يمكن تعديله أو حذفه.",
+    "INVALID_WORKFLOW_TRANSITION": "هذا الانتقال غير مسموح به من الحالة الحالية.",
+    "WORKFLOW_GUARD_FAILED": "لم يتحقق شرط الحماية لهذا الانتقال.",
+    "INVALID_INITIAL_STATE": "يجب أن تبدأ السجلات الجديدة بالحالة الابتدائية لسير العمل.",
     "UNAUTHORIZED": "يرجى تسجيل الدخول للمتابعة.",
     "FORBIDDEN": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
     "BAD_REQUEST": "تعذرت معالجة الطلب.",
@@ -1384,5 +1432,11 @@
         "restore": "تمت الاستعادة"
       }
     }
+  },
+  "workflows": {
+    "statusBarLabel": "حالة السجل",
+    "lockedBadge": "مقفل",
+    "lockedBanner": "هذا السجل في حالة سير عمل مقفلة ولا يمكن تعديله أو حذفه مباشرة.",
+    "transitionSuccess": "تم تحديث الحالة: {{label}}"
   }
 }

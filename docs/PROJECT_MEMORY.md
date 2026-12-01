@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M7.5b` (Record History & Soft Delete) in progress; `M7.5a` (`2d17c68`) accepted and CI green.
-- **Next DB migration number:** `014` (migrations `001`–`013` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M7.5a` (`2d17c68`) confirmed green.
+- **Current milestone:** `M7.5c` (Status Workflows) in progress; `M7.5b` (`569a0fd`) accepted and CI green.
+- **Next DB migration number:** `015` (migrations `001`–`014` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M7.5b` (`569a0fd`) confirmed green.
 
 ---
 
@@ -64,7 +64,7 @@
 | Prefix | Meaning                                                                                 | Range so far                  |
 | ------ | --------------------------------------------------------------------------------------- | ----------------------------- |
 | `S`    | Rebuild engine (M2)                                                                     | `S01`–`S34`                   |
-| `D`    | Data API (M3, M7.5a–M7.5b)                                                              | `D01`–`D56` (next: **`D57`**) |
+| `D`    | Data API (M3, M7.5a–M7.5c)                                                              | `D01`–`D66` (next: **`D67`**) |
 | `A`    | Authentication (M3.5)                                                                   | `A01`–`A30`                   |
 | `C`    | Multi-company (M3.6)                                                                    | `C01`–`C40`                   |
 | `H`    | Auth hardening (M3.6)                                                                   | `H01`–`H05`                   |
@@ -72,7 +72,7 @@
 | `W`    | Web unit (M4.1)                                                                         | `W01`–`W10`                   |
 | `E`    | End-to-end (M4.1)                                                                       | `E01`–`E13`                   |
 | `X`    | Guards & regressions                                                                    | `X01`–`X03`                   |
-| `V`    | Pure web logic (continuous)                                                             | `V01`–`V68` (next: **`V69`**) |
+| `V`    | Pure web logic (continuous)                                                             | `V01`–`V72` (next: **`V73`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                                                                | `I01`–`I08`                   |
 | `L`    | List views E2E (M4.2)                                                                   | `L01`–`L15`                   |
 | `R`    | `If-Match` concurrency (M4.3)                                                           | `R01`–`R06`                   |
@@ -88,7 +88,7 @@
 | `Z`    | Admin E2E (M4.5a–M4.5b)                                                                 | `Z01`–`Z28`                   |
 | `O`    | Operations & self-hosting (M4.6)                                                        | `O01`–`O06`                   |
 | `T`    | Scripting runtime, SDK, hooks, rules & editor (`M5a`–`M5c`, `M7a`)                      | `T01`–`T49`                   |
-| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5b`) | `M01`–`M38`                   |
+| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5c`) | `M01`–`M42`                   |
 
 **Unused letters:** none.
 

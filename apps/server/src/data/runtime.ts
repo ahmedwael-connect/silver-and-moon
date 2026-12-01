@@ -1,4 +1,10 @@
-import type { FieldDto, FieldType, ModelScope, OnDeleteAction } from "@erp/shared";
+import type {
+  FieldDto,
+  FieldType,
+  ModelScope,
+  OnDeleteAction,
+  WorkflowTransition,
+} from "@erp/shared";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "../metadata/ids.js";
 import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
 
@@ -38,6 +44,15 @@ export interface RuntimeField {
   relation?: RuntimeRelation;
 }
 
+export interface RuntimeWorkflow {
+  id: string;
+  fieldId: string;
+  fieldApiName: string;
+  initialState: string;
+  lockedStates: readonly string[];
+  transitions: readonly WorkflowTransition[];
+}
+
 export interface ModelRuntime {
   modelId: string;
   appId: string;
@@ -46,6 +61,7 @@ export interface ModelRuntime {
   scope: ModelScope;
   revision: number;
   softDelete: boolean;
+  workflow: RuntimeWorkflow | null;
   physicalSchema: string;
   physicalTable: string;
   fields: readonly RuntimeField[];
@@ -159,6 +175,28 @@ export class ModelRuntimeCache {
     const physicalSchema = assertPhysicalIdentifier(physicalSchemaName(full.appId));
     const physicalTable = assertPhysicalIdentifier(physicalTableName(full.id));
 
+    let workflow: RuntimeWorkflow | null = null;
+    const wfRow = await db
+      .selectFrom("_sys_workflows")
+      .select(["id", "field_id", "initial_state", "locked_states", "transitions"])
+      .where("model_id", "=", full.id)
+      .where("enabled", "=", true)
+      .executeTakeFirst();
+
+    if (wfRow) {
+      const wfField = fieldsById.get(wfRow.field_id);
+      if (wfField && wfField.type === "select") {
+        workflow = {
+          id: wfRow.id,
+          fieldId: wfRow.field_id,
+          fieldApiName: wfField.apiName,
+          initialState: wfRow.initial_state,
+          lockedStates: Array.isArray(wfRow.locked_states) ? wfRow.locked_states : [],
+          transitions: Array.isArray(wfRow.transitions) ? wfRow.transitions : [],
+        };
+      }
+    }
+
     const runtime: ModelRuntime = {
       modelId: full.id,
       appId: full.appId,
@@ -167,6 +205,7 @@ export class ModelRuntimeCache {
       scope: full.scope,
       revision: full.revision,
       softDelete: Boolean(full.settings?.softDelete),
+      workflow,
       physicalSchema,
       physicalTable,
       fields,

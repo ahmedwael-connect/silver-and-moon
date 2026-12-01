@@ -10,6 +10,9 @@ import type {
   CatalogResponse,
   CatalogUiRule,
   CatalogWizard,
+  CatalogWorkflow,
+  CatalogWorkflowTransition,
+  WorkflowTransition,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
@@ -22,6 +25,13 @@ interface RawCatalogAction extends CatalogAction {
 
 interface RawCatalogWizard extends CatalogWizard {
   allowedRoles: string[];
+}
+
+interface RawCatalogWorkflow {
+  fieldApiName: string;
+  initialState: string;
+  lockedStates: string[];
+  transitions: WorkflowTransition[];
 }
 
 function sanitizeFieldConfig(
@@ -124,6 +134,20 @@ export class CatalogService {
             and s.trigger = 'field_change'
             and s.enabled = true
         ), '[]'::json)`.as("field_change_watch_lists"),
+        sql<RawCatalogWorkflow | null>`(
+          select json_build_object(
+            'fieldApiName', f.api_name,
+            'initialState', wf.initial_state,
+            'lockedStates', wf.locked_states,
+            'transitions', wf.transitions
+          )
+          from _sys_workflows wf
+          inner join _sys_fields f on f.id = wf.field_id
+          where wf.model_id = _sys_models.id
+            and wf.enabled = true
+            and f.status = 'active'
+          limit 1
+        )`.as("workflow"),
       ])
       .where("status", "=", "active")
       .orderBy("created_at", "asc")
@@ -309,6 +333,38 @@ export class CatalogService {
         }
       }
 
+      let catalogWorkflow: CatalogWorkflow | null = null;
+      if (m.workflow) {
+        const rawTransitions = Array.isArray(m.workflow.transitions) ? m.workflow.transitions : [];
+        const permittedTransitions: CatalogWorkflowTransition[] = perms.update
+          ? rawTransitions
+              .filter((tr) => {
+                if (isAdmin) {
+                  return true;
+                }
+                const roles = Array.isArray(tr.allowedRoles) ? tr.allowedRoles : [];
+                return roles.length === 0 || roles.some((r) => user.roles.includes(r));
+              })
+              .map((tr) => ({
+                name: tr.name,
+                label: tr.label,
+                fromStates: Array.isArray(tr.fromStates) ? tr.fromStates : [],
+                toState: tr.toState,
+                variant: tr.variant ?? "default",
+                guardExpr: tr.guardExpr ?? null,
+                confirmTitle: tr.confirmTitle ?? null,
+                confirmMessage: tr.confirmMessage ?? null,
+              }))
+          : [];
+
+        catalogWorkflow = {
+          fieldApiName: m.workflow.fieldApiName,
+          initialState: m.workflow.initialState,
+          lockedStates: Array.isArray(m.workflow.lockedStates) ? m.workflow.lockedStates : [],
+          transitions: permittedTransitions,
+        };
+      }
+
       const list = modelsByApp.get(m.app_id) ?? [];
       list.push({
         apiName: m.api_name,
@@ -323,6 +379,7 @@ export class CatalogService {
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],
         actions: permittedActions,
         fieldChangeFields,
+        workflow: catalogWorkflow,
       });
       modelsByApp.set(m.app_id, list);
     }

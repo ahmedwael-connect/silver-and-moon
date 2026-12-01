@@ -3,6 +3,7 @@ import { CatalogActionSchema } from "./actions.js";
 import { FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
 import { CatalogUiRuleSchema } from "./rules.js";
 import { CatalogWizardSchema } from "./wizards.js";
+import { CatalogWorkflowSchema } from "./workflows.js";
 
 export const CatalogPermissionsSchema = z.object({
   read: z.boolean(),
@@ -46,6 +47,7 @@ export const CatalogModelSchema = z.object({
   uiRules: z.array(CatalogUiRuleSchema).optional(),
   actions: z.array(CatalogActionSchema).optional(),
   fieldChangeFields: z.array(z.string()).optional(),
+  workflow: CatalogWorkflowSchema.nullable().optional(),
 });
 export type CatalogModel = z.infer<typeof CatalogModelSchema>;
 

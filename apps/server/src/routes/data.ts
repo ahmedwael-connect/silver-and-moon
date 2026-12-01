@@ -3,6 +3,7 @@ import {
   type AuthUser,
   FieldChangeInputSchema,
   WizardSubmitInputSchema,
+  WorkflowTransitionExecuteInputSchema,
 } from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { ActionExecutor } from "../actions/executor.js";
@@ -16,6 +17,7 @@ import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
 import { WizardExecutor } from "../wizards/executor.js";
+import { WorkflowExecutor } from "../workflows/executor.js";
 
 export interface DataRoutesOptions {
   runtimeCache?: ModelRuntimeCache;
@@ -35,6 +37,7 @@ export async function registerDataRoutes(
   const dispatcher = new ScriptDispatcher(db, cache, { logError });
   const executor = new ActionExecutor(db, cache, logError);
   const wizardExecutor = new WizardExecutor(db, cache, logError);
+  const workflowExecutor = new WorkflowExecutor(db, cache, logError);
   const queries = new QueryService(db, cache, logError);
   const records = new RecordService(db, cache, logError);
 
@@ -348,6 +351,32 @@ export async function registerDataRoutes(
         input,
         actor: user,
         companyId: activeCompany?.id ?? null,
+        correlationId: request.id,
+      });
+      return reply.status(200).send(res);
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string; id: string; transitionName: string } }>(
+    "/data/:app/:model/:id/transitions/:transitionName",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
+      const input = WorkflowTransitionExecuteInputSchema.parse(request.body ?? {});
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await workflowExecutor.executeTransition({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        recordId: request.params.id,
+        transitionName: request.params.transitionName,
+        input,
+        actor: user,
+        companyId: activeCompany?.id ?? null,
+        ifMatch,
         correlationId: request.id,
       });
       return reply.status(200).send(res);

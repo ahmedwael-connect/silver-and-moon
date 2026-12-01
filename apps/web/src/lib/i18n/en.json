@@ -770,6 +770,48 @@
         "scriptRequired": "An action script must be selected."
       }
     },
+    "workflows": {
+      "cardTitle": "Status workflow",
+      "removeBtn": "Remove workflow",
+      "saveBtn": "Save workflow",
+      "noSelectFields": "Add an active select field to this model to configure a status workflow.",
+      "statusField": "Status field",
+      "initialState": "Initial state",
+      "enabled": "Enabled",
+      "lockedStates": "Locked states (read-only)",
+      "transitionsHeading": "Transitions",
+      "addTransitionBtn": "Add transition",
+      "noTransitions": "No transitions configured yet.",
+      "guardedBadge": "Guarded",
+      "editTransitionAria": "Edit transition {{label}}",
+      "deleteTransitionAria": "Delete transition {{label}}",
+      "savedToast": "Workflow saved.",
+      "deletedToast": "Workflow removed.",
+      "editTransitionTitle": "Edit transition",
+      "addTransitionTitle": "Add transition",
+      "transitionDialogDesc": "Define which states this transition moves between, optional guard expression, confirmation, and script.",
+      "transitionName": "Transition API name",
+      "transitionLabel": "Button label",
+      "fromStates": "Allowed from states",
+      "toState": "Target state",
+      "variant": "Button style",
+      "guardExpr": "Guard expression (optional)",
+      "guardPlaceholder": "e.g. amount > 0",
+      "guardHelp": "Transition is available only when this expression evaluates to true.",
+      "allowedRoles": "Allowed roles (comma-separated, optional)",
+      "allowedRolesPlaceholder": "e.g. manager, finance",
+      "script": "Action script (optional)",
+      "noScript": "None",
+      "confirmTitle": "Confirmation title (optional)",
+      "confirmMessage": "Confirmation message (optional)",
+      "errors": {
+        "selectFieldRequired": "Select a status field and initial state.",
+        "duplicateTransition": "A transition with this API name already exists.",
+        "invalidName": "API name must be lowercase letters, numbers, or underscores.",
+        "required": "This field is required.",
+        "fromStatesRequired": "Select at least one source state."
+      }
+    },
     "sequences": {
       "navLabel": "Sequences",
       "heading": "Numbering sequences",
@@ -1343,6 +1385,12 @@
     "SEQUENCE_NOT_FOUND": "The requested sequence was not found.",
     "SEQUENCE_NAME_TAKEN": "A sequence with that name already exists in this app.",
     "SEQUENCE_DISABLED": "This sequence is currently disabled.",
+    "WORKFLOW_NOT_FOUND": "No active workflow is configured for this model.",
+    "WORKFLOW_STATE_PROTECTED": "This status field is controlled by a workflow and cannot be edited directly.",
+    "RECORD_STATE_LOCKED": "This record is in a locked workflow state and cannot be modified or deleted.",
+    "INVALID_WORKFLOW_TRANSITION": "This status transition is not allowed from the current state.",
+    "WORKFLOW_GUARD_FAILED": "This transition's guard condition was not met.",
+    "INVALID_INITIAL_STATE": "New records must start in the workflow's initial state.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to perform this action.",
     "BAD_REQUEST": "The request could not be processed.",
@@ -1384,5 +1432,11 @@
         "restore": "Restored"
       }
     }
+  },
+  "workflows": {
+    "statusBarLabel": "Record status",
+    "lockedBadge": "Locked",
+    "lockedBanner": "This record is in a locked workflow state and cannot be edited or deleted directly.",
+    "transitionSuccess": "Status updated: {{label}}"
   }
 }

@@ -219,6 +219,26 @@ export class RecordService {
           !Array.isArray(bodyWithDefaults);
         const bodyObj = isObj ? (bodyWithDefaults as Record<string, unknown>) : null;
 
+        if (rt.workflow && bodyObj) {
+          const wfFieldApi = rt.workflow.fieldApiName;
+          const suppliedState = bodyObj[wfFieldApi];
+          if (
+            wfFieldApi in bodyObj &&
+            suppliedState !== undefined &&
+            suppliedState !== null &&
+            suppliedState !== ""
+          ) {
+            if (suppliedState !== rt.workflow.initialState) {
+              throw new DataError(
+                "INVALID_INITIAL_STATE",
+                `Initial state for "${wfFieldApi}" must be "${rt.workflow.initialState}"`,
+              );
+            }
+          } else {
+            bodyObj[wfFieldApi] = rt.workflow.initialState;
+          }
+        }
+
         const sequenceFields = bodyObj
           ? rt.fields.filter((f) => {
               if (f.type !== "text" || typeof f.config.sequenceId !== "string") {
@@ -392,6 +412,33 @@ export class RecordService {
             }
           }
 
+          if (rt.workflow) {
+            const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
+            if (wfField) {
+              const currentState = String(
+                FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(
+                  existingRow[wfField.physicalColumn],
+                  wfField,
+                ) ?? "",
+              );
+              if (rt.workflow.lockedStates.includes(currentState)) {
+                throw new DataError(
+                  "RECORD_STATE_LOCKED",
+                  `Record is in locked state "${currentState}" and cannot be modified`,
+                );
+              }
+              if (validation.dbValues.has(wfField)) {
+                const nextState = String(validation.dbValues.get(wfField) ?? "");
+                if (nextState !== currentState) {
+                  throw new DataError(
+                    "WORKFLOW_STATE_PROTECTED",
+                    `Field "${wfField.apiName}" is controlled by a workflow and cannot be edited directly`,
+                  );
+                }
+              }
+            }
+          }
+
           const params: unknown[] = [userId];
           // Monotonic updated_at guarantees rapid same-millisecond writes never collide
           const sets = [
@@ -475,6 +522,21 @@ export class RecordService {
     const row = existRes.rows[0];
     if (!row) {
       throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+    }
+
+    if (rt.workflow) {
+      const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
+      if (wfField) {
+        const currentState = String(
+          FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(row[wfField.physicalColumn], wfField) ?? "",
+        );
+        if (rt.workflow.lockedStates.includes(currentState)) {
+          throw new DataError(
+            "RECORD_STATE_LOCKED",
+            `Record is in locked state "${currentState}" and cannot be archived`,
+          );
+        }
+      }
     }
 
     if (ifMatch !== null) {
@@ -675,6 +737,37 @@ export class RecordService {
             return;
           }
 
+          if (rt.workflow) {
+            const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
+            if (wfField) {
+              const lockScope = applyCompanyScope(rt, companyId, {
+                sql: '"id" = $1',
+                params: [id],
+              });
+              const lockRes = await exec.executeQuery<Record<string, unknown>>(
+                CompiledQuery.raw(
+                  `SELECT "${wfField.physicalColumn}" FROM ${tableRefSql(rt)} WHERE ${lockScope.sql} FOR UPDATE`,
+                  lockScope.params,
+                ),
+              );
+              const lockRow = lockRes.rows[0];
+              if (lockRow) {
+                const currentState = String(
+                  FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(
+                    lockRow[wfField.physicalColumn],
+                    wfField,
+                  ) ?? "",
+                );
+                if (rt.workflow.lockedStates.includes(currentState)) {
+                  throw new DataError(
+                    "RECORD_STATE_LOCKED",
+                    `Record is in locked state "${currentState}" and cannot be deleted`,
+                  );
+                }
+              }
+            }
+          }
+
           const params: unknown[] = [id];
           let whereCondition = '"id" = $1';
           if (ifMatch !== null) {
@@ -728,5 +821,100 @@ export class RecordService {
       },
       this.logError,
     );
+  }
+
+  async lockRecordForWorkflow(
+    exec: DbExecutor,
+    rt: ModelRuntime,
+    id: string,
+    companyId: string | null,
+    ifMatch: Date | null,
+  ): Promise<DataRecord> {
+    assertValidUuid(id);
+    const existScope = applyCompanyScope(rt, companyId, {
+      sql: '"id" = $1',
+      params: [id],
+    });
+    const existRes = await exec.executeQuery<Record<string, unknown>>(
+      CompiledQuery.raw(
+        `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${existScope.sql} FOR UPDATE`,
+        existScope.params,
+      ),
+    );
+    const existingRow = existRes.rows[0];
+    if (!existingRow) {
+      throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+    }
+
+    if (ifMatch !== null) {
+      const matchScope = applyCompanyScope(rt, companyId, {
+        sql: "\"id\" = $1 AND date_trunc('milliseconds', \"updated_at\") = date_trunc('milliseconds', $2::timestamptz)",
+        params: [id, ifMatch.toISOString()],
+      });
+      const matchRes = await exec.executeQuery<{ id: string }>(
+        CompiledQuery.raw(
+          `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${matchScope.sql}`,
+          matchScope.params,
+        ),
+      );
+      if (matchRes.rows.length === 0) {
+        throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+      }
+    }
+
+    if (rt.softDelete) {
+      const archived = await exec
+        .selectFrom("_sys_record_archives")
+        .select("record_id")
+        .where("model_id", "=", rt.modelId)
+        .where("record_id", "=", id)
+        .executeTakeFirst();
+      if (archived) {
+        throw new DataError(
+          "RECORD_ARCHIVED",
+          "Archived records cannot be transitioned; restore the record first",
+        );
+      }
+    }
+
+    return serializeRow(existingRow, rt);
+  }
+
+  async applyWorkflowStateUpdate(
+    exec: DbExecutor,
+    rt: ModelRuntime,
+    id: string,
+    wfField: RuntimeField,
+    toState: string,
+    userId: string,
+    companyId: string | null,
+    beforeRecord: DataRecord,
+  ): Promise<DataRecord> {
+    const updateParams: unknown[] = [userId, toState, id];
+    const updateScope = applyCompanyScope(rt, companyId, {
+      sql: '"id" = $3',
+      params: updateParams,
+    });
+    const updateSql = `UPDATE ${tableRefSql(rt)} SET "updated_at" = greatest(now(), date_trunc('milliseconds', "updated_at") + interval '1 millisecond'), "updated_by" = $1, "${wfField.physicalColumn}" = $2 WHERE ${updateScope.sql} RETURNING ${selectColumnsSql(rt)}`;
+    const updateRes = await exec.executeQuery<Record<string, unknown>>(
+      CompiledQuery.raw(updateSql, updateScope.params),
+    );
+    const updatedRow = updateRes.rows[0];
+    if (!updatedRow) {
+      throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+    }
+
+    const afterRecord = serializeRow(updatedRow, rt);
+    await insertRecordHistory(exec, {
+      appId: rt.appId,
+      modelId: rt.modelId,
+      recordId: id,
+      companyId: rt.scope === "company" ? companyId : null,
+      action: "update",
+      actorId: userId,
+      changes: computeFieldDiff(rt.fields, beforeRecord, afterRecord),
+    });
+
+    return afterRecord;
   }
 }

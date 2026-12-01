@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Asterisk,
   Info,
+  Lock,
   Save,
   Trash2,
   Undo2,
@@ -48,8 +49,10 @@ import {
 import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
 import { RecordHistoryPanel } from "@/features/records/RecordHistoryPanel";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
+import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
 import { isRecordArchived, isRecordFormReadOnly } from "@/features/records/history-helpers";
 import { evaluateFormUiRules } from "@/features/records/ui-rules";
+import { isProtectedWorkflowField, isRecordStateLocked } from "@/features/records/workflow-helpers";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { triggerFieldChange } from "@/lib/api/actions";
@@ -233,12 +236,14 @@ function RecordFormEditor({
   const isCreateMode = initialRecord === null;
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
   const isArchived = isRecordArchived(loadedRecord);
-  const isReadOnly = isRecordFormReadOnly({
-    isCreateMode,
-    canUpdate: model.permissions.update,
-    archived: isArchived,
-  });
-  const canDelete = !isCreateMode && model.permissions.delete && !isArchived;
+  const isStateLocked = !isCreateMode && isRecordStateLocked(model.workflow, loadedRecord);
+  const isReadOnly =
+    isRecordFormReadOnly({
+      isCreateMode,
+      canUpdate: model.permissions.update,
+      archived: isArchived,
+    }) || isStateLocked;
+  const canDelete = !isCreateMode && model.permissions.delete && !isArchived && !isStateLocked;
   const canRestore =
     !isCreateMode &&
     isArchived &&
@@ -256,10 +261,13 @@ function RecordFormEditor({
   const inFlightRef = useRef(false);
   const staleHandledRef = useRef(false);
 
-  const initialFormValues = useMemo(
-    () => recordToFormValues(model, loadedRecord),
-    [model, loadedRecord],
-  );
+  const initialFormValues = useMemo(() => {
+    const base = recordToFormValues(model, loadedRecord);
+    if (isCreateMode && model.workflow) {
+      base[model.workflow.fieldApiName] = model.workflow.initialState;
+    }
+    return base;
+  }, [model, loadedRecord, isCreateMode]);
 
   const formSchema = useMemo(
     () =>
@@ -833,6 +841,44 @@ function RecordFormEditor({
         </div>
       </div>
 
+      {!isCreateMode && loadedRecord && model.workflow && (
+        <WorkflowStatusBar
+          workflow={model.workflow}
+          model={model}
+          record={loadedRecord}
+          companyCode={companyCode}
+          companyId={companyId}
+          appApiName={appApiName}
+          isArchived={isArchived}
+          onTransitionSuccess={(updated) => {
+            setLoadedRecord(updated);
+            reset(recordToFormValues(model, updated));
+            setFormDirty(false);
+            setBannerError(null);
+          }}
+          onRefresh={async () => {
+            await refetchRecord();
+          }}
+          onHighlightField={(fieldName, msg) => {
+            setHighlightedFields((prev) => ({
+              ...prev,
+              [fieldName]: msg ?? "",
+            }));
+          }}
+        />
+      )}
+
+      {isStateLocked && !isArchived && (
+        <div
+          role="status"
+          data-testid="workflow-locked-banner"
+          className="flex items-center gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground"
+        >
+          <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{t("workflows.lockedBanner")}</span>
+        </div>
+      )}
+
       {isArchived && (
         <div
           role="status"
@@ -928,7 +974,9 @@ function RecordFormEditor({
           if (uiRuleState.hiddenFields.has(field.apiName)) {
             return null;
           }
-          const isFieldReadOnly = uiRuleState.readonlyFields.has(field.apiName);
+          const isFieldReadOnly =
+            uiRuleState.readonlyFields.has(field.apiName) ||
+            isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);
           const highlightMsg = highlightedFields[field.apiName];
           const isHighlighted = highlightMsg !== undefined;
           const inputId = `field-${field.apiName}`;

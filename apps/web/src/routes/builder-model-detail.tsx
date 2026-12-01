@@ -66,6 +66,7 @@ import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
 import { ModelActionsCard } from "@/features/builder/automation/ModelActionsCard";
 import { ModelRulesCard } from "@/features/builder/automation/ModelRulesCard";
+import { ModelWorkflowCard } from "@/features/builder/automation/ModelWorkflowCard";
 import { ModelScriptsCard } from "@/features/builder/scripts/ModelScriptsCard";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
@@ -1069,6 +1070,8 @@ export function BuilderModelDetailPage(): ReactElement {
       <ModelRulesCard modelId={model.id} fields={model.fields} />
 
       <ModelActionsCard appId={model.appId} modelId={model.id} fields={model.fields} />
+
+      <ModelWorkflowCard appId={model.appId} modelId={model.id} fields={model.fields} />
 
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent data-testid="rename-model-dialog">

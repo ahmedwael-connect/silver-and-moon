@@ -45,6 +45,7 @@ export const queryKeys = {
     sequences: (params?: Record<string, unknown>) => ["meta", "sequences", params ?? {}] as const,
     sequencesAll: () => ["meta", "sequences"] as const,
     sequence: (sequenceId: string) => ["meta", "sequence", sequenceId] as const,
+    workflow: (modelId: string) => ["meta", "workflow", modelId] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

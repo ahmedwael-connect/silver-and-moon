@@ -13,6 +13,7 @@ import { actionsMigration } from "./migrations/010_actions.js";
 import { wizardsMigration } from "./migrations/011_wizards.js";
 import { sequencesMigration } from "./migrations/012_sequences.js";
 import { historyAndArchivesMigration } from "./migrations/013_history_and_archives.js";
+import { workflowsMigration } from "./migrations/014_workflows.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -28,6 +29,7 @@ const migrations: Record<string, Migration> = {
   "011_wizards": wizardsMigration,
   "012_sequences": sequencesMigration,
   "013_history_and_archives": historyAndArchivesMigration,
+  "014_workflows": workflowsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

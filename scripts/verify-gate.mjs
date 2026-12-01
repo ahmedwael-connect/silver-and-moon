@@ -11,7 +11,7 @@ const ROOT = process.cwd();
  */
 const SCENARIO_RANGES = [
   { prefix: "S", start: 1, end: 34 },
-  { prefix: "D", start: 1, end: 56 },
+  { prefix: "D", start: 1, end: 66 },
   { prefix: "A", start: 1, end: 30 },
   { prefix: "C", start: 1, end: 40 },
   { prefix: "H", start: 1, end: 5 },
@@ -19,7 +19,7 @@ const SCENARIO_RANGES = [
   { prefix: "W", start: 1, end: 10 },
   { prefix: "E", start: 1, end: 13 },
   { prefix: "X", start: 1, end: 3 },
-  { prefix: "V", start: 1, end: 68 },
+  { prefix: "V", start: 1, end: 72 },
   { prefix: "I", start: 1, end: 8 },
   { prefix: "L", start: 1, end: 15 },
   { prefix: "R", start: 1, end: 6 },
@@ -35,7 +35,7 @@ const SCENARIO_RANGES = [
   { prefix: "Z", start: 1, end: 28 },
   { prefix: "O", start: 1, end: 6 },
   { prefix: "T", start: 1, end: 49 },
-  { prefix: "M", start: 1, end: 38 },
+  { prefix: "M", start: 1, end: 42 },
 ];
 
 const IGNORE_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);
