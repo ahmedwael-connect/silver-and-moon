@@ -24,6 +24,8 @@ export default defineConfig({
         DEV_API_TOKEN: TEST_DEV_TOKEN,
         SCRYPT_N: "1024",
         LOGIN_IP_MAX_ATTEMPTS: "200",
+        JOB_WORKER_ENABLED: "true",
+        JOB_POLL_INTERVAL_MS: "500",
       },
     },
     {

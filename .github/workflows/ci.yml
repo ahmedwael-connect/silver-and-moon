@@ -75,4 +75,6 @@ jobs:
           APP_ORIGIN: http://127.0.0.1:5173
           SCRYPT_N: "1024"
           LOGIN_IP_MAX_ATTEMPTS: "200"
+          JOB_WORKER_ENABLED: "true"
+          JOB_POLL_INTERVAL_MS: "500"
         run: pnpm --filter web exec playwright test --fail-on-flaky-tests
