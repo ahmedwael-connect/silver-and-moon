@@ -34,44 +34,45 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 
 ## Milestone Status
 
-| Milestone | Status | Summary                                                                                                                                                              |
-| --------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M0        | Done   | Monorepo, CI, health route, config, migrations runner                                                                                                                |
-| M1        | Done   | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier                                                             |
-| M2        | Done   | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops                                                          |
-| M3        | Done   | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions                                                                   |
-| M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI                                                                  |
-| M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening                                                          |
-| M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit                                                                 |
-| M4.2      | Done   | Record list views: shared filter contract, typed cells, manual DataTable, URL state, filters, column choice                                                          |
-| M4.3      | Done   | Record forms: shared validators, `If-Match` concurrency, all 8 widgets, relation picker, unsaved-changes guard                                                       |
-| M4.4a     | Done   | Builder UI Part 1: overview API, apps, create-model wizard + field editor, structure, verify, plan-review                                                            |
-| M4.4b     | Done   | Builder UI Part 2: edit structure, field conversions, backfill remedies, two-admin rebase, security hardening                                                        |
-| M4.4c     | Done   | Model settings: explicit display field and default list columns, rebuild cleanup, runtime exposure                                                                   |
-| M4.5a     | Done   | Admin screens Part 1: shared PG test harness, settings shell, users, companies, members drawer                                                                       |
-| M4.5b     | Done   | Admin screens Part 2: roles & permission matrix, effective access, global change log, security log                                                                   |
-| M4.5c     | Done   | Arabic translations (`ar.json`), `erp:lang` switcher, `ar-EG-u-nu-latn` formatting, full-app RTL QA                                                                  |
-| M4.6      | Done   | Self-hosting package: Dockerfile, Caddyfile, prod compose, init-prod-env, backup/restore, DEPLOY.md, AGPL-3.0                                                        |
-| M5a       | Done   | Scripting runtime & storage: BigInt Decimal, migration 008, esbuild guard, QuickJS sandbox, SAB bridge, API                                                          |
-| M5b       | Done   | Data Engine SDK (`db.get/getMany/query/create/update/delete`) & transactional `ScriptDispatcher` hooks                                                               |
-| M5c       | Done   | Declarative Rules Engine (`@erp/shared` expression AST + `Decimal`, `_sys_rules`, `/meta/rules`, live UI rules)                                                      |
-| M6a       | Done   | UI Effect Protocol (`toast`/`navigate`/`refresh`/`highlightField`/`confirm`), `_sys_actions`, `ActionBar`                                                            |
-| M6b       | Done   | Transient wizard modals (`_sys_wizards`, `WizardModal`, `openWizard`) & read-only server `field_change` events                                                       |
-| M7a       | Done   | Offline-capable Monaco Script Editor (`/builder/scripts`), live catalog `.d.ts` (`GET /meta/scripts/types`), unsaved dry-run, version diff & logs                    |
-| M7b       | Done   | Builder UI for Declarative Rules (`ModelRulesCard`), Custom Actions (`ModelActionsCard`), and Transient Wizards (`/builder/wizards` + Live Preview)                  |
-| M7.5a     | Done   | Persistent field defaults, blank-required-text guard, race-safe sequences (`_sys_sequences`/`_sys_sequence_counters`, `seq.next`), & Builder Sequences UI            |
-| M7.5b     | Done   | Record History (`_sys_record_history` with logical `apiName` diffs) & Soft Delete (`_sys_record_archives`, `softDelete` setting, archive/restore, & UI)              |
-| M7.5c     | Done   | Status Workflows (`_sys_workflows`, state machine transitions, `guardExpr`, `allowedRoles`, locked states, confirm + script actions, & `WorkflowStatusBar`)          |
-| M7.5d     | Done   | Transactional Outbox, Background Jobs & Scheduled Scripts (`_sys_jobs`/`_sys_scheduled_jobs`, UTC cron parser, `JobWorker`, `jobs.enqueue`, UI)                      |
-| M7.5e     | Done   | Notifications: In-App Inbox (`_sys_notifications`, `NotificationBell`) & Transactional Outbox SMTP Email (`nodemailer`, `notify.send`/`notify.email`, UI)            |
-| M7.5f     | Done   | Record Attachments: `_sys_attachments`, `LocalDiskStorage` & `S3Storage`, `@fastify/multipart`, `MalwareScanner`, security limits & `RecordAttachmentsPanel`         |
-| M7.5g     | Done   | Print Templates & PDF Generation (Arabic & RTL Ready): `_sys_print_templates`, Mustache renderer, `ChromiumPdfRenderer`, Builder editor & `RecordPrintMenu`          |
-| M7.5h     | Done   | CSV Import & Export: shared RFC 4180 engine, streaming UTF-8 BOM export, transactional `SAVEPOINT` dry-run/commit import & `CsvImportDialog`                         |
-| M7.5i     | Done   | Kanban & Calendar Views: URL-synced `Table                                                                                                                           | Kanban | Calendar` switcher, workflow-aware + keyboard-accessible Kanban, pure UTC Calendar month grid |
-| M7.5j     | Done   | Arabic-Aware Full-Text & Fuzzy Search + Global Search (`Cmd/Ctrl+K`): `pg_trgm` + `unaccent`, `sm_normalize_search`, `?q=`, `GET /data/search`, palette              |
-| M7.5k     | Done   | User-Defined Indexes (`ixu_<16hex>`), Aggregates / Group By (`POST /data/:app/:model/aggregate`) & Builder/Runtime Dashboards with accessible SVG Bar & Donut charts |
+| Milestone | Status | Summary                                                                                                                                                                                     |
+| --------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0        | Done   | Monorepo, CI, health route, config, migrations runner                                                                                                                                       |
+| M1        | Done   | Catalog (`_sys_apps/models/fields/relations`), ID-based physical names, pure DDL planner, drift verifier                                                                                    |
+| M2        | Done   | Desired-state diff, classified rebuild planner, conversions, preflight, atomic executor, archive-only drops                                                                                 |
+| M3        | Done   | Generic Data API `/data/:app/:model`, filter AST, sort, paging, expand, per-model role permissions                                                                                          |
+| M3.5      | Done   | Users, scrypt passwords, opaque hashed sessions, throttling, CSRF, auth events, `/admin/users`, CLI                                                                                         |
+| M3.6      | Done   | Multi-company foundation (`_sys_companies`, memberships, model scope, `applyCompanyScope`) + auth hardening                                                                                 |
+| M4.1      | Done   | Frontend foundation: runtime catalog (`GET /catalog`), login, company switcher, app shell, state kit                                                                                        |
+| M4.2      | Done   | Record list views: shared filter contract, typed cells, manual DataTable, URL state, filters, column choice                                                                                 |
+| M4.3      | Done   | Record forms: shared validators, `If-Match` concurrency, all 8 widgets, relation picker, unsaved-changes guard                                                                              |
+| M4.4a     | Done   | Builder UI Part 1: overview API, apps, create-model wizard + field editor, structure, verify, plan-review                                                                                   |
+| M4.4b     | Done   | Builder UI Part 2: edit structure, field conversions, backfill remedies, two-admin rebase, security hardening                                                                               |
+| M4.4c     | Done   | Model settings: explicit display field and default list columns, rebuild cleanup, runtime exposure                                                                                          |
+| M4.5a     | Done   | Admin screens Part 1: shared PG test harness, settings shell, users, companies, members drawer                                                                                              |
+| M4.5b     | Done   | Admin screens Part 2: roles & permission matrix, effective access, global change log, security log                                                                                          |
+| M4.5c     | Done   | Arabic translations (`ar.json`), `erp:lang` switcher, `ar-EG-u-nu-latn` formatting, full-app RTL QA                                                                                         |
+| M4.6      | Done   | Self-hosting package: Dockerfile, Caddyfile, prod compose, init-prod-env, backup/restore, DEPLOY.md, AGPL-3.0                                                                               |
+| M5a       | Done   | Scripting runtime & storage: BigInt Decimal, migration 008, esbuild guard, QuickJS sandbox, SAB bridge, API                                                                                 |
+| M5b       | Done   | Data Engine SDK (`db.get/getMany/query/create/update/delete`) & transactional `ScriptDispatcher` hooks                                                                                      |
+| M5c       | Done   | Declarative Rules Engine (`@erp/shared` expression AST + `Decimal`, `_sys_rules`, `/meta/rules`, live UI rules)                                                                             |
+| M6a       | Done   | UI Effect Protocol (`toast`/`navigate`/`refresh`/`highlightField`/`confirm`), `_sys_actions`, `ActionBar`                                                                                   |
+| M6b       | Done   | Transient wizard modals (`_sys_wizards`, `WizardModal`, `openWizard`) & read-only server `field_change` events                                                                              |
+| M7a       | Done   | Offline-capable Monaco Script Editor (`/builder/scripts`), live catalog `.d.ts` (`GET /meta/scripts/types`), unsaved dry-run, version diff & logs                                           |
+| M7b       | Done   | Builder UI for Declarative Rules (`ModelRulesCard`), Custom Actions (`ModelActionsCard`), and Transient Wizards (`/builder/wizards` + Live Preview)                                         |
+| M7.5a     | Done   | Persistent field defaults, blank-required-text guard, race-safe sequences (`_sys_sequences`/`_sys_sequence_counters`, `seq.next`), & Builder Sequences UI                                   |
+| M7.5b     | Done   | Record History (`_sys_record_history` with logical `apiName` diffs) & Soft Delete (`_sys_record_archives`, `softDelete` setting, archive/restore, & UI)                                     |
+| M7.5c     | Done   | Status Workflows (`_sys_workflows`, state machine transitions, `guardExpr`, `allowedRoles`, locked states, confirm + script actions, & `WorkflowStatusBar`)                                 |
+| M7.5d     | Done   | Transactional Outbox, Background Jobs & Scheduled Scripts (`_sys_jobs`/`_sys_scheduled_jobs`, UTC cron parser, `JobWorker`, `jobs.enqueue`, UI)                                             |
+| M7.5e     | Done   | Notifications: In-App Inbox (`_sys_notifications`, `NotificationBell`) & Transactional Outbox SMTP Email (`nodemailer`, `notify.send`/`notify.email`, UI)                                   |
+| M7.5f     | Done   | Record Attachments: `_sys_attachments`, `LocalDiskStorage` & `S3Storage`, `@fastify/multipart`, `MalwareScanner`, security limits & `RecordAttachmentsPanel`                                |
+| M7.5g     | Done   | Print Templates & PDF Generation (Arabic & RTL Ready): `_sys_print_templates`, Mustache renderer, `ChromiumPdfRenderer`, Builder editor & `RecordPrintMenu`                                 |
+| M7.5h     | Done   | CSV Import & Export: shared RFC 4180 engine, streaming UTF-8 BOM export, transactional `SAVEPOINT` dry-run/commit import & `CsvImportDialog`                                                |
+| M7.5i     | Done   | Kanban & Calendar Views: URL-synced `Table                                                                                                                                                  | Kanban | Calendar` switcher, workflow-aware + keyboard-accessible Kanban, pure UTC Calendar month grid |
+| M7.5j     | Done   | Arabic-Aware Full-Text & Fuzzy Search + Global Search (`Cmd/Ctrl+K`): `pg_trgm` + `unaccent`, `sm_normalize_search`, `?q=`, `GET /data/search`, palette                                     |
+| M7.5k     | Done   | User-Defined Indexes (`ixu_<16hex>`), Aggregates / Group By (`POST /data/:app/:model/aggregate`) & Builder/Runtime Dashboards with accessible SVG Bar & Donut charts                        |
+| M7.5l     | Done   | Webhooks (Transactional Outbox + HMAC-SHA256 + SSRF protection), Scoped `smk_` API Keys, Generated OpenAPI 3.1.0 (`/meta/openapi.json`, `/data/openapi.json`) & `/settings/integrations` UI |
 
-**Current Test Totals:** 544 tests in 72 files (`apps/server`), 1 test in 1 file (`packages/shared`), 116 unit tests in 27 files (`apps/web`), 193 Playwright E2E tests in 26 files (`apps/web`).
+**Current Test Totals:** 552 tests in 73 files (`apps/server`), 1 test in 1 file (`packages/shared`), 120 unit tests in 28 files (`apps/web`), 197 Playwright E2E tests in 27 files (`apps/web`).
 
 ## Architectural Invariants
 

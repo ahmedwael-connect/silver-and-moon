@@ -67,6 +67,7 @@ export const queryKeys = {
     indexes: (modelId: string) => ["meta", "indexes", modelId] as const,
     dashboards: () => ["meta", "dashboards"] as const,
     dashboard: (dashboardId: string) => ["meta", "dashboard", dashboardId] as const,
+    openApiSpec: () => ["meta", "openapi-spec"] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,
@@ -85,5 +86,7 @@ export const queryKeys = {
     jobsAll: () => ["admin", "jobs"] as const,
     job: (jobId: string) => ["admin", "job", jobId] as const,
     notificationsStatus: () => ["admin", "notifications", "status"] as const,
+    apiKeys: () => ["admin", "api-keys"] as const,
+    webhooks: () => ["admin", "webhooks"] as const,
   },
 };

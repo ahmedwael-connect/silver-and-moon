@@ -211,6 +211,8 @@ export const AUTH_EVENT_TYPES = [
   "company_updated",
   "membership_changed",
   "permissions_updated",
+  "api_key_created",
+  "api_key_revoked",
 ] as const;
 
 export const AuthEventTypeSchema = z.enum(AUTH_EVENT_TYPES);

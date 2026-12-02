@@ -21,7 +21,12 @@ import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
 function eventBadgeClass(event: AuthEventType): string {
-  if (event === "login_failed" || event === "login_locked" || event === "session_revoked") {
+  if (
+    event === "login_failed" ||
+    event === "login_locked" ||
+    event === "session_revoked" ||
+    event === "api_key_revoked"
+  ) {
     return "bg-rose-500/15 text-rose-700";
   }
   if (

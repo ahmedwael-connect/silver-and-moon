@@ -74,7 +74,11 @@ import { PrintTemplateService } from "./print/service.js";
 import { registerPrintTemplateRoutes } from "./routes/print-templates.js";
 import { DashboardError } from "./dashboards/errors.js";
 import { DashboardService } from "./dashboards/service.js";
+import { ApiKeyService } from "./integrations/api-keys.js";
+import { IntegrationError } from "./integrations/errors.js";
+import { WebhookService, type WebhookHttpClient } from "./integrations/webhooks.js";
 import { registerDashboardRoutes } from "./routes/dashboards.js";
+import { registerIntegrationRoutes } from "./routes/integrations.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -108,6 +112,7 @@ export interface BuildAppOptions {
   attachmentAllowedMimes?: readonly string[];
   attachmentScanner?: MalwareScanner;
   pdfRenderer?: PdfRenderer;
+  webhookHttpClient?: WebhookHttpClient;
 }
 
 const LOG_REDACT_PATHS = [
@@ -185,6 +190,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | JobError
         | PrintTemplateError
         | DashboardError
+        | IntegrationError
         | ZodError,
       request,
       reply,
@@ -200,6 +206,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         return reply.status(error.statusCode).send(body);
       }
       if (error instanceof DashboardError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof IntegrationError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -408,9 +423,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const devProvider = devAuthEnabled
     ? new DevTokenAuthProvider(options.devApiToken ?? "", options.devUsers ?? [])
     : null;
+  const apiKeyService = new ApiKeyService(options.db);
+  const webhookService = new WebhookService(options.db);
   const authProvider =
     options.authProvider ??
-    new CompositeAuthProvider(devProvider, new SessionAuthProvider(sessionService));
+    new CompositeAuthProvider(devProvider, new SessionAuthProvider(sessionService, apiKeyService));
   const authPreHandler = createAuthPreHandler(authProvider);
   const csrfPreHandler = createCsrfPreHandler(options.appOrigin ?? process.env.APP_ORIGIN);
   const authedCsrfPreHandlers = [authPreHandler, csrfPreHandler];
@@ -490,6 +507,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerCatalogRoutes(app, options.db, authPreHandler);
   const dashboardService = new DashboardService(options.db);
   await registerDashboardRoutes(app, dashboardService, adminPreHandlers, authedCsrfPreHandlers);
+  await registerIntegrationRoutes(
+    app,
+    options.db,
+    apiKeyService,
+    webhookService,
+    adminPreHandlers,
+    authPreHandler,
+  );
 
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, { runtimeCache });
   const attachmentStorage =
@@ -560,6 +585,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       ...(options.jobLeaseTimeoutMs !== undefined
         ? { leaseTimeoutMs: options.jobLeaseTimeoutMs }
         : {}),
+      ...(options.webhookHttpClient ? { webhookHttpClient: options.webhookHttpClient } : {}),
       mailer,
       onError: (err) => {
         app.log.error({ err }, "JobWorker tick failed");

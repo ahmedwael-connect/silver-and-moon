@@ -8,6 +8,7 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  Plug,
   Shield,
   ShieldAlert,
   User,
@@ -109,6 +110,14 @@ export function SettingsShell(): ReactElement {
         >
           <Bell className="h-4 w-4" aria-hidden="true" />
           <span>{t("settings.nav.notifications")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/integrations"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <Plug className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.integrations")}</span>
         </NavLink>
       </nav>
 

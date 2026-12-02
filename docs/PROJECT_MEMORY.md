@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M7.5k` (User-Defined Indexes, Aggregates / Group By & Dashboards / Charts) in progress; `M7.5j` (`e70673f`) accepted and CI green.
-- **Next DB migration number:** `021` (migrations `001`–`020` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M7.5j` (`e70673f`) confirmed green.
+- **Current milestone:** `M7.5l` (Webhooks, API Keys & Generated OpenAPI Documentation) in progress; `M7.5k` (`7095d74`) accepted and CI green.
+- **Next DB migration number:** `022` (migrations `001`–`021` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M7.5k` (`7095d74`) confirmed green.
 
 ---
 
@@ -72,7 +72,7 @@
 | `W`    | Web unit (M4.1)                                                                                          | `W01`–`W10`                     |
 | `E`    | End-to-end (M4.1)                                                                                        | `E01`–`E13`                     |
 | `X`    | Guards & regressions                                                                                     | `X01`–`X03`                     |
-| `V`    | Pure web logic (continuous)                                                                              | `V01`–`V104` (next: **`V105`**) |
+| `V`    | Pure web logic (continuous)                                                                              | `V01`–`V108` (next: **`V109`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                                                                                 | `I01`–`I08`                     |
 | `L`    | List views E2E (M4.2)                                                                                    | `L01`–`L15`                     |
 | `R`    | `If-Match` concurrency (M4.3)                                                                            | `R01`–`R06`                     |
@@ -84,11 +84,11 @@
 | `J`    | Evolving models E2E (M4.4b)                                                                              | `J01`–`J18`                     |
 | `Y`    | Model settings server (M4.4c)                                                                            | `Y01`–`Y08`                     |
 | `Q`    | Model settings E2E (M4.4c)                                                                               | `Q01`–`Q10`                     |
-| `U`    | Admin server (M4.5a–M4.5b)                                                                               | `U01`–`U012`                    |
+| `U`    | Admin server (M4.5a–M4.5b, M7.5l)                                                                        | `U01`–`U20`                     |
 | `Z`    | Admin E2E (M4.5a–M4.5b)                                                                                  | `Z01`–`Z28`                     |
 | `O`    | Operations & self-hosting (M4.6)                                                                         | `O01`–`O06`                     |
 | `T`    | Scripting runtime, SDK, hooks, rules, editor, jobs & notifications (`M5a`–`M5c`, `M7a`, `M7.5d`–`M7.5e`) | `T01`–`T67`                     |
-| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5k`)                  | `M01`–`M74`                     |
+| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5l`)                  | `M01`–`M78`                     |
 
 **Unused letters:** none.
 

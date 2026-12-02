@@ -20,6 +20,7 @@ import { attachmentsMigration } from "./migrations/017_attachments.js";
 import { printTemplatesMigration } from "./migrations/018_print_templates.js";
 import { searchExtensionsMigration } from "./migrations/019_search_extensions.js";
 import { indexesAndDashboardsMigration } from "./migrations/020_indexes_and_dashboards.js";
+import { integrationsMigration } from "./migrations/021_integrations.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -42,6 +43,7 @@ const migrations: Record<string, Migration> = {
   "018_print_templates": printTemplatesMigration,
   "019_search_extensions": searchExtensionsMigration,
   "020_indexes_and_dashboards": indexesAndDashboardsMigration,
+  "021_integrations": integrationsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

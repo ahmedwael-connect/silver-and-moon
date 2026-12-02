@@ -28,6 +28,7 @@ import { RecordListPage } from "@/routes/record-list";
 import { SettingsChangeLogPage } from "@/routes/settings-change-log";
 import { SettingsCompaniesPage } from "@/routes/settings-companies";
 import { SettingsHomePage } from "@/routes/settings-home";
+import { SettingsIntegrationsPage } from "@/routes/settings-integrations";
 import { SettingsJobsPage } from "@/routes/settings-jobs";
 import { SettingsNotificationsPage } from "@/routes/settings-notifications";
 import { SettingsRolesPage } from "@/routes/settings-roles";
@@ -117,6 +118,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "security-log", element: <SettingsSecurityLogPage /> },
                   { path: "jobs", element: <SettingsJobsPage /> },
                   { path: "notifications", element: <SettingsNotificationsPage /> },
+                  { path: "integrations", element: <SettingsIntegrationsPage /> },
                   { path: "*", element: <NotFoundPage /> },
                 ],
               },

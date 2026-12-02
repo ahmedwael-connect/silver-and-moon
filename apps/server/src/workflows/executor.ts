@@ -15,6 +15,7 @@ import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import { assertValidUuid, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
+import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
 import {
   DEFAULT_MAX_DB_CALLS,
   type HookBudget,
@@ -320,6 +321,23 @@ export class WorkflowExecutor {
           runtime,
           companyId,
         );
+
+        await enqueueMatchingWebhooks(trx, {
+          appId: runtime.appId,
+          modelId: runtime.modelId,
+          appApiName,
+          modelApiName,
+          event: "workflow.transitioned",
+          recordId,
+          companyId: runtime.scope === "company" ? companyId : null,
+          record: finalRecord,
+          previous: beforeRecord,
+          transition: {
+            name: transitionName,
+            from: currentState,
+            to: transition.toState,
+          },
+        });
 
         return {
           record: finalRecord,

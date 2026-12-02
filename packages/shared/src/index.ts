@@ -36,6 +36,7 @@ export * from "./data.js";
 export * from "./decimal.js";
 export * from "./errors.js";
 export * from "./expression.js";
+export * from "./integrations.js";
 export * from "./jobs.js";
 export * from "./metadata.js";
 export * from "./notifications.js";

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type DataRecord, validateIsoDatetime } from "@erp/shared";
 import { CompiledQuery, type Kysely } from "kysely";
 import type { Database, DbClient } from "../db/client.js";
+import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { SequenceError } from "../sequences/errors.js";
 import { SequenceService } from "../sequences/service.js";
@@ -311,6 +312,16 @@ export class RecordService {
             actorId: userId,
             changes: computeFieldDiff(rt.fields, null, created),
           });
+          await enqueueMatchingWebhooks(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            event: "record.created",
+            recordId: created.id,
+            companyId: rt.scope === "company" ? companyId : null,
+            record: created,
+          });
           return created;
         };
 
@@ -488,6 +499,17 @@ export class RecordService {
             actorId: userId,
             changes: computeFieldDiff(rt.fields, before, after),
           });
+          await enqueueMatchingWebhooks(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            event: "record.updated",
+            recordId: id,
+            companyId: rt.scope === "company" ? companyId : null,
+            record: after,
+            previous: before,
+          });
           return after;
         };
 
@@ -586,7 +608,18 @@ export class RecordService {
       changes: {},
     });
 
-    return serializeRow({ ...row, archived_at: insertedArchive.archived_at }, rt);
+    const archived = serializeRow({ ...row, archived_at: insertedArchive.archived_at }, rt);
+    await enqueueMatchingWebhooks(exec, {
+      appId: rt.appId,
+      modelId: rt.modelId,
+      appApiName: rt.appApiName,
+      modelApiName: rt.modelApiName,
+      event: "record.archived",
+      recordId: id,
+      companyId: rt.scope === "company" ? companyId : null,
+      record: archived,
+    });
+    return archived;
   }
 
   async archiveRecord(
@@ -701,7 +734,18 @@ export class RecordService {
             changes: {},
           });
 
-          return serializeRow({ ...row, archived_at: null }, rt);
+          const restored = serializeRow({ ...row, archived_at: null }, rt);
+          await enqueueMatchingWebhooks(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            event: "record.restored",
+            recordId: id,
+            companyId: rt.scope === "company" ? companyId : null,
+            record: restored,
+          });
+          return restored;
         };
 
         if (!this.db.isTransaction) {
@@ -810,6 +854,16 @@ export class RecordService {
             action: "delete",
             actorId: userId,
             changes: {},
+          });
+          await enqueueMatchingWebhooks(exec, {
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            event: "record.deleted",
+            recordId: id,
+            companyId: rt.scope === "company" ? companyId : null,
+            record: { id },
           });
         };
 

@@ -2,6 +2,7 @@ import type {
   ActionPermission,
   ActionPlacement,
   ActionVariant,
+  ApiKeyScope,
   DashboardWidget,
   FieldType,
   JobKind,
@@ -16,6 +17,7 @@ import type {
   ScriptTrigger,
   SequenceResetPeriod,
   UiRuleEffect,
+  WebhookEvent,
   WizardField,
   WorkflowTransition,
 } from "@erp/shared";
@@ -449,6 +451,37 @@ export interface SysDashboardsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysApiKeysTable {
+  id: Generated<string>;
+  user_id: string;
+  name: string;
+  key_prefix: string;
+  key_hash: string;
+  scopes: ApiKeyScope[];
+  expires_at: Date | null;
+  revoked_at: Date | null;
+  last_used_at: Date | null;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface SysWebhooksTable {
+  id: string;
+  app_id: string | null;
+  model_id: string | null;
+  name: string;
+  label: string;
+  url: string;
+  events: WebhookEvent[];
+  signing_secret: string;
+  enabled: boolean;
+  revision: number;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -483,6 +516,8 @@ export interface Database {
   _sys_print_templates: SysPrintTemplatesTable;
   _sys_indexes: SysIndexesTable;
   _sys_dashboards: SysDashboardsTable;
+  _sys_api_keys: SysApiKeysTable;
+  _sys_webhooks: SysWebhooksTable;
 }
 
 export type DbClient = Kysely<Database>;

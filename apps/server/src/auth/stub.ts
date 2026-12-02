@@ -79,6 +79,27 @@ export function createAuthPreHandler(provider: AuthProvider): preHandlerHookHand
       return reply.status(401).send(body);
     }
     request.user = user;
+
+    if (request.apiKeyScopes) {
+      const method = request.method.toUpperCase();
+      const routePattern = request.routeOptions?.url;
+      const pathOnly = request.url.split("?")[0] ?? "";
+      const isAggregatePost =
+        method === "POST" &&
+        (routePattern === "/data/:app/:model/aggregate" ||
+          /^\/data\/[^/]+\/[^/]+\/aggregate$/.test(pathOnly));
+      const requiredScope =
+        method === "GET" || method === "HEAD" || isAggregatePost ? "read" : "write";
+      if (!request.apiKeyScopes.includes(requiredScope)) {
+        const body: ErrorResponse = {
+          error: {
+            code: "API_KEY_SCOPE_FORBIDDEN",
+            message: `API key lacks required "${requiredScope}" scope`,
+          },
+        };
+        return reply.status(403).send(body);
+      }
+    }
   };
 }
 

@@ -4,6 +4,11 @@ import { sql } from "kysely";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import {
+  deliverWebhookJob,
+  FetchWebhookHttpClient,
+  type WebhookHttpClient,
+} from "../integrations/webhooks.js";
 import { CaptureMailer, type Mailer } from "../notifications/mailer.js";
 import { ScriptDispatcher, type HookBudget } from "../scripting/dispatcher.js";
 import { runSandboxedScript } from "../scripting/runner.js";
@@ -17,6 +22,7 @@ export interface JobWorkerOptions {
   leaseTimeoutMs?: number;
   workerId?: string;
   mailer?: Mailer;
+  webhookHttpClient?: WebhookHttpClient;
   onError?: (err: unknown) => void;
 }
 
@@ -32,6 +38,7 @@ export class JobWorker {
   private readonly leaseTimeoutMs: number;
   private readonly workerId: string;
   private readonly mailer: Mailer;
+  private readonly webhookHttpClient: WebhookHttpClient;
   private readonly onError?: (err: unknown) => void;
   private readonly jobService: JobService;
   private readonly scriptService: ScriptService;
@@ -48,6 +55,7 @@ export class JobWorker {
     this.leaseTimeoutMs = options.leaseTimeoutMs ?? 60_000;
     this.workerId = options.workerId ?? `worker-${randomUUID().slice(0, 8)}`;
     this.mailer = options.mailer ?? new CaptureMailer();
+    this.webhookHttpClient = options.webhookHttpClient ?? new FetchWebhookHttpClient();
     if (options.onError) {
       this.onError = options.onError;
     }
@@ -286,6 +294,10 @@ export class JobWorker {
       return this.processEmailJob(claimed.id, claimed.payload, markFailure);
     }
 
+    if (claimed.kind === "webhook") {
+      return this.processWebhookJob(claimed.id, claimed.payload, markFailure);
+    }
+
     if (!claimed.script_id) {
       return markFailure("Job has no scriptId");
     }
@@ -414,6 +426,33 @@ export class JobWorker {
         : "Job execution failed";
 
     return markFailure(errMsg);
+  }
+
+  private async processWebhookJob(
+    jobId: string,
+    payload: Record<string, unknown>,
+    markFailure: (errorMessage: string) => Promise<JobDto>,
+  ): Promise<JobDto> {
+    try {
+      await deliverWebhookJob(this.db, { id: jobId, payload }, this.webhookHttpClient);
+      const finishedAt = new Date();
+      await this.db
+        .updateTable("_sys_jobs")
+        .set({
+          status: "completed",
+          completed_at: finishedAt,
+          locked_at: null,
+          locked_by: null,
+          last_error: null,
+          updated_at: finishedAt,
+        })
+        .where("id", "=", jobId)
+        .execute();
+      return this.jobService.getJob(jobId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Webhook delivery failed";
+      return markFailure(msg);
+    }
   }
 
   private async runTick(): Promise<void> {

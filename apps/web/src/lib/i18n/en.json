@@ -34,7 +34,11 @@
     "edit": "Edit",
     "delete": "Delete",
     "submit": "Submit",
-    "unexpectedError": "An unexpected error occurred."
+    "unexpectedError": "An unexpected error occurred.",
+    "create": "Create",
+    "copy": "Copy",
+    "copied": "Copied",
+    "done": "Done"
   },
   "health": {
     "checking": "Checking system status...",
@@ -1049,7 +1053,8 @@
       "changeLog": "Change log",
       "securityLog": "Security log",
       "jobs": "Background jobs",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "integrations": "Integrations"
     },
     "home": {
       "heading": "Administration",
@@ -1391,7 +1396,9 @@
         "company_created": "Company created",
         "company_updated": "Company updated",
         "membership_changed": "Membership changed",
-        "permissions_updated": "Permissions updated"
+        "permissions_updated": "Permissions updated",
+        "api_key_created": "API key created",
+        "api_key_revoked": "API key revoked"
       },
       "emptyTitle": "No security events yet",
       "emptyDescription": "Authentication and admin audit events will appear here.",
@@ -1471,6 +1478,98 @@
         "to": "Enter a valid recipient email address.",
         "subject": "Subject must be between 1 and 200 characters.",
         "text": "Message body must be between 1 and 4000 characters."
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "subtitle": "Manage API keys, outgoing webhooks, and generated OpenAPI documentation.",
+      "tabs": {
+        "apiKeys": "API Keys",
+        "webhooks": "Webhooks",
+        "openapi": "OpenAPI Docs"
+      },
+      "apiKeys": {
+        "title": "API Keys",
+        "subtitle": "User-bound bearer keys (smk_...) for external scripts and integrations.",
+        "createButton": "Create API Key",
+        "emptyTitle": "No API keys yet",
+        "emptyDescription": "Create an API key to authenticate external services.",
+        "colName": "Name",
+        "colPrefix": "Prefix",
+        "colUser": "Bound User",
+        "colScopes": "Scopes",
+        "colStatus": "Status",
+        "colLastUsed": "Last Used",
+        "neverUsed": "Never",
+        "revokeButton": "Revoke",
+        "createDialogTitle": "Create API Key",
+        "createDialogDescription": "The secret key will be shown only once after creation.",
+        "fieldUser": "User",
+        "fieldName": "Key Name",
+        "fieldNamePlaceholder": "e.g. Accounting Sync",
+        "fieldScopes": "Scopes",
+        "fieldExpiresAt": "Expires At (optional)",
+        "revealTitle": "API Key Created",
+        "revealDescription": "Copy this key now. You will not be able to view it again.",
+        "revokeTitle": "Revoke API Key",
+        "revokeDescription": "Revoking \"{{name}}\" will immediately block any client using it.",
+        "scope": {
+          "read": "Read",
+          "write": "Write"
+        },
+        "status": {
+          "active": "Active",
+          "revoked": "Revoked",
+          "expired": "Expired"
+        },
+        "validation": {
+          "userRequired": "Please select a user.",
+          "nameRequired": "Key name is required."
+        },
+        "userOption": "{{name}} ({{email}})"
+      },
+      "webhooks": {
+        "title": "Outgoing Webhooks",
+        "subtitle": "Signed HMAC-SHA256 HTTP callbacks delivered via the transactional outbox.",
+        "createButton": "Create Webhook",
+        "emptyTitle": "No webhooks configured",
+        "emptyDescription": "Add a webhook endpoint to receive real-time record and workflow events.",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "testButton": "Test",
+        "rotateSecretButton": "Rotate Secret",
+        "testEnqueued": "Test delivery enqueued (job {{jobId}}).",
+        "createDialogTitle": "Create Webhook",
+        "editDialogTitle": "Edit Webhook",
+        "dialogDescription": "Configure the target URL and subscribed events.",
+        "fieldName": "API Name",
+        "fieldNamePlaceholder": "e.g. order_events",
+        "fieldLabel": "Label",
+        "fieldLabelPlaceholder": "e.g. Order Events",
+        "fieldUrl": "Endpoint URL",
+        "fieldEvents": "Subscribed Events",
+        "fieldEnabled": "Enabled",
+        "revealSecretTitle": "Webhook Signing Secret",
+        "revealSecretDescription": "Copy this HMAC signing secret now. It will not be shown again.",
+        "deleteTitle": "Delete Webhook",
+        "deleteDescription": "Are you sure you want to delete \"{{label}}\"?",
+        "validation": {
+          "invalidName": "API name must start with a lowercase letter and contain only lowercase letters, numbers, and underscores.",
+          "labelRequired": "Label is required.",
+          "invalidUrl": "Please enter a valid http:// or https:// URL.",
+          "eventsRequired": "Select at least one event."
+        }
+      },
+      "openapi": {
+        "title": "OpenAPI 3.1.0 Documentation",
+        "subtitle": "Live specification generated from active apps and models.",
+        "downloadButton": "Download openapi.json",
+        "searchPlaceholder": "Search endpoints by path, method, or model...",
+        "emptyTitle": "No matching endpoints",
+        "colMethod": "Method",
+        "colPath": "Path",
+        "colSummary": "Summary",
+        "colModel": "Model"
       }
     }
   },
@@ -1604,7 +1703,12 @@
     "INDEX_NOT_FOUND": "The requested index was not found.",
     "INDEX_NAME_TAKEN": "An index with this name already exists on this model.",
     "DASHBOARD_NOT_FOUND": "The requested dashboard was not found.",
-    "DASHBOARD_NAME_TAKEN": "A dashboard with this API name already exists."
+    "DASHBOARD_NAME_TAKEN": "A dashboard with this API name already exists.",
+    "API_KEY_NOT_FOUND": "API key not found.",
+    "API_KEY_SCOPE_FORBIDDEN": "This API key does not have permission for this operation.",
+    "WEBHOOK_NOT_FOUND": "Webhook not found.",
+    "WEBHOOK_NAME_TAKEN": "A webhook with this name already exists.",
+    "WEBHOOK_URL_BLOCKED": "This webhook URL is blocked for security reasons."
   },
   "records": {
     "archive": "Archive",

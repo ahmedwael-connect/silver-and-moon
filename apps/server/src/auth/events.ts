@@ -31,6 +31,9 @@ const SAFE_AUTH_EVENT_DETAIL_KEYS = new Set([
   "targetUserId",
   "reason",
   "count",
+  "keyId",
+  "keyPrefix",
+  "keyName",
 ]);
 
 function sanitizeAuthEventDetail(raw: unknown): Record<string, unknown> {

@@ -2263,3 +2263,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5k`, confirm GitHub Actions CI green.
 
 **Test totals:** server `544 tests in 72 files`, shared `1 test in 1 file`, web unit `116 tests in 27 files`, web E2E `193 tests in 26 files`.
+
+## T7.5l.0–T7.5l.4 — M7.5l Webhooks, API Keys & Generated OpenAPI Documentation — 2026-12-02
+
+**Built:**
+
+- Archived `docs/briefs/M7.5l.md`, extended `scripts/verify-gate.mjs` (`U01`–`U20`, `V01`–`V108`, `M01`–`M78`, `678/678` scenarios), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5k` `7095d74`, next migration `022`).
+- Created `packages/shared/src/integrations.ts` (`API_KEY_SCOPES`, `WEBHOOK_EVENTS`, `ApiKeyDtoSchema`, `CreateApiKeyInputSchema`, `WebhookDtoSchema`, `CreateWebhookInputSchema`, `UpdateWebhookInputSchema`), re-exported via `index.ts`, added `"webhook"` to `JOB_KINDS`, added `"api_key_created"` / `"api_key_revoked"` to `AUTH_EVENT_TYPES`, and added integration error codes to `errors.ts`.
+- Created `apps/server/src/db/migrations/021_integrations.ts` (`_sys_api_keys`, `_sys_webhooks`), registered in `migrate.ts` & `client.ts`.
+- Created `apps/server/src/integrations/{errors,ssrf,api-keys,webhooks,openapi}.ts` and `apps/server/src/routes/integrations.ts`; wired `smk_` bearer auth & `read`/`write` scope enforcement in `auth/provider.ts` & `auth/stub.ts`, transactional outbox enqueue in `data/service.ts` & `workflows/executor.ts`, `kind: "webhook"` delivery in `jobs/worker.ts`, and `/admin/api-keys*`, `/admin/webhooks*`, `/meta/openapi.json`, `/data/openapi.json` in `app.ts`.
+- Created `apps/web/src/lib/api/integrations.ts`, `integrations-helpers.ts`, `ApiKeysTab.tsx`, `WebhooksTab.tsx`, `OpenApiDocsTab.tsx`, and `settings-integrations.tsx`; wired into `SettingsShell.tsx`, `router.tsx`, `settings-security-log.tsx`, and `en.json` / `ar.json`.
+- Added server gate tests `apps/server/test/m7.5l.integrations.gate.test.ts` (`U13`–`U20`), web unit tests `apps/web/src/test/m7.5l.gate.test.tsx` (`V105`–`V108`), E2E gate suite `apps/web/e2e/m7.5l.integrations.spec.ts` (`M75`–`M78`), and `docs/reviews/M7.5l.md` (`accepted pending CI`).
+
+**Tested (Full M7.5l Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`678/678` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `552` server in `73` files, `120` web unit in `28` files).
+- `docker compose down -v && docker compose up -d --wait && set -a && source .env && set +a && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`197 passed (6.0m)`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5l.integrations.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (28.9s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — zero-dependency integrations, `021_integrations.ts`, user-bound scoped `smk_` API keys, transactional outbox HMAC-SHA256 webhooks with SSRF protection, dynamic OpenAPI 3.1.0, and `/settings/integrations` UI.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5l`, confirm GitHub Actions CI green.
+
+**Test totals:** server `552 tests in 73 files`, shared `1 test in 1 file`, web unit `120 tests in 28 files`, web E2E `197 tests in 27 files`.

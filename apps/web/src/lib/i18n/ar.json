@@ -34,7 +34,11 @@
     "edit": "تعديل",
     "delete": "حذف",
     "submit": "إرسال",
-    "unexpectedError": "حدث خطأ غير متوقع."
+    "unexpectedError": "حدث خطأ غير متوقع.",
+    "create": "إنشاء",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "done": "تم"
   },
   "health": {
     "checking": "جارٍ التحقق من حالة النظام...",
@@ -1049,7 +1053,8 @@
       "changeLog": "سجل التغييرات",
       "securityLog": "سجل الأمان",
       "jobs": "المهام الخلفية",
-      "notifications": "الإشعارات"
+      "notifications": "الإشعارات",
+      "integrations": "التكاملات"
     },
     "home": {
       "heading": "الإدارة",
@@ -1391,7 +1396,9 @@
         "company_created": "تم إنشاء شركة",
         "company_updated": "تم تحديث شركة",
         "membership_changed": "تم تغيير العضوية",
-        "permissions_updated": "تم تحديث الصلاحيات"
+        "permissions_updated": "تم تحديث الصلاحيات",
+        "api_key_created": "تم إنشاء مفتاح API",
+        "api_key_revoked": "تم إلغاء مفتاح API"
       },
       "emptyTitle": "لا توجد أحداث أمان بعد",
       "emptyDescription": "ستظهر أحداث المصادقة والتدقيق الإداري هنا.",
@@ -1471,6 +1478,98 @@
         "to": "أدخل عنوان بريد إلكتروني صالح للمستلم.",
         "subject": "يجب أن يكون الموضوع بين 1 و200 حرف.",
         "text": "يجب أن يكون نص الرسالة بين 1 و4000 حرف."
+      }
+    },
+    "integrations": {
+      "title": "التكاملات",
+      "subtitle": "إدارة مفاتيح API والويب هوك الصادرة وتوثيق OpenAPI المولد تلقائياً.",
+      "tabs": {
+        "apiKeys": "مفاتيح API",
+        "webhooks": "الويب هوك",
+        "openapi": "توثيق OpenAPI"
+      },
+      "apiKeys": {
+        "title": "مفاتيح API",
+        "subtitle": "مفاتيح مرتبطة بالمستخدمين (smk_...) للأنظمة والتكاملات الخارجية.",
+        "createButton": "إنشاء مفتاح API",
+        "emptyTitle": "لا توجد مفاتيح API بعد",
+        "emptyDescription": "أنشئ مفتاح API لمصادقة الخدمات الخارجية.",
+        "colName": "الاسم",
+        "colPrefix": "البادئة",
+        "colUser": "المستخدم المرتبط",
+        "colScopes": "الصلاحيات",
+        "colStatus": "الحالة",
+        "colLastUsed": "آخر استخدام",
+        "neverUsed": "لم يُستخدم",
+        "revokeButton": "إلغاء",
+        "createDialogTitle": "إنشاء مفتاح API",
+        "createDialogDescription": "سيتم عرض المفتاح السري مرة واحدة فقط بعد الإنشاء.",
+        "fieldUser": "المستخدم",
+        "fieldName": "اسم المفتاح",
+        "fieldNamePlaceholder": "مثال: مزامنة المحاسبة",
+        "fieldScopes": "الصلاحيات",
+        "fieldExpiresAt": "تاريخ الانتهاء (اختياري)",
+        "revealTitle": "تم إنشاء مفتاح API",
+        "revealDescription": "انسخ هذا المفتاح الآن. لن تتمكن من عرضه مرة أخرى.",
+        "revokeTitle": "إلغاء مفتاح API",
+        "revokeDescription": "سيؤدي إلغاء \"{{name}}\" إلى حظر أي عميل يستخدمه فوراً.",
+        "scope": {
+          "read": "قراءة",
+          "write": "كتابة"
+        },
+        "status": {
+          "active": "نشط",
+          "revoked": "ملغى",
+          "expired": "منتهي الصلاحية"
+        },
+        "validation": {
+          "userRequired": "يرجى اختيار مستخدم.",
+          "nameRequired": "اسم المفتاح مطلوب."
+        },
+        "userOption": "{{name}} ({{email}})"
+      },
+      "webhooks": {
+        "title": "الويب هوك الصادرة",
+        "subtitle": "إشعارات HTTP موقّعة بـ HMAC-SHA256 تُرسل عبر صندوق الصادر.",
+        "createButton": "إنشاء ويب هوك",
+        "emptyTitle": "لا توجد نقاط ويب هوك",
+        "emptyDescription": "أضف نقطة نهاية لاستقبال أحداث السجلات وسير العمل.",
+        "enabled": "مفعّل",
+        "disabled": "معطّل",
+        "testButton": "اختبار",
+        "rotateSecretButton": "تدوير السر",
+        "testEnqueued": "تمت جدولة إرسال الاختبار (المهمة {{jobId}}).",
+        "createDialogTitle": "إنشاء ويب هوك",
+        "editDialogTitle": "تعديل ويب هوك",
+        "dialogDescription": "اضبط الرابط المستهدف والأحداث المشترك بها.",
+        "fieldName": "الاسم البرمجي",
+        "fieldNamePlaceholder": "مثال: order_events",
+        "fieldLabel": "التسمية",
+        "fieldLabelPlaceholder": "مثال: أحداث الطلبات",
+        "fieldUrl": "رابط نقطة النهاية",
+        "fieldEvents": "الأحداث المشترك بها",
+        "fieldEnabled": "مفعّل",
+        "revealSecretTitle": "سر توقيع الويب هوك",
+        "revealSecretDescription": "انسخ سر التوقيع الآن. لن يُعرض مرة أخرى.",
+        "deleteTitle": "حذف الويب هوك",
+        "deleteDescription": "هل أنت متأكد من حذف \"{{label}}\"؟",
+        "validation": {
+          "invalidName": "يجب أن يبدأ الاسم البرمجي بحرف إنجليزي صغير ويحتوي على أحرف صغيرة وأرقام وشرطة سفلية فقط.",
+          "labelRequired": "التسمية مطلوبة.",
+          "invalidUrl": "يرجى إدخال رابط http:// أو https:// صالح.",
+          "eventsRequired": "اختر حدثاً واحداً على الأقل."
+        }
+      },
+      "openapi": {
+        "title": "توثيق OpenAPI 3.1.0",
+        "subtitle": "مواصفات حية مولدة من التطبيقات والنماذج النشطة.",
+        "downloadButton": "تنزيل openapi.json",
+        "searchPlaceholder": "ابحث في نقاط النهاية بالمسار أو الطريقة أو النموذج...",
+        "emptyTitle": "لا توجد نقاط نهاية مطابقة",
+        "colMethod": "الطريقة",
+        "colPath": "المسار",
+        "colSummary": "الملخص",
+        "colModel": "النموذج"
       }
     }
   },
@@ -1604,7 +1703,12 @@
     "INDEX_NOT_FOUND": "لم يتم العثور على الفهرس المطلوب.",
     "INDEX_NAME_TAKEN": "يوجد فهرس بهذا الاسم على هذا النموذج بالفعل.",
     "DASHBOARD_NOT_FOUND": "لم يتم العثور على لوحة المعلومات المطلوبة.",
-    "DASHBOARD_NAME_TAKEN": "توجد لوحة معلومات بهذا الاسم البرمجي بالفعل."
+    "DASHBOARD_NAME_TAKEN": "توجد لوحة معلومات بهذا الاسم البرمجي بالفعل.",
+    "API_KEY_NOT_FOUND": "مفتاح API غير موجود.",
+    "API_KEY_SCOPE_FORBIDDEN": "لا يملك مفتاح API الصلاحية لتنفيذ هذه العملية.",
+    "WEBHOOK_NOT_FOUND": "الويب هوك غير موجود.",
+    "WEBHOOK_NAME_TAKEN": "يوجد ويب هوك بهذا الاسم بالفعل.",
+    "WEBHOOK_URL_BLOCKED": "رابط الويب هوك محظور لأسباب أمنية."
   },
   "records": {
     "archive": "أرشفة",
