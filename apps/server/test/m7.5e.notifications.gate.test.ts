@@ -542,6 +542,7 @@ describe("M7.5e Notifications: In-App Inbox & Transactional Outbox SMTP Email (T
         status: "pending",
         attempts: 0,
         max_attempts: 2,
+        run_at: new Date(Date.now() - 1000),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
