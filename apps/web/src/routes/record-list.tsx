@@ -6,7 +6,7 @@ import {
   UI_SYSTEM_COLUMN_NAMES,
   type UiSystemColumnName,
 } from "@erp/shared";
-import { Download, Info, Plus, Upload, X } from "lucide-react";
+import { Calendar, Download, Info, Kanban, Plus, Table2, Upload, X } from "lucide-react";
 import {
   type ReactElement,
   useCallback,
@@ -32,6 +32,8 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { ColumnChooser } from "@/features/records/ColumnChooser";
+import { CalendarMonthView } from "@/features/records/CalendarMonthView";
+import { KanbanBoardView } from "@/features/records/KanbanBoardView";
 import {
   clearSavedColumnIds,
   getAllAvailableColumnIds,
@@ -41,6 +43,7 @@ import {
   saveVisibleColumnIds,
 } from "@/features/records/column-preferences";
 import { CsvImportDialog } from "@/features/records/CsvImportDialog";
+import { getDisplayField } from "@/features/records/display-field";
 import { FilterBar } from "@/features/records/FilterBar";
 import {
   buildCombinedFilterAst,
@@ -54,6 +57,15 @@ import {
   type UiFilterState,
 } from "@/features/records/list-state";
 import { useRecordList } from "@/features/records/useRecordList";
+import {
+  buildCalendarRangeFilter,
+  formatCalendarMonthParam,
+  getCurrentUtcYearMonth,
+  getEligibleCalendarFields,
+  getEligibleKanbanFields,
+  parseCalendarMonth,
+  type RecordViewMode,
+} from "@/features/records/views-helpers";
 import { exportRecordsCsv } from "@/lib/api/csv";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -260,18 +272,81 @@ function RecordListView({
     return valid.length > 0 ? valid : getDefaultVisibleColumnIds(model, isNarrowViewport());
   }, [visibleColumnIds, availableSet, model]);
 
+  const kanbanFields = useMemo(() => getEligibleKanbanFields(model), [model]);
+  const calendarFields = useMemo(() => getEligibleCalendarFields(model), [model]);
+  const activeView: RecordViewMode = decoded.view ?? "table";
+
+  const activeGroupByField = useMemo(
+    () => kanbanFields.find((f) => f.apiName === decoded.groupBy) ?? kanbanFields[0] ?? null,
+    [kanbanFields, decoded.groupBy],
+  );
+
+  const activeDateField = useMemo(
+    () => calendarFields.find((f) => f.apiName === decoded.dateField) ?? calendarFields[0] ?? null,
+    [calendarFields, decoded.dateField],
+  );
+
+  const activeCalendarMonth = useMemo(
+    () => parseCalendarMonth(decoded.month) ?? getCurrentUtcYearMonth(),
+    [decoded.month],
+  );
+
+  const queryColumnIds = useMemo(() => {
+    if (activeView === "table") {
+      return activeColumnIds;
+    }
+    const set = new Set<string>(activeColumnIds);
+    const displayField = getDisplayField(model);
+    if (displayField) {
+      set.add(displayField.apiName);
+    }
+    if (activeView === "kanban" && activeGroupByField) {
+      set.add("updatedAt");
+      set.add(activeGroupByField.apiName);
+      const summaryFields = model.fields
+        .filter(
+          (f) => f.apiName !== displayField?.apiName && f.apiName !== activeGroupByField.apiName,
+        )
+        .slice()
+        .sort((a, b) =>
+          a.position !== b.position ? a.position - b.position : a.apiName.localeCompare(b.apiName),
+        )
+        .slice(0, 3);
+      for (const sf of summaryFields) {
+        set.add(sf.apiName);
+      }
+    }
+    if (activeView === "calendar" && activeDateField) {
+      set.add(activeDateField.apiName);
+    }
+    return [...set];
+  }, [activeView, activeColumnIds, model, activeGroupByField, activeDateField]);
+
+  const calendarRangeFilter = useMemo(() => {
+    if (activeView !== "calendar" || !activeDateField) {
+      return null;
+    }
+    return buildCalendarRangeFilter(
+      activeDateField,
+      activeCalendarMonth.year,
+      activeCalendarMonth.month,
+    );
+  }, [activeView, activeDateField, activeCalendarMonth]);
+
   const listQuery = useRecordList({
     companyCode,
     companyId,
     appApiName,
     model,
-    visibleColumnIds: activeColumnIds,
+    visibleColumnIds: queryColumnIds,
     sort: decoded.sort,
-    page: decoded.page,
+    page: activeView === "table" ? decoded.page : 1,
     size: decoded.size,
     q: decoded.q,
     filter: decoded.filter,
     archived: decoded.archived,
+    ...(activeView !== "table" ? { limitOverride: 200 } : {}),
+    ...(calendarRangeFilter ? { extraFilterAst: calendarRangeFilter } : {}),
     onStaleCatalogDetected: handleStaleCatalogDetected,
   });
 
@@ -405,6 +480,72 @@ function RecordListView({
     });
   }
 
+  function handleViewChange(nextView: RecordViewMode): void {
+    const current = latestStateRef.current;
+    if (nextView === "table") {
+      applyUrlState({
+        ...current,
+        view: "table",
+        groupBy: null,
+        dateField: null,
+        month: null,
+        page: 1,
+      });
+      return;
+    }
+    if (nextView === "kanban") {
+      applyUrlState({
+        ...current,
+        view: "kanban",
+        groupBy: current.groupBy ?? activeGroupByField?.apiName ?? null,
+        dateField: null,
+        month: null,
+        page: 1,
+      });
+      return;
+    }
+    applyUrlState({
+      ...current,
+      view: "calendar",
+      groupBy: null,
+      dateField: current.dateField ?? activeDateField?.apiName ?? null,
+      month:
+        current.month ??
+        formatCalendarMonthParam(activeCalendarMonth.year, activeCalendarMonth.month),
+      page: 1,
+    });
+  }
+
+  function handleGroupByChange(nextGroupBy: string): void {
+    const current = latestStateRef.current;
+    applyUrlState({
+      ...current,
+      view: "kanban",
+      groupBy: nextGroupBy,
+      page: 1,
+    });
+  }
+
+  function handleCalendarMonthChange(year: number, month: number): void {
+    const current = latestStateRef.current;
+    applyUrlState({
+      ...current,
+      view: "calendar",
+      month: formatCalendarMonthParam(year, month),
+      page: 1,
+    });
+  }
+
+  function handleCalendarDateFieldChange(nextDateField: string): void {
+    const current = latestStateRef.current;
+    applyUrlState({
+      ...current,
+      view: "calendar",
+      dateField: nextDateField,
+      page: 1,
+    });
+  }
+
   function handleRowActivate(record: DataRecord): void {
     navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`);
   }
@@ -460,12 +601,78 @@ function RecordListView({
               });
             }}
           />
-          <ColumnChooser
-            model={model}
-            visibleColumnIds={activeColumnIds}
-            onToggleColumn={handleToggleColumn}
-            onResetColumns={handleResetColumns}
-          />
+          {(kanbanFields.length > 0 || calendarFields.length > 0) && (
+            <div
+              role="group"
+              aria-label={t("views.switcherLabel")}
+              data-testid="view-switcher"
+              className="inline-flex items-center rounded-md border border-input bg-background p-0.5"
+            >
+              <Button
+                type="button"
+                variant={activeView === "table" ? "secondary" : "ghost"}
+                size="sm"
+                data-testid="view-tab-table"
+                aria-pressed={activeView === "table"}
+                onClick={() => handleViewChange("table")}
+                className="h-7 gap-1.5 px-2.5 text-xs"
+              >
+                <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("views.table")}</span>
+              </Button>
+              {kanbanFields.length > 0 && (
+                <Button
+                  type="button"
+                  variant={activeView === "kanban" ? "secondary" : "ghost"}
+                  size="sm"
+                  data-testid="view-tab-kanban"
+                  aria-pressed={activeView === "kanban"}
+                  onClick={() => handleViewChange("kanban")}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("views.kanban")}</span>
+                </Button>
+              )}
+              {calendarFields.length > 0 && (
+                <Button
+                  type="button"
+                  variant={activeView === "calendar" ? "secondary" : "ghost"}
+                  size="sm"
+                  data-testid="view-tab-calendar"
+                  aria-pressed={activeView === "calendar"}
+                  onClick={() => handleViewChange("calendar")}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("views.calendar")}</span>
+                </Button>
+              )}
+            </div>
+          )}
+          {activeView === "kanban" && kanbanFields.length > 1 && activeGroupByField && (
+            <select
+              aria-label={t("views.groupByLabel")}
+              data-testid="kanban-groupby-select"
+              value={activeGroupByField.apiName}
+              onChange={(e) => handleGroupByChange(e.target.value)}
+              className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {kanbanFields.map((kf) => (
+                <option key={kf.apiName} value={kf.apiName}>
+                  {kf.label}
+                </option>
+              ))}
+            </select>
+          )}
+          {activeView === "table" && (
+            <ColumnChooser
+              model={model}
+              visibleColumnIds={activeColumnIds}
+              onToggleColumn={handleToggleColumn}
+              onResetColumns={handleResetColumns}
+            />
+          )}
           {model.softDelete && (
             <select
               aria-label={t("records.archivedFilterLabel")}
@@ -595,6 +802,23 @@ function RecordListView({
 
       {listQuery.pageError ? (
         <ErrorState error={listQuery.pageError} onRetry={listQuery.refetch} />
+      ) : activeView === "calendar" && activeDateField ? (
+        listQuery.isInitialLoading ? (
+          <PageLoading />
+        ) : (
+          <CalendarMonthView
+            model={model}
+            records={rows}
+            dateFields={calendarFields}
+            activeDateField={activeDateField}
+            year={activeCalendarMonth.year}
+            month={activeCalendarMonth.month}
+            companyCode={companyCode}
+            appApiName={appApiName}
+            onMonthChange={handleCalendarMonthChange}
+            onDateFieldChange={handleCalendarDateFieldChange}
+          />
+        )
       ) : isEmptyResult ? (
         hasActiveFilterOrSearch ? (
           <div data-testid="empty-no-matches">
@@ -621,6 +845,20 @@ function RecordListView({
               description={t("list.emptyNoRecordsDescription")}
             />
           </div>
+        )
+      ) : activeView === "kanban" && activeGroupByField ? (
+        listQuery.isInitialLoading ? (
+          <PageLoading />
+        ) : (
+          <KanbanBoardView
+            model={model}
+            records={rows}
+            groupByField={activeGroupByField}
+            companyCode={companyCode}
+            companyId={companyId}
+            appApiName={appApiName}
+            resolveTargetModel={resolveTargetModel}
+          />
         )
       ) : (
         <DataTable

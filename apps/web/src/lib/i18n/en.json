@@ -1679,5 +1679,24 @@
     "importRows": "Import {{count}} rows",
     "importing": "Importing...",
     "importSuccess": "Successfully imported {{count}} record(s)."
+  },
+  "views": {
+    "switcherLabel": "Record view",
+    "table": "Table",
+    "kanban": "Kanban",
+    "calendar": "Calendar",
+    "groupByLabel": "Group by",
+    "dateFieldLabel": "Date field",
+    "unassigned": "Unassigned",
+    "moveTo": "Move to…",
+    "moveSuccess": "Record moved.",
+    "moveBlockedArchived": "Archived records cannot be moved.",
+    "moveBlockedPermission": "You do not have permission to update this record.",
+    "moveBlockedTransition": "No valid workflow transition to that state.",
+    "moveBlockedLocked": "Record is in a locked workflow state.",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today",
+    "moreCount": "+{{count}} more"
   }
 }

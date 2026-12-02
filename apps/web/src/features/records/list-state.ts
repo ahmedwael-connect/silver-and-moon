@@ -15,6 +15,12 @@ import {
   type UiSystemColumnName,
 } from "@erp/shared";
 import { z } from "zod";
+import {
+  getEligibleCalendarFields,
+  getEligibleKanbanFields,
+  parseCalendarMonth,
+  type RecordViewMode,
+} from "./views-helpers";
 
 export const ALLOWED_PAGE_SIZES = [25, 50, 100] as const;
 export type PageSize = (typeof ALLOWED_PAGE_SIZES)[number];
@@ -48,7 +54,13 @@ export interface ListUrlState {
   page: number;
   size: PageSize;
   archived?: ArchivedFilter;
+  view?: RecordViewMode;
+  groupBy?: string | null;
+  dateField?: string | null;
+  month?: string | null;
 }
+
+export type ListViewState = ListUrlState;
 
 export interface DecodedListUrlState extends ListUrlState {
   hadInvalidUrlState: boolean;
@@ -334,7 +346,7 @@ export function getQuickSearchTextFields(model: Pick<CatalogModel, "fields">): C
  */
 export function decodeListUrlState(
   searchParams: URLSearchParams,
-  model: Pick<CatalogModel, "fields">,
+  model: Pick<CatalogModel, "fields"> & { workflow?: CatalogModel["workflow"] },
 ): DecodedListUrlState {
   let hadInvalidUrlState = false;
 
@@ -446,6 +458,62 @@ export function decodeListUrlState(
     }
   }
 
+  // 7. View mode (view, groupBy, dateField, month)
+  const kanbanFields = getEligibleKanbanFields(model);
+  const calendarFields = getEligibleCalendarFields(model);
+
+  let view: RecordViewMode = "table";
+  const rawView = searchParams.get("view");
+  if (rawView !== null && rawView !== "") {
+    if (rawView === "table") {
+      view = "table";
+    } else if (rawView === "kanban") {
+      if (kanbanFields.length > 0) {
+        view = "kanban";
+      } else {
+        hadInvalidUrlState = true;
+      }
+    } else if (rawView === "calendar") {
+      if (calendarFields.length > 0) {
+        view = "calendar";
+      } else {
+        hadInvalidUrlState = true;
+      }
+    } else {
+      hadInvalidUrlState = true;
+    }
+  }
+
+  let groupBy: string | null = null;
+  const rawGroupBy = searchParams.get("groupBy");
+  if (rawGroupBy !== null && rawGroupBy !== "") {
+    if (view === "kanban" && kanbanFields.some((f) => f.apiName === rawGroupBy)) {
+      groupBy = rawGroupBy;
+    } else {
+      hadInvalidUrlState = true;
+    }
+  }
+
+  let dateField: string | null = null;
+  const rawDateField = searchParams.get("dateField");
+  if (rawDateField !== null && rawDateField !== "") {
+    if (view === "calendar" && calendarFields.some((f) => f.apiName === rawDateField)) {
+      dateField = rawDateField;
+    } else {
+      hadInvalidUrlState = true;
+    }
+  }
+
+  let month: string | null = null;
+  const rawMonth = searchParams.get("month");
+  if (rawMonth !== null && rawMonth !== "") {
+    if (view === "calendar" && parseCalendarMonth(rawMonth) !== null) {
+      month = rawMonth;
+    } else {
+      hadInvalidUrlState = true;
+    }
+  }
+
   return {
     q,
     filter,
@@ -453,6 +521,10 @@ export function decodeListUrlState(
     page,
     size,
     ...(archived !== "active" ? { archived } : {}),
+    ...(view !== "table" ? { view } : {}),
+    ...(groupBy ? { groupBy } : {}),
+    ...(dateField ? { dateField } : {}),
+    ...(month ? { month } : {}),
     hadInvalidUrlState,
   };
 }
@@ -479,6 +551,20 @@ export function encodeListUrlState(state: ListUrlState): URLSearchParams {
   }
   if (state.archived && state.archived !== "active") {
     params.set("archived", state.archived);
+  }
+  if (state.view && state.view !== "table") {
+    params.set("view", state.view);
+    if (state.view === "kanban" && state.groupBy) {
+      params.set("groupBy", state.groupBy);
+    }
+    if (state.view === "calendar") {
+      if (state.dateField) {
+        params.set("dateField", state.dateField);
+      }
+      if (state.month) {
+        params.set("month", state.month);
+      }
+    }
   }
   return params;
 }

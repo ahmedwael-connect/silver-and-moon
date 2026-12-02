@@ -1,4 +1,4 @@
-import type { ArchivedFilter, CatalogModel, ListDataResponse } from "@erp/shared";
+import type { ArchivedFilter, CatalogModel, FilterNode, ListDataResponse } from "@erp/shared";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
@@ -51,6 +51,8 @@ export interface UseRecordListOptions {
   q: string;
   filter: UiFilterState;
   archived?: ArchivedFilter;
+  limitOverride?: number;
+  extraFilterAst?: FilterNode | null;
   onStaleCatalogDetected: () => void;
 }
 
@@ -76,6 +78,8 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
     q,
     filter,
     archived = "active",
+    limitOverride,
+    extraFilterAst = null,
     onStaleCatalogDetected,
   } = options;
 
@@ -92,9 +96,13 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
     }
 
     const sortStr = serializeSortEntries(sort);
-    const filterAst = buildCombinedFilterAst(filter, q, model);
-    const limit = size;
-    const offset = (page - 1) * size;
+    const baseFilterAst = buildCombinedFilterAst(filter, q, model);
+    const filterAst: FilterNode | null =
+      baseFilterAst && extraFilterAst
+        ? { and: [baseFilterAst, extraFilterAst] }
+        : (baseFilterAst ?? extraFilterAst ?? null);
+    const limit = limitOverride ?? size;
+    const offset = limitOverride !== undefined ? 0 : (page - 1) * size;
 
     return {
       fields,
@@ -106,7 +114,18 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
       withTotal: true,
       archived,
     };
-  }, [visibleColumnIds, model, sort, filter, q, size, page, archived]);
+  }, [
+    visibleColumnIds,
+    model,
+    sort,
+    filter,
+    q,
+    size,
+    page,
+    archived,
+    limitOverride,
+    extraFilterAst,
+  ]);
 
   const query = useQuery({
     queryKey: queryKeys.data.list(companyCode, appApiName, model.apiName, queryParams),

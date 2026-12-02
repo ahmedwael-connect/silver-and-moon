@@ -2189,3 +2189,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5h`, confirm GitHub Actions CI green.
 
 **Test totals:** server `528 tests in 70 files`, shared `1 test in 1 file`, web unit `104 tests in 24 files`, web E2E `181 tests in 23 files`.
+
+## T7.5i.0–T7.5i.3 — M7.5i Kanban & Calendar Views — 2026-12-02
+
+**Built:**
+
+- Archived `docs/briefs/M7.5i.md`, extended `scripts/verify-gate.mjs` (`V01`–`V96`, `M01`–`M66`, `630/630` scenarios), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5h` `ef583bc`).
+- Created `apps/web/src/features/records/views-helpers.ts` (`RECORD_VIEW_MODES`, `getEligibleKanbanFields`, `getEligibleCalendarFields`, `groupRecordsForKanban`, `resolveKanbanCardMove`, `parseCalendarMonth`, `formatCalendarMonthParam`, `shiftCalendarMonth`, `buildCalendarMonthGrid`, `buildCalendarRangeFilter`, `bucketRecordsByCalendarDay`).
+- Extended `apps/web/src/features/records/list-state.ts` (`view`, `groupBy`, `dateField`, `month` with catalog validation and default-omission) and `apps/web/src/features/records/useRecordList.ts` (`limitOverride`, `extraFilterAst`).
+- Created `apps/web/src/features/records/KanbanBoardView.tsx` (workflow-aware + keyboard-accessible "Move to…" `DropdownMenu` + HTML5 drag-and-drop + `If-Match` + `confirm` dialog support) and `apps/web/src/features/records/CalendarMonthView.tsx` (accessible `grid`/`row`/`gridcell` month grid, Prev/Today/Next, `ar-EG-u-nu-latn` / `en-US` formatting, `+N more` overflow).
+- Integrated `Table | Kanban | Calendar` segmented view switcher and `groupBy` picker into `apps/web/src/routes/record-list.tsx` with 100% EN/AR i18n parity in `en.json` / `ar.json`.
+- Added web unit gate tests `apps/web/src/test/m7.5i.gate.test.tsx` (`V93`–`V96`), E2E gate suite `apps/web/e2e/m7.5i.views.spec.ts` (`M63`–`M66`), and `docs/reviews/M7.5i.md` (`accepted pending CI`).
+
+**Tested (Full M7.5i Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`630/630` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `528` server in `70` files, `108` web unit in `25` files).
+- `docker compose down -v && docker compose up -d --wait && set -a && source .env && set +a && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`185 passed (6.4m)`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5i.views.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (23.4s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — zero-dependency URL-synced view switcher with default-omission, workflow-aware + keyboard-accessible Kanban card moves with `If-Match`, and pure UTC calendar math with `ar-EG-u-nu-latn` / `en-US` formatting.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5i`, confirm GitHub Actions CI green.
+
+**Test totals:** server `528 tests in 70 files`, shared `1 test in 1 file`, web unit `108 tests in 25 files`, web E2E `185 tests in 24 files`.

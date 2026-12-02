@@ -67,8 +67,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5f     | Done   | Record Attachments: `_sys_attachments`, `LocalDiskStorage` & `S3Storage`, `@fastify/multipart`, `MalwareScanner`, security limits & `RecordAttachmentsPanel` |
 | M7.5g     | Done   | Print Templates & PDF Generation (Arabic & RTL Ready): `_sys_print_templates`, Mustache renderer, `ChromiumPdfRenderer`, Builder editor & `RecordPrintMenu`  |
 | M7.5h     | Done   | CSV Import & Export: shared RFC 4180 engine, streaming UTF-8 BOM export, transactional `SAVEPOINT` dry-run/commit import & `CsvImportDialog`                 |
+| M7.5i     | Done   | Kanban & Calendar Views: URL-synced `Table                                                                                                                   | Kanban | Calendar` switcher, workflow-aware + keyboard-accessible Kanban, pure UTC Calendar month grid |
 
-**Current Test Totals:** 528 tests in 70 files (`apps/server`), 1 test in 1 file (`packages/shared`), 104 unit tests in 24 files (`apps/web`), 181 Playwright E2E tests in 23 files (`apps/web`).
+**Current Test Totals:** 528 tests in 70 files (`apps/server`), 1 test in 1 file (`packages/shared`), 108 unit tests in 25 files (`apps/web`), 185 Playwright E2E tests in 24 files (`apps/web`).
 
 ## Architectural Invariants
 

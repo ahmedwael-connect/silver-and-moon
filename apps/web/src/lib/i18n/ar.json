@@ -1679,5 +1679,24 @@
     "importRows": "استيراد {{count}} صف",
     "importing": "جارٍ الاستيراد...",
     "importSuccess": "تم استيراد {{count}} سجل بنجاح."
+  },
+  "views": {
+    "switcherLabel": "طريقة العرض",
+    "table": "جدول",
+    "kanban": "كانبان",
+    "calendar": "تقويم",
+    "groupByLabel": "تجميع حسب",
+    "dateFieldLabel": "حقل التاريخ",
+    "unassigned": "غير معيّن",
+    "moveTo": "نقل إلى…",
+    "moveSuccess": "تم نقل السجل.",
+    "moveBlockedArchived": "لا يمكن نقل السجلات المؤرشفة.",
+    "moveBlockedPermission": "ليست لديك صلاحية لتحديث هذا السجل.",
+    "moveBlockedTransition": "لا يوجد انتقال سير عمل صالح إلى تلك الحالة.",
+    "moveBlockedLocked": "السجل في حالة سير عمل مقفلة.",
+    "prevMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "today": "اليوم",
+    "moreCount": "+{{count}} المزيد"
   }
 }
