@@ -150,7 +150,12 @@ export function ApiKeysTab(): ReactElement {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label={t("settings.integrations.apiKeys.title")}
+          className="overflow-x-auto rounded-lg border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <table className="w-full text-start text-sm">
             <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
               <tr>
