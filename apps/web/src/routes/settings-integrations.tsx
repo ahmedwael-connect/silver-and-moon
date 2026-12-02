@@ -54,7 +54,7 @@ export function SettingsIntegrationsPage(): ReactElement {
               aria-selected={isSelected}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium",
                 isSelected
                   ? "bg-primary text-primary-foreground"
                   : "text-foreground hover:bg-accent",

@@ -178,6 +178,7 @@ test.describe("M7.5l Integrations E2E Gate (M75-M78)", () => {
   test("M78: axe-core WCAG AA passes on /settings/integrations in English LTR & Arabic RTL", async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await loginAsAdmin(page);
     await page.goto("/settings/integrations");
     await expect(page.getByRole("heading", { name: "Integrations" })).toBeVisible();
@@ -185,11 +186,15 @@ test.describe("M7.5l Integrations E2E Gate (M75-M78)", () => {
     const enApiKeysAxe = await new AxeBuilder({ page }).analyze();
     expect(enApiKeysAxe.violations).toEqual([]);
 
-    await page.getByRole("tab", { name: "Webhooks" }).click();
+    const webhooksTab = page.getByRole("tab", { name: "Webhooks" });
+    await webhooksTab.click();
+    await expect(webhooksTab).toHaveAttribute("aria-selected", "true");
     const enWebhooksAxe = await new AxeBuilder({ page }).analyze();
     expect(enWebhooksAxe.violations).toEqual([]);
 
-    await page.getByRole("tab", { name: "OpenAPI Docs" }).click();
+    const openApiTab = page.getByRole("tab", { name: "OpenAPI Docs" });
+    await openApiTab.click();
+    await expect(openApiTab).toHaveAttribute("aria-selected", "true");
     const enOpenApiAxe = await new AxeBuilder({ page }).analyze();
     expect(enOpenApiAxe.violations).toEqual([]);
 
