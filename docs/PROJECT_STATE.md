@@ -68,8 +68,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5g     | Done   | Print Templates & PDF Generation (Arabic & RTL Ready): `_sys_print_templates`, Mustache renderer, `ChromiumPdfRenderer`, Builder editor & `RecordPrintMenu`  |
 | M7.5h     | Done   | CSV Import & Export: shared RFC 4180 engine, streaming UTF-8 BOM export, transactional `SAVEPOINT` dry-run/commit import & `CsvImportDialog`                 |
 | M7.5i     | Done   | Kanban & Calendar Views: URL-synced `Table                                                                                                                   | Kanban | Calendar` switcher, workflow-aware + keyboard-accessible Kanban, pure UTC Calendar month grid |
+| M7.5j     | Done   | Arabic-Aware Full-Text & Fuzzy Search + Global Search (`Cmd/Ctrl+K`): `pg_trgm` + `unaccent`, `sm_normalize_search`, `?q=`, `GET /data/search`, palette      |
 
-**Current Test Totals:** 528 tests in 70 files (`apps/server`), 1 test in 1 file (`packages/shared`), 108 unit tests in 25 files (`apps/web`), 185 Playwright E2E tests in 24 files (`apps/web`).
+**Current Test Totals:** 536 tests in 71 files (`apps/server`), 1 test in 1 file (`packages/shared`), 112 unit tests in 26 files (`apps/web`), 189 Playwright E2E tests in 25 files (`apps/web`).
 
 ## Architectural Invariants
 

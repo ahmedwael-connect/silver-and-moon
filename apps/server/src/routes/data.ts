@@ -15,6 +15,7 @@ import { type ListHistoryQueryInput, listRecordHistory } from "../data/history.j
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
+import { GlobalSearchService } from "../data/search.js";
 import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
@@ -43,6 +44,7 @@ export async function registerDataRoutes(
   const queries = new QueryService(db, cache, logError);
   const records = new RecordService(db, cache, logError);
   const csvService = new CsvService(db, cache, logError);
+  const globalSearch = new GlobalSearchService(db, cache, queries);
 
   async function resolveAndAuthorize(
     request: FastifyRequest,
@@ -82,6 +84,19 @@ export async function registerDataRoutes(
       companyId: activeCompany?.id ?? null,
     };
   }
+
+  app.get<{
+    Querystring: { q?: string; limit?: unknown };
+  }>("/data/search", { preHandler: authPreHandler }, async (request) => {
+    const user = request.user;
+    if (!user) {
+      throw new DataError("PERMISSION_DENIED", "Authentication required");
+    }
+    const activeCompany = await resolveActiveCompany(db, request);
+    const rawQ = typeof request.query.q === "string" ? request.query.q : "";
+    const parsedLimit = request.query.limit !== undefined ? Number(request.query.limit) : 20;
+    return globalSearch.search(user, activeCompany?.id ?? null, rawQ, parsedLimit);
+  });
 
   app.get<{
     Params: { app: string; model: string };

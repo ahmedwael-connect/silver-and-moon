@@ -1698,5 +1698,20 @@
     "nextMonth": "Next month",
     "today": "Today",
     "moreCount": "+{{count}} more"
+  },
+  "search": {
+    "openGlobalSearch": "Open global search",
+    "triggerLabel": "Search",
+    "shortcutHint": "Ctrl+K",
+    "dialogTitle": "Global Search",
+    "dialogDescription": "Search across all accessible apps and models.",
+    "placeholder": "Search records across apps...",
+    "resultsRegion": "Search results",
+    "typeToSearch": "Type to search across all accessible models.",
+    "searching": "Searching...",
+    "error": "Could not complete search. Please try again.",
+    "noResults": "No matching records found.",
+    "groupHeading": "{{app}} · {{model}}",
+    "matchedSnippet": "{{field}}: {{value}}"
   }
 }

@@ -27,6 +27,7 @@ export interface FetchRecordListParams {
   offset: number;
   withTotal?: boolean;
   archived?: ArchivedFilter;
+  q?: string;
 }
 
 export async function fetchRecordList(
@@ -54,6 +55,9 @@ export async function fetchRecordList(
   }
   if (params.archived && params.archived !== "active") {
     qs.set("archived", params.archived);
+  }
+  if (params.q && params.q.trim().length > 0) {
+    qs.set("q", params.q.trim());
   }
 
   const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}?${qs.toString()}`;

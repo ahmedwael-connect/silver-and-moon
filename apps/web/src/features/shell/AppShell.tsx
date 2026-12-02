@@ -19,6 +19,7 @@ import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { CompanySwitcher } from "@/features/companies/CompanySwitcher";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { GlobalSearchDialog } from "@/features/search/GlobalSearchDialog";
 import { cn } from "@/lib/utils";
 
 export function AppShell(): ReactElement {
@@ -125,6 +126,7 @@ export function AppShell(): ReactElement {
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <GlobalSearchDialog />
           <NotificationBell />
           <LanguageSwitcher />
           <DropdownMenu>

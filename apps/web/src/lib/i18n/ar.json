@@ -1698,5 +1698,20 @@
     "nextMonth": "الشهر التالي",
     "today": "اليوم",
     "moreCount": "+{{count}} المزيد"
+  },
+  "search": {
+    "openGlobalSearch": "فتح البحث الشامل",
+    "triggerLabel": "بحث",
+    "shortcutHint": "Ctrl+K",
+    "dialogTitle": "البحث الشامل",
+    "dialogDescription": "ابحث في جميع التطبيقات والنماذج المتاحة لك.",
+    "placeholder": "ابحث عن السجلات في جميع التطبيقات...",
+    "resultsRegion": "نتائج البحث",
+    "typeToSearch": "اكتب للبحث في جميع النماذج المتاحة.",
+    "searching": "جارٍ البحث...",
+    "error": "تعذر إتمام البحث. يُرجى المحاولة مرة أخرى.",
+    "noResults": "لم يتم العثور على سجلات مطابقة.",
+    "groupHeading": "{{app}} · {{model}}",
+    "matchedSnippet": "{{field}}: {{value}}"
   }
 }

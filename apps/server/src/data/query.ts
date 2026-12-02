@@ -4,6 +4,7 @@ import {
   type DataPageMeta,
   type DataRecord,
   type ListDataResponse,
+  MAX_SEARCH_QUERY_LENGTH,
 } from "@erp/shared";
 import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
@@ -17,6 +18,7 @@ import {
 } from "./filter.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
+import { buildTextSearchClause } from "./search.js";
 import {
   assertValidUuid,
   selectColumnsSql,
@@ -34,6 +36,7 @@ export interface ListQueryInput {
   fields?: string;
   expand?: string;
   archived?: string;
+  q?: string;
 }
 
 function parseArchivedFilter(raw: unknown): ArchivedFilter {
@@ -66,6 +69,13 @@ export class QueryService {
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
   ): Promise<ListDataResponse> {
+    if (query.q !== undefined && query.q.length > MAX_SEARCH_QUERY_LENGTH) {
+      throw new DataError(
+        "VALIDATION_FAILED",
+        `Search query must be at most ${MAX_SEARCH_QUERY_LENGTH} characters`,
+      );
+    }
+
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
     const { rows, total, limit, offset, selectedFields, expandFields, activeRuntime } =
@@ -94,6 +104,23 @@ export class QueryService {
             ? { sql: compiledFilter.sql, params: [...compiledFilter.params] }
             : undefined;
 
+          const searchClause =
+            query.q !== undefined
+              ? buildTextSearchClause(rt, query.q, baseCondition?.params.length ?? 0)
+              : null;
+
+          if (searchClause) {
+            baseCondition = baseCondition
+              ? {
+                  sql: `(${baseCondition.sql}) AND ${searchClause.sql}`,
+                  params: [...baseCondition.params, ...searchClause.params],
+                }
+              : {
+                  sql: searchClause.sql,
+                  params: [...searchClause.params],
+                };
+          }
+
           if (rt.softDelete && archivedFilter !== "all") {
             const nextParamIdx = (baseCondition?.params.length ?? 0) + 1;
             const existsPrefix = archivedFilter === "only" ? "EXISTS" : "NOT EXISTS";
@@ -111,9 +138,14 @@ export class QueryService {
 
           const scoped = applyCompanyScope(rt, companyId, baseCondition);
           const whereSql = scoped.sql.length > 0 ? ` WHERE ${scoped.sql}` : "";
-          const orderSql = sortKeys
+          const baseOrderSql = sortKeys
             .map((k) => `"${k.physicalColumn}" ${k.direction.toUpperCase()}`)
             .join(", ");
+          const hasExplicitSort = query.sort !== undefined && query.sort.trim().length > 0;
+          const orderSql =
+            searchClause?.scoreSql && !hasExplicitSort
+              ? `${searchClause.scoreSql} DESC, ${baseOrderSql}`
+              : baseOrderSql;
 
           const listParams = [...scoped.params];
           listParams.push(paging.limit + 1);

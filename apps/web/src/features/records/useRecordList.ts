@@ -6,7 +6,7 @@ import { fetchRecordList } from "@/lib/api/data";
 import { ApiError } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import {
-  buildCombinedFilterAst,
+  buildUiFilterAst,
   type PageSize,
   serializeSortEntries,
   type SortEntry,
@@ -96,19 +96,21 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
     }
 
     const sortStr = serializeSortEntries(sort);
-    const baseFilterAst = buildCombinedFilterAst(filter, q, model);
+    const baseFilterAst = buildUiFilterAst(filter);
     const filterAst: FilterNode | null =
       baseFilterAst && extraFilterAst
         ? { and: [baseFilterAst, extraFilterAst] }
         : (baseFilterAst ?? extraFilterAst ?? null);
     const limit = limitOverride ?? size;
     const offset = limitOverride !== undefined ? 0 : (page - 1) * size;
+    const trimmedQ = q.trim();
 
     return {
       fields,
       expand,
       sort: sortStr,
       filter: filterAst,
+      ...(trimmedQ.length > 0 ? { q: trimmedQ } : {}),
       limit,
       offset,
       withTotal: true,
@@ -139,6 +141,7 @@ export function useRecordList(options: UseRecordListOptions): UseRecordListResul
           expand: queryParams.expand,
           sort: queryParams.sort,
           filter: queryParams.filter,
+          q: queryParams.q,
           limit: queryParams.limit,
           offset: queryParams.offset,
           withTotal: true,

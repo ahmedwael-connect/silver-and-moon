@@ -16,7 +16,6 @@ import { cn } from "@/lib/utils";
 import { localInputToUtcIso } from "./datetime";
 import { getRecordDisplayLabel } from "./display-field";
 import { shortenId } from "./format";
-import { buildQuickSearchAst } from "./list-state";
 
 export interface FieldWidgetProps {
   id: string;
@@ -66,11 +65,11 @@ function RelationFormPicker({
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const filterAst = targetModel ? buildQuickSearchAst(debouncedSearch, targetModel) : null;
+  const trimmedSearch = debouncedSearch.trim();
 
   const pickerQuery = useQuery({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
-      formPickerSearch: debouncedSearch,
+      formPickerSearch: trimmedSearch,
       limit: 20,
     }),
     queryFn: ({ signal }) =>
@@ -79,7 +78,7 @@ function RelationFormPicker({
           companyId,
           app: relation?.app ?? "",
           model: relation?.model ?? "",
-          filter: filterAst,
+          ...(trimmedSearch.length > 0 ? { q: trimmedSearch } : {}),
           limit: 20,
           offset: 0,
           withTotal: false,

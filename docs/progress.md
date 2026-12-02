@@ -2213,3 +2213,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5i`, confirm GitHub Actions CI green.
 
 **Test totals:** server `528 tests in 70 files`, shared `1 test in 1 file`, web unit `108 tests in 25 files`, web E2E `185 tests in 24 files`.
+
+## T7.5j.0–T7.5j.4 — M7.5j Arabic-Aware Full-Text & Fuzzy Search + Global Search (`Cmd/Ctrl+K`) — 2026-12-02
+
+**Built:**
+
+- Archived `docs/briefs/M7.5j.md`, extended `scripts/verify-gate.mjs` (`D01`–`D98`, `V01`–`V100`, `M01`–`M70`, `646/646` scenarios), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5i` `b6be34a`, next migration `020`).
+- Created `packages/shared/src/search.ts` (`MAX_SEARCH_QUERY_LENGTH = 200`, `normalizeSearchText`, `GlobalSearchHitSchema`, `GlobalSearchResponseSchema`), re-exported via `packages/shared/src/index.ts`.
+- Created `apps/server/src/db/migrations/019_search_extensions.ts` (`pg_trgm`, `unaccent`, `public.sm_normalize_search`), registered in `apps/server/src/db/migrate.ts`.
+- Created `apps/server/src/data/search.ts` (`buildTextSearchClause` + `GlobalSearchService`), integrated `?q=` into `apps/server/src/data/query.ts`, and registered `GET /data/search` (before `/:app/:model` routes) in `apps/server/src/routes/data.ts`.
+- Created `apps/web/src/lib/api/search.ts` (`globalSearch`), extended `fetchRecordList` in `apps/web/src/lib/api/data.ts` with `q`, updated `useRecordList.ts`, `field-widgets.tsx`, and `filter-editors.tsx` to use `?q=`, built `apps/web/src/features/search/search-helpers.ts` & `GlobalSearchDialog.tsx` (`Cmd/Ctrl+K`, 200ms debounce, grouped hits, keyboard navigation), wired into `AppShell.tsx`, and added 100% EN/AR i18n parity in `en.json` / `ar.json`.
+- Added server gate tests `apps/server/test/m7.5j.search.gate.test.ts` (`D91`–`D98`), web unit tests `apps/web/src/test/m7.5j.gate.test.tsx` (`V97`–`V100`), E2E gate suite `apps/web/e2e/m7.5j.search.spec.ts` (`M67`–`M70`), and `docs/reviews/M7.5j.md` (`accepted pending CI`).
+
+**Tested (Full M7.5j Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`646/646` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `536` server in `71` files, `112` web unit in `26` files).
+- `docker compose down -v && docker compose up -d --wait && set -a && source .env && set +a && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`189 passed (6.6m)`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5j.search.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (19.6s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — `019_search_extensions.ts` + `normalizeSearchText` parity, `?q=` `buildTextSearchClause` with digit-code fuzzy bypass, `GET /data/search` via `QueryService.listRecords`, and `GlobalSearchDialog` `Cmd/Ctrl+K` + `?q=` in list/pickers.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5j`, confirm GitHub Actions CI green.
+
+**Test totals:** server `536 tests in 71 files`, shared `1 test in 1 file`, web unit `112 tests in 26 files`, web E2E `189 tests in 25 files`.

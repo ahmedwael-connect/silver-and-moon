@@ -7,7 +7,6 @@ import { fetchRecordList } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
 import { getRecordDisplayLabel } from "./display-field";
 import { shortenId } from "./format";
-import { buildQuickSearchAst } from "./list-state";
 
 export interface FilterValueEditorProps {
   field?: CatalogField;
@@ -77,11 +76,11 @@ function RelationRecordPicker({
   const targetModel =
     relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
 
-  const filterAst = targetModel ? buildQuickSearchAst(searchText, targetModel) : null;
+  const trimmedSearch = searchText.trim();
 
   const pickerQuery = useQuery({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
-      pickerSearch: searchText,
+      pickerSearch: trimmedSearch,
       limit: 20,
     }),
     queryFn: ({ signal }) =>
@@ -90,7 +89,7 @@ function RelationRecordPicker({
           companyId,
           app: relation?.app ?? "",
           model: relation?.model ?? "",
-          filter: filterAst,
+          ...(trimmedSearch.length > 0 ? { q: trimmedSearch } : {}),
           limit: 20,
           offset: 0,
           withTotal: false,
