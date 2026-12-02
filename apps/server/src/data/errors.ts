@@ -26,6 +26,9 @@ export type DataErrorCode =
   | "UNIQUE_VIOLATION"
   | "RECORD_REFERENCED"
   | "MODEL_CHANGED"
+  | "CSV_INVALID"
+  | "CSV_TOO_LARGE"
+  | "IMPORT_VALIDATION_FAILED"
   | "INTERNAL_ERROR";
 
 export const DATA_ERROR_STATUS: Record<DataErrorCode, number> = {
@@ -52,6 +55,9 @@ export const DATA_ERROR_STATUS: Record<DataErrorCode, number> = {
   UNIQUE_VIOLATION: 409,
   RECORD_REFERENCED: 409,
   MODEL_CHANGED: 409,
+  CSV_INVALID: 400,
+  CSV_TOO_LARGE: 413,
+  IMPORT_VALIDATION_FAILED: 400,
   INTERNAL_ERROR: 500,
 };
 

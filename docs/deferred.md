@@ -59,3 +59,4 @@
   - Production-grade `node` version switching / CI matrix if multiple Node versions are supported later.
   - **Deferred from M7.5f:** ClamAV / external antivirus daemon adapter for `MalwareScanner` (stubbed via `NoopMalwareScanner` interface), image thumbnails / inline PDF previewer, chunked/resumable uploads, and attachment-type model fields (`field.type = "attachment"`).
   - **Deferred from M7.5g:** Bundling local `.woff2` Arabic font files into `apps/server` for air-gapped PDFs without system Arabic fonts, WYSIWYG drag-and-drop print template designer, batch/multi-record PDF zip export, and `many_to_one` expanded sub-record fields inside print context.
+  - **Deferred from M7.5h:** Native `.xlsx` Excel workbook import/export, interactive column-mapping wizard for mismatched CSV headers, background-job async CSV import for >5,000 rows, and CSV upsert/update-by-key mode.

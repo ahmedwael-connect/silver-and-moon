@@ -6,7 +6,7 @@ import {
   UI_SYSTEM_COLUMN_NAMES,
   type UiSystemColumnName,
 } from "@erp/shared";
-import { Info, Plus, X } from "lucide-react";
+import { Download, Info, Plus, Upload, X } from "lucide-react";
 import {
   type ReactElement,
   useCallback,
@@ -19,6 +19,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/state/EmptyState";
 import { ErrorState } from "@/components/state/ErrorState";
 import { NotFoundPage } from "@/components/state/NotFoundPage";
@@ -39,17 +40,22 @@ import {
   NARROW_SCREEN_BREAKPOINT_PX,
   saveVisibleColumnIds,
 } from "@/features/records/column-preferences";
+import { CsvImportDialog } from "@/features/records/CsvImportDialog";
 import { FilterBar } from "@/features/records/FilterBar";
 import {
+  buildCombinedFilterAst,
   decodeListUrlState,
   encodeListUrlState,
   isSortableColumn,
   type ListUrlState,
   type PageSize,
+  serializeSortEntries,
   toggleSortColumn,
   type UiFilterState,
 } from "@/features/records/list-state";
 import { useRecordList } from "@/features/records/useRecordList";
+import { exportRecordsCsv } from "@/lib/api/csv";
+import { getErrorMessage } from "@/lib/errors";
 
 function getSystemColumnLabel(sys: UiSystemColumnName, t: (key: string) => string): string {
   switch (sys) {
@@ -146,6 +152,8 @@ function RecordListView({
   const [dismissedUrlNoticeFor, setDismissedUrlNoticeFor] = useState<string | null>(null);
   const [staleCatalogNotice, setStaleCatalogNotice] = useState(false);
   const [maxSortNotice, setMaxSortNotice] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Sync visible columns if model revision changes (dropping any removed fields)
   const prevRevisionRef = useRef(model.revision);
@@ -401,6 +409,27 @@ function RecordListView({
     navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`);
   }
 
+  async function handleExportCsv(): Promise<void> {
+    setIsExporting(true);
+    try {
+      const filterAst = buildCombinedFilterAst(decoded.filter, decoded.q, model);
+      const sortStr = serializeSortEntries(decoded.sort);
+      await exportRecordsCsv({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        filter: filterAst,
+        sort: sortStr,
+        fields: activeColumnIds,
+        archived: decoded.archived,
+      });
+    } catch (err) {
+      toast.error(getErrorMessage(t, err));
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   const rows = listQuery.data?.data ?? [];
   const hasActiveFilterOrSearch =
     decoded.q.trim().length > 0 ||
@@ -451,6 +480,31 @@ function RecordListView({
                 </option>
               ))}
             </select>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleExportCsv()}
+            disabled={isExporting}
+            data-testid="export-csv-btn"
+            className="gap-1.5"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isExporting ? t("csv.exporting") : t("csv.exportCsv")}</span>
+          </Button>
+          {model.permissions.create && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setImportOpen(true)}
+              data-testid="import-csv-btn"
+              className="gap-1.5"
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("csv.importCsv")}</span>
+            </Button>
           )}
           {model.permissions.create && (
             <Button asChild size="sm" data-testid="new-record-btn" className="gap-1.5">
@@ -585,6 +639,15 @@ function RecordListView({
           resolveTargetModel={resolveTargetModel}
         />
       )}
+
+      <CsvImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        companyCode={companyCode}
+        companyId={companyId}
+        appApiName={appApiName}
+        model={model}
+      />
     </div>
   );
 }

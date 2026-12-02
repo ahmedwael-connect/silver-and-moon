@@ -2166,3 +2166,26 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5g`, confirm GitHub Actions CI green.
 
 **Test totals:** server `520 tests in 69 files`, shared `1 test in 1 file`, web unit `100 tests in 23 files`, web E2E `177 tests in 22 files`.
+
+## T7.5h.0–T7.5h.4 — M7.5h CSV Import & Export (Streaming, Dry-Run, Row-Level Errors & Excel-Safe Arabic UTF-8) — 2026-12-02
+
+**Built:**
+
+- Archived `docs/briefs/M7.5h.md`, registered `D01`–`D90`, `V01`–`V92`, `M01`–`M62` in `scripts/verify-gate.mjs` (`622/622`), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5g` `b6f0dff`).
+- Created `packages/shared/src/csv.ts` (`CSV_UTF8_BOM`, `MAX_CSV_IMPORT_ROWS = 5000`, `MAX_CSV_IMPORT_BYTES = 5 MiB`, `parseCsv`, `escapeCsvCell` with Excel formula-injection protection preserving valid negative numeric strings, `formatCsvRow`, `CsvImportRowErrorSchema`, `CsvImportResultSchema`), re-exported via `packages/shared/src/index.ts`, and added `CSV_INVALID`, `CSV_TOO_LARGE`, `IMPORT_VALIDATION_FAILED` to `packages/shared/src/errors.ts`.
+- Built `apps/server/src/data/csv.ts` (`CsvService`: streaming `exportCsvStream` via `QueryService.listRecords` with UTF-8 BOM + 200-row batches up to 50,000 rows; transactional `importCsv` with per-row `SAVEPOINT` via `ScriptDispatcher.createRecordWithHooks` enforcing validation, defaults, sequences, rules, workflow `initialState`, hooks, and history, with atomic rollback on `dryRun=true` or any row error), registered `text/csv` parser in `apps/server/src/app.ts`, added CSV error codes to `apps/server/src/data/errors.ts`, and wired `GET /data/:app/:model/export.csv` & `POST /data/:app/:model/import` (before `/:id` routes) in `apps/server/src/routes/data.ts`.
+- Added web support (`apps/web/src/lib/api/csv.ts`, `apps/web/src/features/records/csv-helpers.ts`, `apps/web/src/features/records/CsvImportDialog.tsx`, Export/Import toolbar buttons in `apps/web/src/routes/record-list.tsx`, and 100% EN/AR i18n parity in `en.json` / `ar.json`).
+- Added server gate tests `apps/server/test/m7.5h.csv.gate.test.ts` (`D83`–`D90`), web unit tests `apps/web/src/test/m7.5h.gate.test.tsx` (`V89`–`V92`), E2E gate suite `apps/web/e2e/m7.5h.csv.spec.ts` (`M59`–`M62`), and `docs/reviews/M7.5h.md` (`accepted pending CI`).
+
+**Tested (Full M7.5h Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`622/622` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `528` server in `70` files, `104` web unit in `24` files).
+- `docker compose down -v && docker compose up -d --wait && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`181 passed (5.7m)`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5h.csv.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (18.2s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — zero-dependency RFC 4180 CSV engine & formula-safe formatter in `@erp/shared`, streaming export via `QueryService.listRecords` + `SAVEPOINT` import via `ScriptDispatcher.createRecordWithHooks`, and Fastify `text/csv` parser + `400 IMPORT_VALIDATION_FAILED` envelope.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5h`, confirm GitHub Actions CI green.
+
+**Test totals:** server `528 tests in 70 files`, shared `1 test in 1 file`, web unit `104 tests in 24 files`, web E2E `181 tests in 23 files`.

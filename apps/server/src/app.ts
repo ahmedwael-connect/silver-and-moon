@@ -163,6 +163,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       files: 1,
     },
   });
+  app.addContentTypeParser("text/csv", { parseAs: "string" }, (_request, body, done) => {
+    done(null, body);
+  });
 
   app.setErrorHandler(
     (

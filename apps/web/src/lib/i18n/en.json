@@ -1578,7 +1578,10 @@
     "INTERNAL_SERVER_ERROR": "A server error occurred. Please try again.",
     "PRINT_TEMPLATE_NOT_FOUND": "Print template was not found.",
     "PRINT_TEMPLATE_NAME_TAKEN": "A print template with this API name already exists on this model.",
-    "PDF_RENDER_FAILED": "Failed to generate PDF document."
+    "PDF_RENDER_FAILED": "Failed to generate PDF document.",
+    "CSV_INVALID": "The uploaded CSV file is invalid or empty.",
+    "CSV_TOO_LARGE": "The CSV file exceeds the maximum allowed size or row limit.",
+    "IMPORT_VALIDATION_FAILED": "CSV import failed validation. No rows were imported."
   },
   "records": {
     "archive": "Archive",
@@ -1654,5 +1657,27 @@
     "deleteConfirmDescription": "Are you sure you want to permanently delete \"{{filename}}\"?",
     "deleteConfirmAction": "Delete",
     "readOnlyHint": "Read-only"
+  },
+  "csv": {
+    "exportCsv": "Export CSV",
+    "exporting": "Exporting...",
+    "importCsv": "Import CSV",
+    "importTitle": "Import {{model}} from CSV",
+    "importDescription": "Upload a UTF-8 CSV file, run a dry-run validation check, and review any row-level errors before importing.",
+    "templateHint": "Need the exact column headers? Download an Excel-safe UTF-8 CSV template.",
+    "downloadTemplate": "Download template CSV",
+    "selectFileLabel": "CSV file (.csv)",
+    "totalRows": "Total rows",
+    "validRows": "Valid rows",
+    "errorRows": "Error rows",
+    "errorColRow": "Row #",
+    "errorColField": "Field",
+    "errorColMessage": "Message",
+    "emptyField": "—",
+    "validateDryRun": "Validate (Dry Run)",
+    "validating": "Validating...",
+    "importRows": "Import {{count}} rows",
+    "importing": "Importing...",
+    "importSuccess": "Successfully imported {{count}} record(s)."
   }
 }

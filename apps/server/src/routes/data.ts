@@ -2,12 +2,14 @@ import {
   ActionExecuteInputSchema,
   type AuthUser,
   FieldChangeInputSchema,
+  MAX_CSV_IMPORT_BYTES,
   WizardSubmitInputSchema,
   WorkflowTransitionExecuteInputSchema,
 } from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { ActionExecutor } from "../actions/executor.js";
 import { resolveActiveCompany } from "../data/company-context.js";
+import { CsvService } from "../data/csv.js";
 import { DataError } from "../data/errors.js";
 import { type ListHistoryQueryInput, listRecordHistory } from "../data/history.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
@@ -40,6 +42,7 @@ export async function registerDataRoutes(
   const workflowExecutor = new WorkflowExecutor(db, cache, logError);
   const queries = new QueryService(db, cache, logError);
   const records = new RecordService(db, cache, logError);
+  const csvService = new CsvService(db, cache, logError);
 
   async function resolveAndAuthorize(
     request: FastifyRequest,
@@ -122,6 +125,105 @@ export async function registerDataRoutes(
         correlationId: request.id,
       });
       return reply.status(201).send({ data: created });
+    },
+  );
+
+  app.get<{
+    Params: { app: string; model: string };
+    Querystring: ListQueryInput;
+  }>("/data/:app/:model/export.csv", { preHandler: authPreHandler }, async (request, reply) => {
+    const { runtime, companyId } = await resolveAndAuthorize(
+      request,
+      request.params.app,
+      request.params.model,
+      "read",
+    );
+
+    const stream = csvService.exportCsvStream(runtime, companyId, request.query);
+    const safeModel = request.params.model.replace(/[^a-zA-Z0-9_-]/g, "_");
+    reply.header("Content-Type", "text/csv; charset=utf-8");
+    reply.header("Content-Disposition", `attachment; filename="${safeModel}-export.csv"`);
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("Cache-Control", "private, no-store");
+    return reply.send(stream);
+  });
+
+  app.post<{
+    Params: { app: string; model: string };
+    Querystring: { dryRun?: string };
+  }>(
+    "/data/:app/:model/import",
+    {
+      preHandler: authPreHandler,
+      bodyLimit: MAX_CSV_IMPORT_BYTES + 65536,
+    },
+    async (request, reply) => {
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "create",
+      );
+
+      const rawDryRun = request.query.dryRun;
+      if (rawDryRun !== undefined && rawDryRun !== "true" && rawDryRun !== "false") {
+        throw new DataError(
+          "INVALID_QUERY",
+          `Invalid dryRun parameter "${rawDryRun}". Expected "true" or "false".`,
+        );
+      }
+      const dryRun = rawDryRun === "true";
+
+      let csvText: string;
+      if (request.isMultipart()) {
+        const part = await request.file();
+        if (!part) {
+          throw new DataError("CSV_INVALID", "Missing CSV file in multipart upload");
+        }
+        const buf = await part.toBuffer();
+        if (buf.byteLength > MAX_CSV_IMPORT_BYTES) {
+          throw new DataError(
+            "CSV_TOO_LARGE",
+            `CSV payload exceeds maximum allowed size of ${MAX_CSV_IMPORT_BYTES} bytes`,
+          );
+        }
+        csvText = buf.toString("utf8");
+      } else if (typeof request.body === "string") {
+        csvText = request.body;
+      } else if (
+        typeof request.body === "object" &&
+        request.body !== null &&
+        "csv" in request.body &&
+        typeof (request.body as { csv: unknown }).csv === "string"
+      ) {
+        csvText = (request.body as { csv: string }).csv;
+      } else {
+        throw new DataError(
+          "CSV_INVALID",
+          "Expected multipart CSV file, text/csv body, or JSON { csv } payload",
+        );
+      }
+
+      const result = await csvService.importCsv(
+        runtime,
+        companyId,
+        authUser,
+        csvText,
+        dryRun,
+        request.id,
+      );
+
+      if (!dryRun && result.errors.length > 0) {
+        return reply.status(400).send({
+          error: {
+            code: "IMPORT_VALIDATION_FAILED",
+            message: `CSV import failed with ${result.errorRows} error row(s)`,
+          },
+          ...result,
+        });
+      }
+
+      return reply.status(200).send(result);
     },
   );
 

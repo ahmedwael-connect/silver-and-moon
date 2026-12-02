@@ -1578,7 +1578,10 @@
     "INTERNAL_SERVER_ERROR": "حدث خطأ في الخادم. يرجى المحاولة مرة أخرى.",
     "PRINT_TEMPLATE_NOT_FOUND": "لم يتم العثور على قالب الطباعة.",
     "PRINT_TEMPLATE_NAME_TAKEN": "يوجد قالب طباعة بنفس الاسم البرمجي في هذا النموذج بالفعل.",
-    "PDF_RENDER_FAILED": "فشل إنشاء مستند PDF."
+    "PDF_RENDER_FAILED": "فشل إنشاء مستند PDF.",
+    "CSV_INVALID": "ملف CSV المرفوع غير صالح أو فارغ.",
+    "CSV_TOO_LARGE": "يتجاوز ملف CSV الحد الأقصى المسموح به للحجم أو عدد الصفوف.",
+    "IMPORT_VALIDATION_FAILED": "فشل التحقق من استيراد CSV. لم يتم استيراد أي صفوف."
   },
   "records": {
     "archive": "أرشفة",
@@ -1654,5 +1657,27 @@
     "deleteConfirmDescription": "هل أنت متأكد أنك تريد حذف \"{{filename}}\" نهائيًا؟",
     "deleteConfirmAction": "حذف",
     "readOnlyHint": "للقراءة فقط"
+  },
+  "csv": {
+    "exportCsv": "تصدير CSV",
+    "exporting": "جارٍ التصدير...",
+    "importCsv": "استيراد CSV",
+    "importTitle": "استيراد {{model}} من CSV",
+    "importDescription": "ارفع ملف CSV بترميز UTF-8، ثم نفّذ التحقق التجريبي وراجع أخطاء الصفوف قبل الاستيراد.",
+    "templateHint": "هل تحتاج إلى عناوين الأعمدة الدقيقة؟ نزّل قالب CSV متوافق مع Excel بترميز UTF-8.",
+    "downloadTemplate": "تنزيل قالب CSV",
+    "selectFileLabel": "ملف CSV (.csv)",
+    "totalRows": "إجمالي الصفوف",
+    "validRows": "الصفوف الصالحة",
+    "errorRows": "صفوف بها أخطاء",
+    "errorColRow": "رقم الصف",
+    "errorColField": "الحقل",
+    "errorColMessage": "الرسالة",
+    "emptyField": "—",
+    "validateDryRun": "التحقق (تشغيل تجريبي)",
+    "validating": "جارٍ التحقق...",
+    "importRows": "استيراد {{count}} صف",
+    "importing": "جارٍ الاستيراد...",
+    "importSuccess": "تم استيراد {{count}} سجل بنجاح."
   }
 }

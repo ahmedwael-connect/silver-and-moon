@@ -66,8 +66,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5e     | Done   | Notifications: In-App Inbox (`_sys_notifications`, `NotificationBell`) & Transactional Outbox SMTP Email (`nodemailer`, `notify.send`/`notify.email`, UI)    |
 | M7.5f     | Done   | Record Attachments: `_sys_attachments`, `LocalDiskStorage` & `S3Storage`, `@fastify/multipart`, `MalwareScanner`, security limits & `RecordAttachmentsPanel` |
 | M7.5g     | Done   | Print Templates & PDF Generation (Arabic & RTL Ready): `_sys_print_templates`, Mustache renderer, `ChromiumPdfRenderer`, Builder editor & `RecordPrintMenu`  |
+| M7.5h     | Done   | CSV Import & Export: shared RFC 4180 engine, streaming UTF-8 BOM export, transactional `SAVEPOINT` dry-run/commit import & `CsvImportDialog`                 |
 
-**Current Test Totals:** 520 tests in 69 files (`apps/server`), 1 test in 1 file (`packages/shared`), 100 unit tests in 23 files (`apps/web`), 177 Playwright E2E tests in 22 files (`apps/web`).
+**Current Test Totals:** 528 tests in 70 files (`apps/server`), 1 test in 1 file (`packages/shared`), 104 unit tests in 24 files (`apps/web`), 181 Playwright E2E tests in 23 files (`apps/web`).
 
 ## Architectural Invariants
 
