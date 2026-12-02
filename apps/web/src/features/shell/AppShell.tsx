@@ -1,4 +1,4 @@
-import { Blocks, KeyRound, LogOut, Menu, Shield, User, X } from "lucide-react";
+import { Blocks, KeyRound, LayoutDashboard, LogOut, Menu, Shield, User, X } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
@@ -35,6 +35,21 @@ export function AppShell(): ReactElement {
   const navContent = (
     <div className="flex h-full flex-col justify-between overflow-y-auto p-4">
       <div className="space-y-6">
+        <div>
+          <NavLink
+            to={`/c/${company.code}/dashboards`}
+            onClick={() => setMobileNavOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors",
+                isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
+              )
+            }
+          >
+            <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+            <span>{t("dashboards.navLabel")}</span>
+          </NavLink>
+        </div>
         {catalogQuery.isPending && <PageLoading />}
         {catalogQuery.isError && (
           <ErrorState error={catalogQuery.error} onRetry={() => void catalogQuery.refetch()} />

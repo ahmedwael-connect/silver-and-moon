@@ -26,6 +26,13 @@ export const queryKeys = {
     ) => ["data", companyCode, app, model, "history", id, params ?? {}] as const,
     attachments: (companyCode: string, app: string, model: string, id: string) =>
       ["data", companyCode, app, model, "attachments", id] as const,
+    dashboards: () => ["data", "dashboards"] as const,
+    aggregate: (
+      companyCode: string,
+      app: string,
+      model: string,
+      params?: Record<string, unknown>,
+    ) => ["data", companyCode, app, model, "aggregate", params ?? {}] as const,
   },
   meta: {
     overview: () => ["meta", "overview"] as const,
@@ -57,6 +64,9 @@ export const queryKeys = {
     printTemplates: (modelId: string) => ["meta", "print-templates", modelId] as const,
     schedules: (params?: Record<string, unknown>) => ["meta", "schedules", params ?? {}] as const,
     schedulesAll: () => ["meta", "schedules"] as const,
+    indexes: (modelId: string) => ["meta", "indexes", modelId] as const,
+    dashboards: () => ["meta", "dashboards"] as const,
+    dashboard: (dashboardId: string) => ["meta", "dashboard", dashboardId] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

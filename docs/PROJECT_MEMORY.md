@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M7.5j` (Arabic-Aware Full-Text & Fuzzy Search + Global Search) in progress; `M7.5i` (`b6be34a`) accepted and CI green.
-- **Next DB migration number:** `020` (migrations `001`–`019` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M7.5i` (`b6be34a`) confirmed green.
+- **Current milestone:** `M7.5k` (User-Defined Indexes, Aggregates / Group By & Dashboards / Charts) in progress; `M7.5j` (`e70673f`) accepted and CI green.
+- **Next DB migration number:** `021` (migrations `001`–`020` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M7.5j` (`e70673f`) confirmed green.
 
 ---
 
@@ -64,7 +64,7 @@
 | Prefix | Meaning                                                                                                  | Range so far                    |
 | ------ | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | `S`    | Rebuild engine (M2)                                                                                      | `S01`–`S34`                     |
-| `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j)                                                           | `D01`–`D98` (next: **`D99`**)   |
+| `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j–M7.5k)                                                     | `D01`–`D106` (next: **`D107`**) |
 | `A`    | Authentication (M3.5)                                                                                    | `A01`–`A30`                     |
 | `C`    | Multi-company (M3.6)                                                                                     | `C01`–`C40`                     |
 | `H`    | Auth hardening (M3.6)                                                                                    | `H01`–`H05`                     |
@@ -72,7 +72,7 @@
 | `W`    | Web unit (M4.1)                                                                                          | `W01`–`W10`                     |
 | `E`    | End-to-end (M4.1)                                                                                        | `E01`–`E13`                     |
 | `X`    | Guards & regressions                                                                                     | `X01`–`X03`                     |
-| `V`    | Pure web logic (continuous)                                                                              | `V01`–`V100` (next: **`V101`**) |
+| `V`    | Pure web logic (continuous)                                                                              | `V01`–`V104` (next: **`V105`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                                                                                 | `I01`–`I08`                     |
 | `L`    | List views E2E (M4.2)                                                                                    | `L01`–`L15`                     |
 | `R`    | `If-Match` concurrency (M4.3)                                                                            | `R01`–`R06`                     |
@@ -88,7 +88,7 @@
 | `Z`    | Admin E2E (M4.5a–M4.5b)                                                                                  | `Z01`–`Z28`                     |
 | `O`    | Operations & self-hosting (M4.6)                                                                         | `O01`–`O06`                     |
 | `T`    | Scripting runtime, SDK, hooks, rules, editor, jobs & notifications (`M5a`–`M5c`, `M7a`, `M7.5d`–`M7.5e`) | `T01`–`T67`                     |
-| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5j`)                  | `M01`–`M70`                     |
+| `M`    | UI Effects, Actions, Wizards & Automation Builder (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5k`)                  | `M01`–`M74`                     |
 
 **Unused letters:** none.
 

@@ -72,6 +72,9 @@ import { PrintTemplateError } from "./print/errors.js";
 import { ChromiumPdfRenderer, type PdfRenderer } from "./print/pdf.js";
 import { PrintTemplateService } from "./print/service.js";
 import { registerPrintTemplateRoutes } from "./routes/print-templates.js";
+import { DashboardError } from "./dashboards/errors.js";
+import { DashboardService } from "./dashboards/service.js";
+import { registerDashboardRoutes } from "./routes/dashboards.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -181,12 +184,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | WorkflowError
         | JobError
         | PrintTemplateError
+        | DashboardError
         | ZodError,
       request,
       reply,
     ) => {
       reply.header("x-request-id", request.id);
       if (error instanceof PrintTemplateError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof DashboardError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -475,6 +488,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     adminPreHandlers,
   );
   await registerCatalogRoutes(app, options.db, authPreHandler);
+  const dashboardService = new DashboardService(options.db);
+  await registerDashboardRoutes(app, dashboardService, adminPreHandlers, authedCsrfPreHandlers);
+
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, { runtimeCache });
   const attachmentStorage =
     options.attachmentStorage ??

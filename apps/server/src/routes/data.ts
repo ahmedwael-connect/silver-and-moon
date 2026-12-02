@@ -8,6 +8,7 @@ import {
 } from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { ActionExecutor } from "../actions/executor.js";
+import { AggregateService } from "../data/aggregate.js";
 import { resolveActiveCompany } from "../data/company-context.js";
 import { CsvService } from "../data/csv.js";
 import { DataError } from "../data/errors.js";
@@ -42,6 +43,7 @@ export async function registerDataRoutes(
   const wizardExecutor = new WizardExecutor(db, cache, logError);
   const workflowExecutor = new WorkflowExecutor(db, cache, logError);
   const queries = new QueryService(db, cache, logError);
+  const aggregateService = new AggregateService(db);
   const records = new RecordService(db, cache, logError);
   const csvService = new CsvService(db, cache, logError);
   const globalSearch = new GlobalSearchService(db, cache, queries);
@@ -142,6 +144,18 @@ export async function registerDataRoutes(
       return reply.status(201).send({ data: created });
     },
   );
+
+  app.post<{
+    Params: { app: string; model: string };
+  }>("/data/:app/:model/aggregate", { preHandler: authPreHandler }, async (request) => {
+    const { runtime, companyId } = await resolveAndAuthorize(
+      request,
+      request.params.app,
+      request.params.model,
+      "read",
+    );
+    return aggregateService.aggregate(runtime, companyId, request.body);
+  });
 
   app.get<{
     Params: { app: string; model: string };

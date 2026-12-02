@@ -317,6 +317,21 @@ export async function applyModelChange(
               reason: "drop_field",
               revision: targetRevision,
             });
+
+            // Drop any user-defined index referencing the archived field so verifyModel never drifts
+            const modelIndexes = await trx
+              .selectFrom("_sys_indexes")
+              .select(["id", "physical_name", "field_ids"])
+              .where("model_id", "=", modelId)
+              .execute();
+            for (const idx of modelIndexes) {
+              if (idx.field_ids.includes(op.field.id)) {
+                await sql`DROP INDEX IF EXISTS ${sql.id(currentModel.physicalSchema, idx.physical_name)}`.execute(
+                  trx,
+                );
+                await trx.deleteFrom("_sys_indexes").where("id", "=", idx.id).execute();
+              }
+            }
           } else if (op.kind === "change_type") {
             await insertArchive(trx, {
               id: generateId(),

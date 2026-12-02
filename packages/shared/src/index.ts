@@ -27,6 +27,7 @@ export interface AuthUser {
 
 export * from "./actions.js";
 export * from "./admin.js";
+export * from "./analytics.js";
 export * from "./attachments.js";
 export * from "./catalog.js";
 export * from "./companies.js";

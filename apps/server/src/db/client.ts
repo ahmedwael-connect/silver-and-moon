@@ -2,6 +2,7 @@ import type {
   ActionPermission,
   ActionPlacement,
   ActionVariant,
+  DashboardWidget,
   FieldType,
   JobKind,
   JobStatus,
@@ -420,6 +421,34 @@ export interface SysPrintTemplatesTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysIndexesTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  physical_name: string;
+  field_ids: string[];
+  is_unique: boolean;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface SysDashboardsTable {
+  id: string;
+  app_id: string | null;
+  name: string;
+  label: string;
+  description: string | null;
+  widgets: DashboardWidget[];
+  allowed_roles: string[];
+  enabled: boolean;
+  revision: number;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -452,6 +481,8 @@ export interface Database {
   _sys_notifications: SysNotificationsTable;
   _sys_attachments: SysAttachmentsTable;
   _sys_print_templates: SysPrintTemplatesTable;
+  _sys_indexes: SysIndexesTable;
+  _sys_dashboards: SysDashboardsTable;
 }
 
 export type DbClient = Kysely<Database>;

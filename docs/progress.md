@@ -2237,3 +2237,29 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5j`, confirm GitHub Actions CI green.
 
 **Test totals:** server `536 tests in 71 files`, shared `1 test in 1 file`, web unit `112 tests in 26 files`, web E2E `189 tests in 25 files`.
+
+## T7.5k.0–T7.5k.4 — M7.5k User-Defined Indexes, Aggregates / Group By & Dashboards / Charts — 2026-12-02
+
+**Built:**
+
+- Archived `docs/briefs/M7.5k.md`, extended `scripts/verify-gate.mjs` (`D01`–`D106`, `V01`–`V104`, `M01`–`M74`, `662/662` scenarios), and updated `docs/PROJECT_MEMORY.md` (closing `M7.5j` `e70673f`, next migration `021`).
+- Created `packages/shared/src/analytics.ts` (`AGGREGATE_FUNCTIONS`, `DATE_BUCKETS`, `AggregateQueryInputSchema`, `AggregateResultSchema`, `DASHBOARD_WIDGET_TYPES`, `DashboardWidgetSchema`, `DashboardDtoSchema`, `ModelIndexDtoSchema`, `CreateModelIndexInputSchema`), re-exported via `packages/shared/src/index.ts`, added `INDEX_NOT_FOUND`, `INDEX_NAME_TAKEN`, `DASHBOARD_NOT_FOUND`, `DASHBOARD_NAME_TAKEN` to `errors.ts`, and added `"missing_user_index"` to `metadata.ts`.
+- Created `apps/server/src/db/migrations/020_indexes_and_dashboards.ts` (`_sys_indexes`, `_sys_dashboards`), registered in `migrate.ts` & `client.ts`.
+- Created `apps/server/src/metadata/indexes.ts` (`ModelIndexService`), updated `verify.ts` (`missing_user_index`), updated `rebuild/executor.ts` (auto-drop user indexes referencing archived fields), and wired `/meta/models/:modelId/indexes*` in `routes/meta.ts`.
+- Created `apps/server/src/data/aggregate.ts` (`AggregateService` with UTC `dateBucket`, exact `decimal`/`date` string precision, `compileFilterAst`, `_sys_record_archives`, and `applyCompanyScope`), wired `POST /data/:app/:model/aggregate` in `routes/data.ts`.
+- Created `apps/server/src/dashboards/errors.ts`, `apps/server/src/dashboards/service.ts` (`DashboardService`), and `apps/server/src/routes/dashboards.ts` (`/meta/dashboards*` + runtime `GET /data/dashboards`), wired in `app.ts`.
+- Created `apps/web/src/lib/api/analytics.ts`, `ModelIndexesCard.tsx`, `chart-helpers.ts`, `DashboardWidgetCard.tsx` (KPI, accessible SVG Bar & Donut charts, Summary Table, "View data table" toggle), `WidgetEditorDialog.tsx`, `builder-dashboards.tsx`, `builder-dashboard-editor.tsx`, and `company-dashboards.tsx`; wired NavLinks in `BuilderShell.tsx` & `AppShell.tsx`, routes in `router.tsx`, and 100% EN/AR i18n parity in `en.json` / `ar.json`.
+- Added server gate tests `apps/server/test/m7.5k.indexes-dashboards.gate.test.ts` (`D99`–`D106`), web unit tests `apps/web/src/test/m7.5k.gate.test.tsx` (`V101`–`V104`), E2E gate suite `apps/web/e2e/m7.5k.indexes-dashboards.spec.ts` (`M71`–`M74`), and `docs/reviews/M7.5k.md` (`accepted pending CI`).
+
+**Tested (Full M7.5k Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`662/662` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `544` server in `72` files, `116` web unit in `27` files).
+- `docker compose down -v && docker compose up -d --wait && set -a && source .env && set +a && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`193 passed (6.7m)`, `0` flaky).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m7.5k.indexes-dashboards.spec.ts --repeat-each=2 --fail-on-flaky-tests` — **PASSED** (`8 passed (20.8s)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — zero-dependency analytics/SVG charts, `020_indexes_and_dashboards.ts`, `ixu_` indexes with `company_id` prefix & archive cleanup, `AggregateService` via `applyCompanyScope` with raw-expression sorting, and Builder/Runtime Dashboards.)
+
+**Open questions for Owner:** Approve commit & push of `M7.5k`, confirm GitHub Actions CI green.
+
+**Test totals:** server `544 tests in 72 files`, shared `1 test in 1 file`, web unit `116 tests in 27 files`, web E2E `193 tests in 26 files`.

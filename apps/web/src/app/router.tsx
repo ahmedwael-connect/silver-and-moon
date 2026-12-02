@@ -9,6 +9,8 @@ import { UnsavedChangesProvider } from "@/features/records/UnsavedChangesContext
 import { SettingsShell } from "@/features/settings/SettingsShell";
 import { AppShell } from "@/features/shell/AppShell";
 import { BuilderAppsPage } from "@/routes/builder-apps";
+import { BuilderDashboardEditorPage } from "@/routes/builder-dashboard-editor";
+import { BuilderDashboardsPage } from "@/routes/builder-dashboards";
 import { BuilderModelDetailPage } from "@/routes/builder-model-detail";
 import { BuilderModelsPage } from "@/routes/builder-models";
 import { CreateModelWizardPage } from "@/routes/builder-new-model";
@@ -18,6 +20,7 @@ import { BuilderScriptsPage } from "@/routes/builder-scripts";
 import { BuilderSequencesPage } from "@/routes/builder-sequences";
 import { BuilderWizardEditorPage } from "@/routes/builder-wizard-editor";
 import { BuilderWizardsPage } from "@/routes/builder-wizards";
+import { CompanyDashboardsPage } from "@/routes/company-dashboards";
 import { CompanyHomePage } from "@/routes/company-home";
 import { LoginPage } from "@/routes/login";
 import { RecordFormPage } from "@/routes/record-form";
@@ -70,6 +73,7 @@ export const appRoutes: RouteObject[] = [
                 element: <AppShell />,
                 children: [
                   { index: true, element: <CompanyHomePage /> },
+                  { path: "dashboards", element: <CompanyDashboardsPage /> },
                   { path: "apps/:app/:model", element: <RecordListPage /> },
                   { path: "apps/:app/:model/new", element: <RecordFormPage /> },
                   { path: "apps/:app/:model/:id", element: <RecordFormPage /> },
@@ -92,6 +96,8 @@ export const appRoutes: RouteObject[] = [
                   { path: "wizards/:wizardId", element: <BuilderWizardEditorPage /> },
                   { path: "sequences", element: <BuilderSequencesPage /> },
                   { path: "schedules", element: <BuilderSchedulesPage /> },
+                  { path: "dashboards", element: <BuilderDashboardsPage /> },
+                  { path: "dashboards/:dashboardId", element: <BuilderDashboardEditorPage /> },
                   { path: "apps/:app", element: <BuilderModelsPage /> },
                   { path: "apps/:app/new-model", element: <CreateModelWizardPage /> },
                   { path: "apps/:app/models/:model", element: <BuilderModelDetailPage /> },

@@ -925,6 +925,25 @@
         "scriptRequired": "An action script must be selected."
       }
     },
+    "indexes": {
+      "heading": "Database Indexes",
+      "addButton": "Add index",
+      "empty": "No custom indexes defined on this model.",
+      "uniqueBadge": "Unique",
+      "fieldsSummary": "Fields: {{fields}}",
+      "deleteAria": "Delete index {{name}}",
+      "createTitle": "Create index",
+      "createDescription": "Select 1 to 6 fields to speed up lookups or enforce uniqueness.",
+      "nameLabel": "Index API name",
+      "namePlaceholder": "idx_status_code",
+      "fieldsLabel": "Indexed fields",
+      "uniqueLabel": "Enforce unique values (scoped per company for company models)",
+      "saveButton": "Create index",
+      "created": "Index created.",
+      "deleted": "Index deleted.",
+      "deleteTitle": "Delete index?",
+      "deleteDescription": "This will drop index \"{{name}}\" from the database table."
+    },
     "schedules": {
       "navLabel": "Schedules",
       "heading": "Scheduled Scripts",
@@ -1581,7 +1600,11 @@
     "PDF_RENDER_FAILED": "Failed to generate PDF document.",
     "CSV_INVALID": "The uploaded CSV file is invalid or empty.",
     "CSV_TOO_LARGE": "The CSV file exceeds the maximum allowed size or row limit.",
-    "IMPORT_VALIDATION_FAILED": "CSV import failed validation. No rows were imported."
+    "IMPORT_VALIDATION_FAILED": "CSV import failed validation. No rows were imported.",
+    "INDEX_NOT_FOUND": "The requested index was not found.",
+    "INDEX_NAME_TAKEN": "An index with this name already exists on this model.",
+    "DASHBOARD_NOT_FOUND": "The requested dashboard was not found.",
+    "DASHBOARD_NAME_TAKEN": "A dashboard with this API name already exists."
   },
   "records": {
     "archive": "Archive",
@@ -1713,5 +1736,94 @@
     "noResults": "No matching records found.",
     "groupHeading": "{{app}} · {{model}}",
     "matchedSnippet": "{{field}}: {{value}}"
+  },
+  "dashboards": {
+    "navLabel": "Dashboards",
+    "types": {
+      "kpi": "KPI Stat Card",
+      "bar": "Bar Chart",
+      "donut": "Donut Chart",
+      "table": "Summary Table"
+    },
+    "dateBuckets": {
+      "day": "Day (UTC)",
+      "month": "Month (UTC)",
+      "year": "Year (UTC)"
+    },
+    "validation": {
+      "titleRequired": "Widget title is required.",
+      "modelRequired": "App and model are required.",
+      "metricRequired": "Metric alias is required.",
+      "metricFieldRequired": "A field is required for this aggregate function.",
+      "groupByRequired": "A group-by field is required for charts."
+    },
+    "widget": {
+      "noData": "No data available for this widget.",
+      "loadError": "Could not load widget data.",
+      "viewDataTable": "View data table",
+      "viewChart": "View chart"
+    },
+    "builder": {
+      "heading": "Dashboards",
+      "newButton": "New dashboard",
+      "empty": "No dashboards created yet.",
+      "enabledBadge": "Enabled",
+      "disabledBadge": "Disabled",
+      "deleteAria": "Delete dashboard {{label}}",
+      "widgetCount": "{{count}} widget(s)",
+      "editLink": "Configure",
+      "createTitle": "New dashboard",
+      "createDescription": "Create a dashboard with live KPI cards, charts, and summary tables.",
+      "labelInput": "Dashboard label",
+      "labelPlaceholder": "Sales Overview",
+      "nameInput": "Dashboard API name",
+      "namePlaceholder": "sales_overview",
+      "descriptionInput": "Description (optional)",
+      "createButton": "Create dashboard",
+      "created": "Dashboard created.",
+      "deleted": "Dashboard deleted.",
+      "deleteTitle": "Delete dashboard?",
+      "deleteDescription": "Are you sure you want to delete \"{{label}}\"?"
+    },
+    "editor": {
+      "backLink": "All dashboards",
+      "saveButton": "Save dashboard",
+      "saved": "Dashboard saved.",
+      "settingsHeading": "Dashboard settings",
+      "allowedRolesLabel": "Allowed roles (comma-separated, blank for all)",
+      "allowedRolesPlaceholder": "admin, sales_manager",
+      "enabledLabel": "Enabled for runtime users",
+      "widgetsHeading": "Widgets",
+      "addWidgetButton": "Add widget",
+      "noWidgets": "No widgets added yet. Add a KPI card, chart, or summary table.",
+      "moveUp": "Move widget up",
+      "moveDown": "Move widget down",
+      "editWidgetAria": "Edit widget {{title}}",
+      "removeWidgetAria": "Remove widget {{title}}",
+      "previewHeading": "Live preview",
+      "addWidgetTitle": "Add widget",
+      "editWidgetTitle": "Edit widget",
+      "widgetDescription": "Configure the model, grouping, and aggregate metric for this widget.",
+      "widgetType": "Widget type",
+      "widgetTitle": "Title",
+      "widgetTitlePlaceholder": "Revenue by Status",
+      "appLabel": "App",
+      "modelLabel": "Model",
+      "groupByField": "Group by field",
+      "groupByPlaceholder": "status",
+      "dateBucket": "Date bucket",
+      "dateBucketNone": "None",
+      "metricFn": "Metric function",
+      "metricField": "Metric field",
+      "metricFieldPlaceholder": "amount",
+      "metricAlias": "Metric alias",
+      "limitLabel": "Max groups",
+      "saveWidget": "Save widget"
+    },
+    "runtime": {
+      "heading": "Dashboards",
+      "empty": "No dashboards are available for your account.",
+      "noWidgets": "This dashboard has no widgets configured yet."
+    }
   }
 }

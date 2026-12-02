@@ -398,6 +398,23 @@ export async function verifyModel(
     }
   }
 
+  // Check user-defined indexes in _sys_indexes
+  const userIndexes = await db
+    .selectFrom("_sys_indexes")
+    .select(["name", "physical_name", "is_unique"])
+    .where("model_id", "=", model.id)
+    .execute();
+  for (const idx of userIndexes) {
+    if (!liveIndexes.has(idx.physical_name)) {
+      discrepancies.push({
+        kind: "missing_user_index",
+        target: `${idx.name} (${idx.physical_name})`,
+        expected: idx.is_unique ? "UNIQUE INDEX" : "INDEX",
+        actual: "missing",
+      });
+    }
+  }
+
   return {
     modelId: model.id,
     apiName: model.apiName,

@@ -62,3 +62,4 @@
   - **Deferred from M7.5h:** Native `.xlsx` Excel workbook import/export, interactive column-mapping wizard for mismatched CSV headers, background-job async CSV import for >5,000 rows, and CSV upsert/update-by-key mode.
   - **Deferred from M7.5i:** Week/day calendar views, drag-to-reschedule on calendar cells, Kanban swimlanes/WIP limits/custom card layouts, and pagination/virtualization beyond the 200-record cap in Kanban and Calendar views.
   - **Deferred from M7.5j:** Dedicated GIN `gin_trgm_ops` expression indexes on dynamic `f_*` text columns (if needed for large >100k row tables), highlighting matched substrings inside UI snippets, and searching across `number`/`date` or expanded `many_to_one` fields via `?q=`.
+  - **Deferred from M7.5k:** Partial/expression user-defined indexes, `HAVING` clauses on aggregate queries, multi-series stacked/grouped charts & line/area charts, drag-and-drop dashboard grid resizing, and scheduled dashboard email snapshots.

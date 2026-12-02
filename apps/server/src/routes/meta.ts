@@ -11,6 +11,7 @@ import { applyModelChange } from "../metadata/rebuild/executor.js";
 import { renameApp } from "../metadata/rebuild/modelOps.js";
 import { planModelChange } from "../metadata/rebuild/planner.js";
 import { getMetaOverview, listChangeLogsByModelId } from "../metadata/repository.js";
+import { ModelIndexService } from "../metadata/indexes.js";
 import { MetadataService } from "../metadata/service.js";
 import { updateModelSettings } from "../metadata/settings.js";
 import { verifyModel } from "../metadata/verify.js";
@@ -27,6 +28,7 @@ export async function registerMetaRoutes(
   options?: MetaRouteOptions,
 ): Promise<void> {
   const service = new MetadataService(db);
+  const indexService = new ModelIndexService(db);
 
   app.get("/meta/overview", { preHandler: authPreHandler }, async () => {
     return getMetaOverview(db);
@@ -137,6 +139,41 @@ export async function registerMetaRoutes(
         request.body,
         request.user?.id ?? null,
       );
+    },
+  );
+
+  app.get<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/indexes",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const indexes = await indexService.listIndexes(request.params.modelId);
+      return { indexes };
+    },
+  );
+
+  app.post<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/indexes",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const created = await indexService.createIndex(
+        request.params.modelId,
+        request.body,
+        request.user?.id ?? null,
+      );
+      return reply.status(201).send(created);
+    },
+  );
+
+  app.delete<{ Params: { modelId: string; indexId: string } }>(
+    "/meta/models/:modelId/indexes/:indexId",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      await indexService.deleteIndex(
+        request.params.modelId,
+        request.params.indexId,
+        request.user?.id ?? null,
+      );
+      return reply.status(204).send();
     },
   );
 }

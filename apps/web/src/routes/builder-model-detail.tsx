@@ -66,6 +66,7 @@ import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
 import { ModelActionsCard } from "@/features/builder/automation/ModelActionsCard";
 import { ModelRulesCard } from "@/features/builder/automation/ModelRulesCard";
+import { ModelIndexesCard } from "@/features/builder/ModelIndexesCard";
 import { ModelWorkflowCard } from "@/features/builder/automation/ModelWorkflowCard";
 import { ModelPrintTemplatesCard } from "@/features/builder/print/ModelPrintTemplatesCard";
 import { ModelScriptsCard } from "@/features/builder/scripts/ModelScriptsCard";
@@ -1071,6 +1072,8 @@ export function BuilderModelDetailPage(): ReactElement {
       <ModelRulesCard modelId={model.id} fields={model.fields} />
 
       <ModelActionsCard appId={model.appId} modelId={model.id} fields={model.fields} />
+
+      <ModelIndexesCard modelId={model.id} fields={model.fields} />
 
       <ModelWorkflowCard appId={model.appId} modelId={model.id} fields={model.fields} />
 

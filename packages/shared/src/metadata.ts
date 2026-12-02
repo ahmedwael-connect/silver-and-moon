@@ -156,6 +156,7 @@ export interface DriftDiscrepancy {
     | "missing_fk_constraint"
     | "fk_on_delete_mismatch"
     | "missing_fk_index"
+    | "missing_user_index"
     | "invalid_setting_reference";
   target: string;
   expected: string;

@@ -925,6 +925,25 @@
         "scriptRequired": "يجب اختيار برنامج إجراء."
       }
     },
+    "indexes": {
+      "heading": "فهارس قاعدة البيانات",
+      "addButton": "إضافة فهرس",
+      "empty": "لا توجد فهارس مخصصة معرّفة على هذا النموذج.",
+      "uniqueBadge": "فريد",
+      "fieldsSummary": "الحقول: {{fields}}",
+      "deleteAria": "حذف الفهرس {{name}}",
+      "createTitle": "إنشاء فهرس",
+      "createDescription": "اختر من 1 إلى 6 حقول لتسريع البحث أو فرض التفرد.",
+      "nameLabel": "الاسم البرمجي للفهرس",
+      "namePlaceholder": "idx_status_code",
+      "fieldsLabel": "الحقول المفهرسة",
+      "uniqueLabel": "فرض قيم فريدة (ضمن نطاق كل شركة للنماذج الخاصة بالشركة)",
+      "saveButton": "إنشاء الفهرس",
+      "created": "تم إنشاء الفهرس.",
+      "deleted": "تم حذف الفهرس.",
+      "deleteTitle": "حذف الفهرس؟",
+      "deleteDescription": "سيؤدي هذا إلى حذف الفهرس \"{{name}}\" من جدول قاعدة البيانات."
+    },
     "schedules": {
       "navLabel": "الجداول الزمنية",
       "heading": "البرامج النصية المجدولة",
@@ -1581,7 +1600,11 @@
     "PDF_RENDER_FAILED": "فشل إنشاء مستند PDF.",
     "CSV_INVALID": "ملف CSV المرفوع غير صالح أو فارغ.",
     "CSV_TOO_LARGE": "يتجاوز ملف CSV الحد الأقصى المسموح به للحجم أو عدد الصفوف.",
-    "IMPORT_VALIDATION_FAILED": "فشل التحقق من استيراد CSV. لم يتم استيراد أي صفوف."
+    "IMPORT_VALIDATION_FAILED": "فشل التحقق من استيراد CSV. لم يتم استيراد أي صفوف.",
+    "INDEX_NOT_FOUND": "لم يتم العثور على الفهرس المطلوب.",
+    "INDEX_NAME_TAKEN": "يوجد فهرس بهذا الاسم على هذا النموذج بالفعل.",
+    "DASHBOARD_NOT_FOUND": "لم يتم العثور على لوحة المعلومات المطلوبة.",
+    "DASHBOARD_NAME_TAKEN": "توجد لوحة معلومات بهذا الاسم البرمجي بالفعل."
   },
   "records": {
     "archive": "أرشفة",
@@ -1713,5 +1736,94 @@
     "noResults": "لم يتم العثور على سجلات مطابقة.",
     "groupHeading": "{{app}} · {{model}}",
     "matchedSnippet": "{{field}}: {{value}}"
+  },
+  "dashboards": {
+    "navLabel": "لوحات المعلومات",
+    "types": {
+      "kpi": "بطاقة مؤشر أداء",
+      "bar": "مخطط أعمدة",
+      "donut": "مخطط دائري مجوف",
+      "table": "جدول ملخص"
+    },
+    "dateBuckets": {
+      "day": "يوم (UTC)",
+      "month": "شهر (UTC)",
+      "year": "سنة (UTC)"
+    },
+    "validation": {
+      "titleRequired": "عنوان العنصر مطلوب.",
+      "modelRequired": "التطبيق والنموذج مطلوبان.",
+      "metricRequired": "الاسم المستعار للمقياس مطلوب.",
+      "metricFieldRequired": "الحقل مطلوب لدالة التجميع هذه.",
+      "groupByRequired": "حقل التجميع مطلوب للمخططات."
+    },
+    "widget": {
+      "noData": "لا توجد بيانات متاحة لهذا العنصر.",
+      "loadError": "تعذر تحميل بيانات العنصر.",
+      "viewDataTable": "عرض جدول البيانات",
+      "viewChart": "عرض المخطط"
+    },
+    "builder": {
+      "heading": "لوحات المعلومات",
+      "newButton": "لوحة معلومات جديدة",
+      "empty": "لم يتم إنشاء لوحات معلومات بعد.",
+      "enabledBadge": "مفعّلة",
+      "disabledBadge": "معطّلة",
+      "deleteAria": "حذف لوحة المعلومات {{label}}",
+      "widgetCount": "{{count}} عنصر",
+      "editLink": "إعداد",
+      "createTitle": "لوحة معلومات جديدة",
+      "createDescription": "أنشئ لوحة معلومات ببطاقات مؤشرات ومخططات وجداول ملخصة حية.",
+      "labelInput": "تسمية لوحة المعلومات",
+      "labelPlaceholder": "ملخص المبيعات",
+      "nameInput": "الاسم البرمجي للوحة المعلومات",
+      "namePlaceholder": "sales_overview",
+      "descriptionInput": "الوصف (اختياري)",
+      "createButton": "إنشاء لوحة المعلومات",
+      "created": "تم إنشاء لوحة المعلومات.",
+      "deleted": "تم حذف لوحة المعلومات.",
+      "deleteTitle": "حذف لوحة المعلومات؟",
+      "deleteDescription": "هل أنت متأكد أنك تريد حذف \"{{label}}\"؟"
+    },
+    "editor": {
+      "backLink": "جميع لوحات المعلومات",
+      "saveButton": "حفظ لوحة المعلومات",
+      "saved": "تم حفظ لوحة المعلومات.",
+      "settingsHeading": "إعدادات لوحة المعلومات",
+      "allowedRolesLabel": "الأدوار المسموح بها (مفصولة بفواصل، فارغ للجميع)",
+      "allowedRolesPlaceholder": "admin, sales_manager",
+      "enabledLabel": "مفعّلة لمستخدمي التشغيل",
+      "widgetsHeading": "العناصر",
+      "addWidgetButton": "إضافة عنصر",
+      "noWidgets": "لم تتم إضافة عناصر بعد. أضف بطاقة مؤشر أو مخططًا أو جدولًا ملخصًا.",
+      "moveUp": "تحريك العنصر للأعلى",
+      "moveDown": "تحريك العنصر للأسفل",
+      "editWidgetAria": "تعديل العنصر {{title}}",
+      "removeWidgetAria": "إزالة العنصر {{title}}",
+      "previewHeading": "معاينة حية",
+      "addWidgetTitle": "إضافة عنصر",
+      "editWidgetTitle": "تعديل العنصر",
+      "widgetDescription": "اضبط النموذج والتجميع ومقياس التجميع لهذا العنصر.",
+      "widgetType": "نوع العنصر",
+      "widgetTitle": "العنوان",
+      "widgetTitlePlaceholder": "الإيرادات حسب الحالة",
+      "appLabel": "التطبيق",
+      "modelLabel": "النموذج",
+      "groupByField": "التجميع حسب الحقل",
+      "groupByPlaceholder": "status",
+      "dateBucket": "تجميع التاريخ",
+      "dateBucketNone": "بدون",
+      "metricFn": "دالة المقياس",
+      "metricField": "حقل المقياس",
+      "metricFieldPlaceholder": "amount",
+      "metricAlias": "الاسم المستعار للمقياس",
+      "limitLabel": "الحد الأقصى للمجموعات",
+      "saveWidget": "حفظ العنصر"
+    },
+    "runtime": {
+      "heading": "لوحات المعلومات",
+      "empty": "لا توجد لوحات معلومات متاحة لحسابك.",
+      "noWidgets": "لا تحتوي لوحة المعلومات هذه على عناصر مهيأة بعد."
+    }
   }
 }
