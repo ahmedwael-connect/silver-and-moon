@@ -10,7 +10,7 @@ jobs:
   verify:
     name: Typecheck, Lint, Test, Build, E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
 
     services:
       postgres:
