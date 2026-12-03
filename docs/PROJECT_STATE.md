@@ -73,8 +73,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5l     | Done   | Webhooks (Transactional Outbox + HMAC-SHA256 + SSRF protection), Scoped `smk_` API Keys, Generated OpenAPI 3.1.0 (`/meta/openapi.json`, `/data/openapi.json`) & `/settings/integrations` UI |
 | M8a       | Done   | App Packaging, Export/Import & Safe Versioned Upgrades (`.smapp` canonical format, `_sys_package_installs`, additive M2 plan/apply, `/builder/packages`)                                    |
 | M8b       | Done   | Ed25519 Signed & Locked Paid Apps, Safe Additive Extensions & Offline License Keys (`023_signed_locked_packages.ts`, `node:crypto` Ed25519, `package_managed`, `_sys_app_licenses`)         |
+| M9a       | Done   | Official Dogfood Apps (`Contacts` + `Sales`) & 1-Click Starter Gallery (`starter-apps/*.smapp`, `GET /meta/packages/starter-apps`, `StarterAppsCard`, zero new migrations/deps)             |
 
-**Current Test Totals:** 572 tests in 75 files (`apps/server`), 1 test in 1 file (`packages/shared`), 128 unit tests in 30 files (`apps/web`), 205 Playwright E2E tests in 29 files (`apps/web`).
+**Current Test Totals:** 580 tests in 76 files (`apps/server`), 1 test in 1 file (`packages/shared`), 132 unit tests in 31 files (`apps/web`), 209 Playwright E2E tests in 30 files (`apps/web`).
 
 ## Architectural Invariants
 

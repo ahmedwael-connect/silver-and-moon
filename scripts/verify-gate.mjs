@@ -19,12 +19,12 @@ const SCENARIO_RANGES = [
   { prefix: "W", start: 1, end: 10 },
   { prefix: "E", start: 1, end: 13 },
   { prefix: "X", start: 1, end: 3 },
-  { prefix: "V", start: 1, end: 116 },
+  { prefix: "V", start: 1, end: 120 },
   { prefix: "I", start: 1, end: 8 },
   { prefix: "L", start: 1, end: 15 },
   { prefix: "R", start: 1, end: 6 },
   { prefix: "F", start: 1, end: 19 },
-  { prefix: "B", start: 1, end: 24 },
+  { prefix: "B", start: 1, end: 32 },
   { prefix: "G", start: 1, end: 20 },
   { prefix: "P", start: 1, end: 7 },
   { prefix: "N", start: 1, end: 4 },
@@ -35,7 +35,7 @@ const SCENARIO_RANGES = [
   { prefix: "Z", start: 1, end: 28 },
   { prefix: "O", start: 1, end: 6 },
   { prefix: "T", start: 1, end: 67 },
-  { prefix: "M", start: 1, end: 86 },
+  { prefix: "M", start: 1, end: 90 },
 ];
 
 const IGNORE_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);

@@ -1,0 +1,408 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Quick Create Order",
+      "modelApiName": "contact",
+      "name": "quick_create_order",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "read",
+      "scriptName": "open_quick_order_wizard",
+      "variant": "default",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "contacts",
+    "author": "Silver & Moon",
+    "dependencies": [],
+    "description": "Official CRM starter app for managing company accounts, contacts, and quick sales order creation.",
+    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "label": "Contacts",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "company_account",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Account Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "industry",
+          "config": {
+            "options": [
+              {
+                "label": "Technology",
+                "value": "technology"
+              },
+              {
+                "label": "Retail",
+                "value": "retail"
+              },
+              {
+                "label": "Manufacturing",
+                "value": "manufacturing"
+              },
+              {
+                "label": "Healthcare",
+                "value": "healthcare"
+              },
+              {
+                "label": "Finance",
+                "value": "finance"
+              },
+              {
+                "label": "Services",
+                "value": "services"
+              },
+              {
+                "label": "Other",
+                "value": "other"
+              }
+            ]
+          },
+          "label": "Industry",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "tier",
+          "config": {
+            "options": [
+              {
+                "label": "Enterprise",
+                "value": "enterprise"
+              },
+              {
+                "label": "Mid-Market",
+                "value": "mid_market"
+              },
+              {
+                "label": "SMB",
+                "value": "smb"
+              },
+              {
+                "label": "Startup",
+                "value": "startup"
+              }
+            ]
+          },
+          "label": "Tier",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "tax_registration_number",
+          "config": {},
+          "label": "Tax Registration Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "commercial_register",
+          "config": {},
+          "label": "Commercial Register",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "phone",
+          "config": {},
+          "label": "Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "city",
+          "config": {},
+          "label": "City",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "country",
+          "config": {
+            "defaultValue": "EG"
+          },
+          "label": "Country",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_vip",
+          "config": {
+            "defaultValue": false
+          },
+          "label": "VIP Account",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "name",
+            "industry"
+          ],
+          "isUnique": false,
+          "name": "ix_account_name_industry"
+        }
+      ],
+      "label": "Accounts",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "industry",
+          "tier",
+          "city",
+          "country",
+          "is_vip"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "contact",
+      "fields": [
+        {
+          "apiName": "full_name",
+          "config": {},
+          "label": "Full Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "email",
+          "config": {},
+          "label": "Email",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "phone",
+          "config": {},
+          "label": "Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "job_title",
+          "config": {},
+          "label": "Job Title",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "company_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lead_source",
+          "config": {
+            "options": [
+              {
+                "label": "Website",
+                "value": "website"
+              },
+              {
+                "label": "Referral",
+                "value": "referral"
+              },
+              {
+                "label": "Outbound",
+                "value": "outbound"
+              },
+              {
+                "label": "Event",
+                "value": "event"
+              },
+              {
+                "label": "Partner",
+                "value": "partner"
+              },
+              {
+                "label": "Other",
+                "value": "other"
+              }
+            ]
+          },
+          "label": "Lead Source",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Contacts",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "full_name",
+          "email",
+          "phone",
+          "job_title",
+          "account_id",
+          "lead_source"
+        ],
+        "displayFieldApiName": "full_name",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "company_account",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "company_account",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "contact",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Open Quick Order Wizard",
+      "modelApiName": "contact",
+      "name": "open_quick_order_wizard",
+      "sourceTs": "const contactName = String(ctx.record.full_name ?? \"\");\nui.openWizard(\"quick_order_wizard\", {\n  title: contactName ? \"Order for \" + contactName : \"New Sales Order\",\n  quantity: 1,\n  unit_price: \"100.00\",\n  order_date: new Date().toISOString().slice(0, 10),\n});\nreturn {};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Submit Quick Order Wizard",
+      "modelApiName": null,
+      "name": "submit_quick_order_wizard",
+      "sourceTs": "const customerId = (ctx as unknown as { recordId?: string }).recordId;\nif (!customerId) {\n  abort(\"Contact ID is required to create a sales order\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst title = String(wiz.title ?? \"\").trim();\nif (!title) {\n  abort(\"Order title is required\");\n}\nconst created = db.create(\"sales\", \"sales_order\", {\n  title,\n  customer_id: String(customerId),\n  quantity: Number(wiz.quantity ?? 1),\n  unit_price: String(wiz.unit_price ?? \"0.00\"),\n  order_date: String(wiz.order_date ?? new Date().toISOString().slice(0, 10)),\n  ...(wiz.notes ? { notes: String(wiz.notes) } : {}),\n});\nui.toast(\"Created sales order \" + String(created.order_number ?? created.title), \"success\");\nui.refresh();\nreturn { createdOrderId: created.id };\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [],
+  "wizards": [
+    {
+      "allowedRoles": [],
+      "description": "Create a linked draft sales order for this contact.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "title",
+          "config": {},
+          "label": "Order Title",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": 1
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "defaultValue": "100.00",
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "order_date",
+          "config": {},
+          "label": "Order Date",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "name": "quick_order_wizard",
+      "scriptName": "submit_quick_order_wizard",
+      "submitLabel": "Create Sales Order",
+      "title": "Quick Create Sales Order"
+    }
+  ],
+  "workflows": []
+}

@@ -1,7 +1,7 @@
 # Milestone Review — M8b: Ed25519 Signed & Locked Paid Apps, Safe Additive Extensions & Offline License Keys
 
 **Date:** 2026-12-03  
-**Verdict:** `accepted pending CI`
+**Verdict:** `accepted` (`b57f879` CI green)
 
 ---
 

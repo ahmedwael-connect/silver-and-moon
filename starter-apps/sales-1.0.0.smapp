@@ -1,0 +1,730 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Apply Discount",
+      "modelApiName": "sales_order",
+      "name": "apply_discount",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "open_apply_discount_wizard",
+      "variant": "default",
+      "visibilityExpr": "status != 'invoiced' && status != 'cancelled'"
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Duplicate Order",
+      "modelApiName": "sales_order",
+      "name": "duplicate_order",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "create",
+      "scriptName": "duplicate_sales_order",
+      "variant": "secondary",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Pipeline revenue, order volume, status breakdown, and priority distribution.",
+      "enabled": true,
+      "label": "Sales Overview",
+      "name": "sales_overview",
+      "widgets": [
+        {
+          "appApiName": "sales",
+          "id": "kpi_revenue",
+          "metric": {
+            "alias": "total_revenue",
+            "field": "total",
+            "fn": "sum"
+          },
+          "modelApiName": "sales_order",
+          "title": "Total Pipeline Revenue",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "sales",
+          "id": "kpi_orders",
+          "metric": {
+            "alias": "order_count",
+            "fn": "count"
+          },
+          "modelApiName": "sales_order",
+          "title": "Total Orders",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "sales",
+          "id": "kpi_avg_order",
+          "metric": {
+            "alias": "avg_order",
+            "field": "total",
+            "fn": "avg"
+          },
+          "modelApiName": "sales_order",
+          "title": "Average Order Value",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "sales",
+          "groupBy": "status",
+          "id": "bar_revenue_by_status",
+          "metric": {
+            "alias": "revenue",
+            "field": "total",
+            "fn": "sum"
+          },
+          "modelApiName": "sales_order",
+          "title": "Revenue by Status",
+          "type": "bar"
+        },
+        {
+          "appApiName": "sales",
+          "groupBy": "priority",
+          "id": "donut_orders_by_priority",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "sales_order",
+          "title": "Orders by Priority",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "sales",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "contacts",
+        "modelApiNames": [
+          "company_account",
+          "contact"
+        ]
+      }
+    ],
+    "description": "Official Sales starter app with products, auto-numbered sales orders, 14% VAT calculation, approval workflows, discount wizard, bilingual tax invoice print template, and executive dashboard.",
+    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "label": "Sales",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "product",
+      "fields": [
+        {
+          "apiName": "sku",
+          "config": {},
+          "label": "SKU",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Product Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "category",
+          "config": {
+            "options": [
+              {
+                "label": "Software",
+                "value": "software"
+              },
+              {
+                "label": "Hardware",
+                "value": "hardware"
+              },
+              {
+                "label": "Services",
+                "value": "services"
+              },
+              {
+                "label": "Support",
+                "value": "support"
+              },
+              {
+                "label": "Other",
+                "value": "other"
+              }
+            ]
+          },
+          "label": "Category",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_rate",
+          "config": {
+            "defaultValue": "14.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Tax Rate (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "in_stock",
+          "config": {
+            "defaultValue": true
+          },
+          "label": "In Stock",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Products",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "sku",
+          "name",
+          "category",
+          "unit_price",
+          "tax_rate",
+          "in_stock"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_order",
+      "fields": [
+        {
+          "apiName": "order_number",
+          "config": {},
+          "label": "Order Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "title",
+          "config": {},
+          "label": "Order Title",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_id",
+          "config": {},
+          "label": "Customer",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "contact"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "company_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "label": "Quoted",
+                "value": "quoted"
+              },
+              {
+                "label": "Confirmed",
+                "value": "confirmed"
+              },
+              {
+                "label": "Invoiced",
+                "value": "invoiced"
+              },
+              {
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ]
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "medium",
+            "options": [
+              {
+                "label": "Low",
+                "value": "low"
+              },
+              {
+                "label": "Medium",
+                "value": "medium"
+              },
+              {
+                "label": "High",
+                "value": "high"
+              }
+            ]
+          },
+          "label": "Priority",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "order_date",
+          "config": {},
+          "label": "Order Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": 1
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Subtotal",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_rate",
+          "config": {
+            "defaultValue": "14.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Tax Rate (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_amount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Tax Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "order_date"
+          ],
+          "isUnique": false,
+          "name": "ix_sales_order_status_date"
+        }
+      ],
+      "label": "Sales Orders",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_number",
+          "title",
+          "customer_id",
+          "status",
+          "priority",
+          "order_date",
+          "total"
+        ],
+        "displayFieldApiName": "order_number",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "sales_order",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [
+    {
+      "css": ".invoice-box { font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px; color: #111827; }\n.header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f2937; padding-bottom: 16px; margin-bottom: 24px; }\n.title { font-size: 22px; font-weight: 700; margin: 0; }\n.subtitle { font-size: 14px; color: #4b5563; margin-top: 4px; }\n.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; font-size: 14px; }\n.table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }\n.table th, .table td { border: 1px solid #d1d5db; padding: 10px 12px; text-align: start; font-size: 14px; }\n.table th { background: #f3f4f6; font-weight: 600; }\n.totals { width: 320px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 6px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }\n.totals tr.grand td { font-weight: 700; font-size: 16px; border-top: 2px solid #1f2937; border-bottom: none; }",
+      "direction": "auto",
+      "enabled": true,
+      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Quote / Tax Invoice</h1>\n      <div class=\"subtitle\">عرض سعر / فاتورة ضريبية — {{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.order_number}}</strong></div>\n      <div>Status / الحالة: {{record.status}}</div>\n      <div>Date / التاريخ: {{record.order_date}}</div>\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Title / العنوان:</strong> {{record.title}}</div>\n    <div><strong>Priority / الأولوية:</strong> {{record.priority}}</div>\n  </div>\n  <table class=\"table\">\n    <thead>\n      <tr>\n        <th>Description / البيان</th>\n        <th>Qty / الكمية</th>\n        <th>Unit Price / سعر الوحدة</th>\n        <th>Discount / الخصم %</th>\n        <th>Subtotal / الإجمالي الفرعي</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr>\n        <td>{{record.title}}</td>\n        <td>{{record.quantity}}</td>\n        <td>{{record.unit_price}}</td>\n        <td>{{record.discount_pct}}%</td>\n        <td>{{record.subtotal}}</td>\n      </tr>\n    </tbody>\n  </table>\n  <table class=\"totals\">\n    <tr>\n      <td>Subtotal / المجموع الفرعي</td>\n      <td>{{record.subtotal}}</td>\n    </tr>\n    <tr>\n      <td>VAT ({{record.tax_rate}}%) / ضريبة القيمة المضافة</td>\n      <td>{{record.tax_amount}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total / الإجمالي النهائي</td>\n      <td>{{record.total}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p><strong>Notes / ملاحظات:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>",
+      "label": "Quote / Tax Invoice (EN/AR)",
+      "modelApiName": "sales_order",
+      "name": "sales_order_invoice",
+      "orientation": "portrait",
+      "paperSize": "A4"
+    }
+  ],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "discount_pct == null || discount_pct <= 50",
+      "kind": "validation",
+      "label": "Max Discount 50%",
+      "message": "Discount percentage cannot exceed 50%",
+      "modelApiName": "sales_order",
+      "name": "valid_discount_pct",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "quantity >= 1",
+      "kind": "validation",
+      "label": "Minimum Quantity 1",
+      "message": "Quantity must be at least 1",
+      "modelApiName": "sales_order",
+      "name": "valid_quantity",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "tax_rate == null || (tax_rate >= 0 && tax_rate <= 100)",
+      "kind": "validation",
+      "label": "Valid Tax Rate Range",
+      "message": "Tax rate must be between 0 and 100",
+      "modelApiName": "sales_order",
+      "name": "valid_tax_rate",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Duplicate Sales Order",
+      "modelApiName": "sales_order",
+      "name": "duplicate_sales_order",
+      "sourceTs": "const src = ctx.record;\nconst created = db.create(\"sales\", \"sales_order\", {\n  title: \"Copy of \" + String(src.title ?? \"Order\"),\n  customer_id: src.customer_id,\n  ...(src.account_id ? { account_id: src.account_id } : {}),\n  ...(src.product_id ? { product_id: src.product_id } : {}),\n  status: \"draft\",\n  priority: src.priority ?? \"medium\",\n  order_date: src.order_date,\n  quantity: src.quantity ?? 1,\n  unit_price: src.unit_price ?? \"0.00\",\n  discount_pct: src.discount_pct ?? \"0.00\",\n  tax_rate: src.tax_rate ?? \"14.00\",\n  ...(src.notes ? { notes: src.notes } : {}),\n});\nui.toast(\"Duplicated order as \" + String(created.order_number ?? created.title), \"success\");\nui.refresh();\nreturn { duplicatedOrderId: created.id, orderNumber: created.order_number };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Open Apply Discount Wizard",
+      "modelApiName": "sales_order",
+      "name": "open_apply_discount_wizard",
+      "sourceTs": "ui.openWizard(\"apply_discount_wizard\", {\n  discount_pct: String(ctx.record.discount_pct ?? \"0.00\"),\n});\nreturn {};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Before Create",
+      "modelApiName": "sales_order",
+      "name": "sales_order_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.order_number || String(rec.order_number).trim() === \"\") {\n  patch.order_number = seq.next(\"sales_order_seq\");\n}\nif (rec.customer_id && !rec.account_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst qty = new Decimal(String(rec.quantity ?? 1));\nconst price = new Decimal(String(rec.unit_price ?? \"0.00\"));\nconst disc = new Decimal(String(rec.discount_pct ?? \"0.00\"));\nconst rate = new Decimal(String(rec.tax_rate ?? \"14.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Before Update",
+      "modelApiName": "sales_order",
+      "name": "sales_order_before_update",
+      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst qty = new Decimal(String(rec.quantity ?? prev.quantity ?? 1));\nconst price = new Decimal(String(rec.unit_price ?? prev.unit_price ?? \"0.00\"));\nconst disc = new Decimal(String(rec.discount_pct ?? prev.discount_pct ?? \"0.00\"));\nconst rate = new Decimal(String(rec.tax_rate ?? prev.tax_rate ?? \"14.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\nreturn {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  total: total.toFixed(2),\n};\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Field Change",
+      "modelApiName": "sales_order",
+      "name": "sales_order_field_change",
+      "sourceTs": "const changed = (ctx as unknown as { field?: string }).field ?? ctx.changedField;\nconst rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nlet unitPrice = rec.unit_price ?? \"0.00\";\nlet taxRate = rec.tax_rate ?? \"14.00\";\nif (changed === \"product_id\" && rec.product_id) {\n  const product = db.get(\"sales\", \"product\", String(rec.product_id));\n  if (product) {\n    unitPrice = product.unit_price ?? unitPrice;\n    taxRate = product.tax_rate ?? taxRate;\n    patch.unit_price = unitPrice;\n    patch.tax_rate = taxRate;\n  }\n}\nif (changed === \"customer_id\" && rec.customer_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst qty = new Decimal(String(rec.quantity ?? 1));\nconst price = new Decimal(String(unitPrice));\nconst disc = new Decimal(String(rec.discount_pct ?? \"0.00\"));\nconst rate = new Decimal(String(taxRate));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\nreturn patch;\n",
+      "trigger": "field_change",
+      "watchFields": [
+        "product_id",
+        "customer_id",
+        "quantity",
+        "unit_price",
+        "discount_pct",
+        "tax_rate"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Submit Apply Discount Wizard",
+      "modelApiName": null,
+      "name": "submit_apply_discount_wizard",
+      "sourceTs": "const recordId = (ctx as unknown as { recordId?: string }).recordId;\nif (!recordId) {\n  abort(\"Sales order ID is required\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst discountPct = String(wiz.discount_pct ?? \"0.00\");\nconst reason = String(wiz.reason ?? \"\").trim();\nconst order = db.get(\"sales\", \"sales_order\", String(recordId));\nif (!order) {\n  abort(\"Sales order not found\");\n}\nconst prevNotes = order.notes ? String(order.notes) + \"\\n\" : \"\";\nconst nextNotes = prevNotes + \"Discount \" + discountPct + \"%: \" + reason;\nconst updated = db.update(\"sales\", \"sales_order\", String(recordId), {\n  discount_pct: discountPct,\n  notes: nextNotes,\n});\nui.toast(\"Applied \" + discountPct + \"% discount\", \"success\");\nui.refresh();\nreturn { orderId: updated.id, total: updated.total };\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Sales Order Sequence",
+      "name": "sales_order_seq",
+      "padding": 4,
+      "prefix": "SO-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [
+    {
+      "allowedRoles": [],
+      "description": "Apply a percentage discount with an approval reason.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Discount (%)",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "reason",
+          "config": {},
+          "label": "Approval Reason",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "name": "apply_discount_wizard",
+      "scriptName": "submit_apply_discount_wizard",
+      "submitLabel": "Apply Discount",
+      "title": "Apply Discount"
+    }
+  ],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "invoiced",
+        "cancelled"
+      ],
+      "modelApiName": "sales_order",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Send Quote",
+          "name": "send_quote",
+          "scriptName": null,
+          "toState": "quoted",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Confirm this sales order for fulfillment?",
+          "confirmTitle": "Confirm Sales Order",
+          "fromStates": [
+            "quoted"
+          ],
+          "guardExpr": null,
+          "label": "Confirm Order",
+          "name": "confirm_order",
+          "scriptName": null,
+          "toState": "confirmed",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Issuing an invoice will lock this sales order against further edits. Continue?",
+          "confirmTitle": "Issue Tax Invoice",
+          "fromStates": [
+            "confirmed"
+          ],
+          "guardExpr": null,
+          "label": "Issue Invoice",
+          "name": "issue_invoice",
+          "scriptName": null,
+          "toState": "invoiced",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this sales order? Cancelled orders are locked.",
+          "confirmTitle": "Cancel Sales Order",
+          "fromStates": [
+            "draft",
+            "quoted",
+            "confirmed"
+          ],
+          "guardExpr": null,
+          "label": "Cancel Order",
+          "name": "cancel_order",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}

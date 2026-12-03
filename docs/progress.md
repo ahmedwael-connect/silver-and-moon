@@ -2330,3 +2330,17 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Decisions made:** (also added to `docs/decisions.md`? yes)
 
 - Zero new npm dependencies (`node:crypto` Ed25519), `PACKAGE_TRUSTED_PUBLIC_KEYS`, `getSmappSigningPayload`, `package_managed` lock enforcement with additive customer extensions, and offline license verification.
+
+## M9a — Official Dogfood Apps (`Contacts` + `Sales`) & 1-Click Starter Gallery (2026-12-03)
+
+- **Built (`T9a.0`–`T9a.4`):**
+  - Closed `M8b` (`b57f879` CI green) in `docs/reviews/M8b.md`, archived `docs/briefs/M9a.md`, and registered `B25`–`B32`, `V117`–`V120`, `M87`–`M90` in `scripts/verify-gate.mjs` (`730/730` scenarios).
+  - Authored canonical `.smapp` dogfood packages `starter-apps/contacts-1.0.0.smapp` (`company_account`, `contact`, `quick_create_order` + `quick_order_wizard`, `user`/`viewer` permissions) and `starter-apps/sales-1.0.0.smapp` (depends on `contacts`, `sales_order_seq`, `product`, `sales_order`, workflow with `lockedStates`, 3 declarative rules, `before_create`/`before_update`/`field_change` exact `Decimal` 14% VAT scripts, `apply_discount` wizard + `duplicate_order`, bilingual EN/AR A4 `sales_order_invoice` print template, `sales_overview` dashboard, `user`/`viewer` permissions), and updated `Dockerfile` to bundle `starter-apps/`.
+  - Added `StarterAppSummarySchema` / `StarterAppListResponseSchema` in `packages/shared/src/packages.ts`, `apps/server/src/packages/starter-apps.ts`, admin-only `GET /meta/packages/starter-apps` & `GET /meta/packages/starter-apps/:apiName` in `apps/server/src/routes/packages.ts`, and `apps/server/test/m9a.dogfood.gate.test.ts` (`B25`–`B32`).
+  - Added `listStarterApps`/`getStarterAppPackage` in `apps/web/src/lib/api/packages.ts` & `query-keys.ts`, `StarterAppsCard.tsx`, `PackageImportCard.tsx` starter integration, `builder-packages.tsx` wiring, 100% EN/AR i18n parity, and `apps/web/src/test/m9a.gate.test.tsx` (`V117`–`V120`).
+  - Added `apps/web/e2e/m9a.dogfood.spec.ts` (`M87`–`M90` + `@axe-core/playwright` WCAG AA in EN LTR & AR RTL).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` (`730/730` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (1 test in 1 file), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (580 tests in 76 files), `TZ=Pacific/Auckland pnpm --filter web test` (132 tests in 31 files).
+  - Fresh-Postgres Playwright E2E (`209 passed (7.4m)`, `0` flaky).
+- **Deferred:** Additional official starter apps (`Inventory`, `Purchasing`, `Accounting` / ETA e-invoicing) to `M9b`+.

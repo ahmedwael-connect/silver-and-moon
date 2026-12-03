@@ -12,6 +12,7 @@ import { exportAppPackage } from "../packages/exporter.js";
 import { listPackageHistory } from "../packages/history.js";
 import { deleteAppLicense, listAppLicenses, upsertAppLicense } from "../packages/licenses.js";
 import { planAppPackage } from "../packages/planner.js";
+import { getStarterAppPackage, listStarterApps } from "../packages/starter-apps.js";
 
 export async function registerPackageRoutes(
   app: FastifyInstance,
@@ -79,4 +80,24 @@ export async function registerPackageRoutes(
     await deleteAppLicense(db, request.params.appId);
     return reply.status(200).send({ deleted: true });
   });
+
+  app.get(
+    "/meta/packages/starter-apps",
+    { preHandler: adminPreHandlers },
+    async (_request, reply) => {
+      const data = await listStarterApps(db);
+      return reply.status(200).send({ data });
+    },
+  );
+
+  app.get<{
+    Params: { apiName: string };
+  }>(
+    "/meta/packages/starter-apps/:apiName",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const pkg = getStarterAppPackage(request.params.apiName);
+      return reply.status(200).send(pkg);
+    },
+  );
 }

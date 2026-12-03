@@ -14,7 +14,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { type ChangeEvent, type ReactElement, useState } from "react";
+import { type ChangeEvent, type ReactElement, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -24,11 +24,21 @@ import { Label } from "@/components/ui/label";
 import { applyAppPackage, planAppPackage } from "@/lib/api/packages";
 import { getErrorMessage } from "@/lib/errors";
 
-export interface PackageImportCardProps {
-  onApplied?: () => void;
+export interface SelectedStarterPackage {
+  package: SmappPackage;
+  fileName: string;
+  requestId: number;
 }
 
-export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactElement {
+export interface PackageImportCardProps {
+  onApplied?: () => void;
+  selectedStarter?: SelectedStarterPackage | null;
+}
+
+export function PackageImportCard({
+  onApplied,
+  selectedStarter,
+}: PackageImportCardProps): ReactElement {
   const { t } = useTranslation();
   const [parsedPkg, setParsedPkg] = useState<SmappPackage | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -67,6 +77,46 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
       setPlanning(false);
     }
   }
+
+  useEffect(() => {
+    if (!selectedStarter) return;
+    let cancelled = false;
+    setFileName(selectedStarter.fileName);
+    setErrorMsg(null);
+    setPlan(null);
+    setParsedPkg(selectedStarter.package);
+    setAllowDowngrade(false);
+    setConfirmWarnings(false);
+    setApplyPermissions(true);
+    setLicenseTokenText("");
+    setParsedLicenseToken(undefined);
+    setLicenseParseError(null);
+    setPlanning(true);
+    void planAppPackage({
+      package: selectedStarter.package,
+      allowDowngrade: false,
+    })
+      .then((nextPlan) => {
+        if (!cancelled) {
+          setPlan(nextPlan);
+          setConfirmWarnings(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPlan(null);
+          setErrorMsg(getErrorMessage(t, err));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPlanning(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStarter, t]);
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = e.target.files?.[0];

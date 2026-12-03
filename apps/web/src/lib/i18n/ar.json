@@ -1012,6 +1012,19 @@
       "lockedBadge": "مقفل",
       "vendorManagedBadge": "مُدار من الناشر",
       "sealedBadge": "مختوم",
+      "starters": {
+        "title": "تطبيقات البداية الرسمية",
+        "description": "ثبّت تطبيقات أعمال Silver & Moon الرسمية مفتوحة المصدر بنقرة واحدة عبر خطة المعاينة الآمنة.",
+        "empty": "لا توجد تطبيقات بداية مدمجة في هذا التثبيت.",
+        "versionBadge": "v{{version}}",
+        "installedBadge": "مثبّت v{{version}}",
+        "notInstalledBadge": "غير مثبّت",
+        "modelCount": "{{count}} نماذج",
+        "dependsOn": "يعتمد على: {{deps}}",
+        "missingDependencyHint": "ثبّت {{deps}} أولاً قبل تثبيت هذا التطبيق.",
+        "planInstallAction": "معاينة وتثبيت",
+        "resyncAction": "إعادة المزامنة"
+      },
       "signatureStatus": {
         "unsigned": "غير موقّعة",
         "verified": "موقّعة وموثوقة",

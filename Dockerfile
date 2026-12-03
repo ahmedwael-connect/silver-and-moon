@@ -39,6 +39,7 @@ COPY --from=prod-deps /app/packages/shared ./packages/shared
 COPY --from=prod-deps /app/apps/server ./apps/server
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/apps/server/dist ./apps/server/dist
+COPY starter-apps ./starter-apps
 
 USER node
 EXPOSE 3001

@@ -1012,6 +1012,19 @@
       "lockedBadge": "Locked",
       "vendorManagedBadge": "Vendor-managed",
       "sealedBadge": "Sealed",
+      "starters": {
+        "title": "Official Starter Apps",
+        "description": "Install curated, open-source Silver & Moon business apps in one click using the standard dry-run plan flow.",
+        "empty": "No starter apps are bundled in this installation.",
+        "versionBadge": "v{{version}}",
+        "installedBadge": "Installed v{{version}}",
+        "notInstalledBadge": "Not installed",
+        "modelCount": "{{count}} models",
+        "dependsOn": "Depends on: {{deps}}",
+        "missingDependencyHint": "Install {{deps}} first before installing this app.",
+        "planInstallAction": "Plan & Install",
+        "resyncAction": "Re-sync"
+      },
       "signatureStatus": {
         "unsigned": "Unsigned",
         "verified": "Verified",

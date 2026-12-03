@@ -70,6 +70,7 @@ export const queryKeys = {
     openApiSpec: () => ["meta", "openapi-spec"] as const,
     packagesHistory: (appId?: string) => ["meta", "packages", "history", appId ?? "all"] as const,
     packagesLicenses: () => ["meta", "packages", "licenses"] as const,
+    starterApps: () => ["meta", "packages", "starter-apps"] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

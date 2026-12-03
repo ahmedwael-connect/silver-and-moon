@@ -544,3 +544,22 @@ export const PackageHistoryResponseSchema = z.object({
   data: z.array(PackageInstallRecordSchema),
 });
 export type PackageHistoryResponse = z.infer<typeof PackageHistoryResponseSchema>;
+
+// ── Starter Gallery DTOs (M9a) ────────────────────────────────────────────────
+
+export const StarterAppSummarySchema = z.object({
+  apiName: ApiNameSchema,
+  label: z.string().min(1),
+  version: SemverSchema,
+  description: z.string().nullable(),
+  dependencies: z.array(SmappDependencySchema),
+  modelCount: z.number().int().min(0),
+  installedVersion: z.string().nullable(),
+  isLocked: z.boolean(),
+});
+export type StarterAppSummary = z.infer<typeof StarterAppSummarySchema>;
+
+export const StarterAppListResponseSchema = z.object({
+  data: z.array(StarterAppSummarySchema),
+});
+export type StarterAppListResponse = z.infer<typeof StarterAppListResponseSchema>;

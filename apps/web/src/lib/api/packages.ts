@@ -15,6 +15,11 @@ import {
   type PackagePlanInput,
   type PackagePlanResponse,
   PackagePlanResponseSchema,
+  type SmappPackage,
+  SmappPackageSchema,
+  type StarterAppListResponse,
+  StarterAppListResponseSchema,
+  type StarterAppSummary,
   type UpsertAppLicenseInput,
 } from "@erp/shared";
 import { apiRequest } from "./client";
@@ -75,5 +80,18 @@ export async function upsertAppLicense(
 export async function deleteAppLicense(appId: string): Promise<void> {
   await apiRequest(`/meta/apps/${encodeURIComponent(appId)}/license`, {
     method: "DELETE",
+  });
+}
+
+export async function listStarterApps(): Promise<StarterAppSummary[]> {
+  const res: StarterAppListResponse = await apiRequest("/meta/packages/starter-apps", {
+    schema: StarterAppListResponseSchema,
+  });
+  return res.data;
+}
+
+export async function getStarterAppPackage(apiName: string): Promise<SmappPackage> {
+  return apiRequest(`/meta/packages/starter-apps/${encodeURIComponent(apiName)}`, {
+    schema: SmappPackageSchema,
   });
 }
