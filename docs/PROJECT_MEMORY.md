@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M10` (v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security) implemented (`accepted pending CI`); `M9b` (`89c767d`) accepted and CI green.
+- **Current milestone:** `M10` (v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security, `475e2a4`) closed (`accepted`, CI green).
 - **Next DB migration number:** `024` (migrations `001`–`023` in `apps/server/src/db/migrations/`; `M10` requires zero new migrations).
-- **CI status:** All milestones through `M9b` (`89c767d`) confirmed green.
+- **CI status:** All milestones through `M10` (`475e2a4`) confirmed green.
 
 ---
 

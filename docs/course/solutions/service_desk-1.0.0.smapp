@@ -1,0 +1,957 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Assign Technician",
+      "modelApiName": "service_ticket",
+      "name": "assign_technician",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "open_dispatch_wizard",
+      "variant": "default",
+      "visibilityExpr": "status != 'closed' && status != 'cancelled'"
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Apply Service Discount",
+      "modelApiName": "service_ticket",
+      "name": "apply_service_discount",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "open_discount_wizard",
+      "variant": "secondary",
+      "visibilityExpr": "status != 'closed' && status != 'cancelled'"
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Duplicate Ticket",
+      "modelApiName": "service_ticket",
+      "name": "duplicate_ticket",
+      "placement": "form",
+      "position": 2,
+      "requiredPermission": "create",
+      "scriptName": "duplicate_ticket_script",
+      "variant": "secondary",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Service ticket revenue, open volume, status breakdown, and priority distribution.",
+      "enabled": true,
+      "label": "Service Desk Overview",
+      "name": "service_desk_overview",
+      "widgets": [
+        {
+          "appApiName": "service_desk",
+          "id": "kpi_revenue",
+          "metric": {
+            "alias": "total_revenue",
+            "field": "total_amount",
+            "fn": "sum"
+          },
+          "modelApiName": "service_ticket",
+          "title": "Total Service Revenue",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "service_desk",
+          "id": "kpi_tickets",
+          "metric": {
+            "alias": "ticket_count",
+            "fn": "count"
+          },
+          "modelApiName": "service_ticket",
+          "title": "Total Tickets",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "service_desk",
+          "id": "kpi_avg_ticket",
+          "metric": {
+            "alias": "avg_ticket",
+            "field": "total_amount",
+            "fn": "avg"
+          },
+          "modelApiName": "service_ticket",
+          "title": "Average Ticket Value",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "service_desk",
+          "groupBy": "status",
+          "id": "bar_revenue_by_status",
+          "metric": {
+            "alias": "revenue",
+            "field": "total_amount",
+            "fn": "sum"
+          },
+          "modelApiName": "service_ticket",
+          "title": "Revenue by Status",
+          "type": "bar"
+        },
+        {
+          "appApiName": "service_desk",
+          "groupBy": "priority",
+          "id": "donut_tickets_by_priority",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "service_ticket",
+          "title": "Tickets by Priority",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "service_desk",
+    "author": "Silver & Moon",
+    "dependencies": [],
+    "description": "Field Service & Repair Desk capstone app with customer assets, technicians, auto-numbered tickets (TKT-{YYYY}-0001), 14% VAT Decimal math, 5-state workflow, dispatch & discount wizards, SLA overdue schedule, bilingual EN/AR job sheet PDF, and executive dashboard.",
+    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "label": "Service Desk",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "customer_asset",
+      "fields": [
+        {
+          "apiName": "serial_number",
+          "config": {},
+          "label": "Serial Number",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "model_name",
+          "config": {},
+          "label": "Model Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_name",
+          "config": {},
+          "label": "Customer Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_email",
+          "config": {},
+          "label": "Customer Email",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "warranty_expiry",
+          "config": {},
+          "label": "Warranty Expiry",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "customer_name"
+          ],
+          "isUnique": false,
+          "name": "ix_asset_customer"
+        }
+      ],
+      "label": "Customer Asset",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "serial_number",
+          "model_name",
+          "customer_name",
+          "warranty_expiry",
+          "active"
+        ],
+        "displayFieldApiName": "serial_number",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "technician",
+      "fields": [
+        {
+          "apiName": "employee_code",
+          "config": {},
+          "label": "Employee Code",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "full_name",
+          "config": {},
+          "label": "Full Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "specialty",
+          "config": {
+            "options": [
+              {
+                "label": "Electrical",
+                "value": "electrical"
+              },
+              {
+                "label": "Mechanical",
+                "value": "mechanical"
+              },
+              {
+                "label": "Software",
+                "value": "software"
+              },
+              {
+                "label": "General",
+                "value": "general"
+              }
+            ]
+          },
+          "label": "Specialty",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "hourly_rate",
+          "config": {
+            "defaultValue": "150.00",
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Hourly Rate",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "available",
+          "config": {
+            "defaultValue": true
+          },
+          "label": "Available",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Technician",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "employee_code",
+          "full_name",
+          "specialty",
+          "hourly_rate",
+          "available"
+        ],
+        "displayFieldApiName": "full_name",
+        "softDelete": false
+      }
+    },
+    {
+      "apiName": "service_ticket",
+      "fields": [
+        {
+          "apiName": "ticket_number",
+          "config": {},
+          "label": "Ticket Number",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "title",
+          "config": {},
+          "label": "Title",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "asset_id",
+          "config": {},
+          "label": "Customer Asset",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "service_desk",
+            "targetModelApiName": "customer_asset"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "technician_id",
+          "config": {},
+          "label": "Technician",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "service_desk",
+            "targetModelApiName": "technician"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "medium",
+            "options": [
+              {
+                "label": "Low",
+                "value": "low"
+              },
+              {
+                "label": "Medium",
+                "value": "medium"
+              },
+              {
+                "label": "High",
+                "value": "high"
+              },
+              {
+                "label": "Urgent",
+                "value": "urgent"
+              }
+            ]
+          },
+          "label": "Priority",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "new",
+            "options": [
+              {
+                "label": "New",
+                "value": "new"
+              },
+              {
+                "label": "Assigned",
+                "value": "assigned"
+              },
+              {
+                "label": "In Progress",
+                "value": "in_progress"
+              },
+              {
+                "label": "Resolved",
+                "value": "resolved"
+              },
+              {
+                "label": "Closed",
+                "value": "closed"
+              },
+              {
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ]
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "due_date",
+          "config": {},
+          "label": "Due Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "labor_hours",
+          "config": {
+            "defaultValue": "1.00",
+            "precision": 8,
+            "scale": 2
+          },
+          "label": "Labor Hours",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "hourly_rate",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Hourly Rate",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "parts_cost",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Parts Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_reason",
+          "config": {},
+          "label": "Discount Reason",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Subtotal",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "vat_amount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "VAT (14%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total_amount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Total Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "resolution_notes",
+          "config": {},
+          "label": "Resolution Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "due_date"
+          ],
+          "isUnique": false,
+          "name": "ix_ticket_status_due"
+        }
+      ],
+      "label": "Service Ticket",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "ticket_number",
+          "title",
+          "status",
+          "priority",
+          "technician_id",
+          "total_amount",
+          "due_date"
+        ],
+        "displayFieldApiName": "ticket_number",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "customer_asset",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "customer_asset",
+      "role": "user"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "technician",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "technician",
+      "role": "user"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "service_ticket",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "service_ticket",
+      "role": "user"
+    }
+  ],
+  "printTemplates": [
+    {
+      "css": ".sheet { font-family: system-ui, sans-serif; padding: 24px; color: #111827; }\n.header { display: flex; justify-content: space-between; border-bottom: 2px solid #1e293b; padding-bottom: 12px; margin-bottom: 16px; }\n.title { font-size: 20px; font-weight: 700; }\n.meta { font-size: 13px; color: #475569; }\n.grid { width: 100%; border-collapse: collapse; margin-top: 16px; }\n.grid th, .grid td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: start; font-size: 13px; }\n.grid th { background: #f8fafc; }\n.totals { margin-top: 16px; width: 280px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-size: 13px; }\n.totals tr.grand td { font-weight: 700; font-size: 15px; border-top: 2px solid #1e293b; }\n.notes { margin-top: 20px; padding: 10px; background: #f8fafc; border-radius: 4px; font-size: 13px; }",
+      "direction": "auto",
+      "enabled": true,
+      "htmlTemplate": "<div class=\"sheet\">\n  <div class=\"header\">\n    <div>\n      <div class=\"title\">Job Sheet &amp; Tax Invoice / أمر عمل وفاتورة ضريبية</div>\n      <div class=\"meta\">Ticket: {{record.ticket_number}} | Status: {{record.status}}</div>\n    </div>\n    <div class=\"meta\">\n      <div>Priority: {{record.priority}}</div>\n      <div>Due: {{record.due_date}}</div>\n    </div>\n  </div>\n  <table class=\"grid\">\n    <thead>\n      <tr>\n        <th>Issue / الوصف</th>\n        <th>Labor Hours / ساعات العمل</th>\n        <th>Hourly Rate / سعر الساعة</th>\n        <th>Parts / قطع الغيار</th>\n        <th>Discount % / الخصم</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr>\n        <td>{{record.title}}</td>\n        <td>{{record.labor_hours}}</td>\n        <td>{{record.hourly_rate}}</td>\n        <td>{{record.parts_cost}}</td>\n        <td>{{record.discount_pct}}</td>\n      </tr>\n    </tbody>\n  </table>\n  <table class=\"totals\">\n    <tr><td>Subtotal / الإجمالي الفرعي</td><td>{{record.subtotal}}</td></tr>\n    <tr><td>VAT (14%) / ضريبة القيمة المضافة</td><td>{{record.vat_amount}}</td></tr>\n    <tr class=\"grand\"><td>Total / الإجمالي النهائي</td><td>{{record.total_amount}}</td></tr>\n  </table>\n  {{#if record.resolution_notes}}\n  <div class=\"notes\">\n    <strong>Resolution Notes / ملاحظات الإصلاح:</strong><br/>\n    {{record.resolution_notes}}\n  </div>\n  {{/if}}\n</div>",
+      "label": "Job Sheet & Tax Invoice (EN/AR)",
+      "modelApiName": "service_ticket",
+      "name": "job_sheet_invoice",
+      "orientation": "portrait",
+      "paperSize": "A4"
+    }
+  ],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "'medium'",
+      "kind": "default",
+      "label": "Default Priority",
+      "message": null,
+      "modelApiName": "service_ticket",
+      "name": "default_priority",
+      "targetField": "priority",
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "'new'",
+      "kind": "default",
+      "label": "Default Status",
+      "message": null,
+      "modelApiName": "service_ticket",
+      "name": "default_status",
+      "targetField": "status",
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "round((coalesce(labor_hours, 0) * coalesce(hourly_rate, 0) + coalesce(parts_cost, 0)) * (1 - coalesce(discount_pct, 0) / 100), 2)",
+      "kind": "computed",
+      "label": "Compute Ticket Subtotal",
+      "message": null,
+      "modelApiName": "service_ticket",
+      "name": "compute_subtotal",
+      "targetField": "subtotal",
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": "coalesce(discount_pct, 0) == 0",
+      "enabled": true,
+      "expression": "''",
+      "kind": "on_change",
+      "label": "Clear Discount Reason When Zero",
+      "message": null,
+      "modelApiName": "service_ticket",
+      "name": "clear_discount_reason",
+      "targetField": "discount_reason",
+      "uiEffect": null,
+      "watchField": "discount_pct"
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "coalesce(discount_pct, 0) >= 0 && coalesce(discount_pct, 0) <= 50",
+      "kind": "validation",
+      "label": "Validate Max Discount 50%",
+      "message": "Discount percentage must be between 0% and 50%",
+      "modelApiName": "service_ticket",
+      "name": "validate_discount_max",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "status == 'new' || status == 'assigned'",
+      "kind": "ui_condition",
+      "label": "Hide Resolution Notes Before Work Starts",
+      "message": null,
+      "modelApiName": "service_ticket",
+      "name": "ui_hide_resolution_when_new",
+      "targetField": "resolution_notes",
+      "uiEffect": "hidden",
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "true",
+      "kind": "ui_condition",
+      "label": "Readonly Ticket Number",
+      "message": null,
+      "modelApiName": "service_ticket",
+      "name": "ui_readonly_ticket_number",
+      "targetField": "ticket_number",
+      "uiEffect": "readonly",
+      "watchField": null
+    }
+  ],
+  "schedules": [
+    {
+      "cronExpr": "0 8 * * *",
+      "enabled": true,
+      "label": "Daily SLA Overdue Check",
+      "maxAttempts": 3,
+      "name": "sla_overdue_check",
+      "payload": {},
+      "scriptName": "sla_overdue_check"
+    }
+  ],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Ticket Before Create",
+      "modelApiName": "service_ticket",
+      "name": "ticket_before_create",
+      "sourceTs": "const rec = ctx.record as Record<string, unknown>;\nconst updates: Record<string, unknown> = {};\n\nif (!rec.ticket_number) {\n  updates.ticket_number = seq.next(\"ticket_number\");\n}\n\nlet rate = new Decimal((rec.hourly_rate as string) || \"0\");\nif (rate.isZero() && typeof rec.technician_id === \"string\" && rec.technician_id) {\n  const tech = db.get(\"service_desk\", \"technician\", rec.technician_id);\n  if (tech && tech.hourly_rate) {\n    rate = new Decimal(tech.hourly_rate as string);\n    updates.hourly_rate = rate.toFixed(2);\n  }\n}\n\nconst hours = new Decimal((rec.labor_hours as string) || \"1\");\nconst parts = new Decimal((rec.parts_cost as string) || \"0\");\nconst discPct = new Decimal((rec.discount_pct as string) || \"0\");\n\nif (hours.isNegative() || parts.isNegative()) {\n  abort(\"INVALID_AMOUNT\", \"Labor hours and parts cost cannot be negative\", [\n    { field: hours.isNegative() ? \"labor_hours\" : \"parts_cost\", message: \"Must be zero or positive\" },\n  ]);\n}\n\nconst gross = hours.mul(rate).add(parts);\nconst factor = new Decimal(\"1\").sub(discPct.div(\"100\", 4));\nconst subtotal = gross.mul(factor).round(2);\nconst vat = subtotal.mul(\"0.14\").round(2);\nconst total = subtotal.add(vat).round(2);\n\nupdates.subtotal = subtotal.toFixed(2);\nupdates.vat_amount = vat.toFixed(2);\nupdates.total_amount = total.toFixed(2);\n\nreturn updates;",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Ticket Before Update",
+      "modelApiName": "service_ticket",
+      "name": "ticket_before_update",
+      "sourceTs": "const rec = ctx.record as Record<string, unknown>;\nconst prev = (ctx.previous || {}) as Record<string, unknown>;\nconst merged = { ...prev, ...rec };\n\nconst hours = new Decimal((merged.labor_hours as string) || \"0\");\nconst rate = new Decimal((merged.hourly_rate as string) || \"0\");\nconst parts = new Decimal((merged.parts_cost as string) || \"0\");\nconst discPct = new Decimal((merged.discount_pct as string) || \"0\");\n\nif (hours.isNegative()) {\n  abort(\"INVALID_AMOUNT\", \"Labor hours cannot be negative\", [\n    { field: \"labor_hours\", message: \"Must be zero or positive\" },\n  ]);\n}\nif (parts.isNegative()) {\n  abort(\"INVALID_AMOUNT\", \"Parts cost cannot be negative\", [\n    { field: \"parts_cost\", message: \"Must be zero or positive\" },\n  ]);\n}\n\nconst gross = hours.mul(rate).add(parts);\nconst factor = new Decimal(\"1\").sub(discPct.div(\"100\", 4));\nconst subtotal = gross.mul(factor).round(2);\nconst vat = subtotal.mul(\"0.14\").round(2);\nconst total = subtotal.add(vat).round(2);\n\nreturn {\n  subtotal: subtotal.toFixed(2),\n  vat_amount: vat.toFixed(2),\n  total_amount: total.toFixed(2),\n};",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Ticket Live Pricing Field Change",
+      "modelApiName": "service_ticket",
+      "name": "ticket_field_change",
+      "sourceTs": "const rec = ctx.record as Record<string, unknown>;\nlet rate = new Decimal((rec.hourly_rate as string) || \"0\");\n\nif (ctx.field === \"technician_id\" && typeof rec.technician_id === \"string\" && rec.technician_id) {\n  const tech = db.get(\"service_desk\", \"technician\", rec.technician_id);\n  if (tech && tech.hourly_rate) {\n    rate = new Decimal(tech.hourly_rate as string);\n  }\n}\n\nconst hours = new Decimal((rec.labor_hours as string) || \"0\");\nconst parts = new Decimal((rec.parts_cost as string) || \"0\");\nconst discPct = new Decimal((rec.discount_pct as string) || \"0\");\n\nconst gross = hours.mul(rate).add(parts);\nconst factor = new Decimal(\"1\").sub(discPct.div(\"100\", 4));\nconst subtotal = gross.mul(factor).round(2);\nconst vat = subtotal.mul(\"0.14\").round(2);\nconst total = subtotal.add(vat).round(2);\n\nui.highlightField(\"total_amount\", \"Recalculated with 14% VAT\");\n\nreturn {\n  hourly_rate: rate.toFixed(2),\n  subtotal: subtotal.toFixed(2),\n  vat_amount: vat.toFixed(2),\n  total_amount: total.toFixed(2),\n};",
+      "trigger": "field_change",
+      "watchFields": [
+        "technician_id",
+        "labor_hours",
+        "hourly_rate",
+        "parts_cost",
+        "discount_pct"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Open Dispatch Wizard",
+      "modelApiName": "service_ticket",
+      "name": "open_dispatch_wizard",
+      "sourceTs": "const rec = ctx.record as Record<string, unknown>;\nui.openWizard(\"dispatch_wizard\", {\n  technician_id: rec.technician_id || null,\n  due_date: rec.due_date || null,\n});\nreturn { opened: true };",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Submit Dispatch Wizard",
+      "modelApiName": null,
+      "name": "submit_dispatch_wizard",
+      "sourceTs": "const recordId = ctx.recordId as string | null;\nif (!recordId) {\n  abort(\"MISSING_RECORD\", \"Ticket ID is required\");\n}\nconst wiz = (ctx.wizard || {}) as Record<string, unknown>;\nconst techId = wiz.technician_id as string;\nconst tech = db.get(\"service_desk\", \"technician\", techId);\nif (!tech) {\n  abort(\"RECORD_NOT_FOUND\", \"Selected technician was not found\", [\n    { field: \"technician_id\", message: \"Technician not found\" },\n  ]);\n}\nconst ticket = db.get(\"service_desk\", \"service_ticket\", recordId);\nif (!ticket) {\n  abort(\"RECORD_NOT_FOUND\", \"Service ticket not found\");\n}\nconst updated = db.update(\"service_desk\", \"service_ticket\", recordId, {\n  technician_id: techId,\n  hourly_rate: tech.hourly_rate,\n  due_date: wiz.due_date || ticket.due_date,\n});\nui.toast(\"Technician assigned successfully\", \"success\");\nui.refresh();\nreturn { ticket: updated };",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Open Discount Wizard",
+      "modelApiName": "service_ticket",
+      "name": "open_discount_wizard",
+      "sourceTs": "const rec = ctx.record as Record<string, unknown>;\nui.openWizard(\"discount_wizard\", {\n  discount_pct: rec.discount_pct || \"0.00\",\n});\nreturn { opened: true };",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Submit Discount Wizard",
+      "modelApiName": null,
+      "name": "submit_discount_wizard",
+      "sourceTs": "const recordId = ctx.recordId as string | null;\nif (!recordId) {\n  abort(\"MISSING_RECORD\", \"Ticket ID is required\");\n}\nconst wiz = (ctx.wizard || {}) as Record<string, unknown>;\nconst pct = new Decimal((wiz.discount_pct as string) || \"0\");\nif (pct.isNegative() || pct.gt(\"50\")) {\n  abort(\"INVALID_DISCOUNT\", \"Discount must be between 0% and 50%\", [\n    { field: \"discount_pct\", message: \"Must be between 0 and 50\" },\n  ]);\n}\nconst updated = db.update(\"service_desk\", \"service_ticket\", recordId, {\n  discount_pct: pct.toFixed(2),\n  discount_reason: wiz.reason,\n});\nui.toast(\"Service discount applied\", \"success\");\nui.refresh();\nreturn { ticket: updated };",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Duplicate Ticket",
+      "modelApiName": "service_ticket",
+      "name": "duplicate_ticket_script",
+      "sourceTs": "const rec = ctx.record as Record<string, unknown>;\nconst copy = db.create(\"service_desk\", \"service_ticket\", {\n  title: `${String(rec.title || \"Ticket\")} (Copy)`,\n  description: rec.description || null,\n  asset_id: rec.asset_id,\n  priority: rec.priority || \"medium\",\n  status: \"new\",\n  labor_hours: rec.labor_hours || \"1.00\",\n  hourly_rate: rec.hourly_rate || \"0.00\",\n  parts_cost: rec.parts_cost || \"0.00\",\n  discount_pct: \"0.00\",\n});\nui.toast(`Created duplicate ticket ${String(copy.ticket_number)}`, \"success\");\nui.navigate(`/apps/service_desk/models/service_ticket/records/${String(copy.id)}`);\nreturn { duplicatedId: copy.id, ticketNumber: copy.ticket_number };",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "SLA Overdue Check",
+      "modelApiName": null,
+      "name": "sla_overdue_check",
+      "sourceTs": "const today = ctx.now().slice(0, 10);\nif (ctx.companyId) {\n  const res = db.query(\"service_desk\", \"service_ticket\", {\n    filter: { op: \"in\", field: \"status\", value: [\"new\", \"assigned\", \"in_progress\"] },\n    limit: 100,\n  });\n  const overdue = res.data.filter((t) => typeof t.due_date === \"string\" && t.due_date < today);\n  if (overdue.length > 0) {\n    notify.send({\n      role: \"admin\",\n      title: \"Overdue Service Tickets\",\n      body: `${overdue.length} service ticket(s) are past their due date (${today}).`,\n      variant: \"warning\",\n    });\n  }\n  log.info(\"SLA check complete\", { checked: res.data.length, overdue: overdue.length });\n  return { checked: res.data.length, overdue: overdue.length };\n}\nnotify.send({\n  role: \"admin\",\n  title: \"Overdue Service Tickets\",\n  body: `Global SLA check ran on ${today}.`,\n  variant: \"info\",\n});\nreturn { checked: 0, overdue: 0 };",
+      "trigger": "scheduled",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Ticket Number",
+      "name": "ticket_number",
+      "padding": 4,
+      "prefix": "TKT-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [
+    {
+      "allowedRoles": [],
+      "description": "Assign a technician and set a target due date for this service ticket.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "technician_id",
+          "config": {
+            "targetAppApiName": "service_desk",
+            "targetModelApiName": "technician"
+          },
+          "label": "Technician",
+          "required": true,
+          "type": "many_to_one"
+        },
+        {
+          "apiName": "due_date",
+          "config": {},
+          "label": "Due Date",
+          "required": false,
+          "type": "date"
+        }
+      ],
+      "name": "dispatch_wizard",
+      "scriptName": "submit_dispatch_wizard",
+      "submitLabel": "Assign Technician",
+      "title": "Dispatch Technician"
+    },
+    {
+      "allowedRoles": [],
+      "description": "Apply a percentage discount (0-50%) with a mandatory reason.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Discount (%)",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "reason",
+          "config": {},
+          "label": "Reason",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "name": "discount_wizard",
+      "scriptName": "submit_discount_wizard",
+      "submitLabel": "Apply Discount",
+      "title": "Apply Service Discount"
+    }
+  ],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "new",
+      "lockedStates": [
+        "closed",
+        "cancelled"
+      ],
+      "modelApiName": "service_ticket",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "new"
+          ],
+          "guardExpr": null,
+          "label": "Assign",
+          "name": "assign",
+          "scriptName": null,
+          "toState": "assigned",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "assigned"
+          ],
+          "guardExpr": "technician_id != null",
+          "label": "Start Work",
+          "name": "start_work",
+          "scriptName": null,
+          "toState": "in_progress",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "in_progress"
+          ],
+          "guardExpr": "!isEmpty(resolution_notes)",
+          "label": "Resolve",
+          "name": "resolve",
+          "scriptName": null,
+          "toState": "resolved",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Closing this ticket locks it from further edits. Continue?",
+          "confirmTitle": "Close Ticket",
+          "fromStates": [
+            "resolved"
+          ],
+          "guardExpr": null,
+          "label": "Close",
+          "name": "close",
+          "scriptName": null,
+          "toState": "closed",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this ticket?",
+          "confirmTitle": "Cancel Ticket",
+          "fromStates": [
+            "new",
+            "assigned"
+          ],
+          "guardExpr": null,
+          "label": "Cancel",
+          "name": "cancel",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}

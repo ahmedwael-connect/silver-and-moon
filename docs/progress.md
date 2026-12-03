@@ -2374,3 +2374,15 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Fresh-Postgres Playwright E2E (`217 passed (8.0m)`, `0` flaky) and `e2e/m10.launch-hardening.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (35.4s)`, `0` flaky).
   - Live Docker production build & smoke check (`docker build --target server -t silver-moon-server:1.0.0 .`): `GET /health` returned `{"status":"ok","db":"up","version":"1.0.0"}` with all security headers and `/app/starter-apps` containing all 4 `.smapp` files; temporary container and image cleaned up.
 - **Deferred:** `Purchasing` and Egyptian Tax Authority e-invoicing integration (`M10+` / post-`v1.0.0`).
+
+## Post-M10 — Silver & Moon Developer Course, SDK Reference & `service_desk` Capstone (2026-12-03)
+
+- **Built:**
+  - Closed `M10` (`475e2a4`, CI green) in `docs/reviews/M10.md`, `docs/PROJECT_STATE.md`, and `docs/PROJECT_MEMORY.md`.
+  - Created `docs/course/README.md` (course hub, Mermaid architecture diagram, local quickstart, 12-lesson syllabus), `docs/course/REFERENCE.md` (codebase-verified `v1.0.0` SDK & AST cheat sheet), and 12 progressive hands-on lessons (`docs/course/01-*.md` through `12-*.md`).
+  - Authored canonical capstone package `docs/course/solutions/service_desk-1.0.0.smapp` (`customer_asset`, `technician`, `service_ticket`, `TKT-{YYYY}-0001` sequence, all 5 declarative rule kinds, QuickJS `Decimal` 14% VAT hooks & live `field_change`, 5-state workflow + `lockedStates`, `dispatch_wizard` & `discount_wizard`, `duplicate_ticket`, `sla_overdue_check` scheduled notification, bilingual EN/AR A4 `job_sheet_invoice` print template, composite index, `service_desk_overview` dashboard, and role permissions).
+  - Added automated regression test `apps/server/test/course.service-desk.test.ts` (7 tests covering install, `TKT-{YYYY}-0001` + 14% VAT, `field_change`, validation rules, wizards, workflows, `duplicate_ticket`, scheduled notifications, print HTML, aggregate, Ed25519 signing/locking/licensing, `403 APP_LOCKED`, `/* Protected by publisher */` redaction, and additive customer field extension).
+  - Added "Developer Course & SDK Reference" section to `README.md`.
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate`
+  - `pnpm --filter @erp/server exec vitest run test/course.service-desk.test.ts` (`7` tests in `1` file).

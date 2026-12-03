@@ -27,6 +27,14 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod exec server \
 
 See [docs/DEPLOY.md](docs/DEPLOY.md) for full deployment, backup (`./scripts/backup.sh`), restore (`./scripts/restore.sh`), and upgrade instructions.
 
+## Developer Course & SDK Reference
+
+Learn to build, automate, secure, and package production apps on Silver & Moon with our 12-lesson hands-on course and `service_desk` capstone:
+
+- **[Course Hub & Syllabus (`docs/course/README.md`)](docs/course/README.md)** — 12 progressive lessons from blank-canvas modeling to Ed25519 signed & licensed `.smapp` packages.
+- **[Developer & SDK Reference (`docs/course/REFERENCE.md`)](docs/course/REFERENCE.md)** — Complete `v1.0.0` cheat sheet covering field types, Expression AST, QuickJS sandbox limits, `db.*` / `Decimal` / `ui.*` / `seq` / `jobs` / `notify` APIs, Mustache print templates, and publisher CLIs.
+- **[Verified Capstone Package (`docs/course/solutions/service_desk-1.0.0.smapp`)](docs/course/solutions/service_desk-1.0.0.smapp)** — Verified end-to-end by `apps/server/test/course.service-desk.test.ts`.
+
 ## Licence
 
 - **Core Platform:** [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE) (subject to final legal review before public launch).

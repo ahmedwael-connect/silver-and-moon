@@ -109,4 +109,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M7.5` — ERP platform features
 - `M8` — Packaging + locked paid apps
 - `M9` — Dogfood apps
-- `M10` — v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security (done)
+- `M10` — v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security (done, `475e2a4` CI green)
