@@ -38,6 +38,8 @@ import { DataError } from "./data/errors.js";
 import { ModelRuntimeCache } from "./data/runtime.js";
 import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
+import { PackageError } from "./packages/errors.js";
+import { registerPackageRoutes } from "./routes/packages.js";
 import { RuleError } from "./rules/errors.js";
 import { ScriptError } from "./scripting/errors.js";
 import { SequenceError } from "./sequences/errors.js";
@@ -191,6 +193,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | PrintTemplateError
         | DashboardError
         | IntegrationError
+        | PackageError
         | ZodError,
       request,
       reply,
@@ -215,6 +218,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         return reply.status(error.statusCode).send(body);
       }
       if (error instanceof IntegrationError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof PackageError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -567,6 +579,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     adminPreHandlers,
     authedCsrfPreHandlers,
   );
+  await registerPackageRoutes(app, options.db, adminPreHandlers, runtimeCache);
   app.addHook("onClose", async () => {
     await pdfRenderer.close();
   });

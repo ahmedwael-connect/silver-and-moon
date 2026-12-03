@@ -2287,3 +2287,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M7.5l`, confirm GitHub Actions CI green.
 
 **Test totals:** server `552 tests in 73 files`, shared `1 test in 1 file`, web unit `120 tests in 28 files`, web E2E `197 tests in 27 files`.
+
+## T8a.0–T8a.4 — M8a App Packaging, Export/Import & Safe Versioned Upgrades — 2026-12-03
+
+**Built:**
+
+- Closed `M7.5l` (`8fa0fa9`) in `docs/reviews/M7.5l.md`, archived `docs/briefs/M8a.md`, extended `scripts/verify-gate.mjs` (`B01`–`B14`, `V01`–`V112`, `M01`–`M82`, `696/696` scenarios), and updated `docs/PROJECT_MEMORY.md` & `docs/PROJECT_STATE.md`.
+- Created `packages/shared/src/packages.ts` (`SMAPP_FORMAT_VERSION = 1`, `SmappPackageSchema` with reserved `signature` slot for `M8b`, `canonicalizeSmappJson`, `compareSemver`, Export/Plan/Apply/History DTOs), re-exported via `packages/shared/src/index.ts`, and added `PACKAGE_INVALID`, `PACKAGE_MISSING_DEPENDENCY`, `PACKAGE_DOWNGRADE_BLOCKED`, `PACKAGE_CONFIRMATION_REQUIRED`, `PACKAGE_SCOPE_CONFLICT`, `PACKAGE_NOT_FOUND` to `errors.ts`.
+- Created `apps/server/src/db/migrations/022_packages.ts` (`_sys_package_installs`), registered in `migrate.ts` & `client.ts`.
+- Exported `applyModelChangeInTrx` from `apps/server/src/metadata/rebuild/executor.ts` and `createIndexInTrx` from `apps/server/src/metadata/indexes.ts`; created `apps/server/src/packages/{errors,exporter,planner,applier,history}.ts` and `apps/server/src/routes/packages.ts` wired into `app.ts` (`/meta/apps/:appId/export`, `/meta/packages/plan`, `/meta/packages/apply`, `/meta/packages/history`).
+- Created `apps/web/src/lib/api/packages.ts`, `apps/web/src/features/builder/packages/{PackageExportCard,PackageImportCard,PackageHistoryTable}.tsx`, and `apps/web/src/routes/builder-packages.tsx`; wired `/builder/packages` in `BuilderShell.tsx`, `router.tsx`, `query-keys.ts`, and `en.json` / `ar.json` (100% key/placeholder parity).
+- Added server gate tests `apps/server/test/m8a.packages.gate.test.ts` (`B05`–`B14`), web unit tests `apps/web/src/test/m8a.gate.test.tsx` (`V109`–`V112`), E2E gate suite `apps/web/e2e/m8a.packages.spec.ts` (`M79`–`M82`), and `docs/reviews/M8a.md` (`accepted pending CI`).
+
+**Tested (Full M8a Gate against fresh Postgres):**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — **PASSED** (`696/696` scenarios, `0` violations, `0` lint errors).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — **PASSED** (`1` shared in `1` file, `562` server in `74` files, `124` web unit in `29` files).
+- `NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test e2e/m8a.packages.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` — **PASSED** (`8 passed (29.8s)`, `0` flaky).
+- `docker compose down -v && docker compose up -d --wait && set -a && source .env && set +a && NODE_ENV=test SCRYPT_N=1024 LOGIN_IP_MAX_ATTEMPTS=200 pnpm --filter web exec playwright test --workers=2 --fail-on-flaky-tests` — **PASSED** (`201 passed (7.7m)`, `0` flaky).
+
+**Decisions made:** (also added to decisions.md? yes — zero-dependency `.smapp` packaging, `022_packages.ts`, pure logical `.smapp` format v1 with reserved `signature` slot for `M8b`, and additive-only M2 upgrades with TOCTOU re-plan, `_sys_script_versions` snapshots, and non-destructive permissions.)
+
+**Open questions for Owner:** Approve commit & push of `M8a`, confirm GitHub Actions CI green.
+
+**Test totals:** server `562 tests in 74 files`, shared `1 test in 1 file`, web unit `124 tests in 29 files`, web E2E `201 tests in 28 files`.

@@ -1003,6 +1003,76 @@
         "payloadJson": "Payload must be valid JSON."
       }
     },
+    "packages": {
+      "navLabel": "Packages",
+      "heading": "App packages",
+      "subtitle": "Export applications as portable .smapp bundles and apply safe, additive versioned upgrades.",
+      "modes": {
+        "install": "Install",
+        "upgrade": "Upgrade"
+      },
+      "export": {
+        "title": "Export .smapp package",
+        "description": "Generate a canonical, secret-free package bundle using logical API names.",
+        "appLabel": "Application",
+        "appOption": "{{label}} ({{apiName}})",
+        "noApps": "No applications available",
+        "versionLabel": "Version (semver)",
+        "authorLabel": "Author (optional)",
+        "authorPlaceholder": "Silver & Moon",
+        "descriptionLabel": "Description (optional)",
+        "descriptionPlaceholder": "Short release notes...",
+        "includePermissions": "Include role permission templates",
+        "submit": "Export .smapp",
+        "submitting": "Exporting...",
+        "appRequired": "Please select an application to export.",
+        "invalidSemver": "Version must follow strict semver (e.g. 1.0.0).",
+        "successToast": "Exported {{fileName}}."
+      },
+      "import": {
+        "title": "Import or upgrade package",
+        "description": "Upload a .smapp file to preview the dry-run plan before applying changes.",
+        "fileLabel": "Package file (.smapp)",
+        "selectedFile": "Selected: {{fileName}}",
+        "planning": "Analyzing package and computing upgrade plan...",
+        "invalidFile": "The uploaded file is not a valid .smapp v1 package.",
+        "invalidJson": "Could not parse the uploaded file as JSON.",
+        "versionInstall": "Target version {{version}}",
+        "appHeading": "{{label}} ({{apiName}})",
+        "versionUpgrade": "Version {{from}} → {{to}}",
+        "blockersHeading": "Blockers",
+        "warningsHeading": "Warnings",
+        "readySummary": "Plan is clean and ready to apply.",
+        "modelsHeading": "Model plan",
+        "modelAction": {
+          "create": "Create ({{fields}} fields)",
+          "update": "Update ({{steps}} steps, +{{fields}} fields)",
+          "unchanged": "Unchanged"
+        },
+        "countsSummary": "{{models}} models · {{scripts}} scripts · {{workflows}} workflows · {{rules}} rules · {{actions}} actions · {{dashboards}} dashboards",
+        "allowDowngrade": "Allow downgrade to older package version",
+        "confirmWarnings": "I acknowledge the warnings above and want to proceed",
+        "applyPermissions": "Apply role permission templates (non-destructive)",
+        "apply": "Apply package",
+        "applying": "Applying...",
+        "appliedToast": "Applied {{app}} v{{version}}."
+      },
+      "history": {
+        "title": "Install & upgrade history",
+        "description": "Audit trail of .smapp packages installed or upgraded in this workspace.",
+        "empty": "No packages have been installed yet.",
+        "tableRegionLabel": "Package install history table",
+        "system": "System",
+        "columns": {
+          "app": "App",
+          "version": "Version",
+          "mode": "Mode",
+          "checksum": "Checksum",
+          "installedBy": "Installed by",
+          "installedAt": "Installed at"
+        }
+      }
+    },
     "printTemplates": {
       "cardTitle": "Print Templates",
       "cardDesc": "Design HTML/CSS templates for PDF export and Arabic/RTL-ready printouts.",
@@ -1708,7 +1778,13 @@
     "API_KEY_SCOPE_FORBIDDEN": "This API key does not have permission for this operation.",
     "WEBHOOK_NOT_FOUND": "Webhook not found.",
     "WEBHOOK_NAME_TAKEN": "A webhook with this name already exists.",
-    "WEBHOOK_URL_BLOCKED": "This webhook URL is blocked for security reasons."
+    "WEBHOOK_URL_BLOCKED": "This webhook URL is blocked for security reasons.",
+    "PACKAGE_INVALID": "The package format or contents are invalid.",
+    "PACKAGE_MISSING_DEPENDENCY": "A required cross-app dependency is missing.",
+    "PACKAGE_DOWNGRADE_BLOCKED": "Downgrading to an older package version is blocked.",
+    "PACKAGE_CONFIRMATION_REQUIRED": "Confirm the package warnings before applying.",
+    "PACKAGE_SCOPE_CONFLICT": "A model in the package conflicts with the existing model scope.",
+    "PACKAGE_NOT_FOUND": "Package record not found."
   },
   "records": {
     "archive": "Archive",

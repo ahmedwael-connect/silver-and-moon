@@ -71,8 +71,9 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M7.5j     | Done   | Arabic-Aware Full-Text & Fuzzy Search + Global Search (`Cmd/Ctrl+K`): `pg_trgm` + `unaccent`, `sm_normalize_search`, `?q=`, `GET /data/search`, palette                                     |
 | M7.5k     | Done   | User-Defined Indexes (`ixu_<16hex>`), Aggregates / Group By (`POST /data/:app/:model/aggregate`) & Builder/Runtime Dashboards with accessible SVG Bar & Donut charts                        |
 | M7.5l     | Done   | Webhooks (Transactional Outbox + HMAC-SHA256 + SSRF protection), Scoped `smk_` API Keys, Generated OpenAPI 3.1.0 (`/meta/openapi.json`, `/data/openapi.json`) & `/settings/integrations` UI |
+| M8a       | Done   | App Packaging, Export/Import & Safe Versioned Upgrades (`.smapp` canonical format, `_sys_package_installs`, additive M2 plan/apply, `/builder/packages`)                                    |
 
-**Current Test Totals:** 552 tests in 73 files (`apps/server`), 1 test in 1 file (`packages/shared`), 120 unit tests in 28 files (`apps/web`), 197 Playwright E2E tests in 27 files (`apps/web`).
+**Current Test Totals:** 562 tests in 74 files (`apps/server`), 1 test in 1 file (`packages/shared`), 124 unit tests in 29 files (`apps/web`), 201 Playwright E2E tests in 28 files (`apps/web`).
 
 ## Architectural Invariants
 

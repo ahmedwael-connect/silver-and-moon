@@ -68,6 +68,7 @@ export const queryKeys = {
     dashboards: () => ["meta", "dashboards"] as const,
     dashboard: (dashboardId: string) => ["meta", "dashboard", dashboardId] as const,
     openApiSpec: () => ["meta", "openapi-spec"] as const,
+    packagesHistory: (appId?: string) => ["meta", "packages", "history", appId ?? "all"] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

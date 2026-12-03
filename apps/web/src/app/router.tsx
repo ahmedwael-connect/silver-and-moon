@@ -13,6 +13,7 @@ import { BuilderDashboardEditorPage } from "@/routes/builder-dashboard-editor";
 import { BuilderDashboardsPage } from "@/routes/builder-dashboards";
 import { BuilderModelDetailPage } from "@/routes/builder-model-detail";
 import { BuilderModelsPage } from "@/routes/builder-models";
+import { BuilderPackagesPage } from "@/routes/builder-packages";
 import { CreateModelWizardPage } from "@/routes/builder-new-model";
 import { BuilderScriptEditorPage } from "@/routes/builder-script-editor";
 import { BuilderSchedulesPage } from "@/routes/builder-schedules";
@@ -99,6 +100,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "schedules", element: <BuilderSchedulesPage /> },
                   { path: "dashboards", element: <BuilderDashboardsPage /> },
                   { path: "dashboards/:dashboardId", element: <BuilderDashboardEditorPage /> },
+                  { path: "packages", element: <BuilderPackagesPage /> },
                   { path: "apps/:app", element: <BuilderModelsPage /> },
                   { path: "apps/:app/new-model", element: <CreateModelWizardPage /> },
                   { path: "apps/:app/models/:model", element: <BuilderModelDetailPage /> },

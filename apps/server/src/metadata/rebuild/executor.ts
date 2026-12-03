@@ -79,8 +79,8 @@ function mapPgTimeoutError(err: unknown): never {
   throw err;
 }
 
-export async function applyModelChange(
-  db: DbClient,
+export async function applyModelChangeInTrx(
+  trx: DbExecutor,
   modelId: string,
   rawSpec: DesiredModelSpec,
   planHash: string,
@@ -91,312 +91,323 @@ export async function applyModelChange(
   const statementTimeoutMs = options?.statementTimeoutMs ?? 120000;
   const appliedBy = options?.appliedBy ?? null;
 
-  try {
-    return await db.transaction().execute(async (trx) => {
-      await sql`SELECT pg_advisory_xact_lock(${DDL_ADVISORY_LOCK_KEY})`.execute(trx);
-      await sql.raw(`SET LOCAL lock_timeout = '${lockTimeoutMs}ms'`).execute(trx);
-      await sql.raw(`SET LOCAL statement_timeout = '${statementTimeoutMs}ms'`).execute(trx);
+  await sql`SELECT pg_advisory_xact_lock(${DDL_ADVISORY_LOCK_KEY})`.execute(trx);
+  await sql.raw(`SET LOCAL lock_timeout = '${lockTimeoutMs}ms'`).execute(trx);
+  await sql.raw(`SET LOCAL statement_timeout = '${statementTimeoutMs}ms'`).execute(trx);
 
-      const plan = await planModelChange(trx, modelId, rawSpec);
+  const plan = await planModelChange(trx, modelId, rawSpec);
 
-      if (plan.planHash !== planHash) {
-        throw new MetadataError(
-          "PLAN_STALE",
-          `Plan hash mismatch (expected ${plan.planHash}, got ${planHash}); re-plan before applying`,
+  if (plan.planHash !== planHash) {
+    throw new MetadataError(
+      "PLAN_STALE",
+      `Plan hash mismatch (expected ${plan.planHash}, got ${planHash}); re-plan before applying`,
+    );
+  }
+
+  if (plan.isNoop) {
+    const unchanged = await getModelWithFields(trx, modelId);
+    if (!unchanged) {
+      throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
+    }
+    return { model: unchanged, plan, changeLog: null };
+  }
+
+  if (plan.highestClass === "blocked") {
+    const blockedSteps = plan.steps.filter((s) => s.class === "blocked");
+    const firstReason = blockedSteps[0]?.blockedReason ?? "Plan is blocked";
+    if (firstReason.startsWith("UNSUPPORTED_CONVERSION")) {
+      throw new MetadataError("UNSUPPORTED_CONVERSION", firstReason);
+    }
+    if (firstReason.startsWith("MODEL_REFERENCED")) {
+      throw new MetadataError("MODEL_REFERENCED", firstReason);
+    }
+    if (firstReason.startsWith("SCOPE_IMMUTABLE")) {
+      throw new MetadataError("SCOPE_IMMUTABLE", firstReason);
+    }
+    if (firstReason.startsWith("SHARED_REFERENCES_COMPANY_MODEL")) {
+      throw new MetadataError("SHARED_REFERENCES_COMPANY_MODEL", firstReason);
+    }
+    throw new MetadataError("PLAN_BLOCKED", firstReason);
+  }
+
+  checkAcknowledgement(plan, acknowledge);
+
+  const currentModel = await getModelWithFields(trx, modelId);
+  if (!currentModel) {
+    throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
+  }
+
+  const validatedSpec = validateDesiredModelSpec(currentModel, rawSpec);
+  if (validatedSpec.kind === "update") {
+    await verifyFieldSequences(
+      trx,
+      currentModel.appId,
+      validatedSpec.fields.map((f) => ({
+        apiName: f.input.apiName,
+        config: f.validated.config,
+      })),
+    );
+  }
+  const changeSet = diffModel(currentModel, validatedSpec);
+  const targetRevision = currentModel.revision + 1;
+
+  const backfillByFieldId = new Map<string, unknown>();
+  if (validatedSpec.kind === "update") {
+    for (const f of validatedSpec.fields) {
+      if (f.input.backfillValue !== undefined) {
+        const validatedVal = validateBackfillValue(
+          f.validated.type,
+          f.validated.config,
+          f.input.backfillValue,
+          f.input.apiName,
         );
+        backfillByFieldId.set(f.id, validatedVal);
       }
+    }
+  }
 
-      if (plan.isNoop) {
-        const unchanged = await getModelWithFields(trx, modelId);
-        if (!unchanged) {
-          throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
-        }
-        return { model: unchanged, plan, changeLog: null };
+  for (let i = 0; i < plan.steps.length; i += 1) {
+    const step = plan.steps[i];
+    if (!step) {
+      continue;
+    }
+    if (options?.onBeforeStep) {
+      await options.onBeforeStep(step, i);
+    }
+    for (const stmtSql of step.sql) {
+      options?.onSqlExecuted?.(stmtSql);
+      if (stmtSql.includes("$1")) {
+        const param = step.targetFieldId ? backfillByFieldId.get(step.targetFieldId) : undefined;
+        await trx.executeQuery(CompiledQuery.raw(stmtSql, [param]));
+      } else {
+        await trx.executeQuery(CompiledQuery.raw(stmtSql, []));
       }
+    }
+  }
 
-      if (plan.highestClass === "blocked") {
-        const blockedSteps = plan.steps.filter((s) => s.class === "blocked");
-        const firstReason = blockedSteps[0]?.blockedReason ?? "Plan is blocked";
-        if (firstReason.startsWith("UNSUPPORTED_CONVERSION")) {
-          throw new MetadataError("UNSUPPORTED_CONVERSION", firstReason);
-        }
-        if (firstReason.startsWith("MODEL_REFERENCED")) {
-          throw new MetadataError("MODEL_REFERENCED", firstReason);
-        }
-        if (firstReason.startsWith("SCOPE_IMMUTABLE")) {
-          throw new MetadataError("SCOPE_IMMUTABLE", firstReason);
-        }
-        if (firstReason.startsWith("SHARED_REFERENCES_COMPANY_MODEL")) {
-          throw new MetadataError("SHARED_REFERENCES_COMPANY_MODEL", firstReason);
-        }
-        throw new MetadataError("PLAN_BLOCKED", firstReason);
+  // Apply catalog updates matching the changeSet.
+  if (validatedSpec.kind === "archive") {
+    await trx
+      .updateTable("_sys_models")
+      .set({ status: "archived", revision: targetRevision })
+      .where("id", "=", modelId)
+      .execute();
+
+    await insertArchive(trx, {
+      id: generateId(),
+      kind: "model",
+      modelId,
+      fieldId: null,
+      physicalName: archiveTableName(modelId, targetRevision),
+      originalType: currentModel.physicalTable,
+      reason: "archive_model",
+      revision: targetRevision,
+    });
+  } else {
+    const cleanedSettings = computeCleanedSettings(
+      currentModel.settings,
+      changeSet.operations,
+      new Map(currentModel.fields.map((f) => [f.id, f])),
+    );
+    await trx
+      .updateTable("_sys_models")
+      .set({
+        api_name: validatedSpec.apiName,
+        label: validatedSpec.label,
+        revision: targetRevision,
+        ...(cleanedSettings.changed ? { settings: cleanedSettings.nextSettings } : {}),
+      })
+      .where("id", "=", modelId)
+      .execute();
+
+    const newFieldsToInsert = validatedSpec.fields.filter((f) => f.isNew);
+    await insertFields(
+      trx,
+      newFieldsToInsert.map((f) => {
+        const storedConfig =
+          f.validated.relation && f.validated.relation.targetModelId === "self"
+            ? { ...f.validated.config, targetModelId: modelId }
+            : f.validated.config;
+        return {
+          id: f.id,
+          modelId,
+          apiName: f.input.apiName,
+          label: f.input.label,
+          type: f.input.type,
+          required: f.input.required,
+          isUnique: f.input.unique,
+          config: storedConfig,
+          position: f.position,
+        };
+      }),
+    );
+
+    await insertRelations(
+      trx,
+      newFieldsToInsert
+        .filter((f) => f.validated.relation !== undefined)
+        .map((f) => ({
+          fieldId: f.id,
+          targetModelId:
+            f.validated.relation?.targetModelId === "self"
+              ? modelId
+              : (f.validated.relation?.targetModelId ?? ""),
+          onDelete: f.validated.relation?.onDelete ?? "restrict",
+        })),
+    );
+
+    for (const f of validatedSpec.fields) {
+      if (f.isNew) {
+        continue;
       }
+      const storedConfig =
+        f.validated.relation && f.validated.relation.targetModelId === "self"
+          ? { ...f.validated.config, targetModelId: modelId }
+          : f.validated.config;
 
-      checkAcknowledgement(plan, acknowledge);
+      await trx
+        .updateTable("_sys_fields")
+        .set({
+          api_name: f.input.apiName,
+          label: f.input.label,
+          type: f.validated.type,
+          required: f.input.required,
+          is_unique: f.input.unique,
+          config: storedConfig,
+          position: f.position,
+        })
+        .where("id", "=", f.id)
+        .execute();
 
-      const currentModel = await getModelWithFields(trx, modelId);
-      if (!currentModel) {
-        throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found`);
-      }
-
-      const validatedSpec = validateDesiredModelSpec(currentModel, rawSpec);
-      if (validatedSpec.kind === "update") {
-        await verifyFieldSequences(
-          trx,
-          currentModel.appId,
-          validatedSpec.fields.map((f) => ({
-            apiName: f.input.apiName,
-            config: f.validated.config,
-          })),
-        );
-      }
-      const changeSet = diffModel(currentModel, validatedSpec);
-      const targetRevision = currentModel.revision + 1;
-
-      const backfillByFieldId = new Map<string, unknown>();
-      if (validatedSpec.kind === "update") {
-        for (const f of validatedSpec.fields) {
-          if (f.input.backfillValue !== undefined) {
-            const validatedVal = validateBackfillValue(
-              f.validated.type,
-              f.validated.config,
-              f.input.backfillValue,
-              f.input.apiName,
-            );
-            backfillByFieldId.set(f.id, validatedVal);
-          }
-        }
-      }
-
-      for (let i = 0; i < plan.steps.length; i += 1) {
-        const step = plan.steps[i];
-        if (!step) {
-          continue;
-        }
-        if (options?.onBeforeStep) {
-          await options.onBeforeStep(step, i);
-        }
-        for (const stmtSql of step.sql) {
-          options?.onSqlExecuted?.(stmtSql);
-          if (stmtSql.includes("$1")) {
-            const param = step.targetFieldId
-              ? backfillByFieldId.get(step.targetFieldId)
-              : undefined;
-            await trx.executeQuery(CompiledQuery.raw(stmtSql, [param]));
-          } else {
-            await trx.executeQuery(CompiledQuery.raw(stmtSql, []));
-          }
-        }
-      }
-
-      // Apply catalog updates matching the changeSet.
-      if (validatedSpec.kind === "archive") {
+      if (f.validated.relation) {
+        const resolvedTarget =
+          f.validated.relation.targetModelId === "self"
+            ? modelId
+            : f.validated.relation.targetModelId;
         await trx
-          .updateTable("_sys_models")
-          .set({ status: "archived", revision: targetRevision })
-          .where("id", "=", modelId)
+          .updateTable("_sys_relations")
+          .set({
+            target_model_id: resolvedTarget,
+            on_delete: f.validated.relation.onDelete,
+          })
+          .where("field_id", "=", f.id)
+          .execute();
+      }
+    }
+
+    for (const op of changeSet.operations) {
+      if (op.kind === "archive_field") {
+        await trx
+          .updateTable("_sys_fields")
+          .set({ status: "archived" })
+          .where("id", "=", op.field.id)
           .execute();
 
         await insertArchive(trx, {
           id: generateId(),
-          kind: "model",
+          kind: "field",
           modelId,
-          fieldId: null,
-          physicalName: archiveTableName(modelId, targetRevision),
-          originalType: currentModel.physicalTable,
-          reason: "archive_model",
+          fieldId: op.field.id,
+          physicalName: archiveColumnName(op.field.id, targetRevision),
+          originalType: op.field.type,
+          reason: "drop_field",
           revision: targetRevision,
         });
-      } else {
-        const cleanedSettings = computeCleanedSettings(
-          currentModel.settings,
-          changeSet.operations,
-          new Map(currentModel.fields.map((f) => [f.id, f])),
-        );
-        await trx
-          .updateTable("_sys_models")
-          .set({
-            api_name: validatedSpec.apiName,
-            label: validatedSpec.label,
-            revision: targetRevision,
-            ...(cleanedSettings.changed ? { settings: cleanedSettings.nextSettings } : {}),
-          })
-          .where("id", "=", modelId)
+
+        // Drop any user-defined index referencing the archived field so verifyModel never drifts
+        const modelIndexes = await trx
+          .selectFrom("_sys_indexes")
+          .select(["id", "physical_name", "field_ids"])
+          .where("model_id", "=", modelId)
           .execute();
-
-        const newFieldsToInsert = validatedSpec.fields.filter((f) => f.isNew);
-        await insertFields(
-          trx,
-          newFieldsToInsert.map((f) => {
-            const storedConfig =
-              f.validated.relation && f.validated.relation.targetModelId === "self"
-                ? { ...f.validated.config, targetModelId: modelId }
-                : f.validated.config;
-            return {
-              id: f.id,
-              modelId,
-              apiName: f.input.apiName,
-              label: f.input.label,
-              type: f.input.type,
-              required: f.input.required,
-              isUnique: f.input.unique,
-              config: storedConfig,
-              position: f.position,
-            };
-          }),
-        );
-
-        await insertRelations(
-          trx,
-          newFieldsToInsert
-            .filter((f) => f.validated.relation !== undefined)
-            .map((f) => ({
-              fieldId: f.id,
-              targetModelId:
-                f.validated.relation?.targetModelId === "self"
-                  ? modelId
-                  : (f.validated.relation?.targetModelId ?? ""),
-              onDelete: f.validated.relation?.onDelete ?? "restrict",
-            })),
-        );
-
-        for (const f of validatedSpec.fields) {
-          if (f.isNew) {
-            continue;
-          }
-          const storedConfig =
-            f.validated.relation && f.validated.relation.targetModelId === "self"
-              ? { ...f.validated.config, targetModelId: modelId }
-              : f.validated.config;
-
-          await trx
-            .updateTable("_sys_fields")
-            .set({
-              api_name: f.input.apiName,
-              label: f.input.label,
-              type: f.validated.type,
-              required: f.input.required,
-              is_unique: f.input.unique,
-              config: storedConfig,
-              position: f.position,
-            })
-            .where("id", "=", f.id)
-            .execute();
-
-          if (f.validated.relation) {
-            const resolvedTarget =
-              f.validated.relation.targetModelId === "self"
-                ? modelId
-                : f.validated.relation.targetModelId;
-            await trx
-              .updateTable("_sys_relations")
-              .set({
-                target_model_id: resolvedTarget,
-                on_delete: f.validated.relation.onDelete,
-              })
-              .where("field_id", "=", f.id)
-              .execute();
+        for (const idx of modelIndexes) {
+          if (idx.field_ids.includes(op.field.id)) {
+            await sql`DROP INDEX IF EXISTS ${sql.id(currentModel.physicalSchema, idx.physical_name)}`.execute(
+              trx,
+            );
+            await trx.deleteFrom("_sys_indexes").where("id", "=", idx.id).execute();
           }
         }
-
-        for (const op of changeSet.operations) {
-          if (op.kind === "archive_field") {
-            await trx
-              .updateTable("_sys_fields")
-              .set({ status: "archived" })
-              .where("id", "=", op.field.id)
-              .execute();
-
-            await insertArchive(trx, {
-              id: generateId(),
-              kind: "field",
-              modelId,
-              fieldId: op.field.id,
-              physicalName: archiveColumnName(op.field.id, targetRevision),
-              originalType: op.field.type,
-              reason: "drop_field",
-              revision: targetRevision,
-            });
-
-            // Drop any user-defined index referencing the archived field so verifyModel never drifts
-            const modelIndexes = await trx
-              .selectFrom("_sys_indexes")
-              .select(["id", "physical_name", "field_ids"])
-              .where("model_id", "=", modelId)
-              .execute();
-            for (const idx of modelIndexes) {
-              if (idx.field_ids.includes(op.field.id)) {
-                await sql`DROP INDEX IF EXISTS ${sql.id(currentModel.physicalSchema, idx.physical_name)}`.execute(
-                  trx,
-                );
-                await trx.deleteFrom("_sys_indexes").where("id", "=", idx.id).execute();
-              }
-            }
-          } else if (op.kind === "change_type") {
-            await insertArchive(trx, {
-              id: generateId(),
-              kind: "field",
-              modelId,
-              fieldId: op.current.id,
-              physicalName: archiveColumnName(op.current.id, targetRevision),
-              originalType: op.current.type,
-              reason: `type_change:${op.current.type}->${op.desired.validated.type}`,
-              revision: targetRevision,
-            });
-          }
-        }
+      } else if (op.kind === "change_type") {
+        await insertArchive(trx, {
+          id: generateId(),
+          kind: "field",
+          modelId,
+          fieldId: op.current.id,
+          physicalName: archiveColumnName(op.current.id, targetRevision),
+          originalType: op.current.type,
+          reason: `type_change:${op.current.type}->${op.desired.validated.type}`,
+          revision: targetRevision,
+        });
       }
+    }
+  }
 
-      const logId = generateId();
-      await insertChangeLog(trx, {
-        id: logId,
-        appId: currentModel.appId,
-        modelId,
-        revisionFrom: currentModel.revision,
-        revisionTo: targetRevision,
-        planHash: plan.planHash,
-        highestClass: plan.highestClass,
-        steps: plan.steps,
-        appliedBy,
-      });
+  const logId = generateId();
+  await insertChangeLog(trx, {
+    id: logId,
+    appId: currentModel.appId,
+    modelId,
+    revisionFrom: currentModel.revision,
+    revisionTo: targetRevision,
+    planHash: plan.planHash,
+    highestClass: plan.highestClass,
+    steps: plan.steps,
+    appliedBy,
+  });
 
-      if (options?.onBeforeVerify) {
-        await options.onBeforeVerify(trx);
-      }
+  if (options?.onBeforeVerify) {
+    await options.onBeforeVerify(trx);
+  }
 
-      const driftReport = await verifyModel(trx, modelId);
-      if (!driftReport.clean) {
-        throw new MetadataError(
-          "POST_APPLY_DRIFT",
-          `Post-apply drift detected on "${currentModel.apiName}": ${driftReport.discrepancies
-            .map((d) => `${d.kind}:${d.target}`)
-            .join(", ")}`,
-        );
-      }
+  const driftReport = await verifyModel(trx, modelId);
+  if (!driftReport.clean) {
+    throw new MetadataError(
+      "POST_APPLY_DRIFT",
+      `Post-apply drift detected on "${currentModel.apiName}": ${driftReport.discrepancies
+        .map((d) => `${d.kind}:${d.target}`)
+        .join(", ")}`,
+    );
+  }
 
-      const updatedModel = await getModelWithFields(trx, modelId);
-      if (!updatedModel) {
-        throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found after apply`);
-      }
+  const updatedModel = await getModelWithFields(trx, modelId);
+  if (!updatedModel) {
+    throw new MetadataError("MODEL_NOT_FOUND", `Model "${modelId}" not found after apply`);
+  }
 
-      const changeLog: ChangeLogEntryDto = {
-        id: logId,
-        appId: currentModel.appId,
-        modelId,
-        revisionFrom: currentModel.revision,
-        revisionTo: targetRevision,
-        planHash: plan.planHash,
-        highestClass: plan.highestClass,
-        steps: plan.steps,
-        summary: summarizeChangeSteps(plan.steps, plan.planHash),
-        appliedBy,
-        appliedAt: new Date().toISOString(),
-      };
+  const changeLog: ChangeLogEntryDto = {
+    id: logId,
+    appId: currentModel.appId,
+    modelId,
+    revisionFrom: currentModel.revision,
+    revisionTo: targetRevision,
+    planHash: plan.planHash,
+    highestClass: plan.highestClass,
+    steps: plan.steps,
+    summary: summarizeChangeSteps(plan.steps, plan.planHash),
+    appliedBy,
+    appliedAt: new Date().toISOString(),
+  };
 
-      void physicalColumnName;
+  void physicalColumnName;
 
-      return { model: updatedModel, plan, changeLog };
-    });
+  return { model: updatedModel, plan, changeLog };
+}
+
+export async function applyModelChange(
+  db: DbClient,
+  modelId: string,
+  rawSpec: DesiredModelSpec,
+  planHash: string,
+  acknowledge?: AcknowledgeLevel,
+  options?: ApplyModelChangeOptions,
+): Promise<ApplyModelChangeResult> {
+  try {
+    return await db
+      .transaction()
+      .execute(async (trx) =>
+        applyModelChangeInTrx(trx, modelId, rawSpec, planHash, acknowledge, options),
+      );
   } catch (err: unknown) {
     mapPgTimeoutError(err);
   }

@@ -11,6 +11,7 @@ import type {
   ModelSettings,
   NotificationVariant,
   OnDeleteAction,
+  PackageInstallMode,
   RuleKind,
   ScriptLogItem,
   ScriptRunStatus,
@@ -482,6 +483,19 @@ export interface SysWebhooksTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysPackageInstallsTable {
+  id: Generated<string>;
+  app_id: string;
+  app_api_name: string;
+  package_version: string;
+  previous_version: string | null;
+  mode: PackageInstallMode;
+  checksum_sha256: string;
+  summary_json: Generated<Record<string, unknown>>;
+  installed_by: string | null;
+  installed_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -518,6 +532,7 @@ export interface Database {
   _sys_dashboards: SysDashboardsTable;
   _sys_api_keys: SysApiKeysTable;
   _sys_webhooks: SysWebhooksTable;
+  _sys_package_installs: SysPackageInstallsTable;
 }
 
 export type DbClient = Kysely<Database>;

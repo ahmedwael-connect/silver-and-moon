@@ -1,0 +1,576 @@
+import { createHash } from "node:crypto";
+import {
+  canonicalizeSmappJson,
+  type ExportPackageInput,
+  ExportPackageInputSchema,
+  type ExportPackageResponse,
+  PrintDirectionSchema,
+  PrintOrientationSchema,
+  PrintPaperSizeSchema,
+  SMAPP_FORMAT_VERSION,
+  type SmappAction,
+  type SmappDashboard,
+  type SmappDependency,
+  type SmappField,
+  type SmappIndex,
+  type SmappModel,
+  type SmappModelSettings,
+  type SmappPackage,
+  SmappPackageSchema,
+  type SmappPermission,
+  type SmappPrintTemplate,
+  type SmappRule,
+  type SmappSchedule,
+  type SmappScript,
+  type SmappSequence,
+  type SmappWizard,
+  type SmappWorkflow,
+} from "@erp/shared";
+import type { DbClient } from "../db/client.js";
+import { PackageError } from "./errors.js";
+
+function sanitizeFieldConfig(
+  type: string,
+  rawConfig: Record<string, unknown>,
+  sequenceIdToName: ReadonlyMap<string, string>,
+): Record<string, unknown> {
+  const cleaned: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rawConfig)) {
+    if (
+      type === "many_to_one" &&
+      (k === "targetModelId" || k === "targetAppId" || k === "onDelete")
+    ) {
+      continue;
+    }
+    if (k === "sequenceId" && typeof v === "string") {
+      const seqName = sequenceIdToName.get(v);
+      if (seqName) {
+        cleaned.sequenceName = seqName;
+      }
+      continue;
+    }
+    cleaned[k] = v;
+  }
+  return cleaned;
+}
+
+export async function exportAppPackage(
+  db: DbClient,
+  appId: string,
+  rawInput: ExportPackageInput,
+): Promise<ExportPackageResponse> {
+  const parsed = ExportPackageInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new PackageError("PACKAGE_INVALID", parsed.error.issues.map((i) => i.message).join("; "));
+  }
+  const input = parsed.data;
+
+  const app = await db
+    .selectFrom("_sys_apps")
+    .select(["id", "api_name", "label", "version"])
+    .where("id", "=", appId)
+    .executeTakeFirst();
+
+  if (!app) {
+    throw new PackageError("APP_NOT_FOUND", `App "${appId}" not found`);
+  }
+
+  const modelRows = await db
+    .selectFrom("_sys_models")
+    .select(["id", "api_name", "label", "scope", "settings"])
+    .where("app_id", "=", appId)
+    .where("status", "=", "active")
+    .orderBy("created_at", "asc")
+    .orderBy("api_name", "asc")
+    .execute();
+
+  const modelIdToApiName = new Map<string, string>();
+  for (const m of modelRows) {
+    modelIdToApiName.set(m.id, m.api_name);
+  }
+  const modelIds = modelRows.map((m) => m.id);
+
+  const fieldRows =
+    modelIds.length > 0
+      ? await db
+          .selectFrom("_sys_fields")
+          .select([
+            "id",
+            "model_id",
+            "api_name",
+            "label",
+            "type",
+            "required",
+            "is_unique",
+            "config",
+            "position",
+          ])
+          .where("model_id", "in", modelIds)
+          .where("status", "=", "active")
+          .orderBy("position", "asc")
+          .orderBy("api_name", "asc")
+          .execute()
+      : [];
+
+  const fieldIdToApiName = new Map<string, string>();
+  const fieldIds: string[] = [];
+  for (const f of fieldRows) {
+    fieldIdToApiName.set(f.id, f.api_name);
+    fieldIds.push(f.id);
+  }
+
+  const relationRows =
+    fieldIds.length > 0
+      ? await db
+          .selectFrom("_sys_relations as r")
+          .innerJoin("_sys_models as tm", "tm.id", "r.target_model_id")
+          .innerJoin("_sys_apps as ta", "ta.id", "tm.app_id")
+          .select([
+            "r.field_id",
+            "r.on_delete",
+            "tm.api_name as target_model_api_name",
+            "ta.api_name as target_app_api_name",
+          ])
+          .where("r.field_id", "in", fieldIds)
+          .execute()
+      : [];
+
+  const relationByFieldId = new Map<
+    string,
+    { targetAppApiName: string; targetModelApiName: string; onDelete: "restrict" | "set_null" }
+  >();
+  const dependencyMap = new Map<string, Set<string>>();
+
+  for (const rel of relationRows) {
+    relationByFieldId.set(rel.field_id, {
+      targetAppApiName: rel.target_app_api_name,
+      targetModelApiName: rel.target_model_api_name,
+      onDelete: rel.on_delete,
+    });
+    if (rel.target_app_api_name !== app.api_name) {
+      let set = dependencyMap.get(rel.target_app_api_name);
+      if (!set) {
+        set = new Set<string>();
+        dependencyMap.set(rel.target_app_api_name, set);
+      }
+      set.add(rel.target_model_api_name);
+    }
+  }
+
+  const indexRows =
+    modelIds.length > 0
+      ? await db
+          .selectFrom("_sys_indexes")
+          .select(["model_id", "name", "field_ids", "is_unique"])
+          .where("model_id", "in", modelIds)
+          .orderBy("name", "asc")
+          .execute()
+      : [];
+
+  const indexesByModelId = new Map<string, SmappIndex[]>();
+  for (const idx of indexRows) {
+    const fieldApiNames = (idx.field_ids ?? [])
+      .map((fid) => fieldIdToApiName.get(fid))
+      .filter((name): name is string => typeof name === "string");
+    if (fieldApiNames.length === 0) continue;
+    const list = indexesByModelId.get(idx.model_id) ?? [];
+    list.push({
+      name: idx.name,
+      fieldApiNames,
+      isUnique: idx.is_unique,
+    });
+    indexesByModelId.set(idx.model_id, list);
+  }
+
+  // Sequences (loaded early so text fields can map sequenceId -> sequenceName)
+  const sequenceRows = await db
+    .selectFrom("_sys_sequences")
+    .select([
+      "id",
+      "name",
+      "label",
+      "prefix",
+      "suffix",
+      "padding",
+      "step",
+      "start_value",
+      "reset_period",
+      "enabled",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const sequenceIdToName = new Map(sequenceRows.map((s) => [s.id, s.name]));
+
+  const fieldsByModelId = new Map<string, SmappField[]>();
+  for (const f of fieldRows) {
+    const rel = relationByFieldId.get(f.id);
+    const list = fieldsByModelId.get(f.model_id) ?? [];
+    list.push({
+      apiName: f.api_name,
+      label: f.label,
+      type: f.type,
+      required: f.required,
+      unique: f.is_unique,
+      config: sanitizeFieldConfig(f.type, f.config ?? {}, sequenceIdToName),
+      ...(rel ? { relation: rel } : {}),
+    });
+    fieldsByModelId.set(f.model_id, list);
+  }
+
+  const models: SmappModel[] = modelRows.map((m) => {
+    const rawSettings = m.settings ?? {};
+    const settings: SmappModelSettings = {};
+    if (rawSettings.displayFieldId) {
+      const apiName = fieldIdToApiName.get(rawSettings.displayFieldId);
+      if (apiName) settings.displayFieldApiName = apiName;
+    }
+    if (rawSettings.defaultColumnIds && rawSettings.defaultColumnIds.length > 0) {
+      const cols = rawSettings.defaultColumnIds
+        .map((fid) => fieldIdToApiName.get(fid))
+        .filter((name): name is string => typeof name === "string");
+      if (cols.length > 0) settings.defaultColumnApiNames = cols;
+    }
+    if (rawSettings.softDelete !== undefined) {
+      settings.softDelete = rawSettings.softDelete;
+    }
+
+    const hasSettings = Object.keys(settings).length > 0;
+    return {
+      apiName: m.api_name,
+      label: m.label,
+      scope: m.scope,
+      fields: fieldsByModelId.get(m.id) ?? [],
+      ...(hasSettings ? { settings } : {}),
+      indexes: indexesByModelId.get(m.id) ?? [],
+    };
+  });
+
+  // Sequences (already loaded above)
+
+  const sequences: SmappSequence[] = sequenceRows.map((s) => ({
+    name: s.name,
+    label: s.label,
+    prefix: s.prefix,
+    suffix: s.suffix,
+    padding: s.padding,
+    step: s.step,
+    startValue: s.start_value,
+    resetPeriod: s.reset_period,
+    enabled: s.enabled,
+  }));
+
+  // Scripts
+  const scriptRows = await db
+    .selectFrom("_sys_scripts")
+    .select(["id", "model_id", "name", "label", "trigger", "watch_fields", "source_ts", "enabled"])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const scriptIdToName = new Map<string, string>();
+  for (const sc of scriptRows) {
+    scriptIdToName.set(sc.id, sc.name);
+  }
+
+  const scripts: SmappScript[] = scriptRows.map((sc) => ({
+    name: sc.name,
+    label: sc.label,
+    trigger: sc.trigger,
+    modelApiName: sc.model_id ? (modelIdToApiName.get(sc.model_id) ?? null) : null,
+    watchFields: sc.watch_fields ?? null,
+    sourceTs: sc.source_ts,
+    enabled: sc.enabled,
+  }));
+
+  // Workflows
+  const workflowRows = await db
+    .selectFrom("_sys_workflows")
+    .select(["model_id", "field_id", "initial_state", "locked_states", "transitions", "enabled"])
+    .where("app_id", "=", appId)
+    .execute();
+
+  const workflows: SmappWorkflow[] = [];
+  for (const wf of workflowRows) {
+    const modelApiName = modelIdToApiName.get(wf.model_id);
+    const fieldApiName = fieldIdToApiName.get(wf.field_id);
+    if (!modelApiName || !fieldApiName) continue;
+    workflows.push({
+      modelApiName,
+      fieldApiName,
+      initialState: wf.initial_state,
+      lockedStates: wf.locked_states ?? [],
+      transitions: (wf.transitions ?? []).map((tr) => ({
+        name: tr.name,
+        label: tr.label,
+        fromStates: tr.fromStates,
+        toState: tr.toState,
+        variant: tr.variant ?? "default",
+        allowedRoles: tr.allowedRoles ?? [],
+        guardExpr: tr.guardExpr ?? null,
+        confirmTitle: tr.confirmTitle ?? null,
+        confirmMessage: tr.confirmMessage ?? null,
+        scriptName: tr.scriptId ? (scriptIdToName.get(tr.scriptId) ?? null) : null,
+      })),
+      enabled: wf.enabled,
+    });
+  }
+
+  // Rules
+  const ruleRows = await db
+    .selectFrom("_sys_rules")
+    .select([
+      "model_id",
+      "name",
+      "label",
+      "kind",
+      "target_field",
+      "watch_field",
+      "expression",
+      "condition_expr",
+      "message",
+      "ui_effect",
+      "enabled",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const rules: SmappRule[] = [];
+  for (const r of ruleRows) {
+    const modelApiName = modelIdToApiName.get(r.model_id);
+    if (!modelApiName) continue;
+    rules.push({
+      modelApiName,
+      name: r.name,
+      label: r.label,
+      kind: r.kind,
+      targetField: r.target_field,
+      watchField: r.watch_field,
+      expression: r.expression,
+      conditionExpr: r.condition_expr,
+      message: r.message,
+      uiEffect: r.ui_effect,
+      enabled: r.enabled,
+    });
+  }
+
+  // Actions
+  const actionRows = await db
+    .selectFrom("_sys_actions")
+    .select([
+      "model_id",
+      "script_id",
+      "name",
+      "label",
+      "placement",
+      "variant",
+      "required_permission",
+      "allowed_roles",
+      "visibility_expr",
+      "confirm_title",
+      "confirm_message",
+      "position",
+      "enabled",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("position", "asc")
+    .orderBy("name", "asc")
+    .execute();
+
+  const actions: SmappAction[] = [];
+  for (const a of actionRows) {
+    const modelApiName = modelIdToApiName.get(a.model_id);
+    const scriptName = scriptIdToName.get(a.script_id);
+    if (!modelApiName || !scriptName) continue;
+    actions.push({
+      modelApiName,
+      scriptName,
+      name: a.name,
+      label: a.label,
+      placement: a.placement,
+      variant: a.variant,
+      requiredPermission: a.required_permission,
+      allowedRoles: a.allowed_roles ?? [],
+      visibilityExpr: a.visibility_expr,
+      confirmTitle: a.confirm_title,
+      confirmMessage: a.confirm_message,
+      position: a.position,
+      enabled: a.enabled,
+    });
+  }
+
+  // Wizards
+  const wizardRows = await db
+    .selectFrom("_sys_wizards")
+    .select([
+      "script_id",
+      "name",
+      "title",
+      "description",
+      "submit_label",
+      "fields",
+      "allowed_roles",
+      "enabled",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const wizards: SmappWizard[] = [];
+  for (const w of wizardRows) {
+    const scriptName = scriptIdToName.get(w.script_id);
+    if (!scriptName) continue;
+    wizards.push({
+      scriptName,
+      name: w.name,
+      title: w.title,
+      description: w.description,
+      submitLabel: w.submit_label,
+      fields: w.fields ?? [],
+      allowedRoles: w.allowed_roles ?? [],
+      enabled: w.enabled,
+    });
+  }
+
+  // Print templates
+  const printTemplateRows = await db
+    .selectFrom("_sys_print_templates")
+    .select([
+      "model_id",
+      "name",
+      "label",
+      "html_body",
+      "css",
+      "paper_size",
+      "orientation",
+      "direction",
+      "enabled",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const printTemplates: SmappPrintTemplate[] = [];
+  for (const pt of printTemplateRows) {
+    const modelApiName = modelIdToApiName.get(pt.model_id);
+    if (!modelApiName) continue;
+    printTemplates.push({
+      modelApiName,
+      name: pt.name,
+      label: pt.label,
+      htmlTemplate: pt.html_body,
+      css: pt.css,
+      paperSize: PrintPaperSizeSchema.parse(pt.paper_size),
+      orientation: PrintOrientationSchema.parse(pt.orientation),
+      direction: PrintDirectionSchema.parse(pt.direction),
+      enabled: pt.enabled,
+    });
+  }
+
+  // Dashboards
+  const dashboardRows = await db
+    .selectFrom("_sys_dashboards")
+    .select(["name", "label", "description", "widgets", "allowed_roles", "enabled"])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const dashboards: SmappDashboard[] = dashboardRows.map((d) => ({
+    name: d.name,
+    label: d.label,
+    description: d.description,
+    widgets: d.widgets ?? [],
+    allowedRoles: d.allowed_roles ?? [],
+    enabled: d.enabled,
+  }));
+
+  // Schedules
+  const scheduleRows = await db
+    .selectFrom("_sys_scheduled_jobs")
+    .select(["script_id", "name", "label", "cron_expr", "payload", "max_attempts", "enabled"])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const schedules: SmappSchedule[] = [];
+  for (const s of scheduleRows) {
+    const scriptName = scriptIdToName.get(s.script_id);
+    if (!scriptName) continue;
+    schedules.push({
+      scriptName,
+      name: s.name,
+      label: s.label,
+      cronExpr: s.cron_expr,
+      payload: s.payload ?? {},
+      maxAttempts: s.max_attempts,
+      enabled: s.enabled,
+    });
+  }
+
+  // Optional permissions
+  let permissions: SmappPermission[] | undefined;
+  if (input.includePermissions && modelIds.length > 0) {
+    const permRows = await db
+      .selectFrom("_sys_permissions")
+      .select(["role", "model_id", "can_read", "can_create", "can_update", "can_delete"])
+      .where("model_id", "in", modelIds)
+      .orderBy("role", "asc")
+      .execute();
+
+    permissions = [];
+    for (const p of permRows) {
+      const modelApiName = modelIdToApiName.get(p.model_id);
+      if (!modelApiName) continue;
+      permissions.push({
+        role: p.role,
+        modelApiName,
+        canRead: p.can_read,
+        canCreate: p.can_create,
+        canUpdate: p.can_update,
+        canDelete: p.can_delete,
+      });
+    }
+  }
+
+  const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([appApiName, modelSet]) => ({
+      appApiName,
+      modelApiNames: Array.from(modelSet).sort(),
+    }));
+
+  const pkg: SmappPackage = SmappPackageSchema.parse({
+    formatVersion: SMAPP_FORMAT_VERSION,
+    manifest: {
+      apiName: app.api_name,
+      label: app.label,
+      version: input.version,
+      ...(input.description ? { description: input.description } : {}),
+      ...(input.author ? { author: input.author } : {}),
+      exportedAt: new Date().toISOString(),
+      dependencies,
+    },
+    models,
+    sequences,
+    workflows,
+    rules,
+    scripts,
+    actions,
+    wizards,
+    printTemplates,
+    dashboards,
+    schedules,
+    ...(permissions !== undefined ? { permissions } : {}),
+  });
+
+  const canonical = canonicalizeSmappJson(pkg);
+  const checksumSha256 = createHash("sha256").update(canonical, "utf8").digest("hex");
+
+  return {
+    fileName: `${app.api_name}-${input.version}.smapp`,
+    checksumSha256,
+    package: pkg,
+  };
+}

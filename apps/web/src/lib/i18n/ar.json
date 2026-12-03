@@ -1003,6 +1003,76 @@
         "payloadJson": "يجب أن تكون الحمولة بصيغة JSON صالحة."
       }
     },
+    "packages": {
+      "navLabel": "الحزم",
+      "heading": "حزم التطبيقات",
+      "subtitle": "تصدير التطبيقات كحزم .smapp محمولة وتطبيق ترقيات إضافية آمنة ومؤرخة بالإصدارات.",
+      "modes": {
+        "install": "تثبيت",
+        "upgrade": "ترقية"
+      },
+      "export": {
+        "title": "تصدير حزمة .smapp",
+        "description": "إنشاء حزمة قياسية خالية من الأسرار باستخدام الأسماء البرمجية المنطقية فقط.",
+        "appLabel": "التطبيق",
+        "appOption": "{{label}} ({{apiName}})",
+        "noApps": "لا توجد تطبيقات متاحة",
+        "versionLabel": "الإصدار (semver)",
+        "authorLabel": "المؤلف (اختياري)",
+        "authorPlaceholder": "سيلفر آند مون",
+        "descriptionLabel": "الوصف (اختياري)",
+        "descriptionPlaceholder": "ملاحظات الإصدار المختصرة...",
+        "includePermissions": "تضمين قوالب صلاحيات الأدوار",
+        "submit": "تصدير .smapp",
+        "submitting": "جارٍ التصدير...",
+        "appRequired": "يرجى اختيار تطبيق للتصدير.",
+        "invalidSemver": "يجب أن يتبع الإصدار صيغة semver الصارمة (مثال: 1.0.0).",
+        "successToast": "تم تصدير {{fileName}}."
+      },
+      "import": {
+        "title": "استيراد أو ترقية حزمة",
+        "description": "ارفع ملف .smapp لمعاينة خطة التشغيل التجريبي قبل تطبيق التغييرات.",
+        "fileLabel": "ملف الحزمة (.smapp)",
+        "selectedFile": "المحدد: {{fileName}}",
+        "planning": "جارٍ تحليل الحزمة وحساب خطة الترقية...",
+        "invalidFile": "الملف المرفوع ليس حزمة .smapp v1 صالحة.",
+        "invalidJson": "تعذر تحليل الملف المرفوع كملف JSON.",
+        "versionInstall": "الإصدار المستهدف {{version}}",
+        "appHeading": "{{label}} ({{apiName}})",
+        "versionUpgrade": "الإصدار {{from}} ← {{to}}",
+        "blockersHeading": "معوقات",
+        "warningsHeading": "تحذيرات",
+        "readySummary": "الخطة سليمة وجاهزة للتطبيق.",
+        "modelsHeading": "خطة النماذج",
+        "modelAction": {
+          "create": "إنشاء ({{fields}} حقول)",
+          "update": "تحديث ({{steps}} خطوات، +{{fields}} حقول)",
+          "unchanged": "دون تغيير"
+        },
+        "countsSummary": "{{models}} نماذج · {{scripts}} نصوص برمجية · {{workflows}} مسارات عمل · {{rules}} قواعد · {{actions}} إجراءات · {{dashboards}} لوحات معلومات",
+        "allowDowngrade": "السماح بالرجوع إلى إصدار حزمة أقدم",
+        "confirmWarnings": "أقرّ بالتحذيرات أعلاه وأرغب في المتابعة",
+        "applyPermissions": "تطبيق قوالب صلاحيات الأدوار (غير مدمّر)",
+        "apply": "تطبيق الحزمة",
+        "applying": "جارٍ التطبيق...",
+        "appliedToast": "تم تطبيق {{app}} الإصدار {{version}}."
+      },
+      "history": {
+        "title": "سجل التثبيت والترقية",
+        "description": "سجل تدقيق لحزم .smapp المثبتة أو المرقّاة في مساحة العمل هذه.",
+        "empty": "لم يتم تثبيت أي حزم بعد.",
+        "tableRegionLabel": "جدول سجل تثبيت الحزم",
+        "system": "النظام",
+        "columns": {
+          "app": "التطبيق",
+          "version": "الإصدار",
+          "mode": "الوضع",
+          "checksum": "بصمة التحقق",
+          "installedBy": "ثُبّت بواسطة",
+          "installedAt": "تاريخ التثبيت"
+        }
+      }
+    },
     "printTemplates": {
       "cardTitle": "قوالب الطباعة",
       "cardDesc": "تصميم قوالب HTML/CSS لتصدير PDF والطباعة المتوافقة مع العربية والاتجاه من اليمين لليسار.",
@@ -1708,7 +1778,13 @@
     "API_KEY_SCOPE_FORBIDDEN": "لا يملك مفتاح API الصلاحية لتنفيذ هذه العملية.",
     "WEBHOOK_NOT_FOUND": "الويب هوك غير موجود.",
     "WEBHOOK_NAME_TAKEN": "يوجد ويب هوك بهذا الاسم بالفعل.",
-    "WEBHOOK_URL_BLOCKED": "رابط الويب هوك محظور لأسباب أمنية."
+    "WEBHOOK_URL_BLOCKED": "رابط الويب هوك محظور لأسباب أمنية.",
+    "PACKAGE_INVALID": "تنسيق الحزمة أو محتواها غير صالح.",
+    "PACKAGE_MISSING_DEPENDENCY": "هناك اعتمادية مطلوبة من تطبيق آخر غير موجودة.",
+    "PACKAGE_DOWNGRADE_BLOCKED": "تم حظر الرجوع إلى إصدار أقدم من الحزمة.",
+    "PACKAGE_CONFIRMATION_REQUIRED": "يرجى تأكيد تحذيرات الحزمة قبل التطبيق.",
+    "PACKAGE_SCOPE_CONFLICT": "يتعارض أحد النماذج في الحزمة مع نطاق النموذج الحالي.",
+    "PACKAGE_NOT_FOUND": "سجل الحزمة غير موجود."
   },
   "records": {
     "archive": "أرشفة",
