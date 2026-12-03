@@ -10,6 +10,7 @@ import {
 import { type Kysely, sql } from "kysely";
 import type { Database, DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { SequenceError } from "./errors.js";
 
 function mapPgCode(err: unknown): string | undefined {
@@ -39,6 +40,7 @@ function toSequenceDto(row: {
   step: number;
   start_value: number;
   reset_period: SequenceResetPeriod;
+  package_managed?: boolean;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -57,6 +59,7 @@ function toSequenceDto(row: {
     step: row.step,
     startValue: row.start_value,
     resetPeriod: row.reset_period,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -187,6 +190,8 @@ export class SequenceService {
       throw new SequenceError("SEQUENCE_NOT_FOUND", `Sequence "${sequenceId}" was not found`, 404);
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "sequence");
+
     const updated = await this.db
       .updateTable("_sys_sequences")
       .set({
@@ -219,15 +224,19 @@ export class SequenceService {
   }
 
   async deleteSequence(sequenceId: string): Promise<void> {
-    const deleted = await this.db
-      .deleteFrom("_sys_sequences")
+    const existing = await this.db
+      .selectFrom("_sys_sequences")
+      .select(["id", "package_managed"])
       .where("id", "=", sequenceId)
-      .returning("id")
       .executeTakeFirst();
 
-    if (!deleted) {
+    if (!existing) {
       throw new SequenceError("SEQUENCE_NOT_FOUND", `Sequence "${sequenceId}" was not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "sequence");
+
+    await this.db.deleteFrom("_sys_sequences").where("id", "=", sequenceId).execute();
   }
 
   /**

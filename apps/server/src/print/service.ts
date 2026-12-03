@@ -15,6 +15,7 @@ import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import { RecordService } from "../data/service.js";
 import type { DbClient, SysPrintTemplatesTable } from "../db/client.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { PrintTemplateError } from "./errors.js";
 import type { PdfRenderer } from "./pdf.js";
 
@@ -30,6 +31,7 @@ function toDto(row: Selectable<SysPrintTemplatesTable>): PrintTemplateDto {
     direction: row.direction as PrintDirection,
     htmlBody: row.html_body,
     css: row.css,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -161,6 +163,8 @@ export class PrintTemplateService {
       throw new PrintTemplateError("PRINT_TEMPLATE_NOT_FOUND", "Print template not found");
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "print template");
+
     if (input.revision !== undefined && existing.revision !== input.revision) {
       throw new PrintTemplateError("RECORD_CHANGED", "Print template revision mismatch", 409);
     }
@@ -187,17 +191,21 @@ export class PrintTemplateService {
   }
 
   async deleteTemplate(templateId: string): Promise<{ deleted: true; id: string }> {
-    const deleted = await this.db
-      .deleteFrom("_sys_print_templates")
+    const existing = await this.db
+      .selectFrom("_sys_print_templates")
+      .select(["id", "package_managed"])
       .where("id", "=", templateId)
-      .returning("id")
       .executeTakeFirst();
 
-    if (!deleted) {
+    if (!existing) {
       throw new PrintTemplateError("PRINT_TEMPLATE_NOT_FOUND", "Print template not found");
     }
 
-    return { deleted: true, id: deleted.id };
+    assertPackageItemUnlocked(existing.package_managed, "print template");
+
+    await this.db.deleteFrom("_sys_print_templates").where("id", "=", templateId).execute();
+
+    return { deleted: true, id: existing.id };
   }
 
   async renderRecord(params: {

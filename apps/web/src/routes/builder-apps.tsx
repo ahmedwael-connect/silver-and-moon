@@ -1,6 +1,6 @@
 import { API_NAME_PATTERN } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/state/EmptyState";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -151,6 +152,15 @@ export function BuilderAppsPage(): ReactElement {
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between gap-2 text-lg">
                     <span className="truncate">{appItem.label}</span>
+                    {appItem.isLocked && (
+                      <Badge
+                        data-testid={`app-locked-badge-${appItem.apiName}`}
+                        variant="secondary"
+                      >
+                        <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                        {t("builder.packages.lockedBadge")}
+                      </Badge>
+                    )}
                   </CardTitle>
                   <CardDescription className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs">{appItem.apiName}</span>

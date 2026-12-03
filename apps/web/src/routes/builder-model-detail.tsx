@@ -13,6 +13,7 @@ import {
   ArrowUp,
   CheckCircle2,
   ExternalLink,
+  Lock,
   Pencil,
   Plus,
   ShieldAlert,
@@ -477,6 +478,12 @@ export function BuilderModelDetailPage(): ReactElement {
             <Badge variant="outline">
               {t("builder.models.revision", { revision: model.revision })}
             </Badge>
+            {model.packageManaged && (
+              <Badge data-testid="model-locked-badge" variant="secondary">
+                <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                {t("builder.packages.vendorManagedBadge")}
+              </Badge>
+            )}
           </div>
           <p className="mt-1 font-mono text-xs text-muted-foreground">{model.apiName}</p>
         </div>
@@ -500,7 +507,7 @@ export function BuilderModelDetailPage(): ReactElement {
             type="button"
             variant="outline"
             data-testid="rename-model-btn"
-            disabled={editMode}
+            disabled={editMode || Boolean(model.packageManaged)}
             onClick={() => {
               setRenameLabel(model.label);
               setRenameApiName(model.apiName);
@@ -515,7 +522,7 @@ export function BuilderModelDetailPage(): ReactElement {
             type="button"
             variant="destructive"
             data-testid="archive-model-btn"
-            disabled={editMode}
+            disabled={editMode || Boolean(model.packageManaged)}
             onClick={() => {
               setPlanDialogState({
                 open: true,
@@ -866,6 +873,12 @@ export function BuilderModelDetailPage(): ReactElement {
                           <span className={isRemoved ? "line-through" : ""}>
                             {entry.field.label}
                           </span>
+                          {origField?.packageManaged && (
+                            <Badge variant="outline" className="text-xs">
+                              <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                              {t("builder.packages.vendorManagedBadge")}
+                            </Badge>
+                          )}
                           {entry.isNew && (
                             <Badge variant="secondary">{t("builder.editMode.newBadge")}</Badge>
                           )}
@@ -958,6 +971,7 @@ export function BuilderModelDetailPage(): ReactElement {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
+                                disabled={Boolean(origField?.packageManaged)}
                                 data-testid={`field-edit-${entry.field.apiName}`}
                                 onClick={() =>
                                   setFieldDialogState({
@@ -975,6 +989,7 @@ export function BuilderModelDetailPage(): ReactElement {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
+                                disabled={Boolean(origField?.packageManaged)}
                                 className="text-destructive hover:text-destructive"
                                 data-testid={`field-remove-${entry.field.apiName}`}
                                 onClick={() => handleRemoveField(entry.key, entry.isNew)}

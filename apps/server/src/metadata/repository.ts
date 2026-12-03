@@ -61,6 +61,10 @@ function toAppDto(row: {
   api_name: string;
   label: string;
   version: string;
+  is_locked?: boolean;
+  publisher_key_id?: string | null;
+  publisher_name?: string | null;
+  requires_license?: boolean;
   created_at: Date;
 }): AppDto {
   return {
@@ -69,6 +73,10 @@ function toAppDto(row: {
     label: row.label,
     version: row.version,
     physicalSchema: physicalSchemaName(row.id),
+    isLocked: row.is_locked ?? false,
+    publisherKeyId: row.publisher_key_id ?? null,
+    publisherName: row.publisher_name ?? null,
+    requiresLicense: row.requires_license ?? false,
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -95,6 +103,7 @@ function toModelDto(row: {
   status: string;
   revision: number;
   settings?: unknown;
+  package_managed?: boolean;
   created_at: Date;
 }): ModelDto {
   return {
@@ -108,6 +117,7 @@ function toModelDto(row: {
     settings: parseStoredSettings(row.settings),
     physicalSchema: physicalSchemaName(row.app_id),
     physicalTable: physicalTableName(row.id),
+    packageManaged: row.package_managed ?? false,
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -298,6 +308,7 @@ export async function getModelWithFields(
       "f.config",
       "f.position",
       "f.status",
+      "f.package_managed",
       "f.created_at",
       "r.target_model_id",
       "r.on_delete",
@@ -322,6 +333,7 @@ export async function getModelWithFields(
     position: row.position,
     status: row.status,
     physicalColumn: physicalColumnName(row.id),
+    packageManaged: row.package_managed,
     createdAt: row.created_at.toISOString(),
     ...(row.target_model_id !== null && row.on_delete !== null
       ? {
@@ -427,7 +439,15 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
   const [apps, models] = await Promise.all([
     db
       .selectFrom("_sys_apps")
-      .select(["id", "api_name", "label"])
+      .select([
+        "id",
+        "api_name",
+        "label",
+        "is_locked",
+        "publisher_key_id",
+        "publisher_name",
+        "requires_license",
+      ])
       .orderBy("created_at", "asc")
       .execute(),
     db
@@ -442,6 +462,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
         "m.label",
         "m.scope",
         "m.revision",
+        "m.package_managed",
         sql<string>`count(f.id)`.as("field_count"),
       ])
       .where("m.status", "=", "active")
@@ -452,6 +473,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
         "m.label",
         "m.scope",
         "m.revision",
+        "m.package_managed",
         "m.created_at",
       ])
       .orderBy("m.created_at", "asc")
@@ -468,6 +490,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
       scope: row.scope,
       revision: row.revision,
       fieldCount: Number(row.field_count),
+      packageManaged: row.package_managed,
     });
     modelsByApp.set(row.app_id, list);
   }
@@ -477,6 +500,10 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
       id: app.id,
       apiName: app.api_name,
       label: app.label,
+      isLocked: app.is_locked,
+      publisherKeyId: app.publisher_key_id,
+      publisherName: app.publisher_name,
+      requiresLicense: app.requires_license,
       models: modelsByApp.get(app.id) ?? [],
     })),
   };

@@ -17,6 +17,7 @@ export const SequenceDtoSchema = z.object({
   step: z.number().int().min(1).max(1000),
   startValue: z.number().int().min(0),
   resetPeriod: SequenceResetPeriodSchema,
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
   createdBy: z.string().nullable(),

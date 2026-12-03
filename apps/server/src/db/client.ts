@@ -36,6 +36,10 @@ export interface SysAppsTable {
   api_name: string;
   label: string;
   version: Generated<string>;
+  is_locked: Generated<boolean>;
+  publisher_key_id: Generated<string | null>;
+  publisher_name: Generated<string | null>;
+  requires_license: Generated<boolean>;
   created_at: Generated<Date>;
 }
 
@@ -48,6 +52,7 @@ export interface SysModelsTable {
   status: Generated<string>;
   revision: Generated<number>;
   settings: Generated<ModelSettings>;
+  package_managed: Generated<boolean>;
   created_at: Generated<Date>;
 }
 
@@ -62,6 +67,7 @@ export interface SysFieldsTable {
   config: Generated<Record<string, unknown>>;
   position: number;
   status: Generated<string>;
+  package_managed: Generated<boolean>;
   created_at: Generated<Date>;
 }
 
@@ -174,6 +180,8 @@ export interface SysScriptsTable {
   watch_fields: string[] | null;
   source_ts: string;
   compiled_js: string;
+  sealed: Generated<boolean>;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
   created_by: string | null;
@@ -222,6 +230,7 @@ export interface SysRulesTable {
   condition_expr: string | null;
   message: string | null;
   ui_effect: UiRuleEffect | null;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
   created_by: string | null;
@@ -245,6 +254,7 @@ export interface SysActionsTable {
   confirm_title: string | null;
   confirm_message: string | null;
   position: Generated<number>;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
   created_by: string | null;
@@ -263,6 +273,7 @@ export interface SysWizardsTable {
   submit_label: string | null;
   fields: Generated<WizardField[]>;
   allowed_roles: Generated<string[]>;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
   created_by: string | null;
@@ -282,6 +293,7 @@ export interface SysSequencesTable {
   step: Generated<number>;
   start_value: Generated<number>;
   reset_period: Generated<SequenceResetPeriod>;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
   created_by: string | null;
@@ -326,6 +338,7 @@ export interface SysWorkflowsTable {
   initial_state: string;
   locked_states: Generated<string[]>;
   transitions: Generated<WorkflowTransition[]>;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
   created_by: string | null;
@@ -344,6 +357,7 @@ export interface SysScheduledJobsTable {
   company_id: string | null;
   payload: Generated<Record<string, unknown>>;
   max_attempts: Generated<number>;
+  package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   last_run_at: Date | null;
   next_run_at: Date;
@@ -416,6 +430,7 @@ export interface SysPrintTemplatesTable {
   direction: string;
   html_body: string;
   css: string;
+  package_managed: Generated<boolean>;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -432,6 +447,7 @@ export interface SysIndexesTable {
   physical_name: string;
   field_ids: string[];
   is_unique: boolean;
+  package_managed: Generated<boolean>;
   created_by: string | null;
   created_at: Generated<Date>;
 }
@@ -444,6 +460,7 @@ export interface SysDashboardsTable {
   description: string | null;
   widgets: DashboardWidget[];
   allowed_roles: string[];
+  package_managed: Generated<boolean>;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -496,6 +513,19 @@ export interface SysPackageInstallsTable {
   installed_at: Generated<Date>;
 }
 
+export interface SysAppLicensesTable {
+  id: string;
+  app_id: string;
+  app_api_name: string;
+  key_id: string;
+  licensee: string;
+  expires_at: Date | null;
+  max_companies: number | null;
+  token_json: Record<string, unknown>;
+  installed_by: string | null;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -533,6 +563,7 @@ export interface Database {
   _sys_api_keys: SysApiKeysTable;
   _sys_webhooks: SysWebhooksTable;
   _sys_package_installs: SysPackageInstallsTable;
+  _sys_app_licenses: SysAppLicensesTable;
 }
 
 export type DbClient = Kysely<Database>;

@@ -6,6 +6,7 @@ import {
 import { sql } from "kysely";
 import type { DbClient, SysDashboardsTable } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { DashboardError } from "./errors.js";
 
 function toDto(row: {
@@ -16,6 +17,7 @@ function toDto(row: {
   description: string | null;
   widgets: SysDashboardsTable["widgets"];
   allowed_roles: SysDashboardsTable["allowed_roles"];
+  package_managed?: boolean;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -31,6 +33,7 @@ function toDto(row: {
     description: row.description,
     widgets: row.widgets,
     allowedRoles: row.allowed_roles,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -162,6 +165,8 @@ export class DashboardService {
     if (!current) {
       throw new DashboardError("DASHBOARD_NOT_FOUND", `Dashboard "${dashboardId}" not found.`);
     }
+
+    assertPackageItemUnlocked(current.package_managed, "dashboard");
     if (current.revision !== input.baseRevision) {
       throw new DashboardError(
         "PLAN_STALE",
@@ -235,13 +240,15 @@ export class DashboardService {
   }
 
   async deleteDashboard(dashboardId: string): Promise<void> {
-    const deleted = await this.db
-      .deleteFrom("_sys_dashboards")
+    const existing = await this.db
+      .selectFrom("_sys_dashboards")
+      .select(["id", "package_managed"])
       .where("id", "=", dashboardId)
-      .returning("id")
       .executeTakeFirst();
-    if (!deleted) {
+    if (!existing) {
       throw new DashboardError("DASHBOARD_NOT_FOUND", `Dashboard "${dashboardId}" not found.`);
     }
+    assertPackageItemUnlocked(existing.package_managed, "dashboard");
+    await this.db.deleteFrom("_sys_dashboards").where("id", "=", dashboardId).execute();
   }
 }

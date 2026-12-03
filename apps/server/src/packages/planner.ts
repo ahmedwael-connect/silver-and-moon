@@ -4,6 +4,7 @@ import {
   compareSemver,
   type DesiredFieldSpec,
   type DesiredModelSpec,
+  type LicenseStatus,
   type PackageIssue,
   type PackageModelPlanSummary,
   type PackagePlanInput,
@@ -12,10 +13,14 @@ import {
   SEMVER_PATTERN,
   type SemverComparison,
   type SmappField,
+  SmappLicenseTokenSchema,
 } from "@erp/shared";
+import type { TrustedPublicKey } from "../config.js";
 import { planModelChange } from "../metadata/rebuild/planner.js";
 import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
+import { getTrustedPublicKeys, verifySmappPackageSignature } from "./crypto.js";
 import { PackageError } from "./errors.js";
+import { evaluateLicenseToken } from "./licenses.js";
 
 function buildDesiredFieldConfig(
   field: SmappField,
@@ -46,18 +51,30 @@ function buildDesiredFieldConfig(
 export async function planAppPackage(
   db: DbExecutor,
   rawInput: PackagePlanInput,
+  options?: { trustedPublicKeys?: TrustedPublicKey[] },
 ): Promise<PackagePlanResponse> {
   const parsed = PackagePlanInputSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new PackageError("PACKAGE_INVALID", parsed.error.issues.map((i) => i.message).join("; "));
   }
-  const { package: pkg, allowDowngrade } = parsed.data;
+  const { package: pkg, allowDowngrade, licenseToken } = parsed.data;
 
   const canonical = canonicalizeSmappJson(pkg);
   const checksumSha256 = createHash("sha256").update(canonical, "utf8").digest("hex");
 
   const blockers: PackageIssue[] = [];
   const warnings: PackageIssue[] = [];
+
+  // 0. Verify Ed25519 signature (if present)
+  const trustedKeys = getTrustedPublicKeys(options?.trustedPublicKeys);
+  const sigResult = verifySmappPackageSignature(pkg, trustedKeys);
+  if (sigResult.status === "invalid" || sigResult.status === "untrusted_key") {
+    blockers.push({
+      code: sigResult.errorCode ?? "PACKAGE_SIGNATURE_INVALID",
+      message: sigResult.message ?? "Package signature verification failed",
+      target: pkg.manifest.apiName,
+    });
+  }
 
   // 1. Collect & verify cross-app dependencies
   const requiredDeps = new Map<string, Set<string>>();
@@ -87,7 +104,16 @@ export async function planAppPackage(
   // Resolve existing apps & models for dependency and relation target lookup
   const allApps = await db
     .selectFrom("_sys_apps")
-    .select(["id", "api_name", "label", "version"])
+    .select([
+      "id",
+      "api_name",
+      "label",
+      "version",
+      "is_locked",
+      "publisher_key_id",
+      "publisher_name",
+      "requires_license",
+    ])
     .execute();
   const appByApiName = new Map(allApps.map((a) => [a.api_name, a]));
 
@@ -134,6 +160,16 @@ export async function planAppPackage(
   let versionComparison: SemverComparison | null = null;
 
   if (existingApp) {
+    if (existingApp.is_locked) {
+      if (sigResult.status !== "verified" || sigResult.keyId !== existingApp.publisher_key_id) {
+        blockers.push({
+          code: "PACKAGE_PUBLISHER_MISMATCH",
+          message: `Locked app "${existingApp.api_name}" requires a valid signature from publisher key "${existingApp.publisher_key_id ?? "unknown"}"`,
+          target: pkg.manifest.apiName,
+        });
+      }
+    }
+
     const lastInstall = await db
       .selectFrom("_sys_package_installs")
       .select(["package_version"])
@@ -171,6 +207,58 @@ export async function planAppPackage(
           });
         }
       }
+    }
+  }
+
+  // 2b. Offline license verification when required
+  const requiresLicense = sigResult.requiresLicense || (existingApp?.requires_license ?? false);
+  let licenseStatus: LicenseStatus = "not_required";
+  if (requiresLicense) {
+    let tokenToCheck = licenseToken;
+    if (!tokenToCheck && existingApp) {
+      const storedLicense = await db
+        .selectFrom("_sys_app_licenses")
+        .select(["token_json"])
+        .where("app_id", "=", existingApp.id)
+        .executeTakeFirst();
+      if (storedLicense) {
+        const parsedStored = SmappLicenseTokenSchema.safeParse(storedLicense.token_json);
+        if (parsedStored.success) {
+          tokenToCheck = parsedStored.data;
+        } else {
+          licenseStatus = "invalid";
+        }
+      }
+    }
+
+    if (!tokenToCheck && licenseStatus !== "invalid") {
+      licenseStatus = "missing";
+      blockers.push({
+        code: "PACKAGE_LICENSE_REQUIRED",
+        message: `App "${pkg.manifest.apiName}" requires a valid offline license key`,
+        target: pkg.manifest.apiName,
+      });
+    } else if (tokenToCheck) {
+      const evalRes = await evaluateLicenseToken(
+        db,
+        pkg.manifest.apiName,
+        tokenToCheck,
+        options?.trustedPublicKeys,
+      );
+      licenseStatus = evalRes.status;
+      if (evalRes.status !== "valid") {
+        blockers.push({
+          code: evalRes.errorCode ?? "PACKAGE_LICENSE_INVALID",
+          message: evalRes.message ?? "Offline license verification failed",
+          target: pkg.manifest.apiName,
+        });
+      }
+    } else {
+      blockers.push({
+        code: "PACKAGE_LICENSE_INVALID",
+        message: "Stored offline license token is malformed",
+        target: pkg.manifest.apiName,
+      });
     }
   }
 
@@ -344,7 +432,9 @@ export async function planAppPackage(
       fields: desiredFields,
     };
 
-    const m2Plan = await planModelChange(db, currentModel.id, desiredSpec);
+    const m2Plan = await planModelChange(db, currentModel.id, desiredSpec, {
+      allowPackageManaged: true,
+    });
     if (m2Plan.highestClass === "blocked") {
       const blockedReason =
         m2Plan.steps.find((s) => s.class === "blocked")?.blockedReason ??
@@ -393,6 +483,12 @@ export async function planAppPackage(
     currentVersion,
     versionComparison,
     checksumSha256,
+    signatureStatus: sigResult.status,
+    locked: sigResult.locked || (existingApp?.is_locked ?? false),
+    requiresLicense,
+    publisher: sigResult.publisher ?? existingApp?.publisher_name ?? null,
+    keyId: sigResult.keyId ?? existingApp?.publisher_key_id ?? null,
+    licenseStatus,
     blockers,
     warnings,
     modelPlans,

@@ -189,15 +189,35 @@ export const SmappRuleSchema = z.object({
 });
 export type SmappRule = z.infer<typeof SmappRuleSchema>;
 
-export const SmappScriptSchema = z.object({
-  name: ApiNameSchema,
-  label: z.string().trim().min(1).max(120),
-  trigger: ScriptTriggerSchema,
-  modelApiName: ApiNameSchema.nullable().optional(),
-  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
-  sourceTs: z.string(),
-  enabled: z.boolean().default(true),
-});
+export const SmappScriptSchema = z
+  .object({
+    name: ApiNameSchema,
+    label: z.string().trim().min(1).max(120),
+    trigger: ScriptTriggerSchema,
+    modelApiName: ApiNameSchema.nullable().optional(),
+    watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
+    sealed: z.boolean().optional(),
+    sourceTs: z.string().optional(),
+    compiledJs: z.string().optional(),
+    enabled: z.boolean().default(true),
+  })
+  .superRefine((val, ctx) => {
+    if (val.sealed) {
+      if (!val.compiledJs || val.compiledJs.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Sealed scripts must provide compiledJs",
+          path: ["compiledJs"],
+        });
+      }
+    } else if (val.sourceTs === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Non-sealed scripts must provide sourceTs",
+        path: ["sourceTs"],
+      });
+    }
+  });
 export type SmappScript = z.infer<typeof SmappScriptSchema>;
 
 export const SmappActionSchema = z.object({
@@ -279,13 +299,19 @@ export const SmappPermissionSchema = z.object({
 });
 export type SmappPermission = z.infer<typeof SmappPermissionSchema>;
 
-/** Reserved for M8b Ed25519 package signing (optional metadata slot, not enforced in M8a). */
-export const SmappSignatureMetadataSchema = z.object({
-  algorithm: z.string().min(1),
+/** M8b Ed25519 package signature metadata. */
+export const SmappSignatureSchema = z.object({
+  algorithm: z.literal("ed25519"),
   keyId: z.string().min(1),
-  signature: z.string().min(1),
+  publisher: z.string().min(1),
+  signedAt: z.string().min(1),
+  locked: z.boolean(),
+  requiresLicense: z.boolean(),
+  signatureBase64: z.string().min(1),
 });
-export type SmappSignatureMetadata = z.infer<typeof SmappSignatureMetadataSchema>;
+export type SmappSignature = z.infer<typeof SmappSignatureSchema>;
+export const SmappSignatureMetadataSchema = SmappSignatureSchema;
+export type SmappSignatureMetadata = SmappSignature;
 
 export const SmappPackageSchema = z.object({
   formatVersion: z.literal(SMAPP_FORMAT_VERSION),
@@ -301,9 +327,96 @@ export const SmappPackageSchema = z.object({
   dashboards: z.array(SmappDashboardSchema).default([]),
   schedules: z.array(SmappScheduleSchema).default([]),
   permissions: z.array(SmappPermissionSchema).optional(),
-  signature: SmappSignatureMetadataSchema.optional(),
+  signature: SmappSignatureSchema.optional(),
 });
 export type SmappPackage = z.infer<typeof SmappPackageSchema>;
+
+/**
+ * Returns the canonical JSON payload signed by Ed25519 (the package omitting `signature`).
+ */
+export function getSmappSigningPayload(
+  pkg: Omit<SmappPackage, "signature"> & { signature?: unknown },
+): string {
+  const rest: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(pkg)) {
+    if (k !== "signature" && v !== undefined) {
+      rest[k] = v;
+    }
+  }
+  return canonicalizeSmappJson(rest);
+}
+
+// ── Offline License Schemas (M8b) ─────────────────────────────────────────────
+
+export const SMAPP_LICENSE_FORMAT_VERSION = 1 as const;
+
+export const SmappLicensePayloadSchema = z.object({
+  formatVersion: z.literal(SMAPP_LICENSE_FORMAT_VERSION),
+  appApiName: ApiNameSchema,
+  licensee: z.string().trim().min(1).max(200),
+  issuedAt: z.string().min(1),
+  expiresAt: z.string().min(1).optional(),
+  maxCompanies: z.number().int().min(1).optional(),
+});
+export type SmappLicensePayload = z.infer<typeof SmappLicensePayloadSchema>;
+
+export const SmappLicenseTokenSchema = SmappLicensePayloadSchema.extend({
+  keyId: z.string().min(1),
+  signatureBase64: z.string().min(1),
+});
+export type SmappLicenseToken = z.infer<typeof SmappLicenseTokenSchema>;
+
+export function getSmappLicenseSigningPayload(payload: SmappLicensePayload): string {
+  return canonicalizeSmappJson({
+    formatVersion: payload.formatVersion,
+    appApiName: payload.appApiName,
+    licensee: payload.licensee,
+    issuedAt: payload.issuedAt,
+    ...(payload.expiresAt !== undefined ? { expiresAt: payload.expiresAt } : {}),
+    ...(payload.maxCompanies !== undefined ? { maxCompanies: payload.maxCompanies } : {}),
+  });
+}
+
+export const SIGNATURE_STATUSES = ["unsigned", "verified", "invalid", "untrusted_key"] as const;
+export type SignatureStatus = (typeof SIGNATURE_STATUSES)[number];
+export const SignatureStatusSchema = z.enum(SIGNATURE_STATUSES);
+
+export const LICENSE_STATUSES = [
+  "not_required",
+  "valid",
+  "missing",
+  "invalid",
+  "expired",
+  "company_limit_exceeded",
+] as const;
+export type LicenseStatus = (typeof LICENSE_STATUSES)[number];
+export const LicenseStatusSchema = z.enum(LICENSE_STATUSES);
+
+export const AppLicenseDtoSchema = z.object({
+  id: z.string().min(1),
+  appId: z.string().min(1),
+  appApiName: ApiNameSchema,
+  appLabel: z.string().optional(),
+  keyId: z.string().min(1),
+  licensee: z.string().min(1),
+  issuedAt: z.string().optional(),
+  expiresAt: z.string().nullable(),
+  maxCompanies: z.number().int().min(1).nullable(),
+  status: LicenseStatusSchema,
+  installedBy: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type AppLicenseDto = z.infer<typeof AppLicenseDtoSchema>;
+
+export const UpsertAppLicenseInputSchema = z.object({
+  licenseToken: SmappLicenseTokenSchema,
+});
+export type UpsertAppLicenseInput = z.input<typeof UpsertAppLicenseInputSchema>;
+
+export const AppLicenseListResponseSchema = z.object({
+  data: z.array(AppLicenseDtoSchema),
+});
+export type AppLicenseListResponse = z.infer<typeof AppLicenseListResponseSchema>;
 
 // ── Export / Plan / Apply / History DTOs ──────────────────────────────────────
 
@@ -325,6 +438,7 @@ export type ExportPackageResponse = z.infer<typeof ExportPackageResponseSchema>;
 export const PackagePlanInputSchema = z.object({
   package: SmappPackageSchema,
   allowDowngrade: z.boolean().default(false),
+  licenseToken: SmappLicenseTokenSchema.optional(),
 });
 export type PackagePlanInput = z.input<typeof PackagePlanInputSchema>;
 
@@ -333,6 +447,7 @@ export const PackageApplyInputSchema = z.object({
   allowDowngrade: z.boolean().default(false),
   confirmWarnings: z.boolean().default(false),
   applyPermissions: z.boolean().default(false),
+  licenseToken: SmappLicenseTokenSchema.optional(),
 });
 export type PackageApplyInput = z.input<typeof PackageApplyInputSchema>;
 
@@ -388,6 +503,12 @@ export const PackagePlanResponseSchema = z.object({
   currentVersion: z.string().nullable(),
   versionComparison: z.enum(["upgrade", "same", "downgrade"]).nullable(),
   checksumSha256: z.string().min(1),
+  signatureStatus: SignatureStatusSchema.optional(),
+  locked: z.boolean().optional(),
+  requiresLicense: z.boolean().optional(),
+  publisher: z.string().nullable().optional(),
+  keyId: z.string().nullable().optional(),
+  licenseStatus: LicenseStatusSchema.optional(),
   blockers: z.array(PackageIssueSchema),
   warnings: z.array(PackageIssueSchema),
   modelPlans: z.array(PackageModelPlanSummarySchema),
@@ -395,6 +516,8 @@ export const PackagePlanResponseSchema = z.object({
   hasPermissions: z.boolean(),
 });
 export type PackagePlanResponse = z.infer<typeof PackagePlanResponseSchema>;
+export const PackagePlanResultSchema = PackagePlanResponseSchema;
+export type PackagePlanResult = PackagePlanResponse;
 
 export const PackageInstallRecordSchema = z.object({
   id: z.string().uuid(),

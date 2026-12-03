@@ -12,6 +12,7 @@ import {
 } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { RuleError } from "./errors.js";
 
 const SYSTEM_FIELD_NAMES = new Set([
@@ -58,6 +59,7 @@ function toRuleDto(row: {
   condition_expr: string | null;
   message: string | null;
   ui_effect: UiRuleEffect | null;
+  package_managed?: boolean;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -78,6 +80,7 @@ function toRuleDto(row: {
     conditionExpr: row.condition_expr,
     message: row.message,
     uiEffect: row.ui_effect,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -414,6 +417,8 @@ export class RuleService {
       throw new RuleError("RULE_NOT_FOUND", `Rule "${ruleId}" was not found`, 404);
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "rule");
+
     if (existing.revision !== input.baseRevision) {
       throw new RuleError(
         "PLAN_STALE",
@@ -487,14 +492,18 @@ export class RuleService {
   }
 
   async deleteRule(ruleId: string): Promise<void> {
-    const deleted = await this.db
-      .deleteFrom("_sys_rules")
+    const existing = await this.db
+      .selectFrom("_sys_rules")
+      .select(["id", "package_managed"])
       .where("id", "=", ruleId)
-      .returning(["id"])
       .executeTakeFirst();
 
-    if (!deleted) {
+    if (!existing) {
       throw new RuleError("RULE_NOT_FOUND", `Rule "${ruleId}" was not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "rule");
+
+    await this.db.deleteFrom("_sys_rules").where("id", "=", ruleId).execute();
   }
 }

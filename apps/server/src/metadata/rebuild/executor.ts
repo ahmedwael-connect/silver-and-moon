@@ -40,6 +40,7 @@ export interface ApplyModelChangeOptions {
   onBeforeStep?: (step: PlanStep, index: number) => Promise<void>;
   onBeforeVerify?: (trx: DbExecutor) => Promise<void>;
   onSqlExecuted?: (sqlText: string) => void;
+  allowPackageManaged?: boolean;
 }
 
 export interface ApplyModelChangeResult {
@@ -95,7 +96,9 @@ export async function applyModelChangeInTrx(
   await sql.raw(`SET LOCAL lock_timeout = '${lockTimeoutMs}ms'`).execute(trx);
   await sql.raw(`SET LOCAL statement_timeout = '${statementTimeoutMs}ms'`).execute(trx);
 
-  const plan = await planModelChange(trx, modelId, rawSpec);
+  const plan = await planModelChange(trx, modelId, rawSpec, {
+    allowPackageManaged: options?.allowPackageManaged ?? false,
+  });
 
   if (plan.planHash !== planHash) {
     throw new MetadataError(

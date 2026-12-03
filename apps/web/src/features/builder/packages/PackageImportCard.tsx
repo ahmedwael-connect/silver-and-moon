@@ -1,5 +1,19 @@
-import { type PackagePlanResponse, type SmappPackage, SmappPackageSchema } from "@erp/shared";
-import { AlertTriangle, CheckCircle2, Upload, XCircle } from "lucide-react";
+import {
+  type PackagePlanResponse,
+  type SmappLicenseToken,
+  SmappLicenseTokenSchema,
+  type SmappPackage,
+  SmappPackageSchema,
+} from "@erp/shared";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  Lock,
+  ShieldCheck,
+  Upload,
+  XCircle,
+} from "lucide-react";
 import { type ChangeEvent, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -24,15 +38,25 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
   const [applyPermissions, setApplyPermissions] = useState<boolean>(false);
   const [planning, setPlanning] = useState<boolean>(false);
   const [applying, setApplying] = useState<boolean>(false);
+  const [licenseTokenText, setLicenseTokenText] = useState<string>("");
+  const [parsedLicenseToken, setParsedLicenseToken] = useState<SmappLicenseToken | undefined>(
+    undefined,
+  );
+  const [licenseParseError, setLicenseParseError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  async function runPlan(pkg: SmappPackage, nextAllowDowngrade: boolean): Promise<void> {
+  async function runPlan(
+    pkg: SmappPackage,
+    nextAllowDowngrade: boolean,
+    nextLicenseToken: SmappLicenseToken | undefined = parsedLicenseToken,
+  ): Promise<void> {
     setPlanning(true);
     setErrorMsg(null);
     try {
       const nextPlan = await planAppPackage({
         package: pkg,
         allowDowngrade: nextAllowDowngrade,
+        ...(nextLicenseToken ? { licenseToken: nextLicenseToken } : {}),
       });
       setPlan(nextPlan);
       setConfirmWarnings(false);
@@ -54,6 +78,9 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
     setAllowDowngrade(false);
     setConfirmWarnings(false);
     setApplyPermissions(false);
+    setLicenseTokenText("");
+    setParsedLicenseToken(undefined);
+    setLicenseParseError(null);
 
     try {
       const text = await file.text();
@@ -64,9 +91,33 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
         return;
       }
       setParsedPkg(validated.data);
-      await runPlan(validated.data, false);
+      await runPlan(validated.data, false, undefined);
     } catch {
       setErrorMsg(t("builder.packages.import.invalidJson"));
+    }
+  }
+
+  async function handleCheckLicense(): Promise<void> {
+    if (!parsedPkg) return;
+    const trimmed = licenseTokenText.trim();
+    if (!trimmed) {
+      setParsedLicenseToken(undefined);
+      setLicenseParseError(null);
+      await runPlan(parsedPkg, allowDowngrade, undefined);
+      return;
+    }
+    try {
+      const raw: unknown = JSON.parse(trimmed);
+      const validated = SmappLicenseTokenSchema.safeParse(raw);
+      if (!validated.success) {
+        setLicenseParseError(t("builder.packages.import.invalidLicenseJson"));
+        return;
+      }
+      setLicenseParseError(null);
+      setParsedLicenseToken(validated.data);
+      await runPlan(parsedPkg, allowDowngrade, validated.data);
+    } catch {
+      setLicenseParseError(t("builder.packages.import.invalidLicenseJson"));
     }
   }
 
@@ -87,6 +138,7 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
         allowDowngrade,
         confirmWarnings,
         applyPermissions,
+        ...(parsedLicenseToken ? { licenseToken: parsedLicenseToken } : {}),
       });
       toast.success(
         t("builder.packages.import.appliedToast", {
@@ -97,6 +149,8 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
       setParsedPkg(null);
       setPlan(null);
       setFileName(null);
+      setLicenseTokenText("");
+      setParsedLicenseToken(undefined);
       onApplied?.();
     } catch (err) {
       setErrorMsg(getErrorMessage(t, err));
@@ -166,12 +220,88 @@ export function PackageImportCard({ onApplied }: PackageImportCardProps): ReactE
                       })}
                 </p>
               </div>
-              <Badge variant={plan.mode === "install" ? "default" : "secondary"}>
-                {plan.mode === "install"
-                  ? t("builder.packages.modes.install")
-                  : t("builder.packages.modes.upgrade")}
-              </Badge>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant={plan.mode === "install" ? "default" : "secondary"}>
+                  {plan.mode === "install"
+                    ? t("builder.packages.modes.install")
+                    : t("builder.packages.modes.upgrade")}
+                </Badge>
+                {plan.signatureStatus && (
+                  <Badge
+                    data-testid="signature-status-badge"
+                    variant={plan.signatureStatus === "verified" ? "default" : "outline"}
+                    className={
+                      plan.signatureStatus === "invalid" || plan.signatureStatus === "untrusted_key"
+                        ? "border-destructive/50 bg-destructive/10 text-destructive"
+                        : undefined
+                    }
+                  >
+                    <ShieldCheck className="me-1 h-3 w-3" aria-hidden="true" />
+                    {t(`builder.packages.signatureStatus.${plan.signatureStatus}`)}
+                  </Badge>
+                )}
+                {plan.locked && (
+                  <Badge data-testid="locked-paid-app-badge" variant="secondary">
+                    <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                    {t("builder.packages.import.lockedPaidApp")}
+                  </Badge>
+                )}
+              </div>
             </div>
+
+            {plan.publisher && (
+              <p className="text-xs text-muted-foreground">
+                {t("builder.packages.import.publisherLabel", { publisher: plan.publisher })}
+              </p>
+            )}
+
+            {plan.requiresLicense && (
+              <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor="pkg-license-token"
+                    className="flex items-center gap-1.5 text-xs font-medium"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t("builder.packages.import.licenseTokenLabel")}</span>
+                  </Label>
+                  <Badge
+                    data-testid="license-status-badge"
+                    variant={plan.licenseStatus === "valid" ? "default" : "outline"}
+                    className={
+                      plan.licenseStatus !== "valid"
+                        ? "border-destructive/50 bg-destructive/10 text-destructive"
+                        : undefined
+                    }
+                  >
+                    {t(`builder.packages.licenseStatus.${plan.licenseStatus ?? "missing"}`)}
+                  </Badge>
+                </div>
+                <textarea
+                  id="pkg-license-token"
+                  data-testid="license-token-input"
+                  rows={3}
+                  value={licenseTokenText}
+                  onChange={(e) => setLicenseTokenText(e.target.value)}
+                  placeholder={t("builder.packages.import.licenseTokenPlaceholder")}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+                {licenseParseError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {licenseParseError}
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void handleCheckLicense()}
+                  disabled={planning}
+                >
+                  {t("builder.packages.import.verifyLicenseBtn")}
+                </Button>
+              </div>
+            )}
 
             {plan.blockers.length > 0 && (
               <div

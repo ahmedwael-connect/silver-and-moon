@@ -10,6 +10,7 @@ import {
   type SmappField,
 } from "@erp/shared";
 import { sql } from "kysely";
+import type { TrustedPublicKey } from "../config.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
 import { type DdlFieldPlanInput, planCreateAppSchema, planCreateModel } from "../metadata/ddl.js";
@@ -27,7 +28,9 @@ import {
   insertModel,
 } from "../metadata/repository.js";
 import { compileScriptSource } from "../scripting/compiler.js";
-import { PackageError } from "./errors.js";
+import { PACKAGE_ERROR_HTTP_STATUS, PackageError, type PackageErrorCode } from "./errors.js";
+import { upsertAppLicense } from "./licenses.js";
+import { SEALED_SOURCE_PLACEHOLDER } from "./locks.js";
 import { planAppPackage } from "./planner.js";
 
 const DDL_ADVISORY_LOCK_KEY = 7357001;
@@ -35,6 +38,7 @@ const DDL_ADVISORY_LOCK_KEY = 7357001;
 export interface ApplyPackageOptions {
   actorId?: string | null;
   runtimeCache?: ModelRuntimeCache;
+  trustedPublicKeys?: TrustedPublicKey[];
   onBeforeCommit?: (trx: DbExecutor) => Promise<void>;
 }
 
@@ -73,25 +77,29 @@ export async function applyAppPackage(
   if (!parsed.success) {
     throw new PackageError("PACKAGE_INVALID", parsed.error.issues.map((i) => i.message).join("; "));
   }
-  const { package: pkg, allowDowngrade, confirmWarnings, applyPermissions } = parsed.data;
+  const {
+    package: pkg,
+    allowDowngrade,
+    confirmWarnings,
+    applyPermissions,
+    licenseToken,
+  } = parsed.data;
   const actorId = options?.actorId ?? null;
 
   const result = await db.transaction().execute(async (trx) => {
     await sql`SELECT pg_advisory_xact_lock(${DDL_ADVISORY_LOCK_KEY})`.execute(trx);
 
     // Re-plan inside transaction to prevent TOCTOU drift
-    const plan = await planAppPackage(trx, { package: pkg, allowDowngrade });
+    const plan = await planAppPackage(
+      trx,
+      { package: pkg, allowDowngrade, ...(licenseToken ? { licenseToken } : {}) },
+      { ...(options?.trustedPublicKeys ? { trustedPublicKeys: options.trustedPublicKeys } : {}) },
+    );
 
     if (plan.blockers.length > 0) {
       const first = plan.blockers[0];
-      if (first?.code === "PACKAGE_DOWNGRADE_BLOCKED") {
-        throw new PackageError("PACKAGE_DOWNGRADE_BLOCKED", first.message);
-      }
-      if (first?.code === "PACKAGE_MISSING_DEPENDENCY") {
-        throw new PackageError("PACKAGE_MISSING_DEPENDENCY", first.message);
-      }
-      if (first?.code === "PACKAGE_SCOPE_CONFLICT") {
-        throw new PackageError("PACKAGE_SCOPE_CONFLICT", first.message);
+      if (first && first.code in PACKAGE_ERROR_HTTP_STATUS) {
+        throw new PackageError(first.code as PackageErrorCode, first.message);
       }
       throw new PackageError("PACKAGE_INVALID", first?.message ?? "Package plan is blocked");
     }
@@ -104,6 +112,7 @@ export async function applyAppPackage(
     }
 
     // 1. App create or update
+    const markManaged = plan.locked;
     let appId: string;
     if (plan.mode === "install") {
       appId = generateId();
@@ -114,7 +123,13 @@ export async function applyAppPackage(
       });
       await trx
         .updateTable("_sys_apps")
-        .set({ version: pkg.manifest.version })
+        .set({
+          version: pkg.manifest.version,
+          is_locked: plan.locked,
+          publisher_key_id: plan.keyId,
+          publisher_name: plan.publisher,
+          requires_license: plan.requiresLicense,
+        })
         .where("id", "=", appId)
         .execute();
 
@@ -131,9 +146,20 @@ export async function applyAppPackage(
       appId = existingApp.id;
       await trx
         .updateTable("_sys_apps")
-        .set({ label: pkg.manifest.label, version: pkg.manifest.version })
+        .set({
+          label: pkg.manifest.label,
+          version: pkg.manifest.version,
+          is_locked: plan.locked,
+          publisher_key_id: plan.keyId,
+          publisher_name: plan.publisher,
+          requires_license: plan.requiresLicense,
+        })
         .where("id", "=", appId)
         .execute();
+    }
+
+    if (licenseToken) {
+      await upsertAppLicense(trx, appId, { licenseToken }, actorId, options?.trustedPublicKeys);
     }
 
     // 2. Sequences (before models in case fields reference sequenceId)
@@ -157,6 +183,7 @@ export async function applyAppPackage(
             step: seq.step,
             start_value: seq.startValue,
             reset_period: seq.resetPeriod,
+            package_managed: markManaged,
             enabled: seq.enabled,
             revision: existingSeq.revision + 1,
             updated_by: actorId,
@@ -180,6 +207,7 @@ export async function applyAppPackage(
             step: seq.step,
             start_value: seq.startValue,
             reset_period: seq.resetPeriod,
+            package_managed: markManaged,
             enabled: seq.enabled,
             revision: 1,
             created_by: actorId,
@@ -410,7 +438,9 @@ export async function applyAppPackage(
             fields: desiredFields,
           };
 
-          const m2Plan = await planModelChange(trx, currentModel.id, desiredSpec);
+          const m2Plan = await planModelChange(trx, currentModel.id, desiredSpec, {
+            allowPackageManaged: true,
+          });
           if (!m2Plan.isNoop) {
             const ack =
               m2Plan.highestClass === "destructive"
@@ -420,8 +450,26 @@ export async function applyAppPackage(
                   : undefined;
             await applyModelChangeInTrx(trx, currentModel.id, desiredSpec, m2Plan.planHash, ack, {
               appliedBy: actorId,
+              allowPackageManaged: true,
             });
           }
+        }
+      }
+
+      if (markManaged) {
+        await trx
+          .updateTable("_sys_models")
+          .set({ package_managed: true })
+          .where("id", "=", modelRow.id)
+          .execute();
+        const incomingFieldApis = incomingModel.fields.map((f) => f.apiName);
+        if (incomingFieldApis.length > 0) {
+          await trx
+            .updateTable("_sys_fields")
+            .set({ package_managed: true })
+            .where("model_id", "=", modelRow.id)
+            .where("api_name", "in", incomingFieldApis)
+            .execute();
         }
       }
 
@@ -477,6 +525,14 @@ export async function applyAppPackage(
             },
             actorId,
           );
+          if (markManaged) {
+            await trx
+              .updateTable("_sys_indexes")
+              .set({ package_managed: true })
+              .where("model_id", "=", updatedModel.id)
+              .where("name", "=", idx.name)
+              .execute();
+          }
         }
       }
     }
@@ -509,7 +565,11 @@ export async function applyAppPackage(
     const scriptNameToId = new Map<string, string>();
     for (const sc of pkg.scripts) {
       const modelId = sc.modelApiName ? (modelApiToId.get(sc.modelApiName) ?? null) : null;
-      const compiledJs = await compileScriptSource(sc.sourceTs);
+      const isSealed = Boolean(sc.sealed);
+      const sourceTsToStore = isSealed ? SEALED_SOURCE_PLACEHOLDER : (sc.sourceTs ?? "");
+      const compiledJs = isSealed
+        ? (sc.compiledJs ?? "")
+        : await compileScriptSource(sourceTsToStore);
       const existingScript = await trx
         .selectFrom("_sys_scripts")
         .select(["id", "revision", "source_ts", "compiled_js"])
@@ -538,8 +598,10 @@ export async function applyAppPackage(
             label: sc.label,
             trigger: sc.trigger,
             watch_fields: sc.watchFields ? sql`${JSON.stringify(sc.watchFields)}::jsonb` : null,
-            source_ts: sc.sourceTs,
+            source_ts: sourceTsToStore,
             compiled_js: compiledJs,
+            sealed: isSealed,
+            package_managed: markManaged,
             enabled: sc.enabled,
             revision: existingScript.revision + 1,
             updated_by: actorId,
@@ -561,8 +623,10 @@ export async function applyAppPackage(
             label: sc.label,
             trigger: sc.trigger,
             watch_fields: sc.watchFields ? sql`${JSON.stringify(sc.watchFields)}::jsonb` : null,
-            source_ts: sc.sourceTs,
+            source_ts: sourceTsToStore,
             compiled_js: compiledJs,
+            sealed: isSealed,
+            package_managed: markManaged,
             enabled: sc.enabled,
             revision: 1,
             created_by: actorId,
@@ -607,6 +671,7 @@ export async function applyAppPackage(
             initial_state: wf.initialState,
             locked_states: sql`${JSON.stringify(wf.lockedStates)}::jsonb`,
             transitions: sql`${JSON.stringify(transitions)}::jsonb`,
+            package_managed: markManaged,
             enabled: wf.enabled,
             revision: existingWf.revision + 1,
             updated_by: actorId,
@@ -625,6 +690,7 @@ export async function applyAppPackage(
             initial_state: wf.initialState,
             locked_states: sql`${JSON.stringify(wf.lockedStates)}::jsonb`,
             transitions: sql`${JSON.stringify(transitions)}::jsonb`,
+            package_managed: markManaged,
             enabled: wf.enabled,
             revision: 1,
             created_by: actorId,
@@ -658,6 +724,7 @@ export async function applyAppPackage(
             condition_expr: r.conditionExpr ?? null,
             message: r.message ?? null,
             ui_effect: r.uiEffect ?? null,
+            package_managed: markManaged,
             enabled: r.enabled,
             revision: existingRule.revision + 1,
             updated_by: actorId,
@@ -681,6 +748,7 @@ export async function applyAppPackage(
             condition_expr: r.conditionExpr ?? null,
             message: r.message ?? null,
             ui_effect: r.uiEffect ?? null,
+            package_managed: markManaged,
             enabled: r.enabled,
             revision: 1,
             created_by: actorId,
@@ -717,6 +785,7 @@ export async function applyAppPackage(
             confirm_title: a.confirmTitle ?? null,
             confirm_message: a.confirmMessage ?? null,
             position: a.position,
+            package_managed: markManaged,
             enabled: a.enabled,
             revision: existingAction.revision + 1,
             updated_by: actorId,
@@ -742,6 +811,7 @@ export async function applyAppPackage(
             confirm_title: a.confirmTitle ?? null,
             confirm_message: a.confirmMessage ?? null,
             position: a.position,
+            package_managed: markManaged,
             enabled: a.enabled,
             revision: 1,
             created_by: actorId,
@@ -773,6 +843,7 @@ export async function applyAppPackage(
             submit_label: w.submitLabel ?? null,
             fields: sql`${JSON.stringify(w.fields)}::jsonb`,
             allowed_roles: sql`${JSON.stringify(w.allowedRoles)}::jsonb`,
+            package_managed: markManaged,
             enabled: w.enabled,
             revision: existingWizard.revision + 1,
             updated_by: actorId,
@@ -793,6 +864,7 @@ export async function applyAppPackage(
             submit_label: w.submitLabel ?? null,
             fields: sql`${JSON.stringify(w.fields)}::jsonb`,
             allowed_roles: sql`${JSON.stringify(w.allowedRoles)}::jsonb`,
+            package_managed: markManaged,
             enabled: w.enabled,
             revision: 1,
             created_by: actorId,
@@ -824,6 +896,7 @@ export async function applyAppPackage(
             paper_size: pt.paperSize,
             orientation: pt.orientation,
             direction: pt.direction,
+            package_managed: markManaged,
             enabled: pt.enabled,
             revision: existingPt.revision + 1,
             updated_by: actorId,
@@ -845,6 +918,7 @@ export async function applyAppPackage(
             paper_size: pt.paperSize,
             orientation: pt.orientation,
             direction: pt.direction,
+            package_managed: markManaged,
             enabled: pt.enabled,
             revision: 1,
             created_by: actorId,
@@ -871,6 +945,7 @@ export async function applyAppPackage(
             description: d.description ?? null,
             widgets: sql`${JSON.stringify(d.widgets)}::jsonb`,
             allowed_roles: sql`${JSON.stringify(d.allowedRoles)}::jsonb`,
+            package_managed: markManaged,
             enabled: d.enabled,
             revision: existingDash.revision + 1,
             updated_by: actorId,
@@ -889,6 +964,7 @@ export async function applyAppPackage(
             description: d.description ?? null,
             widgets: sql`${JSON.stringify(d.widgets)}::jsonb`,
             allowed_roles: sql`${JSON.stringify(d.allowedRoles)}::jsonb`,
+            package_managed: markManaged,
             enabled: d.enabled,
             revision: 1,
             created_by: actorId,
@@ -921,6 +997,7 @@ export async function applyAppPackage(
             cron_expr: s.cronExpr,
             payload: sql`${JSON.stringify(s.payload)}::jsonb`,
             max_attempts: s.maxAttempts,
+            package_managed: markManaged,
             enabled: s.enabled,
             next_run_at: nextRunAt,
             revision: existingSched.revision + 1,
@@ -942,6 +1019,7 @@ export async function applyAppPackage(
             company_id: null,
             payload: sql`${JSON.stringify(s.payload)}::jsonb`,
             max_attempts: s.maxAttempts,
+            package_managed: markManaged,
             enabled: s.enabled,
             next_run_at: nextRunAt,
             revision: 1,

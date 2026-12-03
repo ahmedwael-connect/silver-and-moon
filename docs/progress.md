@@ -2311,3 +2311,22 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 **Open questions for Owner:** Approve commit & push of `M8a`, confirm GitHub Actions CI green.
 
 **Test totals:** server `562 tests in 74 files`, shared `1 test in 1 file`, web unit `124 tests in 29 files`, web E2E `201 tests in 28 files`.
+
+## M8b — Ed25519 Signed & Locked Paid Apps, Safe Additive Extensions & Offline License Keys — 2026-12-03
+
+**Built:**
+
+- **Governance & Registry (`T8b.0`):** Closed `M8a` (`4ab1934`) in `docs/reviews/M8a.md`, archived `docs/briefs/M8b.md`, updated `docs/PROJECT_MEMORY.md` & `docs/PROJECT_STATE.md`, and registered `B15`–`B24`, `V113`–`V116`, and `M83`–`M86` in `scripts/verify-gate.mjs` (`714` scenarios).
+- **Shared Contracts (`T8b.1`):** Extended `packages/shared/src/packages.ts`, `metadata.ts`, `scripting.ts`, `sequences.ts`, `rules.ts`, `actions.ts`, `wizards.ts`, `workflows.ts`, `print-templates.ts`, `analytics.ts`, `jobs.ts`, and `errors.ts` with `SmappSignatureSchema`, `getSmappSigningPayload`, sealed `SmappScriptSchema`, `SmappLicensePayloadSchema`, `SmappLicenseTokenSchema`, `AppLicenseDtoSchema`, `UpsertAppLicenseInputSchema`, optional lock/managed DTO flags, and 7 M8b error codes.
+- **Server Engine & CLIs (`T8b.2`):** Added migration `023_signed_locked_packages.ts` (`_sys_app_licenses`, `is_locked`, `publisher_key_id`, `publisher_name`, `requires_license`, `package_managed`, `sealed`), `PACKAGE_TRUSTED_PUBLIC_KEYS` config parsing, `apps/server/src/packages/{crypto,licenses,locks}.ts`, lock enforcement across M2 rebuilds and all metadata services (allowing `package_managed = false` additive customer extensions), `exporter.ts`/`planner.ts`/`applier.ts` signature & license verification, license CRUD routes, publisher CLIs (`package:keygen`, `package:sign`, `package:license`), and `apps/server/test/m8b.signed-locked.gate.test.ts` (`B15`–`B24`).
+- **Web Builder UI & E2E (`T8b.3`–`T8b.4`):** Updated `lib/api/packages.ts`, `query-keys.ts`, `PackageImportCard.tsx` (signature & locked badges + license token input), added `PackageLicensesCard.tsx` on `/builder/packages`, added locked/vendor-managed/sealed badges and read-only guards across Builder (`builder-apps.tsx`, `builder-models.tsx`, `builder-model-detail.tsx`, `builder-script-editor.tsx`, `ModelRulesCard.tsx`, `ModelActionsCard.tsx`) with EN/AR translations, and added `apps/web/src/test/m8b.gate.test.tsx` (`V113`–`V116`) & `apps/web/e2e/m8b.signed-locked.spec.ts` (`M83`–`M86`).
+
+**Tested:**
+
+- `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` — passed (`714/714` scenarios, `0` violations).
+- `pnpm --filter @erp/shared test && pnpm --filter @erp/server exec vitest run --maxWorkers=2 && TZ=Pacific/Auckland pnpm --filter web test` — passed (`1` shared in `1` file, `572` server in `75` files, `128` web unit in `30` files).
+- Fresh-Postgres Playwright E2E: `205 passed (7.2m)`, `0` flaky; `e2e/m8b.signed-locked.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` — `8 passed`.
+
+**Decisions made:** (also added to `docs/decisions.md`? yes)
+
+- Zero new npm dependencies (`node:crypto` Ed25519), `PACKAGE_TRUSTED_PUBLIC_KEYS`, `getSmappSigningPayload`, `package_managed` lock enforcement with additive customer extensions, and offline license verification.

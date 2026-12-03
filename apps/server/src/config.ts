@@ -49,6 +49,43 @@ const devUsersEnvSchema = z
     return res.data;
   });
 
+export const TrustedPublicKeySchema = z.object({
+  keyId: z.string().trim().min(1),
+  publisher: z.string().trim().min(1),
+  publicKeyPem: z.string().trim().min(1),
+});
+export type TrustedPublicKey = z.infer<typeof TrustedPublicKeySchema>;
+
+const trustedPublicKeysEnvSchema = z
+  .string()
+  .optional()
+  .transform((raw, ctx): TrustedPublicKey[] => {
+    if (raw === undefined || raw.trim() === "") {
+      return [];
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "PACKAGE_TRUSTED_PUBLIC_KEYS must be valid JSON",
+      });
+      return z.NEVER;
+    }
+    const res = z.array(TrustedPublicKeySchema).safeParse(parsed);
+    if (!res.success) {
+      for (const issue of res.error.issues) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `PACKAGE_TRUSTED_PUBLIC_KEYS${issue.path.length > 0 ? `.${issue.path.join(".")}` : ""}: ${issue.message}`,
+        });
+      }
+      return z.NEVER;
+    }
+    return res.data;
+  });
+
 const booleanEnvSchema = z
   .enum(["true", "false"])
   .optional()
@@ -139,6 +176,7 @@ const envSchema = z
       .enum(["true", "false"])
       .optional()
       .transform((v) => (v === undefined ? true : v === "true")),
+    PACKAGE_TRUSTED_PUBLIC_KEYS: trustedPublicKeysEnvSchema,
   })
   .transform((data) => ({
     ...data,

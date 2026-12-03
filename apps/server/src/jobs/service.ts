@@ -12,6 +12,7 @@ import {
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { JobError } from "./errors.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,6 +58,7 @@ function toScheduledJobDto(row: {
   company_id: string | null;
   payload: Record<string, unknown>;
   max_attempts: number;
+  package_managed?: boolean;
   enabled: boolean;
   last_run_at: Date | null;
   next_run_at: Date;
@@ -79,6 +81,7 @@ function toScheduledJobDto(row: {
     companyId: row.company_id,
     payload: row.payload && typeof row.payload === "object" ? row.payload : {},
     maxAttempts: row.max_attempts,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     lastRunAt: row.last_run_at ? row.last_run_at.toISOString() : null,
     nextRunAt: row.next_run_at.toISOString(),
@@ -408,6 +411,8 @@ export class JobService {
       throw new JobError("SCHEDULE_NOT_FOUND", `Schedule "${scheduleId}" not found`, 404);
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "schedule");
+
     if (existing.revision !== input.baseRevision) {
       throw new JobError(
         "PLAN_STALE",
@@ -458,14 +463,19 @@ export class JobService {
   }
 
   async deleteSchedule(scheduleId: string): Promise<void> {
-    const res = await this.db
-      .deleteFrom("_sys_scheduled_jobs")
+    const existing = await this.db
+      .selectFrom("_sys_scheduled_jobs")
+      .select(["id", "package_managed"])
       .where("id", "=", scheduleId)
       .executeTakeFirst();
 
-    if (Number(res.numDeletedRows) === 0) {
+    if (!existing) {
       throw new JobError("SCHEDULE_NOT_FOUND", `Schedule "${scheduleId}" not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "schedule");
+
+    await this.db.deleteFrom("_sys_scheduled_jobs").where("id", "=", scheduleId).execute();
   }
 
   async runScheduleNow(scheduleId: string, actorId: string | null): Promise<JobDto> {

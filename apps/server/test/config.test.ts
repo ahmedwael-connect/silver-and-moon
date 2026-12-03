@@ -48,6 +48,7 @@ describe("loadConfig", () => {
       S3_ACCESS_KEY_ID: undefined,
       S3_SECRET_ACCESS_KEY: undefined,
       S3_FORCE_PATH_STYLE: true,
+      PACKAGE_TRUSTED_PUBLIC_KEYS: [],
     });
   });
 

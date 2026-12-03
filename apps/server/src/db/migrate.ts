@@ -22,6 +22,7 @@ import { searchExtensionsMigration } from "./migrations/019_search_extensions.js
 import { indexesAndDashboardsMigration } from "./migrations/020_indexes_and_dashboards.js";
 import { integrationsMigration } from "./migrations/021_integrations.js";
 import { packagesMigration } from "./migrations/022_packages.js";
+import { signedLockedPackagesMigration } from "./migrations/023_signed_locked_packages.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -46,6 +47,7 @@ const migrations: Record<string, Migration> = {
   "020_indexes_and_dashboards": indexesAndDashboardsMigration,
   "021_integrations": integrationsMigration,
   "022_packages": packagesMigration,
+  "023_signed_locked_packages": signedLockedPackagesMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

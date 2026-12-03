@@ -7,6 +7,7 @@ import {
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../../db/client.js";
+import { assertAppUnlocked } from "../../packages/locks.js";
 import { MetadataError } from "../errors.js";
 import { generateId } from "../ids.js";
 import { validateApiName } from "../names.js";
@@ -65,6 +66,8 @@ export async function renameApp(
     if (!existing) {
       throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
     }
+
+    await assertAppUnlocked(trx, appId, "rename");
 
     const nextApiName = apiName ?? existing.apiName;
     const nextLabel = label ?? existing.label;

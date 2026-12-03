@@ -3,6 +3,7 @@ import type { DbClient } from "../db/client.js";
 import { MetadataError } from "../metadata/errors.js";
 import { validateFieldDefinition } from "../metadata/field-types.js";
 import { generateId } from "../metadata/ids.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { WizardError } from "./errors.js";
 
 function mapPgCode(err: unknown): string | undefined {
@@ -31,6 +32,7 @@ function toWizardDto(row: {
   submit_label: string | null;
   fields: WizardField[];
   allowed_roles: string[];
+  package_managed?: boolean;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -48,6 +50,7 @@ function toWizardDto(row: {
     submitLabel: row.submit_label,
     fields: Array.isArray(row.fields) ? row.fields : [],
     allowedRoles: Array.isArray(row.allowed_roles) ? row.allowed_roles : [],
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -255,6 +258,8 @@ export class WizardService {
       throw new WizardError("WIZARD_NOT_FOUND", `Wizard "${id}" was not found`, 404);
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "wizard");
+
     if (existing.revision !== input.baseRevision) {
       throw new WizardError(
         "PLAN_STALE",
@@ -303,14 +308,18 @@ export class WizardService {
   }
 
   async deleteWizard(id: string): Promise<void> {
-    const deleted = await this.db
-      .deleteFrom("_sys_wizards")
+    const existing = await this.db
+      .selectFrom("_sys_wizards")
+      .select(["id", "package_managed"])
       .where("id", "=", id)
-      .returning(["id"])
       .executeTakeFirst();
 
-    if (!deleted) {
+    if (!existing) {
       throw new WizardError("WIZARD_NOT_FOUND", `Wizard "${id}" was not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "wizard");
+
+    await this.db.deleteFrom("_sys_wizards").where("id", "=", id).execute();
   }
 }

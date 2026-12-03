@@ -1,6 +1,15 @@
 import { TEST_DEV_TOKEN } from "@erp/shared/routes";
 import { defineConfig } from "@playwright/test";
 
+const E2E_TRUSTED_PUBLISHER_KEYS = JSON.stringify([
+  {
+    keyId: "pub_e2e_f0281bcd",
+    publisher: "Silver & Moon E2E",
+    publicKeyPem:
+      "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9pJBB6/mC7FLQnHnJ4+QviM4oH+JWmuOOd2mglUtiII=\n-----END PUBLIC KEY-----\n",
+  },
+]);
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
@@ -27,6 +36,8 @@ export default defineConfig({
         LOGIN_IP_MAX_ATTEMPTS: "200",
         JOB_WORKER_ENABLED: "true",
         JOB_POLL_INTERVAL_MS: "500",
+        PACKAGE_TRUSTED_PUBLIC_KEYS:
+          process.env.PACKAGE_TRUSTED_PUBLIC_KEYS ?? E2E_TRUSTED_PUBLISHER_KEYS,
       },
     },
     {

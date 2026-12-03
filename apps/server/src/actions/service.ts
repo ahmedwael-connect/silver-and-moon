@@ -11,6 +11,7 @@ import {
 } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { ActionError } from "./errors.js";
 
 const SYSTEM_FIELD_NAMES = new Set([
@@ -59,6 +60,7 @@ function toActionDto(row: {
   confirm_title: string | null;
   confirm_message: string | null;
   position: number;
+  package_managed?: boolean;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -81,6 +83,7 @@ function toActionDto(row: {
     confirmTitle: row.confirm_title,
     confirmMessage: row.confirm_message,
     position: row.position,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -298,6 +301,8 @@ export class ActionService {
       throw new ActionError("ACTION_NOT_FOUND", `Action "${actionId}" was not found`, 404);
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "action");
+
     const { activeFieldNames } = await this.getActiveModelAndFields(existing.model_id);
     if (input.scriptId !== undefined) {
       await this.validateActionScript(input.scriptId, existing.app_id);
@@ -345,13 +350,18 @@ export class ActionService {
   }
 
   async deleteAction(actionId: string): Promise<void> {
-    const res = await this.db
-      .deleteFrom("_sys_actions")
+    const existing = await this.db
+      .selectFrom("_sys_actions")
+      .select(["id", "package_managed"])
       .where("id", "=", actionId)
       .executeTakeFirst();
 
-    if (res.numDeletedRows === 0n) {
+    if (!existing) {
       throw new ActionError("ACTION_NOT_FOUND", `Action "${actionId}" was not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "action");
+
+    await this.db.deleteFrom("_sys_actions").where("id", "=", actionId).execute();
   }
 }

@@ -134,7 +134,7 @@ export function ModelRulesCard({ modelId, fields }: ModelRulesCardProps): ReactE
                     type="button"
                     size="sm"
                     variant={r.enabled ? "default" : "outline"}
-                    disabled={busyId === r.id}
+                    disabled={busyId === r.id || Boolean(r.packageManaged)}
                     data-testid={`toggle-rule-${r.name}`}
                     onClick={() => void handleToggleEnabled(r)}
                   >
@@ -144,6 +144,7 @@ export function ModelRulesCard({ modelId, fields }: ModelRulesCardProps): ReactE
                     type="button"
                     size="sm"
                     variant="ghost"
+                    disabled={Boolean(r.packageManaged)}
                     aria-label={t("builder.rules.editAria", { name: r.label })}
                     data-testid={`edit-rule-${r.name}`}
                     onClick={() => {
@@ -157,6 +158,7 @@ export function ModelRulesCard({ modelId, fields }: ModelRulesCardProps): ReactE
                     type="button"
                     size="sm"
                     variant="ghost"
+                    disabled={Boolean(r.packageManaged)}
                     aria-label={t("builder.rules.deleteAria", { name: r.label })}
                     data-testid={`delete-rule-${r.name}`}
                     onClick={() => setDeletingRule(r)}

@@ -269,6 +269,7 @@ export const ScheduledJobDtoSchema = z.object({
   companyId: z.string().uuid().nullable(),
   payload: z.record(z.string(), z.unknown()),
   maxAttempts: z.number().int().min(1),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   lastRunAt: z.string().nullable(),
   nextRunAt: z.string(),

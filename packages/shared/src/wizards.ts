@@ -55,6 +55,7 @@ export const WizardDtoSchema = z.object({
   submitLabel: z.string().nullable(),
   fields: z.array(WizardFieldSchema),
   allowedRoles: z.array(z.string()),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
   createdBy: z.string().nullable(),

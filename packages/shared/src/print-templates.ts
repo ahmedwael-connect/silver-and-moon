@@ -329,6 +329,7 @@ export const PrintTemplateDtoSchema = z.object({
   direction: PrintDirectionSchema,
   htmlBody: z.string(),
   css: z.string(),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().positive(),
   createdBy: z.string().nullable(),

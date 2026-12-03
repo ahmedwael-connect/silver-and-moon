@@ -1,6 +1,7 @@
 import { CreateModelIndexInputSchema, type ModelIndexDto } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { MetadataError } from "./errors.js";
 import { generateId, physicalColumnName } from "./ids.js";
 import { type DbExecutor, getModelWithFields, insertChangeLog } from "./repository.js";
@@ -170,6 +171,7 @@ export class ModelIndexService {
         .map((fid) => fieldApiNameById.get(fid))
         .filter((name): name is string => name !== undefined),
       isUnique: row.is_unique,
+      packageManaged: row.package_managed,
       createdBy: row.created_by,
       createdAt: row.created_at.toISOString(),
     }));
@@ -203,6 +205,8 @@ export class ModelIndexService {
       if (!row) {
         throw new MetadataError("INDEX_NOT_FOUND", `Index "${indexId}" not found.`);
       }
+
+      assertPackageItemUnlocked(row.package_managed, "index");
 
       await sql`DROP INDEX IF EXISTS ${sql.id(model.physicalSchema, row.physical_name)}`.execute(
         trx,

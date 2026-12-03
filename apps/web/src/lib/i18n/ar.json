@@ -616,7 +616,9 @@
         "unsavedTitle": "تغييرات غير محفوظة",
         "unsavedBody": "لديك تغييرات غير محفوظة في هذا البرنامج النصي. هل تريد المغادرة دون حفظ؟",
         "stay": "البقاء",
-        "discard": "تجاهل التغييرات"
+        "discard": "تجاهل التغييرات",
+        "sealedNotice": "هذا البرنامج النصي مختوم من الناشر. شيفرته المصدرية محمية وللقراءة فقط.",
+        "lockedNotice": "هذا البرنامج النصي مُدار من قِبل تطبيق مقفل ولا يمكن تعديله أو حذفه."
       },
       "tabs": {
         "test": "منفذ الاختبار",
@@ -1007,6 +1009,23 @@
       "navLabel": "الحزم",
       "heading": "حزم التطبيقات",
       "subtitle": "تصدير التطبيقات كحزم .smapp محمولة وتطبيق ترقيات إضافية آمنة ومؤرخة بالإصدارات.",
+      "lockedBadge": "مقفل",
+      "vendorManagedBadge": "مُدار من الناشر",
+      "sealedBadge": "مختوم",
+      "signatureStatus": {
+        "unsigned": "غير موقّعة",
+        "verified": "موقّعة وموثوقة",
+        "invalid": "توقيع غير صالح",
+        "untrusted_key": "مفتاح غير موثوق"
+      },
+      "licenseStatus": {
+        "not_required": "غير مطلوب",
+        "valid": "ترخيص صالح",
+        "missing": "الترخيص مفقود",
+        "invalid": "ترخيص غير صالح",
+        "expired": "ترخيص منتهي",
+        "company_limit_exceeded": "تجاوز حد الشركات"
+      },
       "modes": {
         "install": "تثبيت",
         "upgrade": "ترقية"
@@ -1055,7 +1074,38 @@
         "applyPermissions": "تطبيق قوالب صلاحيات الأدوار (غير مدمّر)",
         "apply": "تطبيق الحزمة",
         "applying": "جارٍ التطبيق...",
-        "appliedToast": "تم تطبيق {{app}} الإصدار {{version}}."
+        "appliedToast": "تم تطبيق {{app}} الإصدار {{version}}.",
+        "lockedPaidApp": "تطبيق مدفوع مقفل",
+        "publisherLabel": "الناشر: {{publisher}}",
+        "licenseTokenLabel": "رمز الترخيص غير المتصل (JSON)",
+        "licenseTokenPlaceholder": "الصق JSON رمز الترخيص الموقّع...",
+        "invalidLicenseJson": "صيغة JSON لرمز الترخيص غير صالحة.",
+        "verifyLicenseBtn": "التحقق من الترخيص"
+      },
+      "licenses": {
+        "title": "تراخيص التطبيقات غير المتصلة",
+        "description": "تثبيت أو تجديد أو إزالة مفاتيح الترخيص غير المتصلة للتطبيقات المدفوعة.",
+        "appLabel": "التطبيق المرخّص",
+        "tokenLabel": "رمز الترخيص (JSON)",
+        "installBtn": "تثبيت / تجديد الترخيص",
+        "saving": "جارٍ حفظ الترخيص...",
+        "appRequired": "يرجى اختيار تطبيق.",
+        "invalidToken": "صيغة JSON لرمز الترخيص غير صالحة.",
+        "savedToast": "تم تثبيت الترخيص لتطبيق {{app}} ({{licensee}}).",
+        "removedToast": "تمت إزالة الترخيص.",
+        "empty": "لا توجد تراخيص غير متصلة مثبتة.",
+        "tableRegionLabel": "جدول التراخيص غير المتصلة المثبتة",
+        "perpetual": "دائم",
+        "unlimited": "غير محدود",
+        "removeAriaLabel": "إزالة الترخيص لتطبيق {{app}}",
+        "columns": {
+          "app": "التطبيق",
+          "licensee": "المرخّص له",
+          "status": "الحالة",
+          "expiresAt": "تاريخ الانتهاء",
+          "maxCompanies": "الحد الأقصى للشركات",
+          "actions": "إجراءات"
+        }
       },
       "history": {
         "title": "سجل التثبيت والترقية",
@@ -1784,7 +1834,14 @@
     "PACKAGE_DOWNGRADE_BLOCKED": "تم حظر الرجوع إلى إصدار أقدم من الحزمة.",
     "PACKAGE_CONFIRMATION_REQUIRED": "يرجى تأكيد تحذيرات الحزمة قبل التطبيق.",
     "PACKAGE_SCOPE_CONFLICT": "يتعارض أحد النماذج في الحزمة مع نطاق النموذج الحالي.",
-    "PACKAGE_NOT_FOUND": "سجل الحزمة غير موجود."
+    "PACKAGE_NOT_FOUND": "سجل الحزمة غير موجود.",
+    "APP_LOCKED": "ينتمي هذا العنصر إلى تطبيق مدفوع مقفل ولا يمكن تعديله أو حذفه.",
+    "PACKAGE_SIGNATURE_INVALID": "توقيع Ed25519 للحزمة غير صالح.",
+    "PACKAGE_KEY_UNTRUSTED": "مفتاح توقيع الحزمة غير مدرج في مفاتيح الناشرين الموثوقة.",
+    "PACKAGE_PUBLISHER_MISMATCH": "توقيع الترقية لا يطابق ناشر التطبيق المثبّت.",
+    "PACKAGE_LICENSE_REQUIRED": "مطلوب مفتاح ترخيص غير متصل صالح لهذا التطبيق.",
+    "PACKAGE_LICENSE_INVALID": "مفتاح الترخيص غير المتصل غير صالح.",
+    "PACKAGE_LICENSE_EXPIRED": "انتهت صلاحية مفتاح الترخيص غير المتصل."
   },
   "records": {
     "archive": "أرشفة",

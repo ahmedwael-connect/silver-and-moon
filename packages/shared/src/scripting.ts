@@ -47,6 +47,8 @@ export const ScriptDtoSchema = z.object({
   trigger: ScriptTriggerSchema,
   watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
   sourceTs: z.string(),
+  sealed: z.boolean().optional(),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
   createdBy: z.string().nullable(),

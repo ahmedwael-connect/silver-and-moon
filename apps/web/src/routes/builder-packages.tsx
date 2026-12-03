@@ -6,8 +6,9 @@ import { PageLoading } from "@/components/state/PageLoading";
 import { PackageExportCard } from "@/features/builder/packages/PackageExportCard";
 import { PackageHistoryTable } from "@/features/builder/packages/PackageHistoryTable";
 import { PackageImportCard } from "@/features/builder/packages/PackageImportCard";
+import { PackageLicensesCard } from "@/features/builder/packages/PackageLicensesCard";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
-import { listPackageHistory } from "@/lib/api/packages";
+import { listAppLicenses, listPackageHistory } from "@/lib/api/packages";
 import { queryKeys } from "@/lib/query-keys";
 
 export function BuilderPackagesPage(): ReactElement {
@@ -18,8 +19,12 @@ export function BuilderPackagesPage(): ReactElement {
     queryKey: queryKeys.meta.packagesHistory(),
     queryFn: () => listPackageHistory(),
   });
+  const licensesQuery = useQuery({
+    queryKey: queryKeys.meta.packagesLicenses(),
+    queryFn: () => listAppLicenses(),
+  });
 
-  if (overviewQuery.isPending || historyQuery.isPending) {
+  if (overviewQuery.isPending || historyQuery.isPending || licensesQuery.isPending) {
     return <PageLoading />;
   }
 
@@ -31,9 +36,14 @@ export function BuilderPackagesPage(): ReactElement {
     return <ErrorState error={historyQuery.error} onRetry={() => void historyQuery.refetch()} />;
   }
 
+  if (licensesQuery.isError) {
+    return <ErrorState error={licensesQuery.error} onRetry={() => void licensesQuery.refetch()} />;
+  }
+
   function handleApplied(): void {
     void queryClient.invalidateQueries({ queryKey: queryKeys.meta.overview() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.meta.packagesHistory() });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.meta.packagesLicenses() });
     void queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
 
@@ -48,6 +58,12 @@ export function BuilderPackagesPage(): ReactElement {
         <PackageExportCard apps={overviewQuery.data.apps} />
         <PackageImportCard onApplied={handleApplied} />
       </div>
+
+      <PackageLicensesCard
+        apps={overviewQuery.data.apps}
+        licenses={licensesQuery.data}
+        onChanged={handleApplied}
+      />
 
       <PackageHistoryTable records={historyQuery.data} />
     </div>

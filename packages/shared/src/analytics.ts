@@ -122,6 +122,7 @@ export const DashboardDtoSchema = z.object({
   description: z.string().nullable(),
   widgets: z.array(DashboardWidgetSchema),
   allowedRoles: z.array(RoleNameSchema),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
   createdBy: z.string().nullable(),
@@ -171,6 +172,7 @@ export const ModelIndexDtoSchema = z.object({
   fieldIds: z.array(z.string()),
   fieldApiNames: z.array(ApiNameSchema),
   isUnique: z.boolean(),
+  packageManaged: z.boolean().optional(),
   createdBy: z.string().nullable(),
   createdAt: z.string(),
 });

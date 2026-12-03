@@ -1,7 +1,7 @@
 # Milestone Review — M8a: App Packaging, Export/Import & Safe Versioned Upgrades
 
 **Date:** 2026-12-03  
-**Verdict:** `accepted pending CI`
+**Verdict:** `accepted` (CI green on `4ab1934`)
 
 ---
 

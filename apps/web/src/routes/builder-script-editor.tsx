@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Lock, Save, Trash2 } from "lucide-react";
 import {
   lazy,
   type ReactElement,
@@ -239,6 +239,7 @@ export function BuilderScriptEditorPage(): ReactElement {
   const modelInfo = savedScript.modelId
     ? appInfo?.models.find((m) => m.id === savedScript.modelId)
     : undefined;
+  const isLockedScript = Boolean(savedScript.packageManaged) || Boolean(savedScript.sealed);
 
   return (
     <div className="space-y-6">
@@ -257,6 +258,7 @@ export function BuilderScriptEditorPage(): ReactElement {
             <Input
               aria-label={t("builder.scripts.fields.label")}
               value={label}
+              disabled={isLockedScript}
               onChange={(e) => setLabel(e.target.value)}
               className="h-9 w-64 text-base font-semibold"
             />
@@ -266,6 +268,14 @@ export function BuilderScriptEditorPage(): ReactElement {
             <Badge variant="outline" dir="ltr" className="font-mono">
               {formatRevisionTag(savedScript.revision)}
             </Badge>
+            {isLockedScript && (
+              <Badge data-testid="script-locked-badge" variant="secondary">
+                <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                {savedScript.sealed
+                  ? t("builder.packages.sealedBadge")
+                  : t("builder.packages.vendorManagedBadge")}
+              </Badge>
+            )}
             {dirty && (
               <Badge
                 variant="outline"
@@ -290,13 +300,18 @@ export function BuilderScriptEditorPage(): ReactElement {
             <input
               type="checkbox"
               checked={enabled}
+              disabled={isLockedScript}
               onChange={(e) => setEnabled(e.target.checked)}
               className="h-4 w-4 rounded border-input"
             />
             <span>{t("builder.scripts.fields.enabled")}</span>
           </label>
 
-          <Button type="button" onClick={() => void handleSave()} disabled={saving || !dirty}>
+          <Button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving || !dirty || isLockedScript}
+          >
             <Save className="me-2 h-4 w-4" aria-hidden="true" />
             {saving ? t("common.saving") : t("common.save")}
           </Button>
@@ -305,6 +320,7 @@ export function BuilderScriptEditorPage(): ReactElement {
             type="button"
             variant="destructive"
             size="icon"
+            disabled={isLockedScript}
             aria-label={t("builder.scripts.editor.deleteButton")}
             onClick={() => setDeleteOpen(true)}
           >
@@ -323,6 +339,20 @@ export function BuilderScriptEditorPage(): ReactElement {
             onChange={(e) => setWatchFieldsRaw(e.target.value)}
             placeholder={t("builder.scripts.watchFieldsPlaceholder")}
           />
+        </div>
+      )}
+
+      {isLockedScript && (
+        <div
+          data-testid="sealed-script-notice"
+          className="flex items-center gap-2 rounded-md border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
+        >
+          <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            {savedScript.sealed
+              ? t("builder.scripts.editor.sealedNotice")
+              : t("builder.scripts.editor.lockedNotice")}
+          </span>
         </div>
       )}
 
@@ -367,6 +397,7 @@ export function BuilderScriptEditorPage(): ReactElement {
               value={sourceTs}
               onChange={setSourceTs}
               dts={typesQuery.data?.dts}
+              readOnly={isLockedScript}
               onSaveShortcut={() => void handleSave()}
             />
           </Suspense>

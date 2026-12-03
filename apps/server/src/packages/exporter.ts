@@ -67,12 +67,16 @@ export async function exportAppPackage(
 
   const app = await db
     .selectFrom("_sys_apps")
-    .select(["id", "api_name", "label", "version"])
+    .select(["id", "api_name", "label", "version", "is_locked"])
     .where("id", "=", appId)
     .executeTakeFirst();
 
   if (!app) {
     throw new PackageError("APP_NOT_FOUND", `App "${appId}" not found`);
+  }
+
+  if (app.is_locked) {
+    throw new PackageError("APP_LOCKED", `Cannot export locked app "${app.api_name}"`);
   }
 
   const modelRows = await db

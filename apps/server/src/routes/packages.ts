@@ -1,10 +1,16 @@
-import type { ExportPackageInput, PackageApplyInput, PackagePlanInput } from "@erp/shared";
+import type {
+  ExportPackageInput,
+  PackageApplyInput,
+  PackagePlanInput,
+  UpsertAppLicenseInput,
+} from "@erp/shared";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
 import { applyAppPackage } from "../packages/applier.js";
 import { exportAppPackage } from "../packages/exporter.js";
 import { listPackageHistory } from "../packages/history.js";
+import { deleteAppLicense, listAppLicenses, upsertAppLicense } from "../packages/licenses.js";
 import { planAppPackage } from "../packages/planner.js";
 
 export async function registerPackageRoutes(
@@ -47,5 +53,30 @@ export async function registerPackageRoutes(
       ...(parsedLimit !== undefined && Number.isFinite(parsedLimit) ? { limit: parsedLimit } : {}),
     });
     return reply.status(200).send({ data });
+  });
+
+  app.get("/meta/packages/licenses", { preHandler: adminPreHandlers }, async (_request, reply) => {
+    const data = await listAppLicenses(db);
+    return reply.status(200).send({ data });
+  });
+
+  app.put<{
+    Params: { appId: string };
+    Body: UpsertAppLicenseInput;
+  }>("/meta/apps/:appId/license", { preHandler: adminPreHandlers }, async (request, reply) => {
+    const license = await upsertAppLicense(
+      db,
+      request.params.appId,
+      request.body ?? ({} as UpsertAppLicenseInput),
+      request.user?.id ?? null,
+    );
+    return reply.status(200).send(license);
+  });
+
+  app.delete<{
+    Params: { appId: string };
+  }>("/meta/apps/:appId/license", { preHandler: adminPreHandlers }, async (request, reply) => {
+    await deleteAppLicense(db, request.params.appId);
+    return reply.status(200).send({ deleted: true });
   });
 }

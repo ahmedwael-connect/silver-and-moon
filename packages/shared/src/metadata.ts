@@ -77,6 +77,10 @@ export interface AppDto {
   label: string;
   version: string;
   physicalSchema: string;
+  isLocked?: boolean;
+  publisherKeyId?: string | null;
+  publisherName?: string | null;
+  requiresLicense?: boolean;
   createdAt: string;
 }
 
@@ -101,6 +105,7 @@ export interface FieldDto {
   position: number;
   status: string;
   physicalColumn: string;
+  packageManaged?: boolean;
   createdAt: string;
   relation?: RelationDto;
 }
@@ -137,6 +142,7 @@ export interface ModelDto {
   settings?: ModelSettings;
   physicalSchema: string;
   physicalTable: string;
+  packageManaged?: boolean;
   createdAt: string;
 }
 
@@ -179,12 +185,17 @@ export interface OverviewModelDto {
   scope: ModelScope;
   revision: number;
   fieldCount: number;
+  packageManaged?: boolean;
 }
 
 export interface OverviewAppDto {
   id: string;
   apiName: string;
   label: string;
+  isLocked?: boolean;
+  publisherKeyId?: string | null;
+  publisherName?: string | null;
+  requiresLicense?: boolean;
   models: OverviewModelDto[];
 }
 
@@ -198,6 +209,10 @@ export const AppDtoSchema = z.object({
   label: z.string(),
   version: z.string(),
   physicalSchema: z.string(),
+  isLocked: z.boolean().optional(),
+  publisherKeyId: z.string().nullable().optional(),
+  publisherName: z.string().nullable().optional(),
+  requiresLicense: z.boolean().optional(),
   createdAt: z.string(),
 });
 
@@ -222,6 +237,7 @@ export const FieldDtoSchema = z.object({
   position: z.number(),
   status: z.string(),
   physicalColumn: z.string(),
+  packageManaged: z.boolean().optional(),
   createdAt: z.string(),
   relation: RelationDtoSchema.optional(),
 });
@@ -237,6 +253,7 @@ export const ModelWithFieldsDtoSchema = z.object({
   settings: ModelSettingsSchema.optional().default({}),
   physicalSchema: z.string(),
   physicalTable: z.string(),
+  packageManaged: z.boolean().optional(),
   createdAt: z.string(),
   fields: z.array(FieldDtoSchema),
 });
@@ -276,12 +293,17 @@ export const OverviewModelDtoSchema = z.object({
   scope: ModelScopeSchema,
   revision: z.number(),
   fieldCount: z.number(),
+  packageManaged: z.boolean().optional(),
 });
 
 export const OverviewAppDtoSchema = z.object({
   id: z.string(),
   apiName: z.string(),
   label: z.string(),
+  isLocked: z.boolean().optional(),
+  publisherKeyId: z.string().nullable().optional(),
+  publisherName: z.string().nullable().optional(),
+  requiresLicense: z.boolean().optional(),
   models: z.array(OverviewModelDtoSchema),
 });
 

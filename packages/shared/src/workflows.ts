@@ -26,6 +26,7 @@ export const WorkflowDtoSchema = z.object({
   initialState: z.string().min(1),
   lockedStates: z.array(z.string().min(1)),
   transitions: z.array(WorkflowTransitionSchema),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
   createdBy: z.string().nullable(),

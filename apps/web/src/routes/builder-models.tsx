@@ -1,6 +1,6 @@
 import { API_NAME_PATTERN } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Plus } from "lucide-react";
+import { Lock, Pencil, Plus } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -111,7 +111,15 @@ export function BuilderModelsPage(): ReactElement {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{currentApp.label}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{currentApp.label}</h1>
+            {currentApp.isLocked && (
+              <Badge data-testid="app-locked-badge" variant="secondary">
+                <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                {t("builder.packages.lockedBadge")}
+              </Badge>
+            )}
+          </div>
           <p className="font-mono text-xs text-muted-foreground">{currentApp.apiName}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -119,6 +127,7 @@ export function BuilderModelsPage(): ReactElement {
             type="button"
             variant="outline"
             data-testid="rename-app-btn"
+            disabled={Boolean(currentApp.isLocked)}
             onClick={openRenameDialog}
           >
             <Pencil className="me-2 h-4 w-4" aria-hidden="true" />

@@ -10,6 +10,7 @@ import {
 import { sql } from "kysely";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { WorkflowError } from "./errors.js";
 
 function toIso(value: unknown): string {
@@ -53,6 +54,7 @@ export class WorkflowService {
         "w.initial_state",
         "w.locked_states",
         "w.transitions",
+        "w.package_managed",
         "w.enabled",
         "w.revision",
         "w.created_by",
@@ -77,6 +79,7 @@ export class WorkflowService {
       initialState: row.initial_state,
       lockedStates: Array.isArray(row.locked_states) ? row.locked_states : [],
       transitions: Array.isArray(row.transitions) ? row.transitions : [],
+      packageManaged: row.package_managed,
       enabled: row.enabled,
       revision: row.revision,
       createdBy: row.created_by,
@@ -209,9 +212,13 @@ export class WorkflowService {
 
       const existing = await trx
         .selectFrom("_sys_workflows")
-        .select(["id", "revision"])
+        .select(["id", "revision", "package_managed"])
         .where("model_id", "=", modelId)
         .executeTakeFirst();
+
+      if (existing) {
+        assertPackageItemUnlocked(existing.package_managed, "workflow");
+      }
 
       if (existing) {
         if (input.baseRevision !== undefined && input.baseRevision !== existing.revision) {
@@ -309,19 +316,23 @@ export class WorkflowService {
       throw new WorkflowError("MODEL_NOT_FOUND", `Model "${modelId}" not found`, 404);
     }
 
-    const deleted = await this.db
-      .deleteFrom("_sys_workflows")
+    const existing = await this.db
+      .selectFrom("_sys_workflows")
+      .select(["id", "package_managed"])
       .where("model_id", "=", modelId)
-      .returning("id")
       .executeTakeFirst();
 
-    if (!deleted) {
+    if (!existing) {
       throw new WorkflowError(
         "WORKFLOW_NOT_FOUND",
         `No workflow configured for model "${modelId}"`,
         404,
       );
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "workflow");
+
+    await this.db.deleteFrom("_sys_workflows").where("model_id", "=", modelId).execute();
 
     this.cache.invalidate(modelId);
   }

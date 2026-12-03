@@ -616,7 +616,9 @@
         "unsavedTitle": "Unsaved script changes",
         "unsavedBody": "You have unsaved changes in this script. Leave without saving?",
         "stay": "Stay",
-        "discard": "Discard changes"
+        "discard": "Discard changes",
+        "sealedNotice": "This script is sealed by the publisher. Its source code is protected and read-only.",
+        "lockedNotice": "This script is vendor-managed by a locked app and cannot be modified or deleted."
       },
       "tabs": {
         "test": "Test Runner",
@@ -1007,6 +1009,23 @@
       "navLabel": "Packages",
       "heading": "App packages",
       "subtitle": "Export applications as portable .smapp bundles and apply safe, additive versioned upgrades.",
+      "lockedBadge": "Locked",
+      "vendorManagedBadge": "Vendor-managed",
+      "sealedBadge": "Sealed",
+      "signatureStatus": {
+        "unsigned": "Unsigned",
+        "verified": "Verified",
+        "invalid": "Invalid Signature",
+        "untrusted_key": "Untrusted Key"
+      },
+      "licenseStatus": {
+        "not_required": "Not Required",
+        "valid": "License Valid",
+        "missing": "License Missing",
+        "invalid": "License Invalid",
+        "expired": "License Expired",
+        "company_limit_exceeded": "Company Limit Exceeded"
+      },
       "modes": {
         "install": "Install",
         "upgrade": "Upgrade"
@@ -1055,7 +1074,38 @@
         "applyPermissions": "Apply role permission templates (non-destructive)",
         "apply": "Apply package",
         "applying": "Applying...",
-        "appliedToast": "Applied {{app}} v{{version}}."
+        "appliedToast": "Applied {{app}} v{{version}}.",
+        "lockedPaidApp": "Locked Paid App",
+        "publisherLabel": "Publisher: {{publisher}}",
+        "licenseTokenLabel": "Offline license token (JSON)",
+        "licenseTokenPlaceholder": "Paste signed offline license JSON...",
+        "invalidLicenseJson": "Invalid offline license token JSON.",
+        "verifyLicenseBtn": "Verify license"
+      },
+      "licenses": {
+        "title": "Offline app licenses",
+        "description": "Install, renew, or remove offline Ed25519 license keys for paid applications.",
+        "appLabel": "Licensed app",
+        "tokenLabel": "License token (JSON)",
+        "installBtn": "Install / Renew license",
+        "saving": "Saving license...",
+        "appRequired": "Please select an application.",
+        "invalidToken": "Invalid offline license token JSON.",
+        "savedToast": "Installed license for {{app}} ({{licensee}}).",
+        "removedToast": "License removed.",
+        "empty": "No offline licenses installed.",
+        "tableRegionLabel": "Installed offline licenses table",
+        "perpetual": "Perpetual",
+        "unlimited": "Unlimited",
+        "removeAriaLabel": "Remove license for {{app}}",
+        "columns": {
+          "app": "App",
+          "licensee": "Licensee",
+          "status": "Status",
+          "expiresAt": "Expires",
+          "maxCompanies": "Max companies",
+          "actions": "Actions"
+        }
       },
       "history": {
         "title": "Install & upgrade history",
@@ -1784,7 +1834,14 @@
     "PACKAGE_DOWNGRADE_BLOCKED": "Downgrading to an older package version is blocked.",
     "PACKAGE_CONFIRMATION_REQUIRED": "Confirm the package warnings before applying.",
     "PACKAGE_SCOPE_CONFLICT": "A model in the package conflicts with the existing model scope.",
-    "PACKAGE_NOT_FOUND": "Package record not found."
+    "PACKAGE_NOT_FOUND": "Package record not found.",
+    "APP_LOCKED": "This item belongs to a locked paid app and cannot be modified or deleted.",
+    "PACKAGE_SIGNATURE_INVALID": "The package Ed25519 signature is invalid.",
+    "PACKAGE_KEY_UNTRUSTED": "The package signing key is not in trusted publisher keys.",
+    "PACKAGE_PUBLISHER_MISMATCH": "Upgrade signature does not match the installed app publisher.",
+    "PACKAGE_LICENSE_REQUIRED": "A valid offline license key is required for this app.",
+    "PACKAGE_LICENSE_INVALID": "The offline license key is invalid.",
+    "PACKAGE_LICENSE_EXPIRED": "The offline license key has expired."
   },
   "records": {
     "archive": "Archive",

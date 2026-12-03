@@ -20,6 +20,7 @@ import {
   PostgresQueryCompiler,
   sql,
 } from "kysely";
+import { assertModelChangeAllowed, assertPackageItemUnlocked } from "../../packages/locks.js";
 import { MetadataError } from "../errors.js";
 import {
   fkConstraintName,
@@ -265,6 +266,7 @@ export async function planModelChange(
   db: DbExecutor,
   modelId: string,
   rawSpec: DesiredModelSpec,
+  options?: { allowPackageManaged?: boolean },
 ): Promise<Plan> {
   const currentModel = await getModelWithFields(db, modelId);
   if (!currentModel) {
@@ -275,6 +277,31 @@ export async function planModelChange(
       "MODEL_ARCHIVED",
       `Model "${currentModel.apiName}" is already archived`,
     );
+  }
+
+  if (!options?.allowPackageManaged) {
+    if ("archive" in rawSpec && rawSpec.archive) {
+      assertPackageItemUnlocked(currentModel.packageManaged ?? false, "model");
+    } else {
+      assertModelChangeAllowed(
+        {
+          apiName: currentModel.apiName,
+          label: currentModel.label,
+          packageManaged: currentModel.packageManaged ?? false,
+        },
+        currentModel.fields.map((f) => ({
+          id: f.id,
+          apiName: f.apiName,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+          unique: f.unique,
+          config: f.config,
+          packageManaged: f.packageManaged ?? false,
+        })),
+        rawSpec,
+      );
+    }
   }
 
   const validatedSpec = validateDesiredModelSpec(currentModel, rawSpec);

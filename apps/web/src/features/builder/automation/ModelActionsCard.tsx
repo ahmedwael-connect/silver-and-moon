@@ -150,7 +150,7 @@ export function ModelActionsCard({ appId, modelId, fields }: ModelActionsCardPro
                     type="button"
                     size="sm"
                     variant={a.enabled ? "default" : "outline"}
-                    disabled={busyId === a.id}
+                    disabled={busyId === a.id || Boolean(a.packageManaged)}
                     data-testid={`toggle-action-${a.name}`}
                     onClick={() => void handleToggleEnabled(a)}
                   >
@@ -162,6 +162,7 @@ export function ModelActionsCard({ appId, modelId, fields }: ModelActionsCardPro
                     type="button"
                     size="sm"
                     variant="ghost"
+                    disabled={Boolean(a.packageManaged)}
                     aria-label={t("builder.actions.editAria", { name: a.label })}
                     data-testid={`edit-action-${a.name}`}
                     onClick={() => {
@@ -175,6 +176,7 @@ export function ModelActionsCard({ appId, modelId, fields }: ModelActionsCardPro
                     type="button"
                     size="sm"
                     variant="ghost"
+                    disabled={Boolean(a.packageManaged)}
                     aria-label={t("builder.actions.deleteAria", { name: a.label })}
                     data-testid={`delete-action-${a.name}`}
                     onClick={() => setDeletingAction(a)}

@@ -94,6 +94,7 @@ export const ActionDtoSchema = z.object({
   confirmTitle: z.string().nullable(),
   confirmMessage: z.string().nullable(),
   position: z.number().int(),
+  packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().min(1),
   createdBy: z.string().nullable(),

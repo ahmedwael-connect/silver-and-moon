@@ -13,6 +13,7 @@ import type {
 } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
+import { assertPackageItemUnlocked, SEALED_SOURCE_PLACEHOLDER } from "../packages/locks.js";
 import { compileScriptSource } from "./compiler.js";
 import { ScriptError } from "./errors.js";
 import { runSandboxedScript } from "./runner.js";
@@ -50,6 +51,8 @@ function toScriptDto(row: {
   trigger: ScriptTrigger;
   watch_fields: string[] | null;
   source_ts: string;
+  sealed?: boolean;
+  package_managed?: boolean;
   enabled: boolean;
   revision: number;
   created_by: string | null;
@@ -57,6 +60,7 @@ function toScriptDto(row: {
   created_at: Date;
   updated_at: Date;
 }): ScriptDto {
+  const isSealed = row.sealed ?? false;
   return {
     id: row.id,
     appId: row.app_id,
@@ -65,7 +69,9 @@ function toScriptDto(row: {
     label: row.label,
     trigger: row.trigger,
     watchFields: Array.isArray(row.watch_fields) ? row.watch_fields : null,
-    sourceTs: row.source_ts,
+    sourceTs: isSealed ? SEALED_SOURCE_PLACEHOLDER : row.source_ts,
+    sealed: isSealed,
+    packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
     createdBy: row.created_by,
@@ -93,6 +99,8 @@ export class ScriptService {
         "trigger",
         "watch_fields",
         "source_ts",
+        "sealed",
+        "package_managed",
         "enabled",
         "revision",
         "created_by",
@@ -168,6 +176,8 @@ export class ScriptService {
         "trigger",
         "watch_fields",
         "source_ts",
+        "sealed",
+        "package_managed",
         "enabled",
         "revision",
         "created_by",
@@ -244,6 +254,8 @@ export class ScriptService {
             "trigger",
             "watch_fields",
             "source_ts",
+            "sealed",
+            "package_managed",
             "enabled",
             "revision",
             "created_by",
@@ -295,6 +307,8 @@ export class ScriptService {
     if (!existing) {
       throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "script");
 
     if (existing.revision !== input.baseRevision) {
       throw new ScriptError(
@@ -358,6 +372,8 @@ export class ScriptService {
           "trigger",
           "watch_fields",
           "source_ts",
+          "sealed",
+          "package_managed",
           "enabled",
           "revision",
           "created_by",
@@ -390,21 +406,25 @@ export class ScriptService {
   }
 
   async deleteScript(id: string): Promise<void> {
-    const deleted = await this.db
-      .deleteFrom("_sys_scripts")
+    const existing = await this.db
+      .selectFrom("_sys_scripts")
+      .select(["id", "package_managed"])
       .where("id", "=", id)
-      .returning(["id"])
       .executeTakeFirst();
 
-    if (!deleted) {
+    if (!existing) {
       throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
     }
+
+    assertPackageItemUnlocked(existing.package_managed, "script");
+
+    await this.db.deleteFrom("_sys_scripts").where("id", "=", id).execute();
   }
 
   async listScriptVersions(id: string): Promise<ScriptVersionDto[]> {
     const exists = await this.db
       .selectFrom("_sys_scripts")
-      .select(["id"])
+      .select(["id", "sealed"])
       .where("id", "=", id)
       .executeTakeFirst();
     if (!exists) {
@@ -422,7 +442,7 @@ export class ScriptService {
       id: r.id,
       scriptId: r.script_id,
       revision: r.revision,
-      sourceTs: r.source_ts,
+      sourceTs: exists.sealed ? SEALED_SOURCE_PLACEHOLDER : r.source_ts,
       createdBy: r.created_by,
       createdAt: r.created_at.toISOString(),
     }));
@@ -542,8 +562,14 @@ export class ScriptService {
       throw new ScriptError("SCRIPT_NOT_FOUND", `Script "${id}" not found`, 404);
     }
 
+    if (script.sealed && input.sourceTs !== undefined) {
+      assertPackageItemUnlocked(true, "sealed script");
+    }
+
     const compiledJs =
-      input.sourceTs !== undefined ? await compileScriptSource(input.sourceTs) : script.compiled_js;
+      !script.sealed && input.sourceTs !== undefined
+        ? await compileScriptSource(input.sourceTs)
+        : script.compiled_js;
 
     const runResult = await runSandboxedScript({
       compiledJs,
