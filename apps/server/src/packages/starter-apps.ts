@@ -58,6 +58,65 @@ function loadBundledStarterPackages(): SmappPackage[] {
   return packages;
 }
 
+function sortPackagesTopologically(packages: SmappPackage[]): SmappPackage[] {
+  const byName = new Map<string, SmappPackage>();
+  for (const pkg of packages) {
+    byName.set(pkg.manifest.apiName, pkg);
+  }
+
+  const inDegree = new Map<string, number>();
+  const dependents = new Map<string, string[]>();
+
+  for (const pkg of packages) {
+    const name = pkg.manifest.apiName;
+    const uniqueDeps = new Set(
+      pkg.manifest.dependencies
+        .map((d) => d.appApiName)
+        .filter((dep) => dep !== name && byName.has(dep)),
+    );
+    inDegree.set(name, uniqueDeps.size);
+    for (const dep of uniqueDeps) {
+      const list = dependents.get(dep) ?? [];
+      list.push(name);
+      dependents.set(dep, list);
+    }
+  }
+
+  const ready = [...inDegree.entries()]
+    .filter(([, deg]) => deg === 0)
+    .map(([name]) => name)
+    .sort((a, b) => a.localeCompare(b));
+
+  const ordered: SmappPackage[] = [];
+  const visited = new Set<string>();
+
+  while (ready.length > 0) {
+    const current = ready.shift();
+    if (!current) break;
+    visited.add(current);
+    const pkg = byName.get(current);
+    if (pkg) ordered.push(pkg);
+
+    for (const depName of dependents.get(current) ?? []) {
+      const nextDeg = (inDegree.get(depName) ?? 0) - 1;
+      inDegree.set(depName, nextDeg);
+      if (nextDeg === 0) {
+        ready.push(depName);
+        ready.sort((a, b) => a.localeCompare(b));
+      }
+    }
+  }
+
+  if (ordered.length < packages.length) {
+    const remaining = packages
+      .filter((p) => !visited.has(p.manifest.apiName))
+      .sort((a, b) => a.manifest.apiName.localeCompare(b.manifest.apiName));
+    ordered.push(...remaining);
+  }
+
+  return ordered;
+}
+
 export async function listStarterApps(db: DbClient): Promise<StarterAppSummary[]> {
   const packages = loadBundledStarterPackages();
   const installedRows = await db
@@ -72,14 +131,8 @@ export async function listStarterApps(db: DbClient): Promise<StarterAppSummary[]
     ]),
   );
 
-  // Order dependencies before dependents (e.g. contacts before sales)
-  const ordered = [...packages].sort((a, b) => {
-    const aDependsOnB = a.manifest.dependencies.some((d) => d.appApiName === b.manifest.apiName);
-    const bDependsOnA = b.manifest.dependencies.some((d) => d.appApiName === a.manifest.apiName);
-    if (aDependsOnB && !bDependsOnA) return 1;
-    if (bDependsOnA && !aDependsOnB) return -1;
-    return a.manifest.apiName.localeCompare(b.manifest.apiName);
-  });
+  // Order dependencies before dependents topologically (contacts -> sales -> inventory -> accounting)
+  const ordered = sortPackagesTopologically(packages);
 
   return ordered.map((pkg) => {
     const installed = installedByApiName.get(pkg.manifest.apiName);

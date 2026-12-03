@@ -98,7 +98,7 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
     });
     expect(listRes.statusCode).toBe(200);
     const listParsed = StarterAppListResponseSchema.parse(listRes.json());
-    expect(listParsed.data).toHaveLength(2);
+    expect(listParsed.data.length).toBeGreaterThanOrEqual(2);
 
     const contactsSummary = listParsed.data.find((s) => s.apiName === "contacts");
     const salesSummary = listParsed.data.find((s) => s.apiName === "sales");
@@ -205,7 +205,11 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
       headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
     });
     const listParsed = StarterAppListResponseSchema.parse(listRes.json());
-    expect(listParsed.data.every((item) => item.installedVersion === "1.0.0")).toBe(true);
+    const installedNames = new Set(
+      listParsed.data.filter((item) => item.installedVersion === "1.0.0").map((i) => i.apiName),
+    );
+    expect(installedNames.has("contacts")).toBe(true);
+    expect(installedNames.has("sales")).toBe(true);
   });
 
   it("B27: Creating sales_order allocates SO-{YYYY}-0001, auto-fills account_id, and computes exact Decimal 14% VAT in before_create & before_update", async () => {

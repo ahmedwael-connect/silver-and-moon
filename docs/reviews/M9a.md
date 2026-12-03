@@ -1,7 +1,7 @@
 # Milestone Review — M9a: Official Dogfood Apps (`Contacts` + `Sales`) & 1-Click Starter Gallery
 
 **Date:** 2026-12-03  
-**Verdict:** `accepted pending CI`
+**Verdict:** `accepted` (`e633c31` CI green)
 
 ---
 

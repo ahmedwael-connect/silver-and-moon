@@ -1,0 +1,555 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Adjust Stock",
+      "modelApiName": "stock_level",
+      "name": "adjust_stock",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "open_stock_adjustment_wizard",
+      "variant": "default",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Warehouse stock levels, move volume, stock by warehouse, and move type breakdown.",
+      "enabled": true,
+      "label": "Inventory Overview",
+      "name": "inventory_overview",
+      "widgets": [
+        {
+          "appApiName": "inventory",
+          "id": "kpi_total_units",
+          "metric": {
+            "alias": "total_units",
+            "field": "qty_on_hand",
+            "fn": "sum"
+          },
+          "modelApiName": "stock_level",
+          "title": "Total Units on Hand",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "inventory",
+          "id": "kpi_move_count",
+          "metric": {
+            "alias": "move_count",
+            "fn": "count"
+          },
+          "modelApiName": "stock_move",
+          "title": "Stock Moves",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "inventory",
+          "groupBy": "warehouse_id",
+          "id": "bar_stock_by_warehouse",
+          "metric": {
+            "alias": "units",
+            "field": "qty_on_hand",
+            "fn": "sum"
+          },
+          "modelApiName": "stock_level",
+          "title": "Stock by Warehouse",
+          "type": "bar"
+        },
+        {
+          "appApiName": "inventory",
+          "groupBy": "move_type",
+          "id": "donut_moves_by_type",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "stock_move",
+          "title": "Moves by Type",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "inventory",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "sales",
+        "modelApiNames": [
+          "product"
+        ]
+      }
+    ],
+    "description": "Official Inventory starter app with warehouses, stock levels, auto-numbered stock moves, strict delivery stock enforcement, low-stock admin alerts, adjustment wizard, and inventory overview dashboard.",
+    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "label": "Inventory",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "warehouse",
+      "fields": [
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Warehouse Code",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Warehouse Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "city",
+          "config": {},
+          "label": "City",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Warehouses",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "code",
+          "name",
+          "city",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "stock_level",
+      "fields": [
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty_on_hand",
+          "config": {
+            "defaultValue": 0
+          },
+          "label": "Qty on Hand",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "reorder_level",
+          "config": {
+            "defaultValue": 5
+          },
+          "label": "Reorder Level",
+          "required": true,
+          "type": "number",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_id",
+            "warehouse_id"
+          ],
+          "isUnique": false,
+          "name": "ix_stock_level_prod_wh"
+        }
+      ],
+      "label": "Stock Levels",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "product_id",
+          "warehouse_id",
+          "qty_on_hand",
+          "reorder_level"
+        ],
+        "displayFieldApiName": "product_id",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "stock_move",
+      "fields": [
+        {
+          "apiName": "move_number",
+          "config": {},
+          "label": "Move Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "move_type",
+          "config": {
+            "defaultValue": "receipt",
+            "options": [
+              {
+                "label": "Receipt",
+                "value": "receipt"
+              },
+              {
+                "label": "Delivery",
+                "value": "delivery"
+              },
+              {
+                "label": "Adjustment",
+                "value": "adjustment"
+              }
+            ]
+          },
+          "label": "Move Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": 1
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "move_date",
+          "config": {},
+          "label": "Move Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "label": "Done",
+                "value": "done"
+              },
+              {
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ]
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "reference",
+          "config": {},
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "move_date"
+          ],
+          "isUnique": false,
+          "name": "ix_stock_move_status_date"
+        }
+      ],
+      "label": "Stock Moves",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "move_number",
+          "move_type",
+          "product_id",
+          "warehouse_id",
+          "quantity",
+          "move_date",
+          "status"
+        ],
+        "displayFieldApiName": "move_number",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "warehouse",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "warehouse",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_level",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_level",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_move",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_move",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "quantity > 0",
+      "kind": "validation",
+      "label": "Positive Move Quantity",
+      "message": "Quantity must be greater than zero",
+      "modelApiName": "stock_move",
+      "name": "valid_move_quantity",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Open Stock Adjustment Wizard",
+      "modelApiName": "stock_level",
+      "name": "open_stock_adjustment_wizard",
+      "sourceTs": "ui.openWizard(\"stock_adjustment_wizard\", {\n  new_qty: Number(ctx.record.qty_on_hand ?? 0),\n});\nreturn {};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Post Stock Move",
+      "modelApiName": "stock_move",
+      "name": "post_stock_move",
+      "sourceTs": "const rec = ctx.record;\nconst productId = String(rec.product_id ?? \"\");\nconst warehouseId = String(rec.warehouse_id ?? \"\");\nconst moveType = String(rec.move_type ?? \"receipt\");\nconst qty = Number(rec.quantity ?? 0);\nif (!productId || !warehouseId || qty <= 0) {\n  abort(\"VALIDATION_ERROR\", \"Valid product, warehouse, and positive quantity are required\");\n}\nconst existing = db.query(\"inventory\", \"stock_level\", {\n  filter: {\n    and: [\n      { field: \"product_id\", op: \"eq\", value: productId },\n      { field: \"warehouse_id\", op: \"eq\", value: warehouseId },\n    ],\n  },\n  limit: 1,\n});\nconst level = existing.data[0];\nlet newQty = 0;\nlet reorderLevel = 5;\nif (level) {\n  const currentQty = Number(level.qty_on_hand ?? 0);\n  reorderLevel = Number(level.reorder_level ?? 5);\n  if (moveType === \"receipt\") {\n    newQty = currentQty + qty;\n  } else if (moveType === \"delivery\") {\n    if (currentQty < qty) {\n      abort(\"INSUFFICIENT_STOCK\", \"Insufficient stock on hand (available: \" + String(currentQty) + \", requested: \" + String(qty) + \")\");\n    }\n    newQty = currentQty - qty;\n  } else {\n    newQty = qty;\n  }\n  db.update(\"inventory\", \"stock_level\", String(level.id), { qty_on_hand: newQty });\n} else {\n  if (moveType === \"delivery\") {\n    abort(\"INSUFFICIENT_STOCK\", \"Insufficient stock on hand (available: 0, requested: \" + String(qty) + \")\");\n  }\n  newQty = qty;\n  db.create(\"inventory\", \"stock_level\", {\n    product_id: productId,\n    warehouse_id: warehouseId,\n    qty_on_hand: newQty,\n    reorder_level: reorderLevel,\n  });\n}\nif (newQty <= reorderLevel) {\n  notify.send({\n    role: \"admin\",\n    title: \"Low Stock Alert\",\n    body: \"Stock level is \" + String(newQty) + \" (reorder level: \" + String(reorderLevel) + \") after move \" + String(rec.move_number ?? rec.id),\n    variant: \"warning\",\n  });\n}\nui.toast(\"Stock move posted. New qty on hand: \" + String(newQty), \"success\");\nui.refresh();\nreturn { newQty };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Stock Move Before Create",
+      "modelApiName": "stock_move",
+      "name": "stock_move_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.move_number || String(rec.move_number).trim() === \"\") {\n  patch.move_number = seq.next(\"stock_move_seq\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Submit Stock Adjustment Wizard",
+      "modelApiName": null,
+      "name": "submit_stock_adjustment_wizard",
+      "sourceTs": "const recordId = (ctx as unknown as { recordId?: string }).recordId;\nif (!recordId) {\n  abort(\"VALIDATION_ERROR\", \"Stock level ID is required\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst newQty = Number(wiz.new_qty ?? -1);\nconst reason = String(wiz.reason ?? \"\").trim();\nif (!Number.isInteger(newQty) || newQty < 0) {\n  abort(\"VALIDATION_ERROR\", \"New quantity must be a non-negative integer\");\n}\nif (!reason) {\n  abort(\"VALIDATION_ERROR\", \"Adjustment reason is required\");\n}\nconst level = db.get(\"inventory\", \"stock_level\", String(recordId));\nif (!level) {\n  abort(\"NOT_FOUND\", \"Stock level not found\");\n}\nconst today = new Date().toISOString().slice(0, 10);\nif (newQty > 0) {\n  db.create(\"inventory\", \"stock_move\", {\n    move_type: \"adjustment\",\n    product_id: level.product_id,\n    warehouse_id: level.warehouse_id,\n    quantity: newQty,\n    move_date: today,\n    reference: \"ADJ\",\n    notes: reason,\n  });\n}\nconst updated = db.update(\"inventory\", \"stock_level\", String(recordId), {\n  qty_on_hand: newQty,\n});\nui.toast(\"Adjusted stock to \" + String(newQty), \"success\");\nui.refresh();\nreturn { stockLevelId: updated.id, qtyOnHand: updated.qty_on_hand };\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Stock Move Sequence",
+      "name": "stock_move_seq",
+      "padding": 4,
+      "prefix": "MOV-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [
+    {
+      "allowedRoles": [],
+      "description": "Adjust stock on hand to a new physical count with a reason.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "new_qty",
+          "config": {},
+          "label": "New Quantity on Hand",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "apiName": "reason",
+          "config": {},
+          "label": "Adjustment Reason",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "name": "stock_adjustment_wizard",
+      "scriptName": "submit_stock_adjustment_wizard",
+      "submitLabel": "Apply Adjustment",
+      "title": "Adjust Stock"
+    }
+  ],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "done",
+        "cancelled"
+      ],
+      "modelApiName": "stock_move",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Complete Move",
+          "name": "complete_move",
+          "scriptName": "post_stock_move",
+          "toState": "done",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this stock move? Cancelled moves are locked.",
+          "confirmTitle": "Cancel Stock Move",
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Cancel Move",
+          "name": "cancel_move",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}

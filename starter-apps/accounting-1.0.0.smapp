@@ -1,0 +1,1090 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Record Payment",
+      "modelApiName": "invoice",
+      "name": "record_payment",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "open_record_payment_wizard",
+      "variant": "default",
+      "visibilityExpr": "status == 'posted' && balance_due > 0"
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Invoiced revenue, collected payments, outstanding balances, and payment methods.",
+      "enabled": true,
+      "label": "Accounting Overview",
+      "name": "accounting_overview",
+      "widgets": [
+        {
+          "appApiName": "accounting",
+          "id": "kpi_total_invoiced",
+          "metric": {
+            "alias": "total_invoiced",
+            "field": "total",
+            "fn": "sum"
+          },
+          "modelApiName": "invoice",
+          "title": "Total Invoiced",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "accounting",
+          "id": "kpi_total_collected",
+          "metric": {
+            "alias": "total_collected",
+            "field": "amount_paid",
+            "fn": "sum"
+          },
+          "modelApiName": "invoice",
+          "title": "Total Collected",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "accounting",
+          "id": "kpi_outstanding_balance",
+          "metric": {
+            "alias": "outstanding_balance",
+            "field": "balance_due",
+            "fn": "sum"
+          },
+          "modelApiName": "invoice",
+          "title": "Outstanding Balance",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "accounting",
+          "groupBy": "status",
+          "id": "bar_revenue_by_status",
+          "metric": {
+            "alias": "revenue",
+            "field": "total",
+            "fn": "sum"
+          },
+          "modelApiName": "invoice",
+          "title": "Revenue by Invoice Status",
+          "type": "bar"
+        },
+        {
+          "appApiName": "accounting",
+          "groupBy": "method",
+          "id": "donut_payments_by_method",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "payment",
+          "title": "Payments by Method",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "accounting",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "contacts",
+        "modelApiNames": [
+          "company_account",
+          "contact"
+        ]
+      },
+      {
+        "appApiName": "sales",
+        "modelApiNames": [
+          "sales_order"
+        ]
+      }
+    ],
+    "description": "Official lightweight double-entry Accounting starter app with GL accounts, balanced journal entries, 14% VAT customer invoices, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
+    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "label": "Accounting",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "gl_account",
+      "fields": [
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Account Code",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Account Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "account_type",
+          "config": {
+            "options": [
+              {
+                "label": "Asset",
+                "value": "asset"
+              },
+              {
+                "label": "Liability",
+                "value": "liability"
+              },
+              {
+                "label": "Equity",
+                "value": "equity"
+              },
+              {
+                "label": "Revenue",
+                "value": "revenue"
+              },
+              {
+                "label": "Expense",
+                "value": "expense"
+              }
+            ]
+          },
+          "label": "Account Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "GL Accounts",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "code",
+          "name",
+          "account_type",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "journal_entry",
+      "fields": [
+        {
+          "apiName": "entry_number",
+          "config": {},
+          "label": "Entry Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "entry_date",
+          "config": {},
+          "label": "Entry Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "reference",
+          "config": {},
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "label": "Posted",
+                "value": "posted"
+              },
+              {
+                "label": "Reversed",
+                "value": "reversed"
+              }
+            ]
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "total_debit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Total Debit",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total_credit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Total Credit",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Journal Entries",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "entry_number",
+          "entry_date",
+          "reference",
+          "status",
+          "total_debit",
+          "total_credit"
+        ],
+        "displayFieldApiName": "entry_number",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "journal_line",
+      "fields": [
+        {
+          "apiName": "entry_id",
+          "config": {},
+          "label": "Journal Entry",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal_entry"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "GL Account",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "debit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Debit",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "credit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Credit",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Journal Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "entry_id",
+          "account_id",
+          "description",
+          "debit",
+          "credit"
+        ],
+        "displayFieldApiName": "description",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "invoice",
+      "fields": [
+        {
+          "apiName": "invoice_number",
+          "config": {},
+          "label": "Invoice Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_id",
+          "config": {},
+          "label": "Customer",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "contact"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "company_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sales_order_id",
+          "config": {},
+          "label": "Sales Order",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_order"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_date",
+          "config": {},
+          "label": "Invoice Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "due_date",
+          "config": {},
+          "label": "Due Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "label": "Posted",
+                "value": "posted"
+              },
+              {
+                "label": "Paid",
+                "value": "paid"
+              },
+              {
+                "label": "Void",
+                "value": "void"
+              }
+            ]
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Subtotal",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_rate",
+          "config": {
+            "defaultValue": "14.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Tax Rate (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_amount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Tax Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_paid",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Amount Paid",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "balance_due",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Balance Due",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "invoice_date"
+          ],
+          "isUnique": false,
+          "name": "ix_invoice_status_date"
+        }
+      ],
+      "label": "Invoices",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "invoice_number",
+          "customer_id",
+          "invoice_date",
+          "due_date",
+          "status",
+          "total",
+          "balance_due"
+        ],
+        "displayFieldApiName": "invoice_number",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "payment",
+      "fields": [
+        {
+          "apiName": "payment_number",
+          "config": {},
+          "label": "Payment Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_id",
+          "config": {},
+          "label": "Invoice",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "invoice"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_date",
+          "config": {},
+          "label": "Payment Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "amount",
+          "config": {
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Amount",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "method",
+          "config": {
+            "defaultValue": "bank_transfer",
+            "options": [
+              {
+                "label": "Cash",
+                "value": "cash"
+              },
+              {
+                "label": "Bank Transfer",
+                "value": "bank_transfer"
+              },
+              {
+                "label": "Card",
+                "value": "card"
+              },
+              {
+                "label": "Check",
+                "value": "check"
+              }
+            ]
+          },
+          "label": "Payment Method",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "reference",
+          "config": {},
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Payments",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "payment_number",
+          "invoice_id",
+          "payment_date",
+          "amount",
+          "method"
+        ],
+        "displayFieldApiName": "payment_number",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "gl_account",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "gl_account",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "journal_entry",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "journal_entry",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "journal_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "journal_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "invoice",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "invoice",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "payment",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "payment",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [
+    {
+      "css": ".invoice-box { font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px; color: #111827; }\n.header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f2937; padding-bottom: 16px; margin-bottom: 24px; }\n.title { font-size: 22px; font-weight: 700; margin: 0; }\n.subtitle { font-size: 14px; color: #4b5563; margin-top: 4px; }\n.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; font-size: 14px; }\n.totals { width: 340px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }\n.totals tr.grand td { font-weight: 700; font-size: 16px; border-top: 2px solid #1f2937; border-bottom: none; }",
+      "direction": "auto",
+      "enabled": true,
+      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Tax Invoice</h1>\n      <div class=\"subtitle\">فاتورة ضريبية — {{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.invoice_number}}</strong></div>\n      <div>Status / الحالة: {{record.status}}</div>\n      <div>Invoice Date / تاريخ الفاتورة: {{record.invoice_date}}</div>\n      <div>Due Date / تاريخ الاستحقاق: {{record.due_date}}</div>\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Subtotal / المجموع الفرعي:</strong> {{record.subtotal}}</div>\n    <div><strong>VAT Rate / نسبة الضريبة:</strong> {{record.tax_rate}}%</div>\n  </div>\n  <table class=\"totals\">\n    <tr>\n      <td>Subtotal / المجموع الفرعي</td>\n      <td>{{record.subtotal}}</td>\n    </tr>\n    <tr>\n      <td>VAT ({{record.tax_rate}}%) / ضريبة القيمة المضافة</td>\n      <td>{{record.tax_amount}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total / الإجمالي النهائي</td>\n      <td>{{record.total}}</td>\n    </tr>\n    <tr>\n      <td>Amount Paid / المدفوع</td>\n      <td>{{record.amount_paid}}</td>\n    </tr>\n    <tr>\n      <td>Balance Due / الرصيد المستحق</td>\n      <td>{{record.balance_due}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p><strong>Notes / ملاحظات:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>",
+      "label": "Tax Invoice — فاتورة ضريبية",
+      "modelApiName": "invoice",
+      "name": "tax_invoice",
+      "orientation": "portrait",
+      "paperSize": "A4"
+    }
+  ],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "debit >= 0",
+      "kind": "validation",
+      "label": "Non-Negative Debit",
+      "message": "Debit cannot be negative",
+      "modelApiName": "journal_line",
+      "name": "valid_journal_line_debit",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "credit >= 0",
+      "kind": "validation",
+      "label": "Non-Negative Credit",
+      "message": "Credit cannot be negative",
+      "modelApiName": "journal_line",
+      "name": "valid_journal_line_credit",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "amount > 0",
+      "kind": "validation",
+      "label": "Positive Payment Amount",
+      "message": "Payment amount must be greater than zero",
+      "modelApiName": "payment",
+      "name": "valid_payment_amount",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "tax_rate == null || (tax_rate >= 0 && tax_rate <= 100)",
+      "kind": "validation",
+      "label": "Valid Tax Rate Range",
+      "message": "Tax rate must be between 0 and 100",
+      "modelApiName": "invoice",
+      "name": "valid_invoice_tax_rate",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Invoice Before Create",
+      "modelApiName": "invoice",
+      "name": "invoice_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.invoice_number || String(rec.invoice_number).trim() === \"\") {\n  patch.invoice_number = seq.next(\"invoice_seq\");\n}\nif (rec.customer_id && !rec.account_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst subtotal = new Decimal(String(rec.subtotal ?? \"0.00\")).round(2, \"HALF_UP\");\nconst rate = new Decimal(String(rec.tax_rate ?? \"14.00\"));\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\nconst paid = new Decimal(String(rec.amount_paid ?? \"0.00\")).round(2, \"HALF_UP\");\nconst balanceDue = total.sub(paid).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\npatch.amount_paid = paid.toFixed(2);\npatch.balance_due = balanceDue.toFixed(2);\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Invoice Before Update",
+      "modelApiName": "invoice",
+      "name": "invoice_before_update",
+      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst subtotal = new Decimal(String(rec.subtotal ?? prev.subtotal ?? \"0.00\")).round(2, \"HALF_UP\");\nconst rate = new Decimal(String(rec.tax_rate ?? prev.tax_rate ?? \"14.00\"));\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\nconst paid = new Decimal(String(rec.amount_paid ?? prev.amount_paid ?? \"0.00\")).round(2, \"HALF_UP\");\nconst balanceDue = total.sub(paid).round(2, \"HALF_UP\");\nreturn {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  total: total.toFixed(2),\n  amount_paid: paid.toFixed(2),\n  balance_due: balanceDue.toFixed(2),\n};\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Invoice Field Change",
+      "modelApiName": "invoice",
+      "name": "invoice_field_change",
+      "sourceTs": "const changed = (ctx as unknown as { field?: string }).field ?? ctx.changedField;\nconst rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nlet subtotalStr = String(rec.subtotal ?? \"0.00\");\nlet taxRateStr = String(rec.tax_rate ?? \"14.00\");\nif (changed === \"sales_order_id\" && rec.sales_order_id) {\n  const so = db.get(\"sales\", \"sales_order\", String(rec.sales_order_id));\n  if (so) {\n    if (so.customer_id) patch.customer_id = so.customer_id;\n    if (so.account_id) patch.account_id = so.account_id;\n    if (so.subtotal !== undefined && so.subtotal !== null) {\n      subtotalStr = String(so.subtotal);\n      patch.subtotal = subtotalStr;\n    }\n    if (so.tax_rate !== undefined && so.tax_rate !== null) {\n      taxRateStr = String(so.tax_rate);\n      patch.tax_rate = taxRateStr;\n    }\n  }\n}\nif (changed === \"customer_id\" && rec.customer_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst subtotal = new Decimal(subtotalStr).round(2, \"HALF_UP\");\nconst rate = new Decimal(taxRateStr);\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\nconst paid = new Decimal(String(rec.amount_paid ?? \"0.00\")).round(2, \"HALF_UP\");\nconst balanceDue = total.sub(paid).round(2, \"HALF_UP\");\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\npatch.balance_due = balanceDue.toFixed(2);\nreturn patch;\n",
+      "trigger": "field_change",
+      "watchFields": [
+        "customer_id",
+        "sales_order_id",
+        "subtotal",
+        "tax_rate",
+        "amount_paid"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Journal Entry Before Create",
+      "modelApiName": "journal_entry",
+      "name": "journal_entry_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.entry_number || String(rec.entry_number).trim() === \"\") {\n  patch.entry_number = seq.next(\"journal_entry_seq\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Open Record Payment Wizard",
+      "modelApiName": "invoice",
+      "name": "open_record_payment_wizard",
+      "sourceTs": "const today = new Date().toISOString().slice(0, 10);\nui.openWizard(\"record_payment_wizard\", {\n  amount: String(ctx.record.balance_due ?? \"0.00\"),\n  method: \"bank_transfer\",\n  payment_date: today,\n});\nreturn {};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Payment Before Create",
+      "modelApiName": "payment",
+      "name": "payment_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.payment_number || String(rec.payment_number).trim() === \"\") {\n  patch.payment_number = seq.next(\"payment_seq\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Post Journal Entry",
+      "modelApiName": "journal_entry",
+      "name": "post_journal_entry",
+      "sourceTs": "const rec = ctx.record;\nconst res = db.query(\"accounting\", \"journal_line\", {\n  filter: { field: \"entry_id\", op: \"eq\", value: String(rec.id) },\n  limit: 100,\n});\nconst lines = res.data;\nif (lines.length < 2) {\n  abort(\"VALIDATION_ERROR\", \"Journal entry must have at least 2 lines before posting\");\n}\nlet totalDebit = new Decimal(\"0.00\");\nlet totalCredit = new Decimal(\"0.00\");\nfor (const line of lines) {\n  totalDebit = totalDebit.add(new Decimal(String(line.debit ?? \"0.00\")));\n  totalCredit = totalCredit.add(new Decimal(String(line.credit ?? \"0.00\")));\n}\ntotalDebit = totalDebit.round(2, \"HALF_UP\");\ntotalCredit = totalCredit.round(2, \"HALF_UP\");\nif (totalDebit.isZero()) {\n  abort(\"VALIDATION_ERROR\", \"Journal entry total debit must be greater than zero\");\n}\nif (!totalDebit.eq(totalCredit)) {\n  abort(\"UNBALANCED_JOURNAL\", \"Unbalanced journal entry: debit \" + totalDebit.toFixed(2) + \" != credit \" + totalCredit.toFixed(2));\n}\ndb.update(\"accounting\", \"journal_entry\", String(rec.id), {\n  total_debit: totalDebit.toFixed(2),\n  total_credit: totalCredit.toFixed(2),\n});\nui.toast(\"Posted journal entry (\" + totalDebit.toFixed(2) + \")\", \"success\");\nui.refresh();\nreturn { totalDebit: totalDebit.toFixed(2), totalCredit: totalCredit.toFixed(2) };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Submit Record Payment Wizard",
+      "modelApiName": null,
+      "name": "submit_record_payment_wizard",
+      "sourceTs": "const recordId = (ctx as unknown as { recordId?: string }).recordId;\nif (!recordId) {\n  abort(\"VALIDATION_ERROR\", \"Invoice ID is required\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst amount = new Decimal(String(wiz.amount ?? \"0.00\")).round(2, \"HALF_UP\");\nif (amount.lte(\"0.00\")) {\n  abort(\"VALIDATION_ERROR\", \"Payment amount must be greater than zero\");\n}\nconst inv = db.get(\"accounting\", \"invoice\", String(recordId));\nif (!inv) {\n  abort(\"NOT_FOUND\", \"Invoice not found\");\n}\nif (String(inv.status ?? \"\") !== \"posted\") {\n  abort(\"INVALID_STATE\", \"Payments can only be recorded on posted invoices\");\n}\nconst currentBalance = new Decimal(String(inv.balance_due ?? \"0.00\")).round(2, \"HALF_UP\");\nif (amount.gt(currentBalance)) {\n  abort(\"OVERPAYMENT\", \"Payment amount (\" + amount.toFixed(2) + \") exceeds balance due (\" + currentBalance.toFixed(2) + \")\");\n}\nconst paymentDate = String(wiz.payment_date ?? new Date().toISOString().slice(0, 10));\nconst method = String(wiz.method ?? \"bank_transfer\");\nconst reference = wiz.reference ? String(wiz.reference) : \"\";\nconst payment = db.create(\"accounting\", \"payment\", {\n  invoice_id: String(recordId),\n  payment_date: paymentDate,\n  amount: amount.toFixed(2),\n  method,\n  ...(reference ? { reference } : {}),\n});\nconst newAmountPaid = new Decimal(String(inv.amount_paid ?? \"0.00\")).add(amount).round(2, \"HALF_UP\");\nconst newBalanceDue = currentBalance.sub(amount).round(2, \"HALF_UP\");\ndb.update(\"accounting\", \"invoice\", String(recordId), {\n  amount_paid: newAmountPaid.toFixed(2),\n  balance_due: newBalanceDue.toFixed(2),\n});\nui.toast(\"Recorded payment \" + String(payment.payment_number ?? \"\") + \". Balance due: \" + newBalanceDue.toFixed(2), \"success\");\nui.refresh();\nreturn {\n  paymentId: payment.id,\n  paymentNumber: payment.payment_number,\n  amountPaid: newAmountPaid.toFixed(2),\n  balanceDue: newBalanceDue.toFixed(2),\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Invoice Sequence",
+      "name": "invoice_seq",
+      "padding": 4,
+      "prefix": "INV-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    },
+    {
+      "enabled": true,
+      "label": "Journal Entry Sequence",
+      "name": "journal_entry_seq",
+      "padding": 4,
+      "prefix": "JE-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    },
+    {
+      "enabled": true,
+      "label": "Payment Sequence",
+      "name": "payment_seq",
+      "padding": 4,
+      "prefix": "PAY-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [
+    {
+      "allowedRoles": [],
+      "description": "Record a customer payment against this posted invoice.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "amount",
+          "config": {
+            "precision": 14,
+            "scale": 2
+          },
+          "label": "Payment Amount",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "method",
+          "config": {
+            "options": [
+              {
+                "label": "Cash",
+                "value": "cash"
+              },
+              {
+                "label": "Bank Transfer",
+                "value": "bank_transfer"
+              },
+              {
+                "label": "Card",
+                "value": "card"
+              },
+              {
+                "label": "Check",
+                "value": "check"
+              }
+            ]
+          },
+          "label": "Payment Method",
+          "required": true,
+          "type": "select"
+        },
+        {
+          "apiName": "payment_date",
+          "config": {},
+          "label": "Payment Date",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "apiName": "reference",
+          "config": {},
+          "label": "Reference",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "name": "record_payment_wizard",
+      "scriptName": "submit_record_payment_wizard",
+      "submitLabel": "Record Payment",
+      "title": "Record Payment"
+    }
+  ],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "posted",
+        "reversed"
+      ],
+      "modelApiName": "journal_entry",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Posting locks this journal entry against further edits. Continue?",
+          "confirmTitle": "Post Journal Entry",
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Post Entry",
+          "name": "post_entry",
+          "scriptName": "post_journal_entry",
+          "toState": "posted",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Mark this posted journal entry as reversed?",
+          "confirmTitle": "Reverse Journal Entry",
+          "fromStates": [
+            "posted"
+          ],
+          "guardExpr": null,
+          "label": "Reverse Entry",
+          "name": "reverse_entry",
+          "scriptName": null,
+          "toState": "reversed",
+          "variant": "destructive"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "paid",
+        "void"
+      ],
+      "modelApiName": "invoice",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Post Invoice",
+          "name": "post_invoice",
+          "scriptName": null,
+          "toState": "posted",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "posted"
+          ],
+          "guardExpr": "balance_due <= 0",
+          "label": "Mark Paid",
+          "name": "mark_paid",
+          "scriptName": null,
+          "toState": "paid",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Voiding this invoice will lock it permanently. Continue?",
+          "confirmTitle": "Void Invoice",
+          "fromStates": [
+            "draft",
+            "posted"
+          ],
+          "guardExpr": null,
+          "label": "Void Invoice",
+          "name": "void_invoice",
+          "scriptName": null,
+          "toState": "void",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}

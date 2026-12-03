@@ -243,7 +243,7 @@ test.describe("M7b Automation Builder E2E Gate (M25-M30)", () => {
   }) => {
     await loginAs(page, adminEmail);
     await page.goto("/builder");
-    await page.getByRole("link", { name: "Wizards" }).click();
+    await page.getByRole("link", { name: "Wizards", exact: true }).click();
     await expect(page).toHaveURL(/\/builder\/wizards$/);
 
     await page.getByTestId("new-wizard-btn").click();

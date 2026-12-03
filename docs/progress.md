@@ -2344,3 +2344,16 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/shared test` (1 test in 1 file), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (580 tests in 76 files), `TZ=Pacific/Auckland pnpm --filter web test` (132 tests in 31 files).
   - Fresh-Postgres Playwright E2E (`209 passed (7.4m)`, `0` flaky).
 - **Deferred:** Additional official starter apps (`Inventory`, `Purchasing`, `Accounting` / ETA e-invoicing) to `M9b`+.
+
+## M9b — Official Dogfood Apps Part 2 (`Inventory` + Lightweight Double-Entry `Accounting`) (2026-12-03)
+
+- **Built (`T9b.0`–`T9b.4`):**
+  - Closed `M9a` (`e633c31` CI green) in `docs/reviews/M9a.md`, archived `docs/briefs/M9b.md`, and registered `B33`–`B40`, `V121`–`V124`, `M91`–`M94` in `scripts/verify-gate.mjs` (`746/746` scenarios).
+  - Authored canonical `.smapp` dogfood packages `starter-apps/inventory-1.0.0.smapp` (depends on `sales` `["product"]`; `stock_move_seq`; `warehouse`, `stock_level`, `stock_move`; `quantity > 0` rule; `post_stock_move` strict delivery enforcement + `admin` Low Stock Alert; `adjust_stock` wizard; `inventory_overview` dashboard; `user`/`viewer` permissions) and `starter-apps/accounting-1.0.0.smapp` (depends on `contacts` + `sales`; `journal_entry_seq`, `invoice_seq`, `payment_seq`; `gl_account`, `journal_entry`, `journal_line`, `invoice`, `payment`; `post_journal_entry` balanced `Decimal` posting; `invoice` 14% VAT + `sales_order_id` `field_change`; `record_payment` wizard + `guardExpr` `mark_paid`; bilingual EN/AR A4 `tax_invoice` print template; `accounting_overview` dashboard; `user`/`viewer` permissions).
+  - Updated `apps/server/src/packages/starter-apps.ts` with Kahn's topological dependency sorting (`contacts -> sales -> accounting -> inventory`) and added `apps/server/test/m9b.dogfood.gate.test.ts` (`B33`–`B40`).
+  - Added `apps/web/src/test/m9b.gate.test.tsx` (`V121`–`V124`) and `apps/web/e2e/m9b.dogfood.spec.ts` (`M91`–`M94` + `@axe-core/playwright` WCAG AA in EN LTR & AR RTL), plus `exact: true` on `Wizards` link in `apps/web/e2e/m7b.automation-builder.spec.ts` to eliminate parallel worker selector collision.
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` (`746/746` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`588` tests in `77` files), `TZ=Pacific/Auckland pnpm --filter web test` (`136` tests in `32` files).
+  - Fresh-Postgres Playwright E2E (`213 passed (7.8m)`, `0` flaky) and `e2e/m9b.dogfood.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (1.0m)`, `0` flaky).
+- **Deferred:** `Purchasing` and Egyptian Tax Authority e-invoicing integration to `M10`+.
