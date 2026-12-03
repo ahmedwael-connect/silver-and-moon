@@ -85,7 +85,7 @@ export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardPr
                           </Badge>
                         ) : null}
                         {isInstalled ? (
-                          <Badge variant="default" className="bg-emerald-600 text-white">
+                          <Badge variant="default" className="bg-emerald-700 text-white">
                             <CheckCircle2 className="me-1 h-3 w-3" aria-hidden="true" />
                             {t("builder.packages.starters.installedBadge", {
                               version: item.installedVersion ?? item.version,

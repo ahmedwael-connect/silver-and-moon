@@ -256,6 +256,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
       // EN LTR
       await page.goto("/builder/packages");
       await expect(page.getByTestId("starter-apps-card")).toBeVisible();
+      await expect(page.getByTestId("starter-app-contacts")).toContainText(/Installed/i);
       const enBuilderAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(enBuilderAxe.violations).toEqual([]);
 
@@ -269,6 +270,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
       await page.goto("/builder/packages");
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       await expect(page.getByTestId("starter-apps-card")).toBeVisible();
+      await expect(page.getByTestId("starter-app-contacts")).toContainText(/مثبّت/);
       const arBuilderAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(arBuilderAxe.violations).toEqual([]);
 
