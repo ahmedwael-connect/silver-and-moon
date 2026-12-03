@@ -40,7 +40,7 @@ This guide explains how to deploy **Silver & Moon** on your own Linux server (or
    docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build --wait
    ```
 
-   Database migrations (`001`–`007`) run automatically when `server` starts.
+   Database migrations (`001`–`023`) run automatically when `server` starts, and `GET /health` reports `{"status":"ok","db":"up","version":"1.0.0"}`.
 
 4. **Create the first administrator user** (CLI bootstrap — there is no unauthenticated web setup route):
 

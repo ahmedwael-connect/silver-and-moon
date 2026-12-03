@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -65,7 +66,8 @@ export function LoginPage(): ReactElement {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-muted/30 p-4">
-      <div className="absolute end-4 top-4">
+      <div className="absolute end-4 top-4 flex items-center gap-1">
+        <ThemeSwitcher />
         <LanguageSwitcher />
       </div>
       <Card className="w-full max-w-sm">

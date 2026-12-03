@@ -2357,3 +2357,20 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`588` tests in `77` files), `TZ=Pacific/Auckland pnpm --filter web test` (`136` tests in `32` files).
   - Fresh-Postgres Playwright E2E (`213 passed (7.8m)`, `0` flaky) and `e2e/m9b.dogfood.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (1.0m)`, `0` flaky).
 - **Deferred:** `Purchasing` and Egyptian Tax Authority e-invoicing integration to `M10`+.
+
+## M10 — v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security (2026-12-03)
+
+- **Built (`T10.0`–`T10.4`):**
+  - Closed `M9b` (`89c767d` CI green) in `docs/reviews/M9b.md`, archived `docs/briefs/M10.md`, and registered `O07`–`O12`, `V125`–`V128`, `M95`–`M98` in `scripts/verify-gate.mjs` (`760/760` scenarios).
+  - Added `onSend` HTTP security headers hook in `apps/server/src/app.ts` (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, and default `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` only when not already set so `PRINT_DOCUMENT_CSP` is preserved) and `Permissions-Policy` in `deploy/Caddyfile`.
+  - Extended `packages/shared/src/admin.ts` (`sessions_revoked` in `AUTH_EVENT_TYPES`, `UserSessionDtoSchema`, `UserSessionListResponseSchema`, `ChangeOwnPasswordInputSchema`) & `packages/shared/src/errors.ts` (`SESSION_NOT_FOUND`), added zero-migration `deriveSessionId`, `listActiveUserSessions`, `revokeUserSessionById`, and counted `revokeOtherUserSessions` in `apps/server/src/auth/sessions.ts`, and implemented `GET /me/sessions`, `DELETE /me/sessions/others`, `DELETE /me/sessions/:sessionId`, and `POST /me/password` (cookie rotation + revoking other sessions + `password_changed` / `sessions_revoked` audit events) in `apps/server/src/routes/me.ts`.
+  - Bumped `PLATFORM_VERSION` and workspace `package.json` versions (`package.json`, `packages/shared`, `apps/server`, `apps/web`) from `0.0.1` to `1.0.0`.
+  - Added WCAG AA Dark Mode (`.dark` CSS custom properties and `@custom-variant dark` in `apps/web/src/index.css`, `apps/web/src/lib/theme.ts` `erp:theme`, pre-paint FOUC script in `apps/web/index.html`, `ThemeSwitcher.tsx` in all shell headers and login), `/account` self-service security UI (`apps/web/src/routes/account-security.tsx`, `apps/web/src/lib/api/me.ts`, `queryKeys.me.sessions`, `BROWSER_ROUTE_PREFIXES`), and 100% EN/AR i18n parity.
+  - Added `SUPPORT.md` (explicitly documenting zero phone-home telemetry), `CHANGELOG.md` (`v1.0.0`), and updated `README.md`, `docs/DEPLOY.md`, and `docs/decisions.md`.
+  - Added `apps/server/test/m10.launch-hardening.gate.test.ts` (`O07`–`O12`), `apps/web/src/test/m10.gate.test.tsx` (`V125`–`V128`), and `apps/web/e2e/m10.launch-hardening.spec.ts` (`M95`–`M98`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` (`760/760` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`594` tests in `78` files), `TZ=Pacific/Auckland pnpm --filter web test` (`140` tests in `33` files).
+  - Fresh-Postgres Playwright E2E (`217 passed (8.0m)`, `0` flaky) and `e2e/m10.launch-hardening.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (35.4s)`, `0` flaky).
+  - Live Docker production build & smoke check (`docker build --target server -t silver-moon-server:1.0.0 .`): `GET /health` returned `{"status":"ok","db":"up","version":"1.0.0"}` with all security headers and `/app/starter-apps` containing all 4 `.smapp` files; temporary container and image cleaned up.
+- **Deferred:** `Purchasing` and Egyptian Tax Authority e-invoicing integration (`M10+` / post-`v1.0.0`).

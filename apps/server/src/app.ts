@@ -160,6 +160,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
   });
 
+  app.addHook("onSend", async (_request, reply, payload) => {
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("X-Frame-Options", "DENY");
+    reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    reply.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (!reply.getHeader("content-security-policy")) {
+      reply.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+    }
+    return payload;
+  });
+
   const attachmentMaxBytes =
     options.attachmentMaxBytes ??
     (process.env.ATTACHMENT_MAX_BYTES !== undefined && Number(process.env.ATTACHMENT_MAX_BYTES) > 0
@@ -445,8 +456,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const authedCsrfPreHandlers = [authPreHandler, csrfPreHandler];
   const adminPreHandlers = [authPreHandler, requireRole("admin"), csrfPreHandler];
 
+  const cookieSecure = options.cookieSecure ?? process.env.NODE_ENV === "production";
+
   await registerHealthRoutes(app, options.db);
-  await registerMeRoutes(app, authPreHandler);
+  await registerMeRoutes(app, authPreHandler, authedCsrfPreHandlers, {
+    sessionService,
+    userService,
+    throttleService,
+    eventLogger,
+    cookieSecure,
+  });
   await registerAuthRoutes(app, authedCsrfPreHandlers, authPreHandler, {
     loginService,
     sessionService,
@@ -454,7 +473,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     throttleService,
     eventLogger,
     companyService,
-    cookieSecure: options.cookieSecure ?? process.env.NODE_ENV === "production",
+    cookieSecure,
   });
   await registerAdminCompanyRoutes(app, adminPreHandlers, companyService, eventLogger);
   await registerAdminUserRoutes(app, adminPreHandlers, userService, eventLogger);

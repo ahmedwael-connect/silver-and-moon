@@ -33,6 +33,7 @@
 - **M8b:** Ed25519 Signed & Locked Paid Apps, Safe Additive Extensions & Offline License Keys: `SmappSignatureSchema`, `getSmappSigningPayload`, sealed `SmappScriptSchema`, `SmappLicenseTokenSchema`, migration `023_signed_locked_packages.ts` (`_sys_app_licenses`, `is_locked`, `package_managed`, `sealed`), `node:crypto` Ed25519 `crypto.ts`, `licenses.ts`, `locks.ts` (`403 APP_LOCKED` on vendor items while allowing additive `package_managed = false` customer extensions), publisher CLIs (`package:keygen`, `package:sign`, `package:license`), `/meta/packages/licenses` & `/meta/apps/:appId/license` routes, and Builder lock/sealed/license UI (`B15`–`B24`, `V113`–`V116`, `M83`–`M86`).
 - **M9a:** Official Dogfood Apps (`Contacts` + `Sales`) & 1-Click Starter Gallery: canonical `starter-apps/contacts-1.0.0.smapp` and `starter-apps/sales-1.0.0.smapp` (with sequences, workflows, declarative validation rules, `Decimal` 14% VAT `before_create`/`before_update`/`field_change` scripts, actions/wizards, bilingual EN/AR A4 tax invoice print template, and `sales_overview` dashboard), `Dockerfile` `starter-apps/` copy, admin-only `GET /meta/packages/starter-apps` & `GET /meta/packages/starter-apps/:apiName`, and Builder `StarterAppsCard` wired into `PackageImportCard` (`B25`–`B32`, `V117`–`V120`, `M87`–`M90`, zero new migrations/deps).
 - **M9b:** Official Dogfood Apps Part 2 (`Inventory` + Lightweight Double-Entry `Accounting`): canonical `starter-apps/inventory-1.0.0.smapp` (`warehouse`, `stock_level`, `stock_move`, `stock_move_seq`, `post_stock_move` insufficient-stock abort + `admin` Low Stock Alert, `adjust_stock` wizard, `inventory_overview` dashboard) and `starter-apps/accounting-1.0.0.smapp` (`gl_account`, `journal_entry`, `journal_line`, `invoice`, `payment`, 3 sequences, `post_journal_entry` balanced `Decimal` posting, 14% VAT `field_change` from `sales_order_id`, `record_payment` wizard + `guardExpr` `mark_paid`, bilingual EN/AR A4 `tax_invoice` print template, `accounting_overview` dashboard), plus Kahn topological ordering in `starter-apps.ts` (`B33`–`B40`, `V121`–`V124`, `M91`–`M94`, zero new migrations/deps).
+- **M10:** v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security (`onSend` security headers preserving `PRINT_DOCUMENT_CSP`, `Permissions-Policy` in Caddyfile, `GET/DELETE /me/sessions*`, `POST /me/password` with cookie rotation, `1.0.0` version bump, WCAG AA Dark Mode + `erp:theme` + pre-paint script, `/account` UI, `SUPPORT.md` zero phone-home telemetry, `CHANGELOG.md`, live Docker production smoke test; `O07`–`O12`, `V125`–`V128`, `M95`–`M98`, zero new migrations/deps).
 
 ## Still deferred
 
@@ -41,7 +42,7 @@
 - **Bulk list actions & alternative views:** Bulk selection/actions, CSV/Excel import/export, saved views, group by, aggregates, and kanban views are deferred.
 - **Deferred from M4.3:** Builder-configured form layouts/sections/tabs and text widget variants (multi-line, rich text, toggles vs radio), "Save and new", duplicate record, inline create in relation picker, and internal identifier renaming (`@erp/*`, `erp_session`, `erp:` localStorage prefix, Docker names — deferred to M4.6/M8).
 - **Known M4.1 UI limitation:** A user with **no company memberships** can still access `shared` models via the HTTP Data API, but the UI routes company views under `/c/:companyCode/...` and displays a "no company access, ask an administrator" page. Shared-model-only UI without a company is deferred.
-- **i18n / RTL & Dark Mode:** Groundwork (`i18next` `t()` keys and logical CSS utilities + `dir` attribute plumbing) lands in M4.1; Arabic translation, RTL visual QA, and dark mode are deferred.
+- **i18n / RTL & Dark Mode:** Implemented (`M4.5c` Arabic & RTL, `M10` WCAG AA Dark Mode).
 - **M5c:** Declarative rules engine (field validations, defaults, computed expressions).
 - **Beyond M3.6:**
   - Per-company roles (roles remain global in v1), consolidated multi-company views, and intercompany transactions.
@@ -51,7 +52,6 @@
   - Multi-factor authentication (MFA), SSO / OAuth / OIDC / SAML.
   - Email flows (verification, "forgot password" links, invitations).
   - API keys / personal access tokens, self-registration, breached-password lists, CAPTCHA, IP allow lists.
-  - Security headers (`helmet`) hardening pass and per-user session management UI.
   - `created_by` / `updated_by` UUID foreign keys to `_sys_users` (kept as `text` to preserve compatibility with M0–M3 dev-user records).
   - Field-level and row-level permissions.
   - Filtering through relations (`customer.country = "EG"`), full-text search, aggregates, and `GROUP BY`.

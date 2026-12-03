@@ -1,4 +1,4 @@
-export const PLATFORM_VERSION = "0.0.1";
+export const PLATFORM_VERSION = "1.0.0";
 
 export interface HealthResponse {
   status: "ok";

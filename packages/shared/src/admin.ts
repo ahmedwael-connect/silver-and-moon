@@ -207,6 +207,7 @@ export const AUTH_EVENT_TYPES = [
   "user_created",
   "user_updated",
   "session_revoked",
+  "sessions_revoked",
   "company_created",
   "company_updated",
   "membership_changed",
@@ -234,3 +235,26 @@ export const AdminAuthEventListResponseSchema = z.object({
   page: AdminPageMetaSchema,
 });
 export type AdminAuthEventListResponse = z.infer<typeof AdminAuthEventListResponseSchema>;
+
+// M10: Self-service account security contracts
+
+export const UserSessionDtoSchema = z.object({
+  id: z.string().min(1),
+  ipAddress: z.string().nullable(),
+  userAgent: z.string().nullable(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+  isCurrent: z.boolean(),
+});
+export type UserSessionDto = z.infer<typeof UserSessionDtoSchema>;
+
+export const UserSessionListResponseSchema = z.object({
+  data: z.array(UserSessionDtoSchema),
+});
+export type UserSessionListResponse = z.infer<typeof UserSessionListResponseSchema>;
+
+export const ChangeOwnPasswordInputSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+});
+export type ChangeOwnPasswordInput = z.infer<typeof ChangeOwnPasswordInputSchema>;

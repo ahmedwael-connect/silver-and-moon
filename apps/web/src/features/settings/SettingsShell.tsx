@@ -19,6 +19,7 @@ import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -171,6 +172,7 @@ export function SettingsShell(): ReactElement {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <ThemeSwitcher />
           <LanguageSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -182,6 +184,12 @@ export function SettingsShell(): ReactElement {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link to="/account" data-testid="user-menu-account">
+                  <Shield className="me-2 h-4 w-4" aria-hidden="true" />
+                  <span>{t("account.securityTitle")}</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setChangePwOpen(true)}>
                 <KeyRound className="me-2 h-4 w-4" aria-hidden="true" />
                 <span>{t("auth.changePassword")}</span>

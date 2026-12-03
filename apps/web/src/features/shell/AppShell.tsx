@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -143,6 +144,7 @@ export function AppShell(): ReactElement {
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <GlobalSearchDialog />
           <NotificationBell />
+          <ThemeSwitcher />
           <LanguageSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -158,6 +160,12 @@ export function AppShell(): ReactElement {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link to="/account" data-testid="user-menu-account">
+                  <Shield className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("account.securityTitle")}</span>
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
                   setChangePwOpen(true);

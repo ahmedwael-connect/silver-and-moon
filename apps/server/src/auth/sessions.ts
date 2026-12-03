@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { AuthUser } from "@erp/shared";
+import type { AuthUser, UserSessionDto } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 
 export const DEFAULT_IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
@@ -9,6 +9,14 @@ const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 
 export function hashSessionToken(rawToken: string): string {
   return createHash("sha256").update(rawToken, "utf8").digest("hex");
+}
+
+/**
+ * Derives a deterministic, non-reversible session identifier from token_hash
+ * so clients can reference and revoke sessions without ever seeing token_hash.
+ */
+export function deriveSessionId(tokenHash: string): string {
+  return createHash("sha256").update(`session-id:${tokenHash}`, "utf8").digest("hex").slice(0, 24);
 }
 
 export interface SessionServiceOptions {
@@ -138,11 +146,58 @@ export class SessionService {
     await this.db.deleteFrom("_sys_sessions").where("user_id", "=", userId).execute();
   }
 
-  async revokeOtherUserSessions(userId: string, keepTokenHash: string): Promise<void> {
-    await this.db
+  async revokeOtherUserSessions(userId: string, keepTokenHash: string): Promise<number> {
+    const result = await this.db
       .deleteFrom("_sys_sessions")
       .where("user_id", "=", userId)
       .where("token_hash", "!=", keepTokenHash)
+      .executeTakeFirst();
+    return Number(result.numDeletedRows ?? 0);
+  }
+
+  async listActiveUserSessions(
+    userId: string,
+    currentTokenHash?: string,
+  ): Promise<UserSessionDto[]> {
+    const current = this.now();
+    const idleCutoff = new Date(current.getTime() - this.idleTimeoutMs);
+
+    const rows = await this.db
+      .selectFrom("_sys_sessions")
+      .select(["token_hash", "ip", "user_agent", "created_at", "expires_at"])
+      .where("user_id", "=", userId)
+      .where("expires_at", ">", current)
+      .where("last_used_at", ">", idleCutoff)
+      .orderBy("created_at", "desc")
       .execute();
+
+    return rows.map((row) => ({
+      id: deriveSessionId(row.token_hash),
+      ipAddress: row.ip,
+      userAgent: row.user_agent,
+      createdAt: row.created_at.toISOString(),
+      expiresAt: row.expires_at.toISOString(),
+      isCurrent: currentTokenHash !== undefined && row.token_hash === currentTokenHash,
+    }));
+  }
+
+  async revokeUserSessionById(userId: string, sessionId: string): Promise<boolean> {
+    const rows = await this.db
+      .selectFrom("_sys_sessions")
+      .select(["token_hash"])
+      .where("user_id", "=", userId)
+      .execute();
+
+    const match = rows.find((row) => deriveSessionId(row.token_hash) === sessionId);
+    if (!match) {
+      return false;
+    }
+
+    const res = await this.db
+      .deleteFrom("_sys_sessions")
+      .where("user_id", "=", userId)
+      .where("token_hash", "=", match.token_hash)
+      .executeTakeFirst();
+    return Number(res.numDeletedRows ?? 0) > 0;
   }
 }

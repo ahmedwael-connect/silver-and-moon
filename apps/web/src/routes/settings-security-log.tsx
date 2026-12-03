@@ -25,21 +25,22 @@ function eventBadgeClass(event: AuthEventType): string {
     event === "login_failed" ||
     event === "login_locked" ||
     event === "session_revoked" ||
+    event === "sessions_revoked" ||
     event === "api_key_revoked"
   ) {
-    return "bg-rose-500/15 text-rose-700";
+    return "bg-rose-500/15 text-rose-700 dark:text-rose-300";
   }
   if (
     event === "password_changed" ||
     event === "password_reset" ||
     event === "permissions_updated"
   ) {
-    return "bg-amber-500/15 text-amber-800";
+    return "bg-amber-500/15 text-amber-800 dark:text-amber-300";
   }
   if (event === "login_ok") {
-    return "bg-emerald-500/15 text-emerald-700";
+    return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
   }
-  return "bg-slate-500/15 text-slate-700";
+  return "bg-slate-500/15 text-slate-700 dark:text-slate-300";
 }
 
 function formatEventDetail(detail: Record<string, unknown>, fallback: string): string {

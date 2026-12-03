@@ -1,7 +1,7 @@
 # Milestone Review — M9b: Official Dogfood Apps Part 2 (`Inventory` + Lightweight Double-Entry `Accounting`)
 
 **Date:** 2026-12-03  
-**Verdict:** `accepted pending CI`
+**Verdict:** `accepted` (`89c767d`, CI green)
 
 ---
 

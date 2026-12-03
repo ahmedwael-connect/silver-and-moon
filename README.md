@@ -4,10 +4,7 @@ Blank-canvas, metadata-driven ERP platform. Users create apps, models, fields, a
 
 ## Status
 
-Silver & Moon is under active milestone-driven development (`M4.6` — Self-hosting package). Before the first public repository push, the project owner will finalize:
-
-- Legal confirmation of the **AGPL-3.0** core licence (with a commercial licence for future paid, signed, locked pre-built apps)
-- Name availability and trademark checks for **Silver & Moon**
+Silver & Moon **v1.0.0** is production-ready for self-hosting (see [CHANGELOG.md](CHANGELOG.md) and [SUPPORT.md](SUPPORT.md)). Core platform is licensed under **AGPL-3.0** (with a commercial licence for paid, signed, locked pre-built apps).
 
 ## Self-Hosting (Production)
 

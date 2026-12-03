@@ -23,6 +23,7 @@ import { BuilderWizardEditorPage } from "@/routes/builder-wizard-editor";
 import { BuilderWizardsPage } from "@/routes/builder-wizards";
 import { CompanyDashboardsPage } from "@/routes/company-dashboards";
 import { CompanyHomePage } from "@/routes/company-home";
+import { AccountSecurityPage } from "@/routes/account-security";
 import { LoginPage } from "@/routes/login";
 import { RecordFormPage } from "@/routes/record-form";
 import { RecordListPage } from "@/routes/record-list";
@@ -49,6 +50,7 @@ function RootProvidersLayout(): ReactElement {
 
 export const BROWSER_ROUTE_PREFIXES = [
   "/login",
+  "/account",
   "/c",
   "/builder",
   "/settings",
@@ -67,6 +69,7 @@ export const appRoutes: RouteObject[] = [
         element: <RequireAuth />,
         children: [
           { path: "/", element: <DefaultCompanyRedirect /> },
+          { path: "/account", element: <AccountSecurityPage /> },
           {
             path: "/c/:companyCode",
             element: <CompanyRouteGuard />,

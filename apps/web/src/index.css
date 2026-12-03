@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: 0 0% 100%;
@@ -21,6 +22,28 @@
   --input: 214.3 31.8% 82%;
   --ring: 222.2 84% 4.9%;
   --radius: 0.5rem;
+}
+
+.dark {
+  --background: 222.2 47.4% 7%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 47.4% 10%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 47.4% 10%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 210 40% 96%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 72%;
+  --accent: 217.2 32.6% 19%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 72% 45%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 24%;
+  --input: 217.2 32.6% 24%;
+  --ring: 212.7 26.8% 83.9%;
 }
 
 @theme inline {
