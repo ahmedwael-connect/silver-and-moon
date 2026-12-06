@@ -1,6 +1,6 @@
 import type { SmappPackage } from "@erp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
@@ -19,6 +19,7 @@ import { queryKeys } from "@/lib/query-keys";
 export function BuilderPackagesPage(): ReactElement {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const starterRequestSeqRef = useRef(0);
   const [selectedStarter, setSelectedStarter] = useState<SelectedStarterPackage | null>(null);
   const overviewQuery = useMetaOverview();
   const startersQuery = useQuery({
@@ -60,6 +61,7 @@ export function BuilderPackagesPage(): ReactElement {
   }
 
   function handleApplied(): void {
+    setSelectedStarter(null);
     void queryClient.invalidateQueries({ queryKey: queryKeys.meta.overview() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.meta.starterApps() });
     void queryClient.invalidateQueries({ queryKey: queryKeys.meta.packagesHistory() });
@@ -68,10 +70,11 @@ export function BuilderPackagesPage(): ReactElement {
   }
 
   function handleSelectStarter(pkg: SmappPackage, fileName: string): void {
+    starterRequestSeqRef.current += 1;
     setSelectedStarter({
       package: pkg,
       fileName,
-      requestId: Date.now(),
+      requestId: starterRequestSeqRef.current,
     });
   }
 

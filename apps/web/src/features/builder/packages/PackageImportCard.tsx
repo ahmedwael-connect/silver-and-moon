@@ -14,7 +14,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { type ChangeEvent, type ReactElement, useEffect, useState } from "react";
+import { type ChangeEvent, type ReactElement, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,8 @@ export function PackageImportCard({
   selectedStarter,
 }: PackageImportCardProps): ReactElement {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [parsedPkg, setParsedPkg] = useState<SmappPackage | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [plan, setPlan] = useState<PackagePlanResponse | null>(null);
@@ -105,7 +107,7 @@ export function PackageImportCard({
       .catch((err) => {
         if (!cancelled) {
           setPlan(null);
-          setErrorMsg(getErrorMessage(t, err));
+          setErrorMsg(getErrorMessage(tRef.current, err));
         }
       })
       .finally(() => {
@@ -116,7 +118,7 @@ export function PackageImportCard({
     return () => {
       cancelled = true;
     };
-  }, [selectedStarter, t]);
+  }, [selectedStarter]);
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>): Promise<void> {
     const file = e.target.files?.[0];

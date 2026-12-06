@@ -111,7 +111,7 @@ export function AccountSecurityPage(): ReactElement {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card text-card-foreground px-4">
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 text-base font-semibold">
             <span dir="ltr">{t("brand.name")}</span>

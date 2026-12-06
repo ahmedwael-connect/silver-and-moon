@@ -42,6 +42,7 @@ async function installStarterFromGallery(page: Page, apiName: string): Promise<v
   }
   await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
   await applyBtn.click();
+  await expect(applyBtn).toBeHidden({ timeout: 20_000 });
   await expect(page.getByTestId(`starter-app-${apiName}`)).toContainText(/Installed v1\.0\.0/, {
     timeout: 20_000,
   });
