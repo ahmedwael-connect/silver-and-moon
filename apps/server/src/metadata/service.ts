@@ -211,10 +211,12 @@ export class MetadataService {
           const requestedTargetId = item.validated.relation.targetModelId;
           let targetAppId: string;
           let targetModelId: string;
+          let targetScope: "shared" | "company";
 
           if (requestedTargetId === "self") {
             targetAppId = appId;
             targetModelId = modelId;
+            targetScope = parsed.data.scope;
             storedConfig = { ...storedConfig, targetModelId: modelId };
           } else {
             const targetModel = await findModelById(trx, requestedTargetId);
@@ -232,11 +234,13 @@ export class MetadataService {
             }
             targetAppId = targetModel.appId;
             targetModelId = targetModel.id;
+            targetScope = targetModel.scope;
           }
 
           resolvedRelation = {
             targetAppId,
             targetModelId,
+            targetScope,
             onDelete: item.validated.relation.onDelete,
           };
 

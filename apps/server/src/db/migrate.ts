@@ -23,6 +23,10 @@ import { indexesAndDashboardsMigration } from "./migrations/020_indexes_and_dash
 import { integrationsMigration } from "./migrations/021_integrations.js";
 import { packagesMigration } from "./migrations/022_packages.js";
 import { signedLockedPackagesMigration } from "./migrations/023_signed_locked_packages.js";
+import {
+  ensureAppUserGrants,
+  rlsAndCompositeFksMigration,
+} from "./migrations/024_rls_and_composite_fks.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -48,6 +52,7 @@ const migrations: Record<string, Migration> = {
   "021_integrations": integrationsMigration,
   "022_packages": packagesMigration,
   "023_signed_locked_packages": signedLockedPackagesMigration,
+  "024_rls_and_composite_fks": rlsAndCompositeFksMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {
@@ -73,4 +78,7 @@ export async function runMigrations(db: DbClient): Promise<void> {
   if (error !== undefined) {
     throw error instanceof Error ? error : new Error(String(error));
   }
+
+  // Re-ensure idempotent sm_app_user grants on boot (e.g. after pg_restore --no-privileges).
+  await ensureAppUserGrants(db);
 }

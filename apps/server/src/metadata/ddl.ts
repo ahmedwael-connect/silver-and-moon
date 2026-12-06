@@ -17,6 +17,9 @@ import {
   physicalColumnName,
   physicalSchemaName,
   physicalTableName,
+  SM_APP_USER_ROLE,
+  SM_COMPANY_ISOLATION_POLICY,
+  uqCidConstraintName,
   uqConstraintName,
 } from "./ids.js";
 
@@ -39,7 +42,7 @@ function assertHexId(id: string, label: string): void {
 }
 
 export interface DdlStatement {
-  kind: "create_schema" | "create_table" | "create_index";
+  kind: "create_schema" | "create_table" | "create_index" | "grant" | "rls";
   sql: string;
   description: string;
 }
@@ -52,6 +55,7 @@ export interface DdlFieldPlanInput {
   relation?: {
     targetAppId: string;
     targetModelId: string;
+    targetScope?: ModelScope;
     onDelete: OnDeleteAction;
   };
 }
@@ -67,12 +71,19 @@ export function planCreateAppSchema(appId: string): DdlStatement[] {
   assertHexId(appId, "app");
   const schemaIdent = sql.id(physicalSchemaName(appId));
   const compiled = sql`CREATE SCHEMA ${schemaIdent}`.compile(ddlCompilerDb);
+  const compiledGrant =
+    sql`GRANT USAGE ON SCHEMA ${schemaIdent} TO ${sql.id(SM_APP_USER_ROLE)}`.compile(ddlCompilerDb);
 
   return [
     {
       kind: "create_schema",
       sql: compiled.sql,
       description: `Create schema ${physicalSchemaName(appId)}`,
+    },
+    {
+      kind: "grant",
+      sql: compiledGrant.sql,
+      description: `Grant schema usage on ${physicalSchemaName(appId)} to ${SM_APP_USER_ROLE}`,
     },
   ];
 }
@@ -100,6 +111,9 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
     columnDefs.push(sql`${sql.id("company_id")} uuid NOT NULL`);
     tableConstraints.push(
       sql`CONSTRAINT ${sql.id(fkCompanyConstraintName(spec.modelId))} FOREIGN KEY (${sql.id("company_id")}) REFERENCES ${sql.id("public")}.${sql.id("_sys_companies")} (${sql.id("id")}) ON DELETE RESTRICT`,
+    );
+    tableConstraints.push(
+      sql`CONSTRAINT ${sql.id(uqCidConstraintName(spec.modelId))} UNIQUE (${sql.id("company_id")}, ${sql.id("id")})`,
     );
     const companyIdxName = ixCompanyIndexName(spec.modelId);
     const compiledCompanyIdx =
@@ -138,11 +152,21 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
       assertHexId(field.relation.targetModelId, "targetModel");
 
       const targetTable = sql`${sql.id(physicalSchemaName(field.relation.targetAppId))}.${sql.id(physicalTableName(field.relation.targetModelId))}`;
-      const onDeleteSql = field.relation.onDelete === "set_null" ? "SET NULL" : "RESTRICT";
+      const isCompositeCompanyFk =
+        spec.scope === "company" && field.relation.targetScope === "company";
 
-      tableConstraints.push(
-        sql`CONSTRAINT ${sql.id(fkConstraintName(field.id))} FOREIGN KEY (${colIdent}) REFERENCES ${targetTable} (${sql.id("id")}) ON DELETE ${sql.raw(onDeleteSql)}`,
-      );
+      if (isCompositeCompanyFk) {
+        const onDeleteClause =
+          field.relation.onDelete === "set_null" ? sql`SET NULL (${colIdent})` : sql`RESTRICT`;
+        tableConstraints.push(
+          sql`CONSTRAINT ${sql.id(fkConstraintName(field.id))} FOREIGN KEY (${sql.id("company_id")}, ${colIdent}) REFERENCES ${targetTable} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE ${onDeleteClause}`,
+        );
+      } else {
+        const onDeleteSql = field.relation.onDelete === "set_null" ? "SET NULL" : "RESTRICT";
+        tableConstraints.push(
+          sql`CONSTRAINT ${sql.id(fkConstraintName(field.id))} FOREIGN KEY (${colIdent}) REFERENCES ${targetTable} (${sql.id("id")}) ON DELETE ${sql.raw(onDeleteSql)}`,
+        );
+      }
 
       const idxName = ixIndexName(field.id);
       const compiledIdx =
@@ -164,12 +188,56 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
       ddlCompilerDb,
     );
 
+  const postStatements: DdlStatement[] = [...indexStatements];
+
+  const compiledGrant =
+    sql`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ${qualifiedTable} TO ${sql.id(SM_APP_USER_ROLE)}`.compile(
+      ddlCompilerDb,
+    );
+  postStatements.push({
+    kind: "grant",
+    sql: compiledGrant.sql,
+    description: `Grant DML on ${schemaName}.${tableName} to ${SM_APP_USER_ROLE}`,
+  });
+
+  if (spec.scope === "company") {
+    const compiledEnableRls = sql`ALTER TABLE ${qualifiedTable} ENABLE ROW LEVEL SECURITY`.compile(
+      ddlCompilerDb,
+    );
+    const compiledForceRls = sql`ALTER TABLE ${qualifiedTable} FORCE ROW LEVEL SECURITY`.compile(
+      ddlCompilerDb,
+    );
+    const compiledPolicy = sql`CREATE POLICY ${sql.id(
+      SM_COMPANY_ISOLATION_POLICY,
+    )} ON ${qualifiedTable} USING (${sql.id("company_id")} = NULLIF(current_setting('app.current_company_id', true), '')::uuid) WITH CHECK (${sql.id("company_id")} = NULLIF(current_setting('app.current_company_id', true), '')::uuid)`.compile(
+      ddlCompilerDb,
+    );
+
+    postStatements.push(
+      {
+        kind: "rls",
+        sql: compiledEnableRls.sql,
+        description: `Enable RLS on ${schemaName}.${tableName}`,
+      },
+      {
+        kind: "rls",
+        sql: compiledForceRls.sql,
+        description: `Force RLS on ${schemaName}.${tableName}`,
+      },
+      {
+        kind: "rls",
+        sql: compiledPolicy.sql,
+        description: `Create policy ${SM_COMPANY_ISOLATION_POLICY} on ${schemaName}.${tableName}`,
+      },
+    );
+  }
+
   return [
     {
       kind: "create_table",
       sql: compiledTable.sql,
       description: `Create table ${schemaName}.${tableName}`,
     },
-    ...indexStatements,
+    ...postStatements,
   ];
 }

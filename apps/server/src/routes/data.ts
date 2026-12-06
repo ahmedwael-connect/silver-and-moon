@@ -25,6 +25,7 @@ import { WorkflowExecutor } from "../workflows/executor.js";
 
 export interface DataRoutesOptions {
   runtimeCache?: ModelRuntimeCache;
+  dataDb?: DbClient;
 }
 
 export async function registerDataRoutes(
@@ -38,14 +39,18 @@ export async function registerDataRoutes(
   const logError = (err: unknown): void => {
     app.log.error({ err }, "Unexpected database error in data API");
   };
-  const dispatcher = new ScriptDispatcher(db, cache, { logError });
+  const dataDb = options?.dataDb;
+  const dispatcher = new ScriptDispatcher(db, cache, {
+    logError,
+    ...(dataDb ? { dataDb } : {}),
+  });
   const executor = new ActionExecutor(db, cache, logError);
   const wizardExecutor = new WizardExecutor(db, cache, logError);
   const workflowExecutor = new WorkflowExecutor(db, cache, logError);
-  const queries = new QueryService(db, cache, logError);
-  const aggregateService = new AggregateService(db);
-  const records = new RecordService(db, cache, logError);
-  const csvService = new CsvService(db, cache, logError);
+  const queries = new QueryService(db, cache, logError, dataDb);
+  const aggregateService = new AggregateService(db, dataDb);
+  const records = new RecordService(db, cache, logError, dataDb);
+  const csvService = new CsvService(db, cache, logError, dataDb);
   const globalSearch = new GlobalSearchService(db, cache, queries);
 
   async function resolveAndAuthorize(

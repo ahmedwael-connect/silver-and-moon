@@ -373,17 +373,20 @@ describe("RecordService CRUD & error mapping (integration)", () => {
 
     const created = await records.createRecord("d24_app", "item", { name: "Alpha" }, "u1");
 
-    const origExec = db.executeQuery.bind(db);
+    const origTx = db.transaction.bind(db);
     let calls = 0;
-    const spy = vi.spyOn(db, "executeQuery").mockImplementation(async (q) => {
+    const spy = vi.spyOn(db, "transaction").mockImplementation(() => {
       calls += 1;
       if (calls === 1) {
-        const pgErr = Object.assign(new Error('column "col_missing" does not exist'), {
-          code: "42703",
-        });
-        throw pgErr;
+        return {
+          execute: vi.fn().mockRejectedValue(
+            Object.assign(new Error('column "col_missing" does not exist'), {
+              code: "42703",
+            }),
+          ),
+        } as unknown as ReturnType<typeof db.transaction>;
       }
-      return origExec(q);
+      return origTx();
     });
 
     const fetched = await records.getRecord("d24_app", "item", created.id);
@@ -392,11 +395,15 @@ describe("RecordService CRUD & error mapping (integration)", () => {
     spy.mockRestore();
 
     // Persistent 42703 -> 409 MODEL_CHANGED
-    const spyAlways = vi
-      .spyOn(db, "executeQuery")
-      .mockRejectedValue(
-        Object.assign(new Error('column "col_missing" does not exist'), { code: "42703" }),
-      );
+    const spyAlways = vi.spyOn(db, "transaction").mockImplementation(() => {
+      return {
+        execute: vi
+          .fn()
+          .mockRejectedValue(
+            Object.assign(new Error('column "col_missing" does not exist'), { code: "42703" }),
+          ),
+      } as unknown as ReturnType<typeof db.transaction>;
+    });
     await expect(records.getRecord("d24_app", "item", created.id)).rejects.toMatchObject({
       code: "MODEL_CHANGED",
       statusCode: 409,

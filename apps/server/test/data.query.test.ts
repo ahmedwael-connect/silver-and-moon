@@ -234,14 +234,14 @@ describe("QueryService list, filter, sort, paging, projection, expand (integrati
     await cache.resolveByApiName(db, "d20_app", "product");
     await cache.getById(db, cat.id);
 
-    const execSpy = vi.spyOn(db, "executeQuery");
+    const txSpy = vi.spyOn(db, "transaction");
     const res = await queries.listRecords("d20_app", "product", {
       sort: "name",
       expand: "category",
     });
-    // 1 data query for product + 1 batched expand query for category = 2 executeQuery calls!
-    expect(execSpy).toHaveBeenCalledTimes(2);
-    execSpy.mockRestore();
+    // 1 RLS transaction for product + 1 batched expand RLS transaction for category = 2 calls!
+    expect(txSpy).toHaveBeenCalledTimes(2);
+    txSpy.mockRestore();
 
     expect(res.data[0]?.category).toBeNull();
     expect((res.data[1]?.category as Record<string, unknown>)?.name).toBe("Cat2");

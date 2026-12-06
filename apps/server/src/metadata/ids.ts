@@ -38,3 +38,10 @@ export function fkCompanyConstraintName(modelId: string): string {
 export function ixCompanyIndexName(modelId: string): string {
   return `ixc_${modelId}`;
 }
+
+export function uqCidConstraintName(modelId: string): string {
+  return `uq_cid_${modelId}`;
+}
+
+export const SM_APP_USER_ROLE = "sm_app_user";
+export const SM_COMPANY_ISOLATION_POLICY = "sm_company_isolation";

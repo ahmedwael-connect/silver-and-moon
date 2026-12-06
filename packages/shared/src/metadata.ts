@@ -161,8 +161,11 @@ export interface DriftDiscrepancy {
     | "unique_scope_mismatch"
     | "missing_fk_constraint"
     | "fk_on_delete_mismatch"
+    | "fk_company_scope_mismatch"
     | "missing_fk_index"
     | "missing_user_index"
+    | "missing_rls"
+    | "missing_force_rls"
     | "invalid_setting_reference";
   target: string;
   expected: string;
@@ -269,7 +272,11 @@ export const DriftDiscrepancySchema = z.object({
     "unique_scope_mismatch",
     "missing_fk_constraint",
     "fk_on_delete_mismatch",
+    "fk_company_scope_mismatch",
     "missing_fk_index",
+    "missing_user_index",
+    "missing_rls",
+    "missing_force_rls",
     "invalid_setting_reference",
   ]),
   target: z.string(),

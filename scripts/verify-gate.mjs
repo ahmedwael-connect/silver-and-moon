@@ -10,10 +10,10 @@ const ROOT = process.cwd();
  * Add new milestone prefixes/ranges here when a milestone brief is created.
  */
 const SCENARIO_RANGES = [
-  { prefix: "S", start: 1, end: 34 },
+  { prefix: "S", start: 1, end: 36 },
   { prefix: "D", start: 1, end: 106 },
   { prefix: "A", start: 1, end: 30 },
-  { prefix: "C", start: 1, end: 40 },
+  { prefix: "C", start: 1, end: 48 },
   { prefix: "H", start: 1, end: 5 },
   { prefix: "K", start: 1, end: 11 },
   { prefix: "W", start: 1, end: 10 },
@@ -33,7 +33,7 @@ const SCENARIO_RANGES = [
   { prefix: "Q", start: 1, end: 10 },
   { prefix: "U", start: 1, end: 20 },
   { prefix: "Z", start: 1, end: 28 },
-  { prefix: "O", start: 1, end: 12 },
+  { prefix: "O", start: 1, end: 14 },
   { prefix: "T", start: 1, end: 67 },
   { prefix: "M", start: 1, end: 98 },
 ];

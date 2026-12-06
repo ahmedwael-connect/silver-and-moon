@@ -2386,3 +2386,11 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Verified:**
   - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate`
   - `pnpm --filter @erp/server exec vitest run test/course.service-desk.test.ts` (`7` tests in `1` file).
+
+## M11 — Defense-in-Depth Multi-Company Security (5-Layer Vault)
+
+- **T11.0 (Scenario Registration & Config):** Registered `C41`–`C48`, `S35`–`S36`, `O13`–`O14` in `scripts/verify-gate.mjs` and `docs/PROJECT_MEMORY.md` (`760` → `772` scenarios). Added optional `DATABASE_APP_URL` to `apps/server/src/config.ts`, `scripts/init-prod-env.mjs`, `docker-compose.prod.yml`, and `docs/DEPLOY.md`.
+- **T11.1 (Migration 024, Dual Pool & `withCompanyDbContext`):** Added idempotent `apps/server/src/db/migrations/024_rls_and_composite_fks.ts` (creating `sm_app_user`, least-privilege `_sys_*` grants, `a_*`/`m_*` grants, `uq_cid_*`, `FORCE ROW LEVEL SECURITY` + `sm_company_isolation`, and composite FK backfill), registered in `apps/server/src/db/migrate.ts`, added `apps/server/src/db/rls.ts` (`withCompanyDbContext` using parameterized `set_config` + `SET LOCAL ROLE "sm_app_user"`), and added `createDataDb` in `apps/server/src/db/client.ts` wired through `index.ts` and `app.ts`.
+- **T11.2 (DDL, Rebuild & Drift Verifier):** Updated `packages/shared/src/metadata.ts` (`missing_rls`, `missing_force_rls`, `fk_company_scope_mismatch`), `apps/server/src/metadata/ids.ts`, `ddl.ts`, `service.ts`, `rebuild/planner.ts`, and `verify.ts` to emit `sm_app_user` grants, `uq_cid_*`, `FORCE ROW LEVEL SECURITY`, composite FKs with `ON DELETE SET NULL ("f_<hex>")`, and drift checks.
+- **T11.3 (Data Engine & Scripting Context):** Wired `withCompanyDbContext` into `RecordService` (`data/service.ts`), `QueryService` (`data/query.ts`), `AggregateService` (`data/aggregate.ts`), `CsvService` (`data/csv.ts`), `ScriptDispatcher` (`scripting/dispatcher.ts`), and `routes/data.ts` while keeping `shared`-scoped models working cleanly under `sm_app_user`.
+- **T11.4 (Red-Team Suite, Docs & Full Verification):** Added `apps/server/test/m11.rls-security.test.ts` (`C41`–`C48`, `S35`–`S36`, `O13`–`O14` — 12/12 passing), documented the `sm_app_user` grant matrix in `docs/decisions.md`, and updated `docs/PROJECT_STATE.md`, `docs/PROJECT_MEMORY.md`, `docs/deferred.md`, and `docs/progress.md`.

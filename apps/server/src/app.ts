@@ -84,6 +84,7 @@ import { registerIntegrationRoutes } from "./routes/integrations.js";
 
 export interface BuildAppOptions {
   db: DbClient;
+  dataDb?: DbClient;
   logLevel?: string;
   logStream?: NodeJS.WritableStream;
   devApiToken?: string;
@@ -547,7 +548,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     authPreHandler,
   );
 
-  await registerDataRoutes(app, options.db, authedCsrfPreHandlers, { runtimeCache });
+  await registerDataRoutes(app, options.db, authedCsrfPreHandlers, {
+    runtimeCache,
+    ...(options.dataDb ? { dataDb: options.dataDb } : {}),
+  });
   const attachmentStorage =
     options.attachmentStorage ??
     createAttachmentStorage({

@@ -14,9 +14,11 @@ import {
   ixCompanyIndexName,
   ixIndexName,
   physicalColumnName,
+  SM_COMPANY_ISOLATION_POLICY,
+  uqCidConstraintName,
   uqConstraintName,
 } from "./ids.js";
-import { type DbExecutor, getModelWithFields, listAllModels } from "./repository.js";
+import { type DbExecutor, findModelById, getModelWithFields, listAllModels } from "./repository.js";
 
 interface LiveColumnRow {
   column_name: string;
@@ -258,6 +260,66 @@ export async function verifyModel(
         actual: "missing",
       });
     }
+
+    const uqCidName = uqCidConstraintName(model.id);
+    const uqCid = liveConstraints.get(uqCidName);
+    if (
+      !uqCid ||
+      uqCid.contype !== "u" ||
+      uqCid.col_names.length !== 2 ||
+      uqCid.col_names[0] !== "company_id" ||
+      uqCid.col_names[1] !== "id"
+    ) {
+      discrepancies.push({
+        kind: "missing_unique_constraint",
+        target: `company_id, id (${uqCidName})`,
+        expected: "UNIQUE (company_id, id)",
+        actual: uqCid ? `UNIQUE (${uqCid.col_names.join(", ")})` : "missing",
+      });
+    }
+
+    const rlsRes = await sql<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>`
+      SELECT c.relrowsecurity, c.relforcerowsecurity
+      FROM pg_class c
+      INNER JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = ${model.physicalSchema}
+        AND c.relname = ${model.physicalTable}
+    `.execute(db);
+
+    const rlsRow = rlsRes.rows[0];
+    if (!rlsRow || !rlsRow.relrowsecurity) {
+      discrepancies.push({
+        kind: "missing_rls",
+        target: `${model.physicalSchema}.${model.physicalTable}`,
+        expected: "ROW LEVEL SECURITY enabled",
+        actual: "disabled",
+      });
+    }
+    if (!rlsRow || !rlsRow.relforcerowsecurity) {
+      discrepancies.push({
+        kind: "missing_force_rls",
+        target: `${model.physicalSchema}.${model.physicalTable}`,
+        expected: "FORCE ROW LEVEL SECURITY enabled",
+        actual: "disabled",
+      });
+    }
+
+    const policyRes = await sql<{ policyname: string }>`
+      SELECT policyname
+      FROM pg_policies
+      WHERE schemaname = ${model.physicalSchema}
+        AND tablename = ${model.physicalTable}
+        AND policyname = ${SM_COMPANY_ISOLATION_POLICY}
+    `.execute(db);
+
+    if (policyRes.rows.length === 0) {
+      discrepancies.push({
+        kind: "missing_rls",
+        target: `${model.physicalSchema}.${model.physicalTable} (${SM_COMPANY_ISOLATION_POLICY})`,
+        expected: `policy ${SM_COMPANY_ISOLATION_POLICY}`,
+        actual: "missing",
+      });
+    }
   }
 
   for (const field of model.fields) {
@@ -335,13 +397,33 @@ export async function verifyModel(
           expected: `FOREIGN KEY ON DELETE ${field.relation.onDelete.toUpperCase()}`,
           actual: "missing",
         });
-      } else if (fk.confdeltype !== expectedDelType) {
-        discrepancies.push({
-          kind: "fk_on_delete_mismatch",
-          target: `${field.apiName} (${fkName})`,
-          expected: expectedDelType,
-          actual: fk.confdeltype,
-        });
+      } else {
+        if (fk.confdeltype !== expectedDelType) {
+          discrepancies.push({
+            kind: "fk_on_delete_mismatch",
+            target: `${field.apiName} (${fkName})`,
+            expected: expectedDelType,
+            actual: fk.confdeltype,
+          });
+        }
+
+        if (model.scope === "company") {
+          const targetModel = await findModelById(db, field.relation.targetModelId);
+          if (targetModel && targetModel.scope === "company") {
+            const isCompositeFk =
+              fk.col_names.length === 2 &&
+              fk.col_names[0] === "company_id" &&
+              fk.col_names[1] === colName;
+            if (!isCompositeFk) {
+              discrepancies.push({
+                kind: "fk_company_scope_mismatch",
+                target: `${field.apiName} (${fkName})`,
+                expected: `FOREIGN KEY (company_id, ${colName})`,
+                actual: `FOREIGN KEY (${fk.col_names.join(", ")})`,
+              });
+            }
+          }
+        }
       }
 
       const ixName = ixIndexName(field.id);

@@ -583,3 +583,15 @@ export function createDb(connectionString: string): DbClient {
     dialect: new PostgresDialect({ pool }),
   });
 }
+
+/**
+ * Creates an optional dedicated least-privilege `sm_app_user` pool when
+ * `DATABASE_APP_URL` is configured. Returns `undefined` when unset so callers
+ * fall back to `SET LOCAL ROLE "sm_app_user"` on the primary pool.
+ */
+export function createDataDb(appConnectionString: string | undefined): DbClient | undefined {
+  if (!appConnectionString) {
+    return undefined;
+  }
+  return createDb(appConnectionString);
+}

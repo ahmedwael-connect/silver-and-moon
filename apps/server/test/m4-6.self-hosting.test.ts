@@ -251,6 +251,7 @@ describe("M4.6 Self-Hosting Package (O01-O06)", () => {
 
       const restoredUri = replaceDatabaseInUri(sourceUri, restoredDbName);
       restoredDb = createDb(restoredUri);
+      await runMigrations(restoredDb);
 
       const restoredRecords = new RecordService(restoredDb, new ModelRuntimeCache());
       const fetched = await restoredRecords.getRecord(

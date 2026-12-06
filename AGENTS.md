@@ -1,7 +1,7 @@
 # Rules for the AI developer
 
 > **Context recovery (read first in every session or after compaction):**
-> Read `docs/PROJECT_MEMORY.md` and `docs/HANDOVER.md`, then `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, the last 3 entries of `docs/progress.md`, and the active brief in `docs/briefs/`.
+> Read `docs/handover/README.md` and `docs/PROJECT_MEMORY.md`, then `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, the last 3 entries of `docs/progress.md`, and the active brief in `docs/briefs/` (see `docs/HANDOVER.md` for historical M0–M4.5a context).
 
 ## Project
 

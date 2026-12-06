@@ -578,7 +578,7 @@ describe("M3.6 Gate Suite (C01–C40, H01–H05)", () => {
     await sql`ALTER TABLE ${tbl} DROP CONSTRAINT ${sql.id(fkCompanyConstraintName(m.id))}`.execute(
       db,
     );
-    await sql`ALTER TABLE ${tbl} DROP COLUMN company_id`.execute(db);
+    await sql`ALTER TABLE ${tbl} DROP COLUMN company_id CASCADE`.execute(db);
     const r = await verifyModel(db, m.id);
     expect(r.clean).toBe(false);
   });
@@ -914,8 +914,15 @@ describe("M3.6 Gate Suite (C01–C40, H01–H05)", () => {
   it("C34: expand resolves tampered other-company target to null and expands shared target", async () => {
     const inv = await meta.getModel(invoiceModelId);
     const nCol = inv.fields.find((f) => f.apiName === "number")?.physicalColumn ?? "";
-    const pCol = inv.fields.find((f) => f.apiName === "partner_id")?.physicalColumn ?? "";
+    const pField = inv.fields.find((f) => f.apiName === "partner_id");
+    const pCol = pField?.physicalColumn ?? "";
     const tCol = inv.fields.find((f) => f.apiName === "tag_id")?.physicalColumn ?? "";
+    // Temporarily drop the M11 composite FK to simulate a tampered cross-company target row in DB
+    if (pField) {
+      await sql`ALTER TABLE ${sql.id(inv.physicalSchema)}.${sql.id(inv.physicalTable)} DROP CONSTRAINT IF EXISTS ${sql.id(`fk_${pField.id}`)}`.execute(
+        db,
+      );
+    }
     const ins = await db.executeQuery<{ id: string }>(
       sql`INSERT INTO ${sql.id(inv.physicalSchema)}.${sql.id(inv.physicalTable)} (company_id, ${sql.id(nCol)}, ${sql.id(pCol)}, ${sql.id(tCol)}) VALUES (${companyAId}::uuid, 'INV-T', ${partnerBId}::uuid, ${sharedTagId}::uuid) RETURNING id::text AS id`.compile(
         db,

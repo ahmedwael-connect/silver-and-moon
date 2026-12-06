@@ -313,7 +313,7 @@ describe("Company Metadata & DDL (C01–C04, C13)", () => {
     await sql`ALTER TABLE ${tbl} DROP CONSTRAINT ${sql.id(fkCompanyConstraintName(m.id))}`.execute(
       db,
     );
-    await sql`ALTER TABLE ${tbl} DROP COLUMN company_id`.execute(db);
+    await sql`ALTER TABLE ${tbl} DROP COLUMN company_id CASCADE`.execute(db);
     const r2 = await verifyModel(db, m.id);
     expect(r2.clean).toBe(false);
     expect(

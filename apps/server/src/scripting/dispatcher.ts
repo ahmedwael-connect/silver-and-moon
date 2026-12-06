@@ -12,6 +12,7 @@ import { QueryService } from "../data/query.js";
 import { RecordService } from "../data/service.js";
 import { applyFieldDefaults } from "../data/validate.js";
 import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { evaluateModelRules } from "../rules/evaluator.js";
 import { ScriptError } from "./errors.js";
@@ -62,6 +63,7 @@ export interface ScriptDispatcherOptions {
   maxDbCalls?: number;
   timeoutMs?: number;
   logError?: (err: unknown) => void;
+  dataDb?: DbClient;
 }
 
 export interface CreateWithHooksParams {
@@ -170,6 +172,7 @@ export class ScriptDispatcher {
   private readonly maxDbCalls: number;
   private readonly timeoutMs?: number;
   private readonly logError?: (err: unknown) => void;
+  private readonly dataDb?: DbClient;
 
   constructor(
     private readonly db: DbClient,
@@ -184,6 +187,9 @@ export class ScriptDispatcher {
     }
     if (options?.logError !== undefined) {
       this.logError = options.logError;
+    }
+    if (options?.dataDb !== undefined) {
+      this.dataDb = options.dataDb;
     }
   }
 
@@ -453,7 +459,14 @@ export class ScriptDispatcher {
     }
 
     try {
-      return await this.db.transaction().execute(runInTrx);
+      return await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: runtime.scope === "company" ? params.companyId : null,
+        },
+        runInTrx,
+      );
     } finally {
       await this.flushLogs(budget.logs);
     }
@@ -580,7 +593,14 @@ export class ScriptDispatcher {
     }
 
     try {
-      return await this.db.transaction().execute(runInTrx);
+      return await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: runtime.scope === "company" ? params.companyId : null,
+        },
+        runInTrx,
+      );
     } finally {
       await this.flushLogs(budget.logs);
     }
@@ -693,7 +713,14 @@ export class ScriptDispatcher {
     }
 
     try {
-      await this.db.transaction().execute(runInTrx);
+      await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: runtime.scope === "company" ? params.companyId : null,
+        },
+        runInTrx,
+      );
     } finally {
       await this.flushLogs(budget.logs);
     }

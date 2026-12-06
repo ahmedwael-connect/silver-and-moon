@@ -177,6 +177,11 @@ describe("pure DDL planner", () => {
         sql: 'CREATE SCHEMA "a_0123456789abcdef"',
         description: "Create schema a_0123456789abcdef",
       },
+      {
+        kind: "grant",
+        sql: 'GRANT USAGE ON SCHEMA "a_0123456789abcdef" TO "sm_app_user"',
+        description: "Grant schema usage on a_0123456789abcdef to sm_app_user",
+      },
     ]);
   });
 
@@ -218,6 +223,11 @@ describe("pure DDL planner", () => {
           "description": "Create index ix_0000000000000008 on a_aaaaaaaaaaaaaaaa.m_bbbbbbbbbbbbbbbb",
           "kind": "create_index",
           "sql": "CREATE INDEX "ix_0000000000000008" ON "a_aaaaaaaaaaaaaaaa"."m_bbbbbbbbbbbbbbbb" ("f_0000000000000008")",
+        },
+        {
+          "description": "Grant DML on a_aaaaaaaaaaaaaaaa.m_bbbbbbbbbbbbbbbb to sm_app_user",
+          "kind": "grant",
+          "sql": "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE "a_aaaaaaaaaaaaaaaa"."m_bbbbbbbbbbbbbbbb" TO "sm_app_user"",
         },
       ]
     `);

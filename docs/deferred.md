@@ -34,6 +34,7 @@
 - **M9a:** Official Dogfood Apps (`Contacts` + `Sales`) & 1-Click Starter Gallery: canonical `starter-apps/contacts-1.0.0.smapp` and `starter-apps/sales-1.0.0.smapp` (with sequences, workflows, declarative validation rules, `Decimal` 14% VAT `before_create`/`before_update`/`field_change` scripts, actions/wizards, bilingual EN/AR A4 tax invoice print template, and `sales_overview` dashboard), `Dockerfile` `starter-apps/` copy, admin-only `GET /meta/packages/starter-apps` & `GET /meta/packages/starter-apps/:apiName`, and Builder `StarterAppsCard` wired into `PackageImportCard` (`B25`–`B32`, `V117`–`V120`, `M87`–`M90`, zero new migrations/deps).
 - **M9b:** Official Dogfood Apps Part 2 (`Inventory` + Lightweight Double-Entry `Accounting`): canonical `starter-apps/inventory-1.0.0.smapp` (`warehouse`, `stock_level`, `stock_move`, `stock_move_seq`, `post_stock_move` insufficient-stock abort + `admin` Low Stock Alert, `adjust_stock` wizard, `inventory_overview` dashboard) and `starter-apps/accounting-1.0.0.smapp` (`gl_account`, `journal_entry`, `journal_line`, `invoice`, `payment`, 3 sequences, `post_journal_entry` balanced `Decimal` posting, 14% VAT `field_change` from `sales_order_id`, `record_payment` wizard + `guardExpr` `mark_paid`, bilingual EN/AR A4 `tax_invoice` print template, `accounting_overview` dashboard), plus Kahn topological ordering in `starter-apps.ts` (`B33`–`B40`, `V121`–`V124`, `M91`–`M94`, zero new migrations/deps).
 - **M10:** v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security (`onSend` security headers preserving `PRINT_DOCUMENT_CSP`, `Permissions-Policy` in Caddyfile, `GET/DELETE /me/sessions*`, `POST /me/password` with cookie rotation, `1.0.0` version bump, WCAG AA Dark Mode + `erp:theme` + pre-paint script, `/account` UI, `SUPPORT.md` zero phone-home telemetry, `CHANGELOG.md`, live Docker production smoke test; `O07`–`O12`, `V125`–`V128`, `M95`–`M98`, zero new migrations/deps).
+- **M11:** Defense-in-Depth Multi-Company Security — 5-Layer Vault (`024_rls_and_composite_fks.ts`, `sm_app_user` least-privilege role, optional `DATABASE_APP_URL` `dataDb` pool, `withCompanyDbContext`, `FORCE ROW LEVEL SECURITY` `sm_company_isolation`, composite `company`→`company` FKs with `ON DELETE SET NULL ("f_<hex>")`, `missing_rls`/`missing_force_rls`/`fk_company_scope_mismatch` drift checks, red-team suite `C41`–`C48`, `S35`–`S36`, `O13`–`O14`).
 
 ## Still deferred
 
@@ -48,7 +49,6 @@
   - Per-company roles (roles remain global in v1), consolidated multi-company views, and intercompany transactions.
   - Company hierarchy (`_sys_companies.parent_id` is reserved and unused) and hard-deleting companies (deactivate only).
   - Changing a model's `scope` after creation (`SCOPE_IMMUTABLE`).
-  - PostgreSQL Row-Level Security (RLS) and composite foreign keys `(company_id, target_id)` (deferred to a hardening pass).
   - Multi-factor authentication (MFA), SSO / OAuth / OIDC / SAML.
   - Email flows (verification, "forgot password" links, invitations).
   - API keys / personal access tokens, self-registration, breached-password lists, CAPTCHA, IP allow lists.

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { createAttachmentStorage } from "./attachments/storage.js";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
-import { createDb } from "./db/client.js";
+import { createDataDb, createDb } from "./db/client.js";
 import { runMigrations } from "./db/migrate.js";
 
 function loadLocalEnvFile(): void {
@@ -20,11 +20,13 @@ async function main(): Promise<void> {
   loadLocalEnvFile();
   const config = loadConfig();
   const db = createDb(config.DATABASE_URL);
+  const dataDb = createDataDb(config.DATABASE_APP_URL);
 
   await runMigrations(db);
 
   const app = await buildApp({
     db,
+    ...(dataDb ? { dataDb } : {}),
     logLevel: config.LOG_LEVEL,
     devApiToken: config.DEV_API_TOKEN,
     devUsers: config.DEV_USERS,
@@ -77,6 +79,9 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, "Shutting down server");
     await app.close();
+    if (dataDb) {
+      await dataDb.destroy();
+    }
     await db.destroy();
     process.exit(0);
   };

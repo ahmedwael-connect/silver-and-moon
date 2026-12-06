@@ -459,8 +459,14 @@ describe("Active Company & Data Engine Isolation (C21–C27, C29–C40)", () => 
       .where("model_id", "=", invoiceModelId)
       .execute();
     const numCol = `f_${invFields.find((f) => f.api_name === "number")?.id}`;
-    const pCol = `f_${invFields.find((f) => f.api_name === "partner_id")?.id}`;
+    const pFieldId = invFields.find((f) => f.api_name === "partner_id")?.id ?? "";
+    const pCol = `f_${pFieldId}`;
     const tCol = `f_${invFields.find((f) => f.api_name === "tag_id")?.id}`;
+
+    // Temporarily drop the M11 composite FK to simulate a tampered cross-company target row in DB
+    await sql`ALTER TABLE ${sql.id(`a_${invModelRow.app_id}`)}.${sql.id(`m_${invModelRow.id}`)} DROP CONSTRAINT IF EXISTS ${sql.id(`fk_${pFieldId}`)}`.execute(
+      db,
+    );
 
     const tampered = await db.executeQuery<{ id: string }>(
       sql`INSERT INTO ${sql.id(`a_${invModelRow.app_id}`)}.${sql.id(`m_${invModelRow.id}`)}

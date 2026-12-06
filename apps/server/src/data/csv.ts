@@ -11,6 +11,7 @@ import {
 } from "@erp/shared";
 import { CompiledQuery } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import { RuleError } from "../rules/errors.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
 import { ScriptError } from "../scripting/errors.js";
@@ -109,6 +110,7 @@ export class CsvService {
     private readonly db: DbClient,
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
+    private readonly dataDb?: DbClient,
   ) {}
 
   /**
@@ -131,7 +133,7 @@ export class CsvService {
         ? query.fields.split(",")
         : runtime.fields.map((f) => f.apiName);
 
-    const queries = new QueryService(this.db, this.cache, this.logError);
+    const queries = new QueryService(this.db, this.cache, this.logError, this.dataDb);
 
     async function* generateCsv(): AsyncGenerator<string, void, void> {
       yield `${CSV_UTF8_BOM}${formatCsvRow(columns)}\r\n`;
@@ -281,83 +283,93 @@ export class CsvService {
       };
     }
 
-    const dispatcher = new ScriptDispatcher(this.db, this.cache, { logError: this.logError });
+    const dispatcher = new ScriptDispatcher(this.db, this.cache, {
+      logError: this.logError,
+      ...(this.dataDb ? { dataDb: this.dataDb } : {}),
+    });
 
     try {
-      return await this.db.transaction().execute(async (trx) => {
-        let validRows = 0;
-        let errorRows = 0;
-        const errors: CsvImportRowError[] = [];
+      return await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: runtime.scope === "company" ? companyId : null,
+        },
+        async (trx) => {
+          let validRows = 0;
+          let errorRows = 0;
+          const errors: CsvImportRowError[] = [];
 
-        for (let i = 0; i < dataRows.length; i += 1) {
-          const row = dataRows[i] ?? [];
-          const rowNumber = i + 2;
+          for (let i = 0; i < dataRows.length; i += 1) {
+            const row = dataRows[i] ?? [];
+            const rowNumber = i + 2;
 
-          if (row.length > headerFields.length) {
-            errorRows += 1;
-            errors.push({
-              row: rowNumber,
-              code: "CSV_INVALID",
-              message: `Row has ${row.length} columns, expected at most ${headerFields.length}`,
-            });
-            continue;
-          }
+            if (row.length > headerFields.length) {
+              errorRows += 1;
+              errors.push({
+                row: rowNumber,
+                code: "CSV_INVALID",
+                message: `Row has ${row.length} columns, expected at most ${headerFields.length}`,
+              });
+              continue;
+            }
 
-          const body: Record<string, unknown> = {};
-          for (let colIdx = 0; colIdx < headerFields.length; colIdx += 1) {
-            const field = headerFields[colIdx];
-            if (!field) continue;
-            const rawCell = row[colIdx] ?? "";
-            const coerced = coerceCsvCell(field, rawCell);
-            if (coerced !== undefined) {
-              body[field.apiName] = coerced;
+            const body: Record<string, unknown> = {};
+            for (let colIdx = 0; colIdx < headerFields.length; colIdx += 1) {
+              const field = headerFields[colIdx];
+              if (!field) continue;
+              const rawCell = row[colIdx] ?? "";
+              const coerced = coerceCsvCell(field, rawCell);
+              if (coerced !== undefined) {
+                body[field.apiName] = coerced;
+              }
+            }
+
+            const spName = `sp_csv_row_${i}`;
+            await trx.executeQuery(CompiledQuery.raw(`SAVEPOINT ${spName}`));
+
+            try {
+              await dispatcher.createRecordWithHooks({
+                trx,
+                appApiName: runtime.appApiName,
+                modelApiName: runtime.modelApiName,
+                body,
+                actor,
+                runtime,
+                companyId,
+                correlationId,
+              });
+              await trx.executeQuery(CompiledQuery.raw(`RELEASE SAVEPOINT ${spName}`));
+              validRows += 1;
+            } catch (err) {
+              await trx.executeQuery(CompiledQuery.raw(`ROLLBACK TO SAVEPOINT ${spName}`));
+              await trx.executeQuery(CompiledQuery.raw(`RELEASE SAVEPOINT ${spName}`));
+              errorRows += 1;
+              errors.push(...extractRowErrors(rowNumber, err));
             }
           }
 
-          const spName = `sp_csv_row_${i}`;
-          await trx.executeQuery(CompiledQuery.raw(`SAVEPOINT ${spName}`));
-
-          try {
-            await dispatcher.createRecordWithHooks({
-              trx,
-              appApiName: runtime.appApiName,
-              modelApiName: runtime.modelApiName,
-              body,
-              actor,
-              runtime,
-              companyId,
-              correlationId,
+          if (dryRun || errors.length > 0) {
+            throw new CsvImportRollbackSentinel({
+              dryRun,
+              totalRows: dataRows.length,
+              validRows,
+              errorRows,
+              importedCount: 0,
+              errors,
             });
-            await trx.executeQuery(CompiledQuery.raw(`RELEASE SAVEPOINT ${spName}`));
-            validRows += 1;
-          } catch (err) {
-            await trx.executeQuery(CompiledQuery.raw(`ROLLBACK TO SAVEPOINT ${spName}`));
-            await trx.executeQuery(CompiledQuery.raw(`RELEASE SAVEPOINT ${spName}`));
-            errorRows += 1;
-            errors.push(...extractRowErrors(rowNumber, err));
           }
-        }
 
-        if (dryRun || errors.length > 0) {
-          throw new CsvImportRollbackSentinel({
-            dryRun,
+          return {
+            dryRun: false,
             totalRows: dataRows.length,
             validRows,
-            errorRows,
-            importedCount: 0,
-            errors,
-          });
-        }
-
-        return {
-          dryRun: false,
-          totalRows: dataRows.length,
-          validRows,
-          errorRows: 0,
-          importedCount: validRows,
-          errors: [],
-        };
-      });
+            errorRows: 0,
+            importedCount: validRows,
+            errors: [],
+          };
+        },
+      );
     } catch (err) {
       if (err instanceof CsvImportRollbackSentinel) {
         return err.result;

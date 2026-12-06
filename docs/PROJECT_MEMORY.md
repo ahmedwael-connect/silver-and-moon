@@ -1,7 +1,7 @@
 # Silver & Moon — Project Memory
 
 > **Context recovery:** Read in order at the start of every session or after compaction:
-> `AGENTS.md` → `docs/PROJECT_MEMORY.md` → `docs/PROJECT_STATE.md` → `docs/decisions.md` → `docs/deferred.md` → last 3 entries of `docs/progress.md` → active brief in `docs/briefs/`.
+> `docs/handover/README.md` → `AGENTS.md` → `docs/PROJECT_MEMORY.md` → `docs/PROJECT_STATE.md` → `docs/decisions.md` → `docs/deferred.md` → last 3 entries of `docs/progress.md` → active brief in `docs/briefs/`. (Historical M0–M4.5a handover: `docs/HANDOVER.md`.)
 
 ---
 
@@ -12,8 +12,8 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M10` (v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security, `475e2a4`) closed (`accepted`, CI green).
-- **Next DB migration number:** `024` (migrations `001`–`023` in `apps/server/src/db/migrations/`; `M10` requires zero new migrations).
+- **Current milestone:** `M11` (Defense-in-Depth Multi-Company Security — 5-Layer Vault, `v1.1.0`) implemented, awaiting CTO review & CI confirmation.
+- **Next DB migration number:** `025` (migrations `001`–`024` in `apps/server/src/db/migrations/`).
 - **CI status:** All milestones through `M10` (`475e2a4`) confirmed green.
 
 ---
@@ -63,10 +63,10 @@
 
 | Prefix | Meaning                                                                                                                             | Range so far                    |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `S`    | Rebuild engine (M2)                                                                                                                 | `S01`–`S34`                     |
+| `S`    | Rebuild engine (M2, M11)                                                                                                            | `S01`–`S36`                     |
 | `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j–M7.5k)                                                                                | `D01`–`D106` (next: **`D107`**) |
 | `A`    | Authentication (M3.5)                                                                                                               | `A01`–`A30`                     |
-| `C`    | Multi-company (M3.6)                                                                                                                | `C01`–`C40`                     |
+| `C`    | Multi-company (M3.6, M11)                                                                                                           | `C01`–`C48`                     |
 | `H`    | Auth hardening (M3.6)                                                                                                               | `H01`–`H05`                     |
 | `K`    | Runtime catalog (M4.1)                                                                                                              | `K01`–`K11`                     |
 | `W`    | Web unit (M4.1)                                                                                                                     | `W01`–`W10`                     |
@@ -86,7 +86,7 @@
 | `Q`    | Model settings E2E (M4.4c)                                                                                                          | `Q01`–`Q10`                     |
 | `U`    | Admin server (M4.5a–M4.5b, M7.5l)                                                                                                   | `U01`–`U20`                     |
 | `Z`    | Admin E2E (M4.5a–M4.5b)                                                                                                             | `Z01`–`Z28`                     |
-| `O`    | Operations & self-hosting (`M4.6`, `M10`)                                                                                           | `O01`–`O12`                     |
+| `O`    | Operations & self-hosting (`M4.6`, `M10`, `M11`)                                                                                    | `O01`–`O14`                     |
 | `T`    | Scripting runtime, SDK, hooks, rules, editor, jobs & notifications (`M5a`–`M5c`, `M7a`, `M7.5d`–`M7.5e`)                            | `T01`–`T67`                     |
 | `M`    | UI Effects, Actions, Wizards, Automation Builder & Packaging (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5l`, `M8a`–`M8b`, `M9a`–`M9b`, `M10`) | `M01`–`M98`                     |
 
@@ -99,4 +99,4 @@
 - **Milestone loop:** Read reports/docs → run `pnpm verify:gate` + full gate → write `docs/reviews/M<x>.md` → verdict (`accepted` / `accepted pending CI` / `rejected`) → update `docs/PROJECT_STATE.md` & `docs/PROJECT_MEMORY.md` → write `docs/briefs/M<next>.md` → report to owner in plain language (requesting CI screenshot, decisions, or walkthrough).
 - **Full gate command:**
   `pnpm typecheck && pnpm lint && pnpm format:check && pnpm verify:gate && pnpm test && pnpm --filter web build && pnpm test:e2e`
-- **Key files:** `docs/HANDOVER.md`, `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, `docs/progress.md`, `docs/briefs/`, `docs/reviews/`.
+- **Key files:** `docs/handover/README.md` (CTO & PM Handover Pack), `docs/HANDOVER.md` (historical M0–M4.5a handover), `docs/PROJECT_STATE.md`, `docs/decisions.md`, `docs/deferred.md`, `docs/progress.md`, `docs/briefs/`, `docs/reviews/`.

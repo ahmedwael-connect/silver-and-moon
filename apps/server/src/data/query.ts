@@ -7,6 +7,8 @@ import {
   MAX_SEARCH_QUERY_LENGTH,
 } from "@erp/shared";
 import { CompiledQuery } from "kysely";
+import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { DataError } from "./errors.js";
 import {
@@ -59,6 +61,7 @@ export class QueryService {
     private readonly db: DbExecutor,
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
+    private readonly dataDb?: DbClient,
   ) {}
 
   async listRecords(
@@ -153,29 +156,38 @@ export class QueryService {
           listParams.push(paging.offset);
           const offsetPlaceholder = `$${listParams.length}`;
 
-          const listSql = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)}${whereSql} ORDER BY ${orderSql} LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
-          const listRes = await this.db.executeQuery<Record<string, unknown>>(
-            CompiledQuery.raw(listSql, listParams),
+          return withCompanyDbContext(
+            {
+              db: this.db,
+              dataDb: this.dataDb,
+              companyId: rt.scope === "company" ? companyId : null,
+            },
+            async (trx) => {
+              const listSql = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)}${whereSql} ORDER BY ${orderSql} LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
+              const listRes = await trx.executeQuery<Record<string, unknown>>(
+                CompiledQuery.raw(listSql, listParams),
+              );
+
+              let totalCount: number | undefined;
+              if (paging.withTotal) {
+                const countSql = `SELECT count(*)::int as total FROM ${tableRefSql(rt)}${whereSql}`;
+                const countRes = await trx.executeQuery<{ total: number }>(
+                  CompiledQuery.raw(countSql, scoped.params),
+                );
+                totalCount = countRes.rows[0]?.total ?? 0;
+              }
+
+              return {
+                rows: listRes.rows,
+                total: totalCount,
+                limit: paging.limit,
+                offset: paging.offset,
+                selectedFields: selected,
+                expandFields: expand,
+                activeRuntime: rt,
+              };
+            },
           );
-
-          let totalCount: number | undefined;
-          if (paging.withTotal) {
-            const countSql = `SELECT count(*)::int as total FROM ${tableRefSql(rt)}${whereSql}`;
-            const countRes = await this.db.executeQuery<{ total: number }>(
-              CompiledQuery.raw(countSql, scoped.params),
-            );
-            totalCount = countRes.rows[0]?.total ?? 0;
-          }
-
-          return {
-            rows: listRes.rows,
-            total: totalCount,
-            limit: paging.limit,
-            offset: paging.offset,
-            selectedFields: selected,
-            expandFields: expand,
-            activeRuntime: rt,
-          };
         },
         this.logError,
       );
@@ -248,22 +260,31 @@ export class QueryService {
           }
         }
 
-        const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
-        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
-        const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, scoped.params),
-        );
-        const found = result.rows[0];
-        if (!found) {
-          throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
-        }
+        return withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          async (trx) => {
+            const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+            const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
+            const result = await trx.executeQuery<Record<string, unknown>>(
+              CompiledQuery.raw(sqlText, scoped.params),
+            );
+            const found = result.rows[0];
+            if (!found) {
+              throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+            }
 
-        return {
-          row: found,
-          selectedFields: selected,
-          expandFields: expand,
-          activeRuntime: rt,
-        };
+            return {
+              row: found,
+              selectedFields: selected,
+              expandFields: expand,
+              activeRuntime: rt,
+            };
+          },
+        );
       },
       this.logError,
     );
@@ -334,8 +355,14 @@ export class QueryService {
         params: [ids],
       });
       const batchSql = `SELECT ${selectColumnsSql(targetRt)} FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`;
-      const batchRes = await this.db.executeQuery<Record<string, unknown>>(
-        CompiledQuery.raw(batchSql, scoped.params),
+      const batchRes = await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: targetRt.scope === "company" ? companyId : null,
+        },
+        (trx) =>
+          trx.executeQuery<Record<string, unknown>>(CompiledQuery.raw(batchSql, scoped.params)),
       );
 
       const targetById = new Map<string, DataRecord>();

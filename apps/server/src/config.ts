@@ -108,6 +108,15 @@ const envSchema = z
         (val) => val.startsWith("postgres://") || val.startsWith("postgresql://"),
         "DATABASE_URL must be a valid PostgreSQL connection string",
       ),
+    DATABASE_APP_URL: z
+      .string()
+      .optional()
+      .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim()))
+      .refine(
+        (val) =>
+          val === undefined || val.startsWith("postgres://") || val.startsWith("postgresql://"),
+        "DATABASE_APP_URL must be a valid PostgreSQL connection string",
+      ),
     DEV_API_TOKEN: z.string().min(1).optional(),
     DEV_USERS: devUsersEnvSchema,
     ENABLE_DEV_AUTH: booleanEnvSchema,

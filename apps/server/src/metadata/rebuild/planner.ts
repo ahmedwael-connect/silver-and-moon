@@ -246,20 +246,25 @@ function buildFkAddSql(
   targetAppId: string,
   targetModelId: string,
   onDelete: OnDeleteAction,
+  sourceScope: ModelScope,
+  targetScope: ModelScope,
 ): string[] {
   const tbl = qualTable(ref);
   const col = sql.id(physicalColumnName(fieldId));
   const fk = sql.id(fkConstraintName(fieldId));
   const ix = sql.id(ixIndexName(fieldId));
   const targetTbl = sql`${sql.id(physicalSchemaName(targetAppId))}.${sql.id(physicalTableName(targetModelId))}`;
-  const onDeleteSql = onDelete === "set_null" ? "SET NULL" : "RESTRICT";
 
-  return [
-    compileSql(
-      sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${col}) REFERENCES ${targetTbl} (${sql.id("id")}) ON DELETE ${sql.raw(onDeleteSql)}`,
-    ),
-    compileSql(sql`CREATE INDEX ${ix} ON ${tbl} (${col})`),
-  ];
+  const fkSql =
+    sourceScope === "company" && targetScope === "company"
+      ? compileSql(
+          sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${sql.id("company_id")}, ${col}) REFERENCES ${targetTbl} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE ${onDelete === "set_null" ? sql`SET NULL (${col})` : sql`RESTRICT`}`,
+        )
+      : compileSql(
+          sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${col}) REFERENCES ${targetTbl} (${sql.id("id")}) ON DELETE ${sql.raw(onDelete === "set_null" ? "SET NULL" : "RESTRICT")}`,
+        );
+
+  return [fkSql, compileSql(sql`CREATE INDEX ${ix} ON ${tbl} (${col})`)];
 }
 
 export async function planModelChange(
@@ -667,6 +672,8 @@ async function planOperation(
             relationTarget.targetAppId,
             relationTarget.targetModelId,
             f.validated.relation.onDelete,
+            currentModel.scope,
+            relationTarget.targetScope,
           ),
         });
       }
@@ -1052,6 +1059,8 @@ async function planOperation(
           target.targetAppId,
           target.targetModelId,
           op.toOnDelete,
+          currentModel.scope,
+          target.targetScope,
         ),
       });
       return;

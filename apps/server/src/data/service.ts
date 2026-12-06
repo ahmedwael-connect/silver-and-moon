@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type DataRecord, validateIsoDatetime } from "@erp/shared";
 import { CompiledQuery, type Kysely } from "kysely";
 import type { Database, DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { SequenceError } from "../sequences/errors.js";
@@ -150,6 +151,7 @@ export class RecordService {
     private readonly db: DbExecutor,
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
+    private readonly dataDb?: DbClient,
   ) {}
 
   async resolveRuntime(appApiName: string, modelApiName: string): Promise<ModelRuntime> {
@@ -325,11 +327,14 @@ export class RecordService {
           return created;
         };
 
-        if (!this.db.isTransaction) {
-          return this.db.transaction().execute((trx) => runInsert(trx));
-        }
-
-        return runInsert(this.db);
+        return withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          (trx) => runInsert(trx),
+        );
       },
       this.logError,
     );
@@ -351,16 +356,25 @@ export class RecordService {
       runtime,
       "read",
       async (rt) => {
-        const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
-        const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
-        const result = await this.db.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, scoped.params),
+        return withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          async (trx) => {
+            const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+            const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
+            const result = await trx.executeQuery<Record<string, unknown>>(
+              CompiledQuery.raw(sqlText, scoped.params),
+            );
+            const row = result.rows[0];
+            if (!row) {
+              throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+            }
+            return serializeRow(row, rt);
+          },
         );
-        const row = result.rows[0];
-        if (!row) {
-          throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
-        }
-        return serializeRow(row, rt);
       },
       this.logError,
     );
@@ -513,11 +527,14 @@ export class RecordService {
           return after;
         };
 
-        if (!this.db.isTransaction) {
-          return this.db.transaction().execute((trx) => runUpdate(trx));
-        }
-
-        return runUpdate(this.db);
+        return withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          (trx) => runUpdate(trx),
+        );
       },
       this.logError,
     );
@@ -646,12 +663,14 @@ export class RecordService {
             `Soft delete is not enabled for model "${appApiName}.${modelApiName}"`,
           );
         }
-        if (!this.db.isTransaction) {
-          return this.db
-            .transaction()
-            .execute((trx) => this.archiveInTrx(trx, rt, id, userId, companyId, ifMatch));
-        }
-        return this.archiveInTrx(this.db, rt, id, userId, companyId, ifMatch);
+        return withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          (trx) => this.archiveInTrx(trx, rt, id, userId, companyId, ifMatch),
+        );
       },
       this.logError,
     );
@@ -748,10 +767,14 @@ export class RecordService {
           return restored;
         };
 
-        if (!this.db.isTransaction) {
-          return this.db.transaction().execute((trx) => runRestore(trx));
-        }
-        return runRestore(this.db);
+        return withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          (trx) => runRestore(trx),
+        );
       },
       this.logError,
     );
@@ -867,11 +890,14 @@ export class RecordService {
           });
         };
 
-        if (!this.db.isTransaction) {
-          await this.db.transaction().execute((trx) => runDelete(trx));
-          return;
-        }
-        await runDelete(this.db);
+        await withCompanyDbContext(
+          {
+            db: this.db,
+            dataDb: this.dataDb,
+            companyId: rt.scope === "company" ? companyId : null,
+          },
+          (trx) => runDelete(trx),
+        );
       },
       this.logError,
     );

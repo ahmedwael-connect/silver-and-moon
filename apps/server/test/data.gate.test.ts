@@ -751,9 +751,13 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
   });
 
   it("D24: rebuild race triggers one retry and returns 409 MODEL_CHANGED on persistent mismatch", async () => {
-    const spy = vi
-      .spyOn(db, "executeQuery")
-      .mockRejectedValue(Object.assign(new Error("missing col"), { code: "42703" }));
+    const spy = vi.spyOn(db, "transaction").mockImplementation(() => {
+      return {
+        execute: vi
+          .fn()
+          .mockRejectedValue(Object.assign(new Error("missing col"), { code: "42703" })),
+      } as unknown as ReturnType<typeof db.transaction>;
+    });
     const res = await app.inject({ method: "GET", url: "/data/shop/product", headers: ADMIN });
     spy.mockRestore();
     expect(res.statusCode).toBe(409);
@@ -1049,9 +1053,13 @@ describe("M3 Gate Suite (HTTP-only, one test per scenario D01–D36)", () => {
   });
 
   it("D35: forced database error returns generic 500 with no SQL or Postgres text", async () => {
-    const spy = vi
-      .spyOn(db, "executeQuery")
-      .mockRejectedValueOnce(new Error("FATAL: relation tbl_secret does not exist"));
+    const spy = vi.spyOn(db, "transaction").mockImplementationOnce(() => {
+      return {
+        execute: vi
+          .fn()
+          .mockRejectedValueOnce(new Error("FATAL: relation tbl_secret does not exist")),
+      } as unknown as ReturnType<typeof db.transaction>;
+    });
     const res = await app.inject({ method: "GET", url: "/data/shop/product", headers: ADMIN });
     spy.mockRestore();
     expect(res.statusCode).toBe(500);
