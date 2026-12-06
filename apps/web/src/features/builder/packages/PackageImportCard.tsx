@@ -81,7 +81,10 @@ export function PackageImportCard({
   }
 
   useEffect(() => {
-    if (!selectedStarter) return;
+    if (!selectedStarter) {
+      setPlanning(false);
+      return;
+    }
     let cancelled = false;
     setFileName(selectedStarter.fileName);
     setErrorMsg(null);
@@ -466,7 +469,12 @@ export function PackageImportCard({
               )}
             </div>
 
-            <Button type="button" onClick={() => void handleApply()} disabled={!canApply}>
+            <Button
+              type="button"
+              data-testid="package-apply-btn"
+              onClick={() => void handleApply()}
+              disabled={!canApply}
+            >
               <Upload className="me-2 h-4 w-4" aria-hidden="true" />
               {applying
                 ? t("builder.packages.import.applying")

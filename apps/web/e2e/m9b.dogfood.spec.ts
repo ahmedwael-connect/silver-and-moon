@@ -32,7 +32,7 @@ async function installStarterFromGallery(page: Page, apiName: string): Promise<v
   await expect(page.getByRole("heading", { name: new RegExp(`\\(${apiName}\\)`) })).toBeVisible({
     timeout: 20_000,
   });
-  const applyBtn = page.getByRole("button", { name: "Apply package" });
+  const applyBtn = page.getByTestId("package-apply-btn");
   await expect(applyBtn).toBeVisible({ timeout: 20_000 });
   const confirmCheckbox = page
     .locator("label", { hasText: /acknowledge the warnings/i })

@@ -73,7 +73,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
 
     // Install or re-sync Contacts first
     await page.getByTestId("starter-install-contacts").click();
-    const applyBtn = page.getByRole("button", { name: "Apply package" });
+    const applyBtn = page.getByTestId("package-apply-btn");
     await expect(applyBtn).toBeVisible({ timeout: 20_000 });
     const confirmCheckbox = page
       .locator("label", { hasText: /acknowledge the warnings/i })
@@ -83,6 +83,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     }
     await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
     await applyBtn.click();
+    await expect(applyBtn).toBeHidden({ timeout: 20_000 });
     await expect(page.getByTestId("starter-app-contacts")).toContainText(/Installed v1\.0\.0/, {
       timeout: 20_000,
     });
@@ -96,6 +97,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     }
     await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
     await applyBtn.click();
+    await expect(applyBtn).toBeHidden({ timeout: 20_000 });
     await expect(page.getByTestId("starter-app-sales")).toContainText(/Installed v1\.0\.0/, {
       timeout: 20_000,
     });
