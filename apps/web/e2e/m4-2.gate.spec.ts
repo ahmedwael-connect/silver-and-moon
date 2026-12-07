@@ -322,7 +322,7 @@ test.describe("M4.2 Record List Views E2E Gate (L01–L15)", () => {
     await page.goto(`/c/MAIN/apps/${appApi}/product?q=SKU-001`);
 
     // Assert column headers in position order
-    const headers = page.locator("thead th");
+    const headers = page.locator("thead th[data-column-id]");
     await expect(headers).toHaveCount(9);
     const headerTexts = await headers.allInnerTexts();
     expect(headerTexts.map((h) => h.trim())).toEqual([
@@ -581,7 +581,10 @@ test.describe("M4.2 Record List Views E2E Gate (L01–L15)", () => {
 
     const dataRequestUrls: string[] = [];
     page.on("request", (req) => {
-      if (req.url().includes(`/data/${appApi}/product`)) {
+      if (
+        req.url().includes(`/data/${appApi}/product`) &&
+        !req.url().includes(`/data/${appApi}/product/views`)
+      ) {
         dataRequestUrls.push(req.url());
       }
     });
@@ -661,12 +664,12 @@ test.describe("M4.2 Record List Views E2E Gate (L01–L15)", () => {
       }
     });
     await page.reload();
-    await expect(page.locator("thead th")).toHaveCount(2);
+    await expect(page.locator("thead th[data-column-id]")).toHaveCount(2);
 
     // Reset columns back to defaults
     await page.getByTestId("column-chooser-trigger").click();
     await page.getByTestId("reset-columns-btn").click();
-    await expect(page.locator("thead th")).toHaveCount(9);
+    await expect(page.locator("thead th[data-column-id]")).toHaveCount(9);
   });
 
   test("L08: empty model, filter with no matches, and no-permission URL each show their distinct state", async ({

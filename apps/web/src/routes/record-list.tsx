@@ -1,8 +1,11 @@
 import {
   ARCHIVED_FILTER_VALUES,
   type ArchivedFilter,
+  type BulkOperation,
   type CatalogModel,
+  type CreateSavedViewInput,
   type DataRecord,
+  type SavedViewDto,
   UI_SYSTEM_COLUMN_NAMES,
   type UiSystemColumnName,
 } from "@erp/shared";
@@ -16,7 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -31,9 +34,19 @@ import { ActionBar } from "@/features/actions/ActionBar";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
+import { BulkActionBar, type BulkErrorState } from "@/features/records/BulkActionBar";
+import { BulkEditDialog } from "@/features/records/BulkEditDialog";
+import {
+  hasExplicitListUrlParams,
+  listStateToSavedViewConfig,
+  resolveDefaultSavedView,
+  savedViewConfigToUrlParams,
+} from "@/features/records/bulk-views-helpers";
 import { ColumnChooser } from "@/features/records/ColumnChooser";
 import { CalendarMonthView } from "@/features/records/CalendarMonthView";
 import { KanbanBoardView } from "@/features/records/KanbanBoardView";
+import { SavedViewsBar } from "@/features/records/SavedViewsBar";
+import { SaveViewDialog } from "@/features/records/SaveViewDialog";
 import {
   clearSavedColumnIds,
   getAllAvailableColumnIds,
@@ -67,6 +80,14 @@ import {
   type RecordViewMode,
 } from "@/features/records/views-helpers";
 import { exportRecordsCsv } from "@/lib/api/csv";
+import {
+  BulkApiError,
+  createSavedView,
+  deleteSavedView,
+  executeBulkOperation,
+  listSavedViews,
+  updateSavedView,
+} from "@/lib/api/views";
 import { getErrorMessage } from "@/lib/errors";
 
 function getSystemColumnLabel(sys: UiSystemColumnName, t: (key: string) => string): string {
@@ -112,6 +133,7 @@ export function RecordListPage(): ReactElement {
     <RecordListView
       key={`${user?.id ?? "anon"}:${appApiName}.${modelApiName}`}
       userId={user?.id ?? "anon"}
+      userRoles={user?.roles ?? []}
       companyCode={company.code}
       companyId={company.id}
       appApiName={appApiName}
@@ -131,6 +153,7 @@ export function RecordListPage(): ReactElement {
 
 interface RecordListViewProps {
   userId: string;
+  userRoles: readonly string[];
   companyCode: string;
   companyId: string | null;
   appApiName: string;
@@ -143,6 +166,7 @@ interface RecordListViewProps {
 
 function RecordListView({
   userId,
+  userRoles,
   companyCode,
   companyId,
   appApiName,
@@ -166,6 +190,13 @@ function RecordListView({
   const [maxSortNotice, setMaxSortNotice] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkError, setBulkError] = useState<BulkErrorState | null>(null);
+  const [saveViewOpen, setSaveViewOpen] = useState(false);
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const appliedDefaultRef = useRef(false);
+  const isAdmin = userRoles.includes("admin");
 
   // Sync visible columns if model revision changes (dropping any removed fields)
   const prevRevisionRef = useRef(model.revision);
@@ -199,6 +230,211 @@ function RecordListView({
       latestStateRef.current = decoded;
     }
   }, [rawSearchStr, decoded]);
+
+  const availableSet = useMemo(() => getAllAvailableColumnIds(model), [model]);
+  const activeColumnIds = useMemo(() => {
+    const valid = visibleColumnIds.filter((id) => availableSet.has(id));
+    return valid.length > 0 ? valid : getDefaultVisibleColumnIds(model, isNarrowViewport());
+  }, [visibleColumnIds, availableSet, model]);
+
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [rawSearchStr]);
+
+  const savedViewsQueryKey = useMemo(
+    () => ["saved-views", companyId, appApiName, model.apiName] as const,
+    [companyId, appApiName, model.apiName],
+  );
+
+  const savedViewsQuery = useQuery({
+    queryKey: savedViewsQueryKey,
+    queryFn: () => listSavedViews({ companyId, app: appApiName, model: model.apiName }),
+  });
+
+  useEffect(() => {
+    if (appliedDefaultRef.current || !savedViewsQuery.data) {
+      return;
+    }
+    appliedDefaultRef.current = true;
+    if (hasExplicitListUrlParams(searchParams)) {
+      return;
+    }
+    const defaultView = resolveDefaultSavedView(savedViewsQuery.data, userRoles);
+    if (!defaultView) {
+      return;
+    }
+    const nextParams = savedViewConfigToUrlParams(defaultView.config, model);
+    const nextSearch = nextParams.toString();
+    pendingSearchRef.current = nextSearch === rawSearchStr ? null : nextSearch;
+    setSearchParams(nextParams, { replace: true });
+    if (defaultView.config.columns && defaultView.config.columns.length > 0) {
+      const validCols = defaultView.config.columns.filter((c) => availableSet.has(c));
+      if (validCols.length > 0) {
+        setVisibleColumnIds(validCols);
+        saveVisibleColumnIds(userId, appApiName, model.apiName, validCols);
+      }
+    }
+    setActiveViewId(defaultView.id);
+  }, [
+    savedViewsQuery.data,
+    searchParams,
+    userRoles,
+    model,
+    rawSearchStr,
+    setSearchParams,
+    userId,
+    appApiName,
+  ]);
+
+  const createViewMutation = useMutation({
+    mutationFn: (payload: Omit<CreateSavedViewInput, "config">) =>
+      createSavedView({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        input: {
+          ...payload,
+          config: listStateToSavedViewConfig(latestStateRef.current, visibleColumnIds),
+        },
+      }),
+    onSuccess: (created) => {
+      setSaveViewOpen(false);
+      setActiveViewId(created.id);
+      void queryClient.invalidateQueries({ queryKey: savedViewsQueryKey });
+      toast.success(t("savedViews.createdToast", { name: created.name }));
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(t, err));
+    },
+  });
+
+  const setDefaultViewMutation = useMutation({
+    mutationFn: (view: SavedViewDto) =>
+      updateSavedView({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        viewId: view.id,
+        input: { isDefault: true },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: savedViewsQueryKey });
+      toast.success(t("savedViews.defaultUpdatedToast"));
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(t, err));
+    },
+  });
+
+  const deleteViewMutation = useMutation({
+    mutationFn: (view: SavedViewDto) =>
+      deleteSavedView({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        viewId: view.id,
+      }),
+    onSuccess: (_res, deleted) => {
+      if (activeViewId === deleted.id) {
+        setActiveViewId(null);
+      }
+      void queryClient.invalidateQueries({ queryKey: savedViewsQueryKey });
+      toast.success(t("savedViews.deletedToast"));
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(t, err));
+    },
+  });
+
+  const bulkMutation = useMutation({
+    mutationFn: (operation: BulkOperation) =>
+      executeBulkOperation({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        operation,
+      }),
+    onSuccess: (res) => {
+      setBulkEditOpen(false);
+      setBulkError(null);
+      setSelectedIds(new Set());
+      void queryClient.invalidateQueries({
+        queryKey: ["data", companyCode, appApiName, model.apiName, "list"],
+      });
+      const msgKey =
+        res.operation === "update"
+          ? "bulk.successUpdated"
+          : res.operation === "archive"
+            ? "bulk.successArchived"
+            : res.operation === "restore"
+              ? "bulk.successRestored"
+              : res.operation === "delete"
+                ? "bulk.successDeleted"
+                : "bulk.successAction";
+      toast.success(t(msgKey, { count: res.processedCount }));
+    },
+    onError: (err) => {
+      setBulkEditOpen(false);
+      if (err instanceof BulkApiError) {
+        setBulkError({
+          reason: err.reason ?? err.message,
+          failedRecordId: err.failedRecordId,
+        });
+      } else {
+        setBulkError({ reason: getErrorMessage(t, err) });
+      }
+    },
+  });
+
+  const handleSelectSavedView = useCallback(
+    (view: SavedViewDto | null) => {
+      if (!view) {
+        setActiveViewId(null);
+        const emptyParams = new URLSearchParams();
+        pendingSearchRef.current = "";
+        setSearchParams(emptyParams, { replace: false });
+        return;
+      }
+      setActiveViewId(view.id);
+      const nextParams = savedViewConfigToUrlParams(view.config, model);
+      pendingSearchRef.current = nextParams.toString();
+      setSearchParams(nextParams, { replace: false });
+      if (view.config.columns && view.config.columns.length > 0) {
+        const validCols = view.config.columns.filter((c) => availableSet.has(c));
+        if (validCols.length > 0) {
+          setVisibleColumnIds(validCols);
+          saveVisibleColumnIds(userId, appApiName, model.apiName, validCols);
+        }
+      }
+    },
+    [model, setSearchParams, availableSet, userId, appApiName],
+  );
+
+  const handleToggleRowSelection = useCallback((recordId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(recordId)) {
+        next.delete(recordId);
+      } else {
+        next.add(recordId);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleToggleAllSelection = useCallback((rowIds: readonly string[], checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of rowIds) {
+        if (checked) {
+          next.add(id);
+        } else {
+          next.delete(id);
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const showUrlStateNotice =
     decoded.hadInvalidUrlState && !staleCatalogNotice && dismissedUrlNoticeFor !== rawSearchStr;
@@ -265,12 +501,6 @@ function RecordListView({
     rawSearchStr,
     setSearchParams,
   ]);
-
-  const availableSet = useMemo(() => getAllAvailableColumnIds(model), [model]);
-  const activeColumnIds = useMemo(() => {
-    const valid = visibleColumnIds.filter((id) => availableSet.has(id));
-    return valid.length > 0 ? valid : getDefaultVisibleColumnIds(model, isNarrowViewport());
-  }, [visibleColumnIds, availableSet, model]);
 
   const kanbanFields = useMemo(() => getEligibleKanbanFields(model), [model]);
   const calendarFields = useMemo(() => getEligibleCalendarFields(model), [model]);
@@ -787,6 +1017,17 @@ function RecordListView({
         </div>
       )}
 
+      <SavedViewsBar
+        views={savedViewsQuery.data ?? []}
+        activeViewId={activeViewId}
+        userId={userId}
+        isAdmin={isAdmin}
+        onSelectView={handleSelectSavedView}
+        onOpenSaveDialog={() => setSaveViewOpen(true)}
+        onSetDefault={(view) => setDefaultViewMutation.mutate(view)}
+        onDeleteView={(view) => deleteViewMutation.mutate(view)}
+      />
+
       <FilterBar
         model={model}
         companyCode={companyCode}
@@ -798,6 +1039,32 @@ function RecordListView({
         onFilterChange={handleFilterChange}
         onClearAllFilters={handleClearAllFilters}
         resolveTargetModel={resolveTargetModel}
+      />
+
+      <BulkActionBar
+        model={model}
+        selectedIds={Array.from(selectedIds)}
+        isBusy={bulkMutation.isPending}
+        bulkError={bulkError}
+        onDismissError={() => setBulkError(null)}
+        onClearSelection={() => setSelectedIds(new Set())}
+        onOpenBulkEdit={() => setBulkEditOpen(true)}
+        onBulkArchive={() =>
+          bulkMutation.mutate({ operation: "archive", ids: Array.from(selectedIds) })
+        }
+        onBulkRestore={() =>
+          bulkMutation.mutate({ operation: "restore", ids: Array.from(selectedIds) })
+        }
+        onBulkDelete={() =>
+          bulkMutation.mutate({ operation: "delete", ids: Array.from(selectedIds) })
+        }
+        onBulkAction={(actionName) =>
+          bulkMutation.mutate({
+            operation: "action",
+            ids: Array.from(selectedIds),
+            actionName,
+          })
+        }
       />
 
       {listQuery.pageError ? (
@@ -875,8 +1142,34 @@ function RecordListView({
           onPageSizeChange={handlePageSizeChange}
           onRowActivate={handleRowActivate}
           resolveTargetModel={resolveTargetModel}
+          selectedIds={selectedIds}
+          onToggleRowSelection={handleToggleRowSelection}
+          onToggleAllSelection={handleToggleAllSelection}
         />
       )}
+
+      <BulkEditDialog
+        open={bulkEditOpen}
+        onOpenChange={setBulkEditOpen}
+        model={model}
+        selectedCount={selectedIds.size}
+        isBusy={bulkMutation.isPending}
+        onSubmit={(patch) =>
+          bulkMutation.mutate({
+            operation: "update",
+            ids: Array.from(selectedIds),
+            patch,
+          })
+        }
+      />
+
+      <SaveViewDialog
+        open={saveViewOpen}
+        onOpenChange={setSaveViewOpen}
+        isAdmin={isAdmin}
+        isBusy={createViewMutation.isPending}
+        onSubmit={(payload) => createViewMutation.mutate(payload)}
+      />
 
       <CsvImportDialog
         open={importOpen}

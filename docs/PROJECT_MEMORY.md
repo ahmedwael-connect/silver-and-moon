@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M14` (Circular App Launcher, App Icon Studio & Top Sub-Menu Navigation, `v1.4.0`) in progress. `M13` closed (`accepted` at `dcbd27a`).
-- **Next DB migration number:** `027` (migrations `001`–`026` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M13` (`dcbd27a`) confirmed green.
+- **Current milestone:** `M15` (Bulk List Actions & Saved Views, `v1.4.5`) in progress. `M14` closed (`accepted` at `bd21165`).
+- **Next DB migration number:** `028` (migrations `001`–`027` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M14` (`bd21165`) confirmed green.
 
 ---
 
@@ -64,7 +64,7 @@
 | Prefix | Meaning                                                                                                                                                     | Range so far                    |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
 | `S`    | Rebuild engine (M2, M11, M12)                                                                                                                               | `S01`–`S40`                     |
-| `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j–M7.5k, M12)                                                                                                   | `D01`–`D114` (next: **`D115`**) |
+| `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j–M7.5k, M12, M15)                                                                                              | `D01`–`D120` (next: **`D121`**) |
 | `A`    | Authentication (M3.5)                                                                                                                                       | `A01`–`A30`                     |
 | `C`    | Multi-company (M3.6, M11)                                                                                                                                   | `C01`–`C48`                     |
 | `H`    | Auth hardening (M3.6)                                                                                                                                       | `H01`–`H05`                     |
@@ -72,9 +72,9 @@
 | `W`    | Web unit (M4.1)                                                                                                                                             | `W01`–`W10`                     |
 | `E`    | End-to-end (M4.1)                                                                                                                                           | `E01`–`E13`                     |
 | `X`    | Guards & regressions                                                                                                                                        | `X01`–`X03`                     |
-| `V`    | Pure web logic (continuous)                                                                                                                                 | `V01`–`V142` (next: **`V143`**) |
+| `V`    | Pure web logic (continuous)                                                                                                                                 | `V01`–`V146` (next: **`V147`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                                                                                                                                    | `I01`–`I08`                     |
-| `L`    | List views E2E (M4.2)                                                                                                                                       | `L01`–`L15`                     |
+| `L`    | List views E2E (M4.2, M15)                                                                                                                                  | `L01`–`L21` (next: **`L22`**)   |
 | `R`    | `If-Match` concurrency (M4.3)                                                                                                                               | `R01`–`R06`                     |
 | `F`    | Forms E2E (M4.3, M13)                                                                                                                                       | `F01`–`F25` (next: **`F26`**)   |
 | `B`    | Builder backend (M4.4a, M8a, M8b, M9a, M9b, M13, M14)                                                                                                       | `B01`–`B48` (next: **`B49`**)   |

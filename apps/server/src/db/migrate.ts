@@ -29,6 +29,7 @@ import {
 } from "./migrations/024_rls_and_composite_fks.js";
 import { o2mAndM2mRelationsMigration } from "./migrations/025_o2m_and_m2m_relations.js";
 import { appIconsMigration } from "./migrations/026_app_icons.js";
+import { savedViewsMigration } from "./migrations/027_saved_views.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -57,6 +58,7 @@ const migrations: Record<string, Migration> = {
   "024_rls_and_composite_fks": rlsAndCompositeFksMigration,
   "025_o2m_and_m2m_relations": o2mAndM2mRelationsMigration,
   "026_app_icons": appIconsMigration,
+  "027_saved_views": savedViewsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

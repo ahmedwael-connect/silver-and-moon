@@ -11,6 +11,7 @@ import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import type { DbExecutor } from "../metadata/repository.js";
 import {
   DEFAULT_MAX_DB_CALLS,
   type HookBudget,
@@ -31,6 +32,7 @@ export interface ExecuteActionParams {
   actor: AuthUser;
   companyId: string | null;
   correlationId: string | null;
+  trx?: DbExecutor;
 }
 
 function resolveActionScriptStatusCode(errorCode: string, explicitStatus?: number): number {
@@ -174,7 +176,7 @@ export class ActionExecutor {
     };
 
     try {
-      return await this.db.transaction().execute(async (trx) => {
+      const runInTrx = async (trx: DbExecutor): Promise<ActionExecuteResponse> => {
         const trxPermissions = new PermissionService(trx);
         const queries = new QueryService(trx, this.cache, this.logError);
 
@@ -274,7 +276,12 @@ export class ActionExecutor {
           result: runRes.result ?? null,
           uiEffects: runRes.uiEffects ?? [],
         };
-      });
+      };
+
+      if (params.trx) {
+        return await runInTrx(params.trx);
+      }
+      return await this.db.transaction().execute(runInTrx);
     } finally {
       await this.flushLogs(budget.logs);
     }

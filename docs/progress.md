@@ -2428,3 +2428,18 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Fresh-Postgres `e2e/m14.navigation-launcher.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`12 passed (49.5s)`, `0` flaky).
   - Fresh-Postgres full Playwright E2E suite `--workers=2 --fail-on-flaky-tests` (`233 passed (12.6m)`, `0` flaky).
 - **Deferred:** Manual app pinning/reordering in `CircularAppLauncher` and explicit `manifest.iconConfig` in starter `.smapp` packages (`M15`+).
+
+## M15 — Bulk List Actions & Saved Views (2026-12-07)
+
+- **Built:**
+  - **T15.0:** Registered `D115`–`D120`, `V143`–`V146`, `L16`–`L21` in `scripts/verify-gate.mjs` and `docs/PROJECT_MEMORY.md` (`822` → `838` scenarios) and closed `M14` (`accepted` at `bd21165`).
+  - **T15.1 (`027_saved_views.ts`, Shared Contracts & Atomic Bulk Engine):** Added `public._sys_saved_views` (`id`, `company_id`, `model_id`, `owner_user_id`, `scope`, `target_role`, `name`, `is_default`, `config` JSONB, `created_at`, `updated_at`) with index `ix_sys_saved_views_company_model_scope`; registered in `migrate.ts` and `SysSavedViewsTable` in `client.ts`. Added `packages/shared/src/views.ts` (`MAX_BULK_IDS = 200`, `BulkOperationSchema`, `SavedViewScopeSchema`, `SavedViewConfigSchema`, `CreateSavedViewInputSchema`, `UpdateSavedViewInputSchema`, `SavedViewDto`) and `"INVALID_BULK_PATCH"` in `errors.ts`. Added `apps/server/src/data/bulk.ts` + `POST /data/:app/:model/bulk` (registered before `:id` in `routes/data.ts`) executing all-or-nothing `update`, `archive`, `restore`, `delete`, and `action` batches in a single `withCompanyDbContext` transaction returning `{ failedRecordId, failedIndex, reason }` on rollback.
+  - **T15.2 (Saved Views API):** Added `apps/server/src/data/views.ts` + `GET`/`POST /data/:app/:model/views` and `PATCH`/`DELETE /data/:app/:model/views/:viewId` (registered before `:id` in `routes/data.ts`) with strict company isolation (`404` across companies), role/company admin-only enforcement (`403 PERMISSION_DENIED`), and atomic `isDefault` sibling clearing.
+  - **T15.3 (Frontend Bulk UI & Saved Views Bar):** Added `apps/web/src/features/records/bulk-views-helpers.ts`, `apps/web/src/lib/api/views.ts`, `BulkActionBar.tsx`, `BulkEditDialog.tsx`, `SavedViewsBar.tsx`, `SaveViewDialog.tsx`; wired selection checkboxes into `DataTable.tsx` and Bulk Actions + Saved Views (`personal > role > company` default resolution, overridden by explicit URL params) into `record-list.tsx`; added 100% parity `en.json`/`ar.json` keys and `apps/web/src/test/m15.gate.test.tsx` (`V143`–`V146`).
+  - **T15.4 (Gate Tests, E2E & Docs):** Added `apps/server/test/m15.bulk-views.gate.test.ts` (`D115`–`D120`) and `apps/web/e2e/m15.bulk-views.spec.ts` (`L16`–`L21` incl. EN LTR & AR RTL `@axe-core/playwright`); updated `m4-2.gate.spec.ts` (`thead th[data-column-id]` and `/views` exclusion in `L06`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` (`838/838` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`639` tests in `84` files), `TZ=Pacific/Auckland pnpm --filter web test` (`158` tests in `37` files).
+  - Fresh-Postgres `e2e/m15.bulk-views.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`12 passed (54.4s)`, `0` flaky).
+  - Fresh-Postgres full Playwright E2E suite `--workers=2 --fail-on-flaky-tests` (`239 passed (10.8m)`, `0` flaky).
+- **Deferred:** Select-all-across-pages beyond `MAX_BULK_IDS = 200`, per-user ACL sharing on saved views, and `.smapp` packaging of default saved views (`M16`+).

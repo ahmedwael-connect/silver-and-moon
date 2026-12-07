@@ -11,7 +11,7 @@ const ROOT = process.cwd();
  */
 const SCENARIO_RANGES = [
   { prefix: "S", start: 1, end: 40 },
-  { prefix: "D", start: 1, end: 114 },
+  { prefix: "D", start: 1, end: 120 },
   { prefix: "A", start: 1, end: 30 },
   { prefix: "C", start: 1, end: 48 },
   { prefix: "H", start: 1, end: 5 },
@@ -19,9 +19,9 @@ const SCENARIO_RANGES = [
   { prefix: "W", start: 1, end: 10 },
   { prefix: "E", start: 1, end: 13 },
   { prefix: "X", start: 1, end: 3 },
-  { prefix: "V", start: 1, end: 142 },
+  { prefix: "V", start: 1, end: 146 },
   { prefix: "I", start: 1, end: 8 },
-  { prefix: "L", start: 1, end: 15 },
+  { prefix: "L", start: 1, end: 21 },
   { prefix: "R", start: 1, end: 6 },
   { prefix: "F", start: 1, end: 25 },
   { prefix: "B", start: 1, end: 48 },

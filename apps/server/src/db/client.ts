@@ -14,6 +14,8 @@ import type {
   OnDeleteAction,
   PackageInstallMode,
   RuleKind,
+  SavedViewConfig,
+  SavedViewScope,
   ScriptLogItem,
   ScriptRunStatus,
   ScriptTrigger,
@@ -531,6 +533,20 @@ export interface SysAppLicensesTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysSavedViewsTable {
+  id: Generated<string>;
+  company_id: string | null;
+  model_id: string;
+  owner_user_id: string;
+  scope: SavedViewScope;
+  target_role: string | null;
+  name: string;
+  is_default: Generated<boolean>;
+  config: SavedViewConfig;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -569,6 +585,7 @@ export interface Database {
   _sys_webhooks: SysWebhooksTable;
   _sys_package_installs: SysPackageInstallsTable;
   _sys_app_licenses: SysAppLicensesTable;
+  _sys_saved_views: SysSavedViewsTable;
 }
 
 export type DbClient = Kysely<Database>;

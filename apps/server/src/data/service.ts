@@ -594,7 +594,7 @@ export class RecordService {
     );
   }
 
-  private async archiveInTrx(
+  async archiveInTrx(
     exec: DbExecutor,
     rt: ModelRuntime,
     id: string,
@@ -602,6 +602,12 @@ export class RecordService {
     companyId: string | null,
     ifMatch: Date | null,
   ): Promise<DataRecord> {
+    if (!rt.softDelete) {
+      throw new DataError(
+        "SOFT_DELETE_NOT_ENABLED",
+        `Soft delete is not enabled for model "${rt.appApiName}.${rt.modelApiName}"`,
+      );
+    }
     const existScope = applyCompanyScope(rt, companyId, {
       sql: '"id" = $1',
       params: [id],
@@ -755,83 +761,96 @@ export class RecordService {
           );
         }
 
-        const runRestore = async (exec: DbExecutor): Promise<DataRecord> => {
-          const existScope = applyCompanyScope(rt, companyId, {
-            sql: '"id" = $1',
-            params: [id],
-          });
-          const existRes = await exec.executeQuery<Record<string, unknown>>(
-            CompiledQuery.raw(
-              `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${existScope.sql} FOR UPDATE`,
-              existScope.params,
-            ),
-          );
-          const row = existRes.rows[0];
-          if (!row) {
-            throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
-          }
-
-          if (ifMatch !== null) {
-            const matchScope = applyCompanyScope(rt, companyId, {
-              sql: "\"id\" = $1 AND date_trunc('milliseconds', \"updated_at\") = date_trunc('milliseconds', $2::timestamptz)",
-              params: [id, ifMatch.toISOString()],
-            });
-            const matchRes = await exec.executeQuery<{ id: string }>(
-              CompiledQuery.raw(
-                `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${matchScope.sql}`,
-                matchScope.params,
-              ),
-            );
-            if (matchRes.rows.length === 0) {
-              throw new DataError("RECORD_CHANGED", "Record was modified by another user");
-            }
-          }
-
-          const deletedArchive = await exec
-            .deleteFrom("_sys_record_archives")
-            .where("model_id", "=", rt.modelId)
-            .where("record_id", "=", id)
-            .returning("record_id")
-            .executeTakeFirst();
-          if (!deletedArchive) {
-            throw new DataError("RECORD_NOT_ARCHIVED", `Record "${id}" is not archived`);
-          }
-
-          await insertRecordHistory(exec, {
-            appId: rt.appId,
-            modelId: rt.modelId,
-            recordId: id,
-            companyId: rt.scope === "company" ? companyId : null,
-            action: "restore",
-            actorId: userId,
-            changes: {},
-          });
-
-          const restored = serializeRow({ ...row, archived_at: null }, rt);
-          await enqueueMatchingWebhooks(exec, {
-            appId: rt.appId,
-            modelId: rt.modelId,
-            appApiName: rt.appApiName,
-            modelApiName: rt.modelApiName,
-            event: "record.restored",
-            recordId: id,
-            companyId: rt.scope === "company" ? companyId : null,
-            record: restored,
-          });
-          return restored;
-        };
-
         return withCompanyDbContext(
           {
             db: this.db,
             dataDb: this.dataDb,
             companyId: rt.scope === "company" ? companyId : null,
           },
-          (trx) => runRestore(trx),
+          (trx) => this.restoreInTrx(trx, rt, id, userId, companyId, ifMatch),
         );
       },
       this.logError,
     );
+  }
+
+  async restoreInTrx(
+    exec: DbExecutor,
+    rt: ModelRuntime,
+    id: string,
+    userId: string | null,
+    companyId: string | null,
+    ifMatch: Date | null,
+  ): Promise<DataRecord> {
+    if (!rt.softDelete) {
+      throw new DataError(
+        "SOFT_DELETE_NOT_ENABLED",
+        `Soft delete is not enabled for model "${rt.appApiName}.${rt.modelApiName}"`,
+      );
+    }
+    const existScope = applyCompanyScope(rt, companyId, {
+      sql: '"id" = $1',
+      params: [id],
+    });
+    const existRes = await exec.executeQuery<Record<string, unknown>>(
+      CompiledQuery.raw(
+        `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${existScope.sql} FOR UPDATE`,
+        existScope.params,
+      ),
+    );
+    const row = existRes.rows[0];
+    if (!row) {
+      throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+    }
+
+    if (ifMatch !== null) {
+      const matchScope = applyCompanyScope(rt, companyId, {
+        sql: "\"id\" = $1 AND date_trunc('milliseconds', \"updated_at\") = date_trunc('milliseconds', $2::timestamptz)",
+        params: [id, ifMatch.toISOString()],
+      });
+      const matchRes = await exec.executeQuery<{ id: string }>(
+        CompiledQuery.raw(
+          `SELECT "id" FROM ${tableRefSql(rt)} WHERE ${matchScope.sql}`,
+          matchScope.params,
+        ),
+      );
+      if (matchRes.rows.length === 0) {
+        throw new DataError("RECORD_CHANGED", "Record was modified by another user");
+      }
+    }
+
+    const deletedArchive = await exec
+      .deleteFrom("_sys_record_archives")
+      .where("model_id", "=", rt.modelId)
+      .where("record_id", "=", id)
+      .returning("record_id")
+      .executeTakeFirst();
+    if (!deletedArchive) {
+      throw new DataError("RECORD_NOT_ARCHIVED", `Record "${id}" is not archived`);
+    }
+
+    await insertRecordHistory(exec, {
+      appId: rt.appId,
+      modelId: rt.modelId,
+      recordId: id,
+      companyId: rt.scope === "company" ? companyId : null,
+      action: "restore",
+      actorId: userId,
+      changes: {},
+    });
+
+    const restored = serializeRow({ ...row, archived_at: null }, rt);
+    await enqueueMatchingWebhooks(exec, {
+      appId: rt.appId,
+      modelId: rt.modelId,
+      appApiName: rt.appApiName,
+      modelApiName: rt.modelApiName,
+      event: "record.restored",
+      recordId: id,
+      companyId: rt.scope === "company" ? companyId : null,
+      record: restored,
+    });
+    return restored;
   }
 
   async deleteRecord(

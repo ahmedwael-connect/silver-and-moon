@@ -7,7 +7,7 @@ import type {
 } from "@erp/shared";
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactElement, useMemo } from "react";
+import { type ReactElement, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,9 @@ export interface DataTableProps {
   onPageSizeChange: (nextSize: PageSize) => void;
   onRowActivate?: (record: DataRecord) => void;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
+  selectedIds?: ReadonlySet<string>;
+  onToggleRowSelection?: (recordId: string) => void;
+  onToggleAllSelection?: (rowIds: readonly string[], checked: boolean) => void;
 }
 
 function renderSystemCell(
@@ -85,8 +88,25 @@ export function DataTable({
   onPageSizeChange,
   onRowActivate,
   resolveTargetModel,
+  selectedIds,
+  onToggleRowSelection,
+  onToggleAllSelection,
 }: DataTableProps): ReactElement {
   const { t } = useTranslation();
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
+  const selectableRowIds = useMemo(() => rows.map((r) => r.id), [rows]);
+  const allSelected =
+    selectedIds !== undefined &&
+    selectableRowIds.length > 0 &&
+    selectableRowIds.every((id) => selectedIds.has(id));
+  const someSelected =
+    selectedIds !== undefined && selectableRowIds.some((id) => selectedIds.has(id));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someSelected && !allSelected;
+    }
+  }, [someSelected, allSelected]);
 
   const tableColumns = useMemo<ColumnDef<DataRecord>[]>(() => {
     return columns.map((colSpec) => ({
@@ -143,6 +163,20 @@ export function DataTable({
           <thead className="border-b border-border bg-muted/50">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
+                {selectedIds !== undefined && (
+                  <th scope="col" className="w-10 px-3 py-2.5 text-start">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      aria-label={t("bulk.selectAllRows")}
+                      data-testid="bulk-select-all"
+                      checked={allSelected}
+                      disabled={selectableRowIds.length === 0}
+                      onChange={(e) => onToggleAllSelection?.(selectableRowIds, e.target.checked)}
+                      className="h-4 w-4 rounded border-input align-middle"
+                    />
+                  </th>
+                )}
                 {headerGroup.headers.map((header) => {
                   const colSpec = columns.find((c) => c.id === header.column.id);
                   const sortable = isSortableColumn(model, header.column.id);
@@ -220,6 +254,11 @@ export function DataTable({
             {isInitialLoading && rows.length === 0
               ? SKELETON_ROW_KEYS.map((skKey) => (
                   <tr key={skKey} data-testid="table-skeleton-row">
+                    {selectedIds !== undefined && (
+                      <td className="w-10 px-3 py-3">
+                        <div className="h-4 w-4 animate-pulse rounded bg-muted" />
+                      </td>
+                    )}
                     {columns.map((col) => (
                       <td key={col.id} className="px-3 py-3">
                         <div className="h-4 w-24 animate-pulse rounded bg-muted" />
@@ -246,6 +285,21 @@ export function DataTable({
                       typeof row.original.archivedAt === "string" && "opacity-75",
                     )}
                   >
+                    {selectedIds !== undefined && (
+                      <td
+                        className="w-10 px-3 py-2.5 align-middle"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={t("bulk.selectRow", { id: row.original.id })}
+                          data-testid={`bulk-select-row-${row.original.id}`}
+                          checked={selectedIds.has(row.original.id)}
+                          onChange={() => onToggleRowSelection?.(row.original.id)}
+                          className="h-4 w-4 rounded border-input align-middle"
+                        />
+                      </td>
+                    )}
                     {row.getVisibleCells().map((cell, cellIdx) => {
                       const colSpec = columns.find((c) => c.id === cell.column.id);
                       const isRight =

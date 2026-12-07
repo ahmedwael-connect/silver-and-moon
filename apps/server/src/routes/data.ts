@@ -1,14 +1,18 @@
 import {
   ActionExecuteInputSchema,
   type AuthUser,
+  BulkOperationSchema,
+  CreateSavedViewInputSchema,
   FieldChangeInputSchema,
   MAX_CSV_IMPORT_BYTES,
+  UpdateSavedViewInputSchema,
   WizardSubmitInputSchema,
   WorkflowTransitionExecuteInputSchema,
 } from "@erp/shared";
 import type { FastifyInstance, FastifyRequest, preHandlerHookHandler } from "fastify";
 import { ActionExecutor } from "../actions/executor.js";
 import { AggregateService } from "../data/aggregate.js";
+import { BulkRecordError, BulkService } from "../data/bulk.js";
 import { resolveActiveCompany } from "../data/company-context.js";
 import { CsvService } from "../data/csv.js";
 import { DataError } from "../data/errors.js";
@@ -18,6 +22,7 @@ import { type ListQueryInput, QueryService } from "../data/query.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { GlobalSearchService } from "../data/search.js";
 import { parseIfMatchHeader, RecordService } from "../data/service.js";
+import { SavedViewsService } from "../data/views.js";
 import type { DbClient } from "../db/client.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
 import { WizardExecutor } from "../wizards/executor.js";
@@ -52,6 +57,16 @@ export async function registerDataRoutes(
   const records = new RecordService(db, cache, logError, dataDb);
   const csvService = new CsvService(db, cache, logError, dataDb);
   const globalSearch = new GlobalSearchService(db, cache, queries);
+  const bulkService = new BulkService({
+    db,
+    dataDb,
+    cache,
+    permissions,
+    dispatcher,
+    records,
+    executor,
+  });
+  const savedViews = new SavedViewsService(db);
 
   async function resolveAndAuthorize(
     request: FastifyRequest,
@@ -260,6 +275,117 @@ export async function registerDataRoutes(
       }
 
       return reply.status(200).send(result);
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string } }>(
+    "/data/:app/:model/bulk",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const operation = BulkOperationSchema.parse(request.body);
+      const activeCompany = await resolveActiveCompany(db, request);
+      try {
+        const res = await bulkService.execute({
+          appApiName: request.params.app,
+          modelApiName: request.params.model,
+          operation,
+          actor: user,
+          companyId: activeCompany?.id ?? null,
+          correlationId: request.id,
+        });
+        return reply.status(200).send(res);
+      } catch (err) {
+        if (err instanceof BulkRecordError) {
+          return reply.status(err.statusCode).send({
+            error: {
+              code: err.code,
+              message: err.reason,
+              ...(err.details !== undefined ? { details: err.details } : {}),
+            },
+            failedRecordId: err.failedRecordId,
+            failedIndex: err.failedIndex,
+            reason: err.reason,
+          });
+        }
+        throw err;
+      }
+    },
+  );
+
+  app.get<{ Params: { app: string; model: string } }>(
+    "/data/:app/:model/views",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "read",
+      );
+      const data = await savedViews.listViews({ runtime, actor: authUser, companyId });
+      return { data };
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string } }>(
+    "/data/:app/:model/views",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "read",
+      );
+      const input = CreateSavedViewInputSchema.parse(request.body);
+      const data = await savedViews.createView({ runtime, actor: authUser, companyId, input });
+      return reply.status(201).send({ data });
+    },
+  );
+
+  app.patch<{ Params: { app: string; model: string; viewId: string } }>(
+    "/data/:app/:model/views/:viewId",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "read",
+      );
+      const input = UpdateSavedViewInputSchema.parse(request.body);
+      const data = await savedViews.updateView({
+        runtime,
+        actor: authUser,
+        companyId,
+        viewId: request.params.viewId,
+        input,
+      });
+      return { data };
+    },
+  );
+
+  app.delete<{ Params: { app: string; model: string; viewId: string } }>(
+    "/data/:app/:model/views/:viewId",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "read",
+      );
+      await savedViews.deleteView({
+        runtime,
+        actor: authUser,
+        companyId,
+        viewId: request.params.viewId,
+      });
+      return reply.status(204).send();
     },
   );
 
