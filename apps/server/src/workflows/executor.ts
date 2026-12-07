@@ -23,8 +23,10 @@ import {
   ScriptDispatcher,
 } from "../scripting/dispatcher.js";
 import { ScriptError } from "../scripting/errors.js";
+import { scrubScriptLogs, scrubSecrets } from "../scripting/redact.js";
 import { runSandboxedScript } from "../scripting/runner.js";
-import { createSdkHostHandlers } from "../scripting/sdk-handlers.js";
+import { createSdkHostHandlers, type HttpFetchTransport } from "../scripting/sdk-handlers.js";
+import type { AppSecretsService } from "../scripting/secrets.js";
 import { WorkflowError } from "./errors.js";
 
 export interface ExecuteWorkflowTransitionParams {
@@ -71,8 +73,14 @@ export class WorkflowExecutor {
     private readonly db: DbClient,
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
+    private readonly secretsService?: AppSecretsService,
+    private readonly httpFetchTransport?: HttpFetchTransport,
   ) {
-    this.dispatcher = new ScriptDispatcher(db, cache, logError ? { logError } : undefined);
+    this.dispatcher = new ScriptDispatcher(db, cache, {
+      ...(logError ? { logError } : {}),
+      ...(secretsService ? { secretsService } : {}),
+      ...(httpFetchTransport ? { httpFetchTransport } : {}),
+    });
   }
 
   private async flushLogs(logs: readonly PendingScriptLog[]): Promise<void> {
@@ -238,6 +246,7 @@ export class WorkflowExecutor {
             );
           }
 
+          const retrievedSecrets = new Set<string>();
           const trxPermissions = new PermissionService(trx);
           const hostHandlers = createSdkHostHandlers({
             trx,
@@ -251,6 +260,11 @@ export class WorkflowExecutor {
             budget,
             maxDbCalls: DEFAULT_MAX_DB_CALLS,
             appId: runtime.appId,
+            trigger: "action",
+            dryRun: false,
+            ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+            ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+            onSecretRetrieved: (val) => retrievedSecrets.add(val),
             ...(this.logError ? { logError: this.logError } : {}),
           });
 
@@ -273,6 +287,11 @@ export class WorkflowExecutor {
             hostHandlers,
           });
 
+          const secretList = Array.from(retrievedSecrets);
+          const cleanLogs = scrubScriptLogs(runRes.logs, secretList);
+          const cleanErrorMessage =
+            runRes.errorMessage !== null ? scrubSecrets(runRes.errorMessage, secretList) : null;
+
           budget.logs.push({
             scriptId: script.id,
             scriptName: script.name,
@@ -284,8 +303,8 @@ export class WorkflowExecutor {
             companyId,
             correlationId,
             errorCode: runRes.errorCode,
-            errorMessage: runRes.errorMessage,
-            logs: runRes.logs,
+            errorMessage: cleanErrorMessage,
+            logs: cleanLogs,
           });
 
           if (runRes.status !== "ok") {

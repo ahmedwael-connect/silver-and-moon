@@ -547,6 +547,28 @@ export interface SysSavedViewsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysAppSecretsTable {
+  id: Generated<string>;
+  app_id: string;
+  name: string;
+  ciphertext: string;
+  iv: string;
+  auth_tag: string;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysAppHttpAllowlistTable {
+  id: Generated<string>;
+  app_id: string;
+  hostname: string;
+  description: string | null;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -586,6 +608,8 @@ export interface Database {
   _sys_package_installs: SysPackageInstallsTable;
   _sys_app_licenses: SysAppLicensesTable;
   _sys_saved_views: SysSavedViewsTable;
+  _sys_app_secrets: SysAppSecretsTable;
+  _sys_app_http_allowlist: SysAppHttpAllowlistTable;
 }
 
 export type DbClient = Kysely<Database>;

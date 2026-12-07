@@ -5,6 +5,7 @@ import {
   CreateSavedViewInputSchema,
   FieldChangeInputSchema,
   MAX_CSV_IMPORT_BYTES,
+  OnLoadInputSchema,
   UpdateSavedViewInputSchema,
   WizardSubmitInputSchema,
   WorkflowTransitionExecuteInputSchema,
@@ -25,12 +26,16 @@ import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import { SavedViewsService } from "../data/views.js";
 import type { DbClient } from "../db/client.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
+import type { HttpFetchTransport } from "../scripting/sdk-handlers.js";
+import type { AppSecretsService } from "../scripting/secrets.js";
 import { WizardExecutor } from "../wizards/executor.js";
 import { WorkflowExecutor } from "../workflows/executor.js";
 
 export interface DataRoutesOptions {
   runtimeCache?: ModelRuntimeCache;
   dataDb?: DbClient;
+  secretsService?: AppSecretsService;
+  httpFetchTransport?: HttpFetchTransport;
 }
 
 export async function registerDataRoutes(
@@ -45,13 +50,23 @@ export async function registerDataRoutes(
     app.log.error({ err }, "Unexpected database error in data API");
   };
   const dataDb = options?.dataDb;
+  const secretsService = options?.secretsService;
+  const httpFetchTransport = options?.httpFetchTransport;
   const dispatcher = new ScriptDispatcher(db, cache, {
     logError,
     ...(dataDb ? { dataDb } : {}),
+    ...(secretsService ? { secretsService } : {}),
+    ...(httpFetchTransport ? { httpFetchTransport } : {}),
   });
-  const executor = new ActionExecutor(db, cache, logError);
+  const executor = new ActionExecutor(db, cache, logError, secretsService, httpFetchTransport);
   const wizardExecutor = new WizardExecutor(db, cache, logError);
-  const workflowExecutor = new WorkflowExecutor(db, cache, logError);
+  const workflowExecutor = new WorkflowExecutor(
+    db,
+    cache,
+    logError,
+    secretsService,
+    httpFetchTransport,
+  );
   const queries = new QueryService(db, cache, logError, dataDb);
   const aggregateService = new AggregateService(db, dataDb);
   const records = new RecordService(db, cache, logError, dataDb);
@@ -612,6 +627,28 @@ export async function registerDataRoutes(
       const input = FieldChangeInputSchema.parse(request.body ?? {});
       const activeCompany = await resolveActiveCompany(db, request);
       const res = await wizardExecutor.runFieldChange({
+        appApiName: request.params.app,
+        modelApiName: request.params.model,
+        input,
+        actor: user,
+        companyId: activeCompany?.id ?? null,
+        correlationId: request.id,
+      });
+      return reply.status(200).send(res);
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string } }>(
+    "/data/:app/:model/on-load",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const input = OnLoadInputSchema.parse(request.body ?? {});
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await wizardExecutor.runOnLoad({
         appApiName: request.params.app,
         modelApiName: request.params.model,
         input,

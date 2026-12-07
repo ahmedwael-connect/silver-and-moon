@@ -1,4 +1,10 @@
-import { type CatalogField, type CatalogModel, type DataRecord, validateUuid } from "@erp/shared";
+import {
+  type CatalogField,
+  type CatalogModel,
+  type DataRecord,
+  type DynamicFieldOverride,
+  validateUuid,
+} from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -58,10 +64,14 @@ import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
 import { isRecordArchived, isRecordFormReadOnly } from "@/features/records/history-helpers";
 import { evaluateFormUiRules } from "@/features/records/ui-rules";
+import {
+  applyDynamicOverrideToField,
+  mergeDynamicFieldOverrides,
+} from "@/features/records/dynamic-overrides";
 import { isProtectedWorkflowField, isRecordStateLocked } from "@/features/records/workflow-helpers";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
-import { triggerFieldChange } from "@/lib/api/actions";
+import { triggerFieldChange, triggerOnLoad } from "@/lib/api/actions";
 import {
   createRecord,
   deleteRecord,
@@ -332,6 +342,10 @@ function RecordFormEditor({
 
   const watchedValues = watch();
 
+  const [dynamicOverrides, setDynamicOverrides] = useState<Record<string, DynamicFieldOverride>>(
+    {},
+  );
+  const onLoadKeyRef = useRef<string | null>(null);
   const fieldChangeSeqRef = useRef(0);
   const fieldChangeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -342,6 +356,73 @@ function RecordFormEditor({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (isReadOnly || !model.hasOnLoadScript) {
+      return;
+    }
+    const loadKey = `${appApiName}:${model.apiName}:${loadedRecord?.id ?? "new"}`;
+    if (onLoadKeyRef.current === loadKey) {
+      return;
+    }
+    onLoadKeyRef.current = loadKey;
+    const apiValues = formValuesToCreatePayload(model, getValues());
+
+    void triggerOnLoad({
+      companyId,
+      app: appApiName,
+      model: model.apiName,
+      input: {
+        values: apiValues,
+        recordId: loadedRecord?.id ?? null,
+      },
+    })
+      .then(async (res) => {
+        if (onLoadKeyRef.current !== loadKey) {
+          return;
+        }
+        mergeFieldChangeValues(model.fields, res.updates, getValues(), setValue);
+        setDynamicOverrides((prev) => mergeDynamicFieldOverrides(prev, res.fieldOverrides));
+        if (res.uiEffects && res.uiEffects.length > 0) {
+          await executeUiEffects(res.uiEffects, {
+            navigate: (path) => navigate(path),
+            toast: (message, variant) => {
+              if (variant === "success") toast.success(message);
+              else if (variant === "warning") toast.warning(message);
+              else if (variant === "error") toast.error(message);
+              else if (variant === "info") toast.info(message);
+              else toast(message);
+            },
+            onHighlightField: (targetField, msg) => {
+              setHighlightedFields((prev) => ({
+                ...prev,
+                [targetField]: msg ?? "",
+              }));
+            },
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        if (onLoadKeyRef.current !== loadKey) {
+          return;
+        }
+        const message =
+          err instanceof ApiError
+            ? t(`errors.${err.code}`, { defaultValue: err.message })
+            : t("errors.UNKNOWN");
+        toast.error(message);
+      });
+  }, [
+    isReadOnly,
+    model,
+    appApiName,
+    companyId,
+    loadedRecord?.id,
+    getValues,
+    setValue,
+    navigate,
+    t,
+  ]);
 
   const scheduleFieldChange = useCallback(
     (fieldName: string, nextValue: string) => {
@@ -372,6 +453,9 @@ function RecordFormEditor({
               return;
             }
             mergeFieldChangeValues(model.fields, res.values, getValues(), setValue);
+            if (res.fieldOverrides) {
+              setDynamicOverrides((prev) => mergeDynamicFieldOverrides(prev, res.fieldOverrides));
+            }
             await executeUiEffects(res.uiEffects, {
               navigate: (path) => {
                 navigate(path);
@@ -554,6 +638,8 @@ function RecordFormEditor({
         setFormDirty(false);
         setBannerError(null);
         setHighlightedFields({});
+        setDynamicOverrides({});
+        onLoadKeyRef.current = null;
         return;
       }
       allowNavigationRef.current = true;
@@ -1046,11 +1132,14 @@ function RecordFormEditor({
       >
         {(() => {
           const renderFieldCell = (field: CatalogField): ReactElement | null => {
-            if (uiRuleState.hiddenFields.has(field.apiName)) {
+            const override = dynamicOverrides[field.apiName];
+            if (uiRuleState.hiddenFields.has(field.apiName) || override?.hidden === true) {
               return null;
             }
+            const effectiveField = applyDynamicOverrideToField(field, override);
             const isFieldReadOnly =
               uiRuleState.readonlyFields.has(field.apiName) ||
+              override?.readOnly === true ||
               isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);
             const highlightMsg = highlightedFields[field.apiName];
             const isHighlighted = highlightMsg !== undefined;
@@ -1059,7 +1148,7 @@ function RecordFormEditor({
             const fieldErr = errors[field.apiName];
             const errMessage = typeof fieldErr?.message === "string" ? fieldErr.message : undefined;
             const Widget = FIELD_WIDGETS[field.type];
-            const { colSpanClass } = getFieldStyleClasses(field);
+            const { colSpanClass } = getFieldStyleClasses(effectiveField);
 
             return (
               <div
@@ -1072,8 +1161,8 @@ function RecordFormEditor({
                 }
               >
                 <Label htmlFor={inputId} className="flex items-center gap-1">
-                  <span>{field.label}</span>
-                  {field.required && (
+                  <span>{effectiveField.label}</span>
+                  {effectiveField.required && (
                     <>
                       <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
                       <span className="sr-only">{t("form.requiredMarker")}</span>
@@ -1087,7 +1176,7 @@ function RecordFormEditor({
                   render={({ field: rhfField }) => (
                     <Widget
                       id={inputId}
-                      field={field}
+                      field={effectiveField}
                       value={rhfField.value ?? ""}
                       onChange={(nextVal) => {
                         rhfField.onChange(nextVal);
@@ -1101,6 +1190,7 @@ function RecordFormEditor({
                       companyId={companyId}
                       resolveTargetModel={resolveTargetModel}
                       initialRecord={loadedRecord}
+                      dynamicFilter={override?.domain}
                       t={t}
                     />
                   )}

@@ -48,6 +48,19 @@ export const SCRIPT_STARTER_TEMPLATES: Record<ScriptTrigger, string> = {
     'log.info("Scheduled/background script running", ctx.payload);',
     "return { ok: true };",
   ].join("\n"),
+  library: [
+    "// Reusable same-app library module.",
+    '// Import from other scripts in this app via: import { helper } from "lib:<name>";',
+    "export function formatCode(prefix: string, id: string): string {",
+    "  return `${prefix}-${id}`;",
+    "}",
+  ].join("\n"),
+  on_load: [
+    "// Runs in read-only mode when a record form opens.",
+    "// Use ui.setOptions(), ui.setDomain(), ui.setFieldProps() and return initial field values.",
+    'log.info("on_load", ctx.record);',
+    "return {};",
+  ].join("\n"),
 };
 
 export type ParseSampleJsonResult =

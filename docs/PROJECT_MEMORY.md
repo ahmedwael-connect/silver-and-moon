@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M15` (Bulk List Actions & Saved Views, `v1.4.5`) in progress. `M14` closed (`accepted` at `bd21165`).
-- **Next DB migration number:** `028` (migrations `001`–`027` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M14` (`bd21165`) confirmed green.
+- **Current milestone:** `M16` (Scripting v2 — Enhanced Customization Engine & `v1.5.0` Release) in progress. `M15` closed (`accepted` at `1c825e5`).
+- **Next DB migration number:** `029` (migrations `001`–`028` in `apps/server/src/db/migrations/`).
+- **CI status:** All milestones through `M15` (`1c825e5`) confirmed green.
 
 ---
 
@@ -61,34 +61,34 @@
 
 ## 4. Scenario ID Prefix Registry (Never Reuse an ID)
 
-| Prefix | Meaning                                                                                                                                                     | Range so far                    |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `S`    | Rebuild engine (M2, M11, M12)                                                                                                                               | `S01`–`S40`                     |
-| `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j–M7.5k, M12, M15)                                                                                              | `D01`–`D120` (next: **`D121`**) |
-| `A`    | Authentication (M3.5)                                                                                                                                       | `A01`–`A30`                     |
-| `C`    | Multi-company (M3.6, M11)                                                                                                                                   | `C01`–`C48`                     |
-| `H`    | Auth hardening (M3.6)                                                                                                                                       | `H01`–`H05`                     |
-| `K`    | Runtime catalog (M4.1)                                                                                                                                      | `K01`–`K11`                     |
-| `W`    | Web unit (M4.1)                                                                                                                                             | `W01`–`W10`                     |
-| `E`    | End-to-end (M4.1)                                                                                                                                           | `E01`–`E13`                     |
-| `X`    | Guards & regressions                                                                                                                                        | `X01`–`X03`                     |
-| `V`    | Pure web logic (continuous)                                                                                                                                 | `V01`–`V146` (next: **`V147`**) |
-| `I`    | Arabic & RTL E2E (M4.5c)                                                                                                                                    | `I01`–`I08`                     |
-| `L`    | List views E2E (M4.2, M15)                                                                                                                                  | `L01`–`L21` (next: **`L22`**)   |
-| `R`    | `If-Match` concurrency (M4.3)                                                                                                                               | `R01`–`R06`                     |
-| `F`    | Forms E2E (M4.3, M13)                                                                                                                                       | `F01`–`F25` (next: **`F26`**)   |
-| `B`    | Builder backend (M4.4a, M8a, M8b, M9a, M9b, M13, M14)                                                                                                       | `B01`–`B48` (next: **`B49`**)   |
-| `G`    | Builder E2E (M4.4a)                                                                                                                                         | `G01`–`G20`                     |
-| `P`    | Security defaults (M4.4b)                                                                                                                                   | `P01`–`P07`                     |
-| `N`    | Plan contracts (M4.4b)                                                                                                                                      | `N01`–`N04`                     |
-| `J`    | Evolving models E2E (M4.4b)                                                                                                                                 | `J01`–`J18`                     |
-| `Y`    | Model settings server (M4.4c)                                                                                                                               | `Y01`–`Y08`                     |
-| `Q`    | Model settings E2E (M4.4c)                                                                                                                                  | `Q01`–`Q10`                     |
-| `U`    | Admin server (M4.5a–M4.5b, M7.5l)                                                                                                                           | `U01`–`U20`                     |
-| `Z`    | Admin E2E (M4.5a–M4.5b)                                                                                                                                     | `Z01`–`Z28`                     |
-| `O`    | Operations & self-hosting (`M4.6`, `M10`, `M11`)                                                                                                            | `O01`–`O14`                     |
-| `T`    | Scripting runtime, SDK, hooks, rules, editor, jobs & notifications (`M5a`–`M5c`, `M7a`, `M7.5d`–`M7.5e`)                                                    | `T01`–`T67`                     |
-| `M`    | UI Effects, Actions, Wizards, Automation Builder, Packaging & Launcher (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5l`, `M8a`–`M8b`, `M9a`–`M9b`, `M10`, `M12`, `M14`) | `M01`–`M108`                    |
+| Prefix | Meaning                                                                                                                                                            | Range so far                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `S`    | Rebuild engine (M2, M11, M12)                                                                                                                                      | `S01`–`S40`                     |
+| `D`    | Data API (M3, M7.5a–M7.5c, M7.5f–M7.5h, M7.5j–M7.5k, M12, M15)                                                                                                     | `D01`–`D120` (next: **`D121`**) |
+| `A`    | Authentication (M3.5)                                                                                                                                              | `A01`–`A30`                     |
+| `C`    | Multi-company (M3.6, M11)                                                                                                                                          | `C01`–`C48`                     |
+| `H`    | Auth hardening (M3.6)                                                                                                                                              | `H01`–`H05`                     |
+| `K`    | Runtime catalog (M4.1)                                                                                                                                             | `K01`–`K11`                     |
+| `W`    | Web unit (M4.1)                                                                                                                                                    | `W01`–`W10`                     |
+| `E`    | End-to-end (M4.1)                                                                                                                                                  | `E01`–`E13`                     |
+| `X`    | Guards & regressions                                                                                                                                               | `X01`–`X03`                     |
+| `V`    | Pure web logic (continuous)                                                                                                                                        | `V01`–`V150` (next: **`V151`**) |
+| `I`    | Arabic & RTL E2E (M4.5c)                                                                                                                                           | `I01`–`I08`                     |
+| `L`    | List views E2E (M4.2, M15)                                                                                                                                         | `L01`–`L21` (next: **`L22`**)   |
+| `R`    | `If-Match` concurrency (M4.3)                                                                                                                                      | `R01`–`R06`                     |
+| `F`    | Forms E2E (M4.3, M13)                                                                                                                                              | `F01`–`F25` (next: **`F26`**)   |
+| `B`    | Builder backend (M4.4a, M8a, M8b, M9a, M9b, M13, M14)                                                                                                              | `B01`–`B48` (next: **`B49`**)   |
+| `G`    | Builder E2E (M4.4a)                                                                                                                                                | `G01`–`G20`                     |
+| `P`    | Security defaults (M4.4b)                                                                                                                                          | `P01`–`P07`                     |
+| `N`    | Plan contracts (M4.4b)                                                                                                                                             | `N01`–`N04`                     |
+| `J`    | Evolving models E2E (M4.4b)                                                                                                                                        | `J01`–`J18`                     |
+| `Y`    | Model settings server (M4.4c)                                                                                                                                      | `Y01`–`Y08`                     |
+| `Q`    | Model settings E2E (M4.4c)                                                                                                                                         | `Q01`–`Q10`                     |
+| `U`    | Admin server (M4.5a–M4.5b, M7.5l)                                                                                                                                  | `U01`–`U20`                     |
+| `Z`    | Admin E2E (M4.5a–M4.5b)                                                                                                                                            | `Z01`–`Z28`                     |
+| `O`    | Operations & self-hosting (`M4.6`, `M10`, `M11`)                                                                                                                   | `O01`–`O14`                     |
+| `T`    | Scripting runtime, SDK, hooks, rules, editor, jobs & notifications (`M5a`–`M5c`, `M7a`, `M7.5d`–`M7.5e`, `M16`)                                                    | `T01`–`T79`                     |
+| `M`    | UI Effects, Actions, Wizards, Automation Builder, Packaging & Launcher (`M6a`–`M6b`, `M7b`, `M7.5a`–`M7.5l`, `M8a`–`M8b`, `M9a`–`M9b`, `M10`, `M12`, `M14`, `M16`) | `M01`–`M112`                    |
 
 **Unused letters:** none.
 

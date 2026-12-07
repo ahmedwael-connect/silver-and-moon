@@ -682,7 +682,9 @@
         "after_delete": "After delete",
         "field_change": "Field change",
         "action": "Action",
-        "scheduled": "Scheduled / Job"
+        "scheduled": "Scheduled / Job",
+        "library": "Reusable library",
+        "on_load": "Form on load"
       },
       "create": {
         "title": "Create script",
@@ -749,6 +751,37 @@
         "colDuration": "Duration",
         "colOutput": "Output"
       }
+    },
+    "integrations": {
+      "title": "App Secrets & HTTP Allowlist",
+      "description": "Manage encrypted write-only secrets and allowlisted HTTPS hostnames for Scripting v2 integrations.",
+      "secretsTitle": "App Secrets (AES-256-GCM)",
+      "secretsDescription": "Secrets are write-only and never returned after saving. Accessible via secrets.get() in action, scheduled, and after_* scripts.",
+      "secretNameLabel": "Secret name",
+      "secretNamePlaceholder": "e.g. STRIPE_API_KEY",
+      "secretValueLabel": "Secret value",
+      "secretValuePlaceholder": "Enter secret value",
+      "saveSecret": "Save secret",
+      "secretSaved": "Secret saved.",
+      "secretDeleted": "Secret deleted.",
+      "secretFieldsRequired": "Secret name and value are required.",
+      "noSecrets": "No secrets configured for this app yet.",
+      "maskedValue": "••••••••",
+      "updatedLabel": "Updated",
+      "rotateSecret": "Rotate secret {{name}}",
+      "deleteSecret": "Delete secret {{name}}",
+      "allowlistTitle": "HTTP Allowlist (HTTPS-only)",
+      "allowlistDescription": "Only bare public DNS hostnames listed here can be called by http.fetch() in action, scheduled, and after_* scripts.",
+      "hostnameLabel": "Hostname",
+      "hostnamePlaceholder": "e.g. api.example.com",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Optional note",
+      "addHostname": "Add hostname",
+      "allowlistAdded": "Hostname added to allowlist.",
+      "allowlistDeleted": "Hostname removed from allowlist.",
+      "hostnameRequired": "Hostname is required.",
+      "noAllowlist": "No hostnames allowlisted for this app yet.",
+      "deleteHostname": "Remove {{hostname}} from allowlist"
     },
     "expression": {
       "validBadge": "Valid expression",
@@ -1974,7 +2007,9 @@
     "PACKAGE_PUBLISHER_MISMATCH": "Upgrade signature does not match the installed app publisher.",
     "PACKAGE_LICENSE_REQUIRED": "A valid offline license key is required for this app.",
     "PACKAGE_LICENSE_INVALID": "The offline license key is invalid.",
-    "PACKAGE_LICENSE_EXPIRED": "The offline license key has expired."
+    "PACKAGE_LICENSE_EXPIRED": "The offline license key has expired.",
+    "SECRET_NOT_FOUND": "App secret not found.",
+    "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "HTTP allowlist entry not found."
   },
   "records": {
     "archive": "Archive",

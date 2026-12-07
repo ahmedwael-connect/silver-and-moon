@@ -1,4 +1,4 @@
-export const PLATFORM_VERSION = "1.0.0";
+export const PLATFORM_VERSION = "1.5.0";
 
 export interface HealthResponse {
   status: "ok";
@@ -33,6 +33,7 @@ export * from "./catalog.js";
 export * from "./companies.js";
 export * from "./csv.js";
 export * from "./data.js";
+export * from "./date-math.js";
 export * from "./decimal.js";
 export * from "./errors.js";
 export * from "./expression.js";

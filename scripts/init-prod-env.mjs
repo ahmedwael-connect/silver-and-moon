@@ -82,6 +82,7 @@ function main() {
 
   // 24 random bytes -> 32 URL-safe characters (no URL encoding needed in DATABASE_URL)
   const pgPassword = crypto.randomBytes(24).toString("base64url");
+  const appSecretsKey = crypto.randomBytes(32).toString("base64url");
   const pgUser = "silvermoon";
   const pgDb = "silvermoon";
 
@@ -100,6 +101,9 @@ function main() {
     "# Optional split-role runtime connection (least-privilege sm_app_user; when omitted,",
     "# server uses SET LOCAL ROLE sm_app_user inside data transactions):",
     `# DATABASE_APP_URL=postgresql://sm_app_user:CHANGE_ME@postgres:5432/${pgDb}`,
+    "",
+    "# Encryption key for Scripting v2 App Secrets (AES-256-GCM):",
+    `APP_SECRETS_KEY=${appSecretsKey}`,
     "",
     "LOG_LEVEL=info",
     "LOCK_TIMEOUT_MS=5000",

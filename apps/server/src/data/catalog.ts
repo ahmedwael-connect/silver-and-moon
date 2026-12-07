@@ -138,6 +138,13 @@ export class CatalogService {
             and s.trigger = 'field_change'
             and s.enabled = true
         ), '[]'::json)`.as("field_change_watch_lists"),
+        sql<boolean>`exists(
+          select 1
+          from _sys_scripts s
+          where s.model_id = _sys_models.id
+            and s.trigger = 'on_load'
+            and s.enabled = true
+        )`.as("has_on_load_script"),
         sql<RawCatalogWorkflow | null>`(
           select json_build_object(
             'fieldApiName', f.api_name,
@@ -450,6 +457,7 @@ export class CatalogService {
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],
         actions: permittedActions,
         fieldChangeFields,
+        hasOnLoadScript: Boolean(m.has_on_load_script),
         workflow: catalogWorkflow,
         printTemplates: Array.isArray(m.print_templates) ? m.print_templates : [],
       });

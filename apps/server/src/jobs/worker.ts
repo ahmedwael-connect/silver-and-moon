@@ -11,8 +11,10 @@ import {
 } from "../integrations/webhooks.js";
 import { CaptureMailer, type Mailer } from "../notifications/mailer.js";
 import { ScriptDispatcher, type HookBudget } from "../scripting/dispatcher.js";
+import { scrubScriptLogs, scrubSecrets } from "../scripting/redact.js";
 import { runSandboxedScript } from "../scripting/runner.js";
-import { createSdkHostHandlers } from "../scripting/sdk-handlers.js";
+import { createSdkHostHandlers, type HttpFetchTransport } from "../scripting/sdk-handlers.js";
+import type { AppSecretsService } from "../scripting/secrets.js";
 import { ScriptService } from "../scripting/service.js";
 import type { SandboxWorkerResult } from "../scripting/worker.js";
 import { JobService } from "./service.js";
@@ -23,6 +25,8 @@ export interface JobWorkerOptions {
   workerId?: string;
   mailer?: Mailer;
   webhookHttpClient?: WebhookHttpClient;
+  secretsService?: AppSecretsService;
+  httpFetchTransport?: HttpFetchTransport;
   onError?: (err: unknown) => void;
 }
 
@@ -39,6 +43,8 @@ export class JobWorker {
   private readonly workerId: string;
   private readonly mailer: Mailer;
   private readonly webhookHttpClient: WebhookHttpClient;
+  private readonly secretsService?: AppSecretsService;
+  private readonly httpFetchTransport?: HttpFetchTransport;
   private readonly onError?: (err: unknown) => void;
   private readonly jobService: JobService;
   private readonly scriptService: ScriptService;
@@ -56,6 +62,12 @@ export class JobWorker {
     this.workerId = options.workerId ?? `worker-${randomUUID().slice(0, 8)}`;
     this.mailer = options.mailer ?? new CaptureMailer();
     this.webhookHttpClient = options.webhookHttpClient ?? new FetchWebhookHttpClient();
+    if (options.secretsService) {
+      this.secretsService = options.secretsService;
+    }
+    if (options.httpFetchTransport) {
+      this.httpFetchTransport = options.httpFetchTransport;
+    }
     if (options.onError) {
       this.onError = options.onError;
     }
@@ -316,10 +328,14 @@ export class JobWorker {
     let capturedResult: SandboxWorkerResult | null = null;
     let unexpectedError: unknown = null;
     const budget: HookBudget = { hookCount: 0, logs: [] };
+    const retrievedSecrets = new Set<string>();
 
     try {
       const runResult = await this.db.transaction().execute(async (trx) => {
-        const dispatcher = new ScriptDispatcher(trx, this.runtimeCache);
+        const dispatcher = new ScriptDispatcher(trx, this.runtimeCache, {
+          ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+          ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+        });
         const permissions = new PermissionService(trx);
         const hostHandlers = createSdkHostHandlers({
           trx,
@@ -332,6 +348,11 @@ export class JobWorker {
           depth: 0,
           budget,
           appId: claimed.app_id,
+          trigger: script.trigger,
+          dryRun: false,
+          ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+          ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+          onSecretRetrieved: (val) => retrievedSecrets.add(val),
           ...(this.onError ? { logError: this.onError } : {}),
         });
 
@@ -349,11 +370,19 @@ export class JobWorker {
           hostHandlers,
         });
 
-        if (res.status !== "ok") {
-          throw new JobScriptExecutionError(res);
+        const secretList = Array.from(retrievedSecrets);
+        const scrubbedRes: SandboxWorkerResult = {
+          ...res,
+          logs: scrubScriptLogs(res.logs, secretList),
+          errorMessage:
+            res.errorMessage !== null ? scrubSecrets(res.errorMessage, secretList) : null,
+        };
+
+        if (scrubbedRes.status !== "ok") {
+          throw new JobScriptExecutionError(scrubbedRes);
         }
 
-        return res;
+        return scrubbedRes;
       });
       capturedResult = runResult;
     } catch (err) {

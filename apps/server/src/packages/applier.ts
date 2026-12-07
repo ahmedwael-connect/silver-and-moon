@@ -672,15 +672,33 @@ export async function applyAppPackage(
         : [];
     const fieldKeyToId = new Map(finalFields.map((f) => [`${f.model_id}:${f.api_name}`, f.id]));
 
-    // 3. Scripts (with _sys_script_versions snapshot on update)
+    // 3. Scripts (libraries first so dependent scripts can bundle them, with _sys_script_versions snapshot on update)
     const scriptNameToId = new Map<string, string>();
-    for (const sc of pkg.scripts) {
+    const orderedScripts = [...pkg.scripts].sort((a, b) => {
+      if (a.trigger === "library" && b.trigger !== "library") return -1;
+      if (a.trigger !== "library" && b.trigger === "library") return 1;
+      return 0;
+    });
+    for (const sc of orderedScripts) {
       const modelId = sc.modelApiName ? (modelApiToId.get(sc.modelApiName) ?? null) : null;
       const isSealed = Boolean(sc.sealed);
       const sourceTsToStore = isSealed ? SEALED_SOURCE_PLACEHOLDER : (sc.sourceTs ?? "");
       const compiledJs = isSealed
         ? (sc.compiledJs ?? "")
-        : await compileScriptSource(sourceTsToStore);
+        : await compileScriptSource(sourceTsToStore, {
+            trigger: sc.trigger,
+            resolveLibrary: async (libName) => {
+              const libRow = await trx
+                .selectFrom("_sys_scripts")
+                .select(["name", "source_ts"])
+                .where("app_id", "=", appId)
+                .where("name", "=", libName)
+                .where("trigger", "=", "library")
+                .where("enabled", "=", true)
+                .executeTakeFirst();
+              return libRow ? { name: libRow.name, sourceTs: libRow.source_ts } : null;
+            },
+          });
       const existingScript = await trx
         .selectFrom("_sys_scripts")
         .select(["id", "revision", "source_ts", "compiled_js"])
@@ -689,7 +707,7 @@ export async function applyAppPackage(
         .executeTakeFirst();
 
       if (existingScript) {
-        // Snapshot existing version before updating
+        // Snapshot existing version before updating (idempotent if revision already exists)
         await trx
           .insertInto("_sys_script_versions")
           .values({
@@ -700,6 +718,7 @@ export async function applyAppPackage(
             compiled_js: existingScript.compiled_js,
             created_by: actorId,
           })
+          .onConflict((oc) => oc.columns(["script_id", "revision"]).doNothing())
           .execute();
 
         await trx

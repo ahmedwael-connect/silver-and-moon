@@ -15,10 +15,16 @@ export interface TypegenModelInput {
   fields: TypegenFieldInput[];
 }
 
+export interface TypegenLibraryInput {
+  name: string;
+  sourceTs: string;
+}
+
 export interface TypegenAppInput {
   id: string;
   apiName: string;
   models: TypegenModelInput[];
+  libraries?: TypegenLibraryInput[];
 }
 
 export interface TypegenTargetContext {
@@ -142,6 +148,40 @@ export function generateScriptTypeDefinitions(
     "  highlightField(field: string, message?: string): void;",
     "  confirm(title: string, message: string): void;",
     "  openWizard(wizard: string, initialValues?: Record<string, unknown>): void;",
+    "  setOptions(field: string, options: Array<{ value: string; label: string }>): void;",
+    "  setDomain(field: string, filter: Record<string, unknown> | null): void;",
+    "  setFieldProps(field: string, props: { hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): void;",
+    "};",
+    "",
+    "declare const date: {",
+    "  today(): string;",
+    "  addDays(dateStr: string, days: number): string;",
+    "  addMonths(dateStr: string, months: number): string;",
+    "  diffDays(a: string, b: string): number;",
+    "};",
+    "",
+    "declare const secrets: {",
+    "  get(name: string): string | null;",
+    "};",
+    "",
+    "interface HttpFetchResponse {",
+    "  ok: boolean;",
+    "  status: number;",
+    "  headers: Record<string, string>;",
+    "  text: string;",
+    "  json: unknown | null;",
+    "}",
+    "",
+    "declare const http: {",
+    "  fetch(",
+    "    url: string,",
+    "    options?: {",
+    "      method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';",
+    "      headers?: Record<string, string>;",
+    "      body?: string | Record<string, unknown>;",
+    "      timeoutMs?: number;",
+    "    },",
+    "  ): HttpFetchResponse;",
     "};",
     "",
     "declare const seq: {",
@@ -254,12 +294,22 @@ export function generateScriptTypeDefinitions(
     "  update<K extends ScriptModelKey>(model: K, id: string, data: Partial<ScriptModelRecord<K>>): ScriptModelRecord<K>;",
   );
   lines.push("  delete(model: ScriptModelKey, id: string): void;");
+  lines.push("  count(app: string, model: string, filter?: Record<string, unknown>): number;");
+  lines.push(
+    "  aggregate(app: string, model: string, options: Record<string, unknown>): { rows: Array<Record<string, unknown>>; totalGroups: number };",
+  );
+  lines.push(
+    "  bulkUpdate(app: string, model: string, updates: Array<{ id: string; data: Record<string, unknown> }>): Array<Record<string, unknown>>;",
+  );
+  lines.push(
+    "  getLines(app: string, model: string, foreignKeyField: string, parentId: string, options?: DbQueryOptions): Array<Record<string, unknown>>;",
+  );
   lines.push("};");
   lines.push("");
 
   const triggerType = targetContext?.trigger
     ? JSON.stringify(targetContext.trigger)
-    : "'before_create' | 'after_create' | 'before_update' | 'after_update' | 'before_delete' | 'after_delete' | 'field_change' | 'action'";
+    : "'before_create' | 'after_create' | 'before_update' | 'after_update' | 'before_delete' | 'after_delete' | 'field_change' | 'action' | 'scheduled' | 'library' | 'on_load'";
 
   const changedFieldLine =
     targetContext?.trigger === "field_change"
@@ -279,6 +329,40 @@ export function generateScriptTypeDefinitions(
   lines.push("declare const ctx: ScriptContext;");
   lines.push("");
 
+  // Emit ambient module declarations for same-app library scripts
+  const targetAppsForLibs = targetContext?.appId
+    ? sortedApps.filter((a) => a.id === targetContext.appId)
+    : sortedApps;
+  for (const app of targetAppsForLibs) {
+    for (const lib of app.libraries ?? []) {
+      lines.push(`declare module ${JSON.stringify(`lib:${lib.name}`)} {`);
+      const exportFnRe =
+        /export\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(([^)]*)\)(?:\s*:\s*([^{;]+))?/g;
+      const exportConstRe = /export\s+const\s+([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*:\s*([^=;]+))?/g;
+      let matchedAny = false;
+      let fnMatch: RegExpExecArray | null;
+      while ((fnMatch = exportFnRe.exec(lib.sourceTs)) !== null) {
+        const fnName = fnMatch[1];
+        const params = (fnMatch[2] ?? "").trim();
+        const ret = (fnMatch[3] ?? "unknown").trim();
+        lines.push(`  export function ${fnName}(${params}): ${ret};`);
+        matchedAny = true;
+      }
+      let constMatch: RegExpExecArray | null;
+      while ((constMatch = exportConstRe.exec(lib.sourceTs)) !== null) {
+        const constName = constMatch[1];
+        const constType = (constMatch[2] ?? "unknown").trim();
+        lines.push(`  export const ${constName}: ${constType};`);
+        matchedAny = true;
+      }
+      if (!matchedAny) {
+        lines.push("  export const _exports: Record<string, unknown>;");
+      }
+      lines.push("}");
+      lines.push("");
+    }
+  }
+
   return lines.join("\n");
 }
 
@@ -286,7 +370,7 @@ export async function loadCatalogTypeDefinitions(
   db: DbClient,
   options?: TypegenTargetContext,
 ): Promise<{ dts: string; generatedAt: string }> {
-  const [apps, models, fields] = await Promise.all([
+  const [apps, models, fields, libraries] = await Promise.all([
     db.selectFrom("_sys_apps").select(["id", "api_name"]).orderBy("api_name", "asc").execute(),
     db
       .selectFrom("_sys_models")
@@ -301,7 +385,21 @@ export async function loadCatalogTypeDefinitions(
       .orderBy("position", "asc")
       .orderBy("api_name", "asc")
       .execute(),
+    db
+      .selectFrom("_sys_scripts")
+      .select(["app_id", "name", "source_ts"])
+      .where("trigger", "=", "library")
+      .where("enabled", "=", true)
+      .orderBy("name", "asc")
+      .execute(),
   ]);
+
+  const librariesByApp = new Map<string, TypegenLibraryInput[]>();
+  for (const lib of libraries) {
+    const list = librariesByApp.get(lib.app_id) ?? [];
+    list.push({ name: lib.name, sourceTs: lib.source_ts });
+    librariesByApp.set(lib.app_id, list);
+  }
 
   const fieldsByModel = new Map<string, TypegenFieldInput[]>();
   for (const f of fields) {
@@ -334,6 +432,7 @@ export async function loadCatalogTypeDefinitions(
     id: a.id,
     apiName: a.api_name,
     models: modelsByApp.get(a.id) ?? [],
+    libraries: librariesByApp.get(a.id) ?? [],
   }));
 
   return {

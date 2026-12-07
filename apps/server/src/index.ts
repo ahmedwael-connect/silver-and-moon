@@ -74,6 +74,7 @@ async function main(): Promise<void> {
     ...(config.ATTACHMENT_ALLOWED_MIMES !== undefined
       ? { attachmentAllowedMimes: config.ATTACHMENT_ALLOWED_MIMES }
       : {}),
+    ...(config.APP_SECRETS_KEY !== undefined ? { appSecretsKey: config.APP_SECRETS_KEY } : {}),
   });
 
   const shutdown = async (signal: string): Promise<void> => {

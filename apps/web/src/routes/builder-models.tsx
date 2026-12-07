@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppIconStudio } from "@/features/builder/AppIconStudio";
+import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
 import { mapBuilderError } from "@/features/builder/builder-errors";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
@@ -240,6 +241,8 @@ export function BuilderModelsPage(): ReactElement {
           ))}
         </div>
       )}
+
+      <AppIntegrationsCard appId={currentApp.id} />
 
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent data-testid="rename-app-dialog">

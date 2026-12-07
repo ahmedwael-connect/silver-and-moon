@@ -14,7 +14,7 @@ import type {
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
 import { assertPackageItemUnlocked, SEALED_SOURCE_PLACEHOLDER } from "../packages/locks.js";
-import { compileScriptSource } from "./compiler.js";
+import { compileScriptSource, type LibraryScriptSource } from "./compiler.js";
 import { ScriptError } from "./errors.js";
 import { runSandboxedScript } from "./runner.js";
 
@@ -83,6 +83,24 @@ function toScriptDto(row: {
 
 export class ScriptService {
   constructor(private readonly db: DbClient) {}
+
+  private async resolveLibraryByName(
+    appId: string,
+    name: string,
+  ): Promise<LibraryScriptSource | null> {
+    const row = await this.db
+      .selectFrom("_sys_scripts")
+      .select(["name", "source_ts"])
+      .where("app_id", "=", appId)
+      .where("name", "=", name)
+      .where("trigger", "=", "library")
+      .where("enabled", "=", true)
+      .executeTakeFirst();
+    if (!row) {
+      return null;
+    }
+    return { name: row.name, sourceTs: row.source_ts };
+  }
 
   async listScripts(query: ListScriptsQuery): Promise<{
     data: ScriptDto[];
@@ -219,7 +237,11 @@ export class ScriptService {
       }
     }
 
-    const compiledJs = await compileScriptSource(input.sourceTs);
+    const compiledJs = await compileScriptSource(input.sourceTs, {
+      trigger: input.trigger,
+      selfLibraryName: input.name,
+      resolveLibrary: (libName) => this.resolveLibraryByName(input.appId, libName),
+    });
     const scriptId = generateId();
     const versionId = generateId();
 
@@ -333,9 +355,16 @@ export class ScriptService {
       }
     }
 
+    const nextTrigger = input.trigger ?? existing.trigger;
     const nextSourceTs = input.sourceTs ?? existing.source_ts;
     const nextCompiledJs =
-      input.sourceTs !== undefined ? await compileScriptSource(nextSourceTs) : existing.compiled_js;
+      input.sourceTs !== undefined || input.trigger !== undefined
+        ? await compileScriptSource(nextSourceTs, {
+            trigger: nextTrigger,
+            selfLibraryName: existing.name,
+            resolveLibrary: (libName) => this.resolveLibraryByName(existing.app_id, libName),
+          })
+        : existing.compiled_js;
     const nextRevision = existing.revision + 1;
     const versionId = generateId();
 
@@ -568,7 +597,10 @@ export class ScriptService {
 
     const compiledJs =
       !script.sealed && input.sourceTs !== undefined
-        ? await compileScriptSource(input.sourceTs)
+        ? await compileScriptSource(input.sourceTs, {
+            trigger: script.trigger,
+            resolveLibrary: (libName) => this.resolveLibraryByName(script.app_id, libName),
+          })
         : script.compiled_js;
 
     const runResult = await runSandboxedScript({

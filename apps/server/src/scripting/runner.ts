@@ -27,14 +27,18 @@ function resolveWorkerSpec(): { url: URL; execArgv: string[] } {
     return { url: siblingTs, execArgv: ["--import", "tsx"] };
   }
 
+  const prodArgs = process.execArgv.includes("--conditions=production")
+    ? ["--conditions=production"]
+    : [];
+
   const siblingJs = new URL("./worker.js", import.meta.url);
   if (fs.existsSync(fileURLToPath(siblingJs))) {
-    return { url: siblingJs, execArgv: [] };
+    return { url: siblingJs, execArgv: prodArgs };
   }
 
   const builtJs = new URL("../../dist/scripting/worker.js", import.meta.url);
   if (fs.existsSync(fileURLToPath(builtJs))) {
-    return { url: builtJs, execArgv: [] };
+    return { url: builtJs, execArgv: prodArgs };
   }
 
   const siblingTs = new URL("./worker.ts", import.meta.url);

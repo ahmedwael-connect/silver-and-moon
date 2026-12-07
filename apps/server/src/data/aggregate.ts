@@ -8,6 +8,7 @@ import {
 import { CompiledQuery } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
+import type { DbExecutor } from "../metadata/repository.js";
 import { DataError } from "./errors.js";
 import { compileFilterAst } from "./filter.js";
 import type { ModelRuntime } from "./runtime.js";
@@ -53,6 +54,22 @@ export class AggregateService {
   ) {}
 
   async aggregate(
+    rt: ModelRuntime,
+    companyId: string | null,
+    rawInput: unknown,
+  ): Promise<AggregateResult> {
+    return withCompanyDbContext(
+      {
+        db: this.db,
+        dataDb: this.dataDb,
+        companyId: rt.scope === "company" ? companyId : null,
+      },
+      (trx) => this.aggregateInExecutor(trx, rt, companyId, rawInput),
+    );
+  }
+
+  async aggregateInExecutor(
+    trx: DbExecutor,
     rt: ModelRuntime,
     companyId: string | null,
     rawInput: unknown,
@@ -249,39 +266,30 @@ export class AggregateService {
     const limitPlaceholder = `$${queryParams.length}`;
     const sqlText = `SELECT ${selectParts.join(", ")} FROM "${rt.physicalSchema}"."${rt.physicalTable}"${whereSql}${groupBySql}${orderBySql} LIMIT ${limitPlaceholder}`;
 
-    return withCompanyDbContext(
-      {
-        db: this.db,
-        dataDb: this.dataDb,
-        companyId: rt.scope === "company" ? companyId : null,
-      },
-      async (trx) => {
-        const result = await trx.executeQuery<Record<string, unknown>>(
-          CompiledQuery.raw(sqlText, queryParams),
-        );
-
-        const rows: AggregateRow[] = result.rows.map((rawRow) => {
-          const normalized: AggregateRow = {};
-          for (const [key, val] of Object.entries(rawRow)) {
-            normalized[key] = toAggregateCell(val, cellKinds.get(key) ?? "raw");
-          }
-          return normalized;
-        });
-
-        let totalGroups = rows.length;
-        if (groupByExprs.length > 0 && rows.length === input.limit) {
-          const countSql = `SELECT COUNT(*)::int AS total FROM (SELECT 1 FROM "${rt.physicalSchema}"."${rt.physicalTable}"${whereSql}${groupBySql}) _agg`;
-          const countRes = await trx.executeQuery<{ total: number }>(
-            CompiledQuery.raw(countSql, [...scoped.params]),
-          );
-          totalGroups = countRes.rows[0]?.total ?? rows.length;
-        }
-
-        return {
-          rows,
-          totalGroups,
-        };
-      },
+    const result = await trx.executeQuery<Record<string, unknown>>(
+      CompiledQuery.raw(sqlText, queryParams),
     );
+
+    const rows: AggregateRow[] = result.rows.map((rawRow) => {
+      const normalized: AggregateRow = {};
+      for (const [key, val] of Object.entries(rawRow)) {
+        normalized[key] = toAggregateCell(val, cellKinds.get(key) ?? "raw");
+      }
+      return normalized;
+    });
+
+    let totalGroups = rows.length;
+    if (groupByExprs.length > 0 && rows.length === input.limit) {
+      const countSql = `SELECT COUNT(*)::int AS total FROM (SELECT 1 FROM "${rt.physicalSchema}"."${rt.physicalTable}"${whereSql}${groupBySql}) _agg`;
+      const countRes = await trx.executeQuery<{ total: number }>(
+        CompiledQuery.raw(countSql, [...scoped.params]),
+      );
+      totalGroups = countRes.rows[0]?.total ?? rows.length;
+    }
+
+    return {
+      rows,
+      totalGroups,
+    };
   }
 }

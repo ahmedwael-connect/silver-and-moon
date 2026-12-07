@@ -186,14 +186,14 @@ describe("M10 Launch Hardening & Self-Service Account Security Gate (O07-O12)", 
     expect(printHtmlRes.headers["x-frame-options"]).toBe("DENY");
   });
 
-  it('O08: GET /health returns "version": "1.0.0"', async () => {
-    expect(PLATFORM_VERSION).toBe("1.0.0");
+  it('O08: GET /health returns "version": "1.5.0"', async () => {
+    expect(PLATFORM_VERSION).toBe("1.5.0");
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       status: "ok",
       db: "up",
-      version: "1.0.0",
+      version: "1.5.0",
     });
   });
 

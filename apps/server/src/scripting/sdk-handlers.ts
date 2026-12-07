@@ -1,19 +1,98 @@
-import type { AuthUser, DataRecord, ListDataResponse } from "@erp/shared";
+import type {
+  AggregateResult,
+  AuthUser,
+  DataRecord,
+  ListDataResponse,
+  ScriptTrigger,
+} from "@erp/shared";
 import type { Kysely } from "kysely";
+import { AggregateService } from "../data/aggregate.js";
 import { DataError } from "../data/errors.js";
 import type { DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import type { Database, DbClient } from "../db/client.js";
-import type { DbExecutor } from "../metadata/repository.js";
+import { assertSafeWebhookUrl } from "../integrations/ssrf.js";
 import { JobService } from "../jobs/service.js";
+import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueEmailJob, sendInAppNotification } from "../notifications/service.js";
 import { SequenceService } from "../sequences/service.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
 import type { HostBridgeHandler } from "./runner.js";
+import type { AppSecretsService } from "./secrets.js";
 
 const MAX_GET_MANY_IDS = 100;
+const MAX_BULK_UPDATE_RECORDS = 100;
+const MAX_HTTP_CALLS = 5;
+const MAX_HTTP_TIMEOUT_MS = 5000;
+const MAX_HTTP_RESPONSE_BYTES = 256 * 1024;
+const ALLOWED_HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
+
+export interface HttpFetchRequest {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  timeoutMs: number;
+}
+
+export interface HttpFetchResponse {
+  status: number;
+  headers: Record<string, string>;
+  body: Buffer | string;
+}
+
+export type HttpFetchTransport = (req: HttpFetchRequest) => Promise<HttpFetchResponse>;
+
+async function defaultHttpFetchTransport(req: HttpFetchRequest): Promise<HttpFetchResponse> {
+  const response = await fetch(req.url, {
+    method: req.method,
+    headers: req.headers,
+    ...(req.body !== undefined ? { body: req.body } : {}),
+    redirect: "manual",
+    signal: AbortSignal.timeout(req.timeoutMs),
+  });
+
+  if (response.status >= 300 && response.status < 400) {
+    throw new ScriptError(
+      "WEBHOOK_URL_BLOCKED",
+      `HTTP redirects are not allowed in http.fetch (received ${response.status})`,
+      403,
+    );
+  }
+
+  const reader = response.body?.getReader();
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_HTTP_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `http.fetch response exceeded maximum size of ${MAX_HTTP_RESPONSE_BYTES} bytes`,
+          400,
+        );
+      }
+      chunks.push(Buffer.from(value));
+    }
+  }
+
+  const headers: Record<string, string> = {};
+  response.headers.forEach((value, key) => {
+    headers[key.toLowerCase()] = value;
+  });
+
+  return {
+    status: response.status,
+    headers,
+    body: Buffer.concat(chunks),
+  };
+}
 
 export interface CreateSdkHostHandlersOptions {
   trx: DbExecutor;
@@ -28,6 +107,11 @@ export interface CreateSdkHostHandlersOptions {
   maxDbCalls?: number;
   readOnly?: boolean;
   appId?: string;
+  trigger?: ScriptTrigger;
+  dryRun?: boolean;
+  secretsService?: AppSecretsService;
+  httpFetchTransport?: HttpFetchTransport;
+  onSecretRetrieved?: (secretValue: string) => void;
   logError?: (err: unknown) => void;
 }
 
@@ -91,8 +175,32 @@ export function createSdkHostHandlers(
     maxDbCalls = 50,
     readOnly = false,
     appId,
+    trigger,
+    dryRun = false,
+    secretsService,
+    httpFetchTransport,
+    onSecretRetrieved,
     logError,
   } = options;
+
+  function assertPrivilegedIntegrationAllowed(fnName: string): void {
+    if (dryRun) {
+      throw new ScriptError("SCRIPT_READ_ONLY", `${fnName} is not allowed in dry-run mode`, 403);
+    }
+    const allowed =
+      trigger === "action" ||
+      trigger === "scheduled" ||
+      trigger === "after_create" ||
+      trigger === "after_update" ||
+      trigger === "after_delete";
+    if (!allowed) {
+      throw new ScriptError(
+        "SCRIPT_FORBIDDEN_CONSTRUCT",
+        `${fnName} is not allowed in '${trigger ?? "unknown"}' scripts (allowed only in action, scheduled, and after_* hooks)`,
+        403,
+      );
+    }
+  }
 
   function assertWritable(): void {
     if (readOnly) {
@@ -105,7 +213,9 @@ export function createSdkHostHandlers(
   }
 
   const queries = new QueryService(trx, cache, logError);
+  const aggregateService = new AggregateService(trx as DbClient);
   let dbCallCount = 0;
+  let httpCallCount = 0;
 
   function recordDbCall(): void {
     dbCallCount += 1;
@@ -259,6 +369,109 @@ export function createSdkHostHandlers(
         budget,
       });
       return { deleted: true };
+    },
+
+    "db.count": async (rawArgs: unknown): Promise<number> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const query: ListQueryInput = { limit: 1, withTotal: "true" };
+      if (args.filter !== undefined && args.filter !== null) {
+        query.filter = typeof args.filter === "string" ? args.filter : JSON.stringify(args.filter);
+      }
+      const res = await queries.listRecords(
+        app,
+        model,
+        query,
+        assertExpandRead,
+        runtime,
+        companyId,
+      );
+      return res.page.total ?? 0;
+    },
+
+    "db.aggregate": async (rawArgs: unknown): Promise<AggregateResult> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      return aggregateService.aggregateInExecutor(trx, runtime, companyId, args.options ?? {});
+    },
+
+    "db.bulkUpdate": async (rawArgs: unknown): Promise<DataRecord[]> => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      if (!Array.isArray(args.updates)) {
+        throw new ScriptError("INVALID_INPUT", "db.bulkUpdate requires an array of updates", 400);
+      }
+      if (args.updates.length > MAX_BULK_UPDATE_RECORDS) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `db.bulkUpdate accepts at most ${MAX_BULK_UPDATE_RECORDS} updates per call`,
+          400,
+        );
+      }
+      await resolveAndAuthorize(app, model, "update");
+      const results: DataRecord[] = [];
+      for (const item of args.updates) {
+        const entry = asRecordObject(item);
+        const id = asNonEmptyString(entry.id, "updates[].id");
+        const updated = await dispatcher.updateRecordWithHooks({
+          trx,
+          appApiName: app,
+          modelApiName: model,
+          id,
+          body: entry.data,
+          actor,
+          companyId,
+          ifMatch: null,
+          correlationId,
+          depth: depth + 1,
+          budget,
+        });
+        results.push(updated);
+      }
+      return results;
+    },
+
+    "db.getLines": async (rawArgs: unknown): Promise<DataRecord[]> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const foreignKeyField = asNonEmptyString(args.foreignKeyField, "foreignKeyField");
+      const parentId = asNonEmptyString(args.parentId, "parentId");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const opts =
+        args.options !== undefined && args.options !== null ? asRecordObject(args.options) : {};
+      const fkFilter: Record<string, unknown> = {
+        field: foreignKeyField,
+        op: "eq",
+        value: parentId,
+      };
+      const mergedFilter =
+        opts.filter !== undefined && opts.filter !== null
+          ? { and: [fkFilter, opts.filter] }
+          : fkFilter;
+      const query = normalizeListQuery({
+        ...opts,
+        filter: mergedFilter,
+      });
+      const res = await queries.listRecords(
+        app,
+        model,
+        query,
+        assertExpandRead,
+        runtime,
+        companyId,
+      );
+      return res.data;
     },
 
     "seq.next": async (rawArgs) => {
@@ -419,6 +632,157 @@ export function createSdkHostHandlers(
         ...(html !== undefined ? { html } : {}),
         ...(dedupeKey !== undefined ? { dedupeKey } : {}),
       });
+    },
+
+    "secrets.get": async (rawArgs): Promise<string | null> => {
+      assertPrivilegedIntegrationAllowed("secrets.get");
+      if (!appId || !secretsService) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          "secrets.get requires an app context and secrets service",
+          400,
+        );
+      }
+      const args = asRecordObject(rawArgs);
+      const name = asNonEmptyString(args.name, "name");
+      const value = await secretsService.getDecryptedSecret(appId, name);
+      if (value !== null && value.length > 0) {
+        onSecretRetrieved?.(value);
+      }
+      return value;
+    },
+
+    "http.fetch": async (rawArgs) => {
+      assertPrivilegedIntegrationAllowed("http.fetch");
+      httpCallCount += 1;
+      if (httpCallCount > MAX_HTTP_CALLS) {
+        throw new ScriptError(
+          "SCRIPT_DB_LIMIT",
+          `http.fetch exceeded maximum of ${MAX_HTTP_CALLS} calls per script execution`,
+          400,
+        );
+      }
+      if (!appId || !secretsService) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          "http.fetch requires an app context and secrets service",
+          400,
+        );
+      }
+
+      const args = asRecordObject(rawArgs);
+      const rawUrl = asNonEmptyString(args.url, "url");
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(rawUrl);
+      } catch {
+        throw new ScriptError("WEBHOOK_URL_BLOCKED", `Invalid URL "${rawUrl}"`, 400);
+      }
+
+      if (parsedUrl.protocol !== "https:") {
+        throw new ScriptError("WEBHOOK_URL_BLOCKED", "http.fetch only allows https:// URLs", 403);
+      }
+      if (parsedUrl.username || parsedUrl.password) {
+        throw new ScriptError(
+          "WEBHOOK_URL_BLOCKED",
+          "http.fetch URLs must not contain embedded credentials",
+          403,
+        );
+      }
+
+      try {
+        await assertSafeWebhookUrl(rawUrl, { resolveDns: !httpFetchTransport });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Blocked URL";
+        throw new ScriptError("WEBHOOK_URL_BLOCKED", msg, 403);
+      }
+
+      const allowlisted = await secretsService.isHostnameAllowlisted(appId, parsedUrl.hostname);
+      if (!allowlisted) {
+        throw new ScriptError(
+          "WEBHOOK_URL_BLOCKED",
+          `Hostname "${parsedUrl.hostname}" is not in the app HTTP allowlist`,
+          403,
+        );
+      }
+
+      const opts =
+        args.options !== undefined && args.options !== null ? asRecordObject(args.options) : {};
+      const method = typeof opts.method === "string" ? opts.method.trim().toUpperCase() : "GET";
+      if (!ALLOWED_HTTP_METHODS.has(method)) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `Unsupported HTTP method "${method}" in http.fetch`,
+          400,
+        );
+      }
+
+      const headers: Record<string, string> = {};
+      if (opts.headers !== undefined && opts.headers !== null) {
+        const rawHeaders = asRecordObject(opts.headers);
+        for (const [k, v] of Object.entries(rawHeaders)) {
+          if (typeof v === "string") {
+            headers[k] = v;
+          }
+        }
+      }
+
+      let body: string | undefined;
+      if (opts.body !== undefined && opts.body !== null) {
+        body = typeof opts.body === "string" ? opts.body : JSON.stringify(opts.body);
+      }
+
+      let timeoutMs = MAX_HTTP_TIMEOUT_MS;
+      if (opts.timeoutMs !== undefined && opts.timeoutMs !== null) {
+        if (
+          typeof opts.timeoutMs !== "number" ||
+          !Number.isFinite(opts.timeoutMs) ||
+          opts.timeoutMs <= 0
+        ) {
+          throw new ScriptError(
+            "INVALID_INPUT",
+            "http.fetch options.timeoutMs must be a positive number",
+            400,
+          );
+        }
+        timeoutMs = Math.min(Math.floor(opts.timeoutMs), MAX_HTTP_TIMEOUT_MS);
+      }
+
+      const transport = httpFetchTransport ?? defaultHttpFetchTransport;
+      const res = await transport({
+        url: rawUrl,
+        method,
+        headers,
+        ...(body !== undefined ? { body } : {}),
+        timeoutMs,
+      });
+
+      const bodyBuf = typeof res.body === "string" ? Buffer.from(res.body, "utf8") : res.body;
+      if (bodyBuf.byteLength > MAX_HTTP_RESPONSE_BYTES) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `http.fetch response exceeded maximum size of ${MAX_HTTP_RESPONSE_BYTES} bytes`,
+          400,
+        );
+      }
+
+      const text = bodyBuf.toString("utf8");
+      let json: unknown = null;
+      if (text.length > 0) {
+        try {
+          json = JSON.parse(text) as unknown;
+        } catch {
+          json = null;
+        }
+      }
+
+      return {
+        ok: res.status >= 200 && res.status < 300,
+        status: res.status,
+        headers: res.headers,
+        text,
+        json,
+      };
     },
   };
 }

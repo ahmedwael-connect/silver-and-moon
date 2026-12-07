@@ -80,6 +80,7 @@ export const CatalogModelSchema = z.object({
   uiRules: z.array(CatalogUiRuleSchema).optional(),
   actions: z.array(CatalogActionSchema).optional(),
   fieldChangeFields: z.array(z.string()).optional(),
+  hasOnLoadScript: z.boolean().optional(),
   workflow: CatalogWorkflowSchema.nullable().optional(),
   printTemplates: z.array(CatalogPrintTemplateSchema).optional(),
 });

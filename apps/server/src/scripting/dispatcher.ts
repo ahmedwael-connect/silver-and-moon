@@ -17,8 +17,10 @@ import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { evaluateModelRules } from "../rules/evaluator.js";
 import { ScriptError } from "./errors.js";
+import { scrubScriptLogs, scrubSecrets } from "./redact.js";
 import { runSandboxedScript } from "./runner.js";
-import { createSdkHostHandlers } from "./sdk-handlers.js";
+import { createSdkHostHandlers, type HttpFetchTransport } from "./sdk-handlers.js";
+import type { AppSecretsService } from "./secrets.js";
 
 export const DEFAULT_MAX_RECURSION_DEPTH = 10;
 export const DEFAULT_MAX_HOOKS_PER_REQUEST = 20;
@@ -65,6 +67,8 @@ export interface ScriptDispatcherOptions {
   timeoutMs?: number;
   logError?: (err: unknown) => void;
   dataDb?: DbClient;
+  secretsService?: AppSecretsService;
+  httpFetchTransport?: HttpFetchTransport;
 }
 
 export interface CreateWithHooksParams {
@@ -176,6 +180,8 @@ export class ScriptDispatcher {
   private readonly timeoutMs?: number;
   private readonly logError?: (err: unknown) => void;
   private readonly dataDb?: DbClient;
+  private readonly secretsService?: AppSecretsService;
+  private readonly httpFetchTransport?: HttpFetchTransport;
 
   constructor(
     private readonly db: DbClient,
@@ -193,6 +199,12 @@ export class ScriptDispatcher {
     }
     if (options?.dataDb !== undefined) {
       this.dataDb = options.dataDb;
+    }
+    if (options?.secretsService !== undefined) {
+      this.secretsService = options.secretsService;
+    }
+    if (options?.httpFetchTransport !== undefined) {
+      this.httpFetchTransport = options.httpFetchTransport;
     }
   }
 
@@ -304,6 +316,7 @@ export class ScriptDispatcher {
         );
       }
 
+      const retrievedSecrets = new Set<string>();
       const hostHandlers = createSdkHostHandlers({
         trx,
         cache: this.cache,
@@ -316,6 +329,11 @@ export class ScriptDispatcher {
         budget,
         maxDbCalls: this.maxDbCalls,
         appId,
+        trigger: script.trigger,
+        dryRun: false,
+        ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+        ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+        onSecretRetrieved: (val) => retrievedSecrets.add(val),
         ...(this.logError ? { logError: this.logError } : {}),
       });
 
@@ -325,6 +343,11 @@ export class ScriptDispatcher {
         ...(this.timeoutMs !== undefined ? { timeoutMs: this.timeoutMs } : {}),
         hostHandlers,
       });
+
+      const secretList = Array.from(retrievedSecrets);
+      const cleanLogs = scrubScriptLogs(runRes.logs, secretList);
+      const cleanErrorMessage =
+        runRes.errorMessage !== null ? scrubSecrets(runRes.errorMessage, secretList) : null;
 
       budget.logs.push({
         scriptId: script.id,
@@ -337,13 +360,13 @@ export class ScriptDispatcher {
         companyId,
         correlationId,
         errorCode: runRes.errorCode,
-        errorMessage: runRes.errorMessage,
-        logs: runRes.logs,
+        errorMessage: cleanErrorMessage,
+        logs: cleanLogs,
       });
 
       if (runRes.status !== "ok") {
         const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
-        const message = runRes.errorMessage ?? "Script execution failed";
+        const message = cleanErrorMessage ?? "Script execution failed";
         const statusCode = resolveErrorStatusCode(code, runRes.errorStatusCode);
         const details: ErrorDetail[] | undefined = runRes.fieldErrors;
         throw new ScriptError(code, message, statusCode, details);

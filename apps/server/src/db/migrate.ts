@@ -30,6 +30,7 @@ import {
 import { o2mAndM2mRelationsMigration } from "./migrations/025_o2m_and_m2m_relations.js";
 import { appIconsMigration } from "./migrations/026_app_icons.js";
 import { savedViewsMigration } from "./migrations/027_saved_views.js";
+import { scriptingV2AndSecretsMigration } from "./migrations/028_scripting_v2_and_secrets.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -59,6 +60,7 @@ const migrations: Record<string, Migration> = {
   "025_o2m_and_m2m_relations": o2mAndM2mRelationsMigration,
   "026_app_icons": appIconsMigration,
   "027_saved_views": savedViewsMigration,
+  "028_scripting_v2_and_secrets": scriptingV2AndSecretsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

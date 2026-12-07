@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { UiEffectSchema } from "./actions.js";
 import { ApiNameSchema, FieldTypeSchema, RESERVED_FIELD_NAMES } from "./metadata.js";
+import { DynamicFieldOverrideSchema } from "./scripting.js";
 
 const SYSTEM_WIZARD_FIELD_NAMES = new Set<string>([
   ...RESERVED_FIELD_NAMES,
@@ -133,6 +134,7 @@ export type FieldChangeInput = z.infer<typeof FieldChangeInputSchema>;
 export const FieldChangeResponseSchema = z.object({
   values: z.record(z.string(), z.unknown()),
   uiEffects: z.array(UiEffectSchema),
+  fieldOverrides: z.record(z.string(), DynamicFieldOverrideSchema).optional(),
 });
 
 export type FieldChangeResponse = z.infer<typeof FieldChangeResponseSchema>;

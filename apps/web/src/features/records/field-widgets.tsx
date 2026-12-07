@@ -4,6 +4,7 @@ import {
   type DataRecord,
   extractSelectOptions,
   type FieldType,
+  type FilterNode,
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -36,6 +37,7 @@ export interface FieldWidgetProps {
   companyId: string | null;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
   initialRecord?: DataRecord | null;
+  dynamicFilter?: Record<string, unknown> | null;
   t: TFunction;
 }
 
@@ -54,6 +56,7 @@ function RelationFormPicker({
   companyId,
   resolveTargetModel,
   initialRecord,
+  dynamicFilter,
   t,
 }: FieldWidgetProps): ReactElement {
   const relation = field.relation;
@@ -82,6 +85,7 @@ function RelationFormPicker({
   const pickerQuery = useQuery({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
       formPickerSearch: trimmedSearch,
+      ...(dynamicFilter ? { dynamicFilter } : {}),
       limit: 20,
     }),
     queryFn: ({ signal }) =>
@@ -91,6 +95,7 @@ function RelationFormPicker({
           app: relation?.app ?? "",
           model: relation?.model ?? "",
           ...(trimmedSearch.length > 0 ? { q: trimmedSearch } : {}),
+          ...(dynamicFilter ? { filter: dynamicFilter as FilterNode } : {}),
           limit: 20,
           offset: 0,
           withTotal: false,

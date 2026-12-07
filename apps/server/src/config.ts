@@ -186,6 +186,14 @@ const envSchema = z
       .optional()
       .transform((v) => (v === undefined ? true : v === "true")),
     PACKAGE_TRUSTED_PUBLIC_KEYS: trustedPublicKeysEnvSchema,
+    APP_SECRETS_KEY: z
+      .string()
+      .optional()
+      .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim()))
+      .refine(
+        (val) => val === undefined || val.length >= 16,
+        "APP_SECRETS_KEY must be at least 16 characters when set",
+      ),
   })
   .transform((data) => ({
     ...data,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UiEffectSchema } from "./actions.js";
 import { ApiNameSchema } from "./metadata.js";
 
 export const SCRIPT_TRIGGERS = [
@@ -11,6 +12,8 @@ export const SCRIPT_TRIGGERS = [
   "field_change",
   "action",
   "scheduled",
+  "library",
+  "on_load",
 ] as const;
 
 export type ScriptTrigger = (typeof SCRIPT_TRIGGERS)[number];
@@ -169,3 +172,73 @@ export const ScriptLogListResponseSchema = z.object({
 });
 
 export type ScriptLogListResponse = z.infer<typeof ScriptLogListResponseSchema>;
+
+export const DynamicSelectOptionSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+});
+export type DynamicSelectOption = z.infer<typeof DynamicSelectOptionSchema>;
+
+export const DynamicFieldOverrideSchema = z.object({
+  options: z.array(DynamicSelectOptionSchema).optional(),
+  domain: z.record(z.string(), z.unknown()).nullable().optional(),
+  hidden: z.boolean().optional(),
+  readOnly: z.boolean().optional(),
+  required: z.boolean().optional(),
+  label: z.string().min(1).max(120).optional(),
+});
+export type DynamicFieldOverride = z.infer<typeof DynamicFieldOverrideSchema>;
+
+export const OnLoadInputSchema = z.object({
+  values: z.record(z.string(), z.unknown()).default({}),
+  recordId: z.string().uuid().nullable().optional(),
+});
+export type OnLoadInput = z.infer<typeof OnLoadInputSchema>;
+
+export const OnLoadResponseSchema = z.object({
+  updates: z.record(z.string(), z.unknown()).default({}),
+  fieldOverrides: z.record(z.string(), DynamicFieldOverrideSchema).default({}),
+  uiEffects: z.array(UiEffectSchema).optional(),
+});
+export type OnLoadResponse = z.infer<typeof OnLoadResponseSchema>;
+
+export const APP_SECRET_NAME_REGEX = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
+export const AppSecretDtoSchema = z.object({
+  id: z.string().min(1),
+  appId: z.string().min(1),
+  name: z.string().min(1),
+  createdBy: z.string().nullable(),
+  updatedBy: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AppSecretDto = z.infer<typeof AppSecretDtoSchema>;
+
+export const UpsertAppSecretInputSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .regex(
+      APP_SECRET_NAME_REGEX,
+      "Secret name must start with a letter or underscore and contain only letters, digits, and underscores (max 64 chars)",
+    ),
+  value: z.string().min(1).max(16384),
+});
+export type UpsertAppSecretInput = z.infer<typeof UpsertAppSecretInputSchema>;
+
+export const AppHttpAllowlistEntryDtoSchema = z.object({
+  id: z.string().min(1),
+  appId: z.string().min(1),
+  hostname: z.string().min(1),
+  description: z.string().nullable(),
+  createdBy: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type AppHttpAllowlistEntryDto = z.infer<typeof AppHttpAllowlistEntryDtoSchema>;
+
+export const AddAppHttpAllowlistInputSchema = z.object({
+  hostname: z.string().trim().min(1).max(253),
+  description: z.string().trim().max(240).nullable().optional(),
+});
+export type AddAppHttpAllowlistInput = z.infer<typeof AddAppHttpAllowlistInputSchema>;

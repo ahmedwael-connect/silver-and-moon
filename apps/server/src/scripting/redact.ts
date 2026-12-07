@@ -55,3 +55,32 @@ export function formatAndRedactLogArgs(args: readonly unknown[]): string {
     ? `${rendered.slice(0, MAX_LOG_MESSAGE_CHARS)}...`
     : rendered;
 }
+
+export function scrubSecrets(text: string, secretValues: readonly string[]): string {
+  if (text.length === 0 || secretValues.length === 0) {
+    return text;
+  }
+  const unique = Array.from(new Set(secretValues.filter((s) => s.length > 0))).sort(
+    (a, b) => b.length - a.length,
+  );
+  let out = text;
+  for (const secret of unique) {
+    if (out.includes(secret)) {
+      out = out.split(secret).join("[REDACTED]");
+    }
+  }
+  return out;
+}
+
+export function scrubScriptLogs<T extends { message: string }>(
+  logs: readonly T[],
+  secretValues: readonly string[],
+): T[] {
+  if (secretValues.length === 0) {
+    return [...logs];
+  }
+  return logs.map((item) => ({
+    ...item,
+    message: scrubSecrets(item.message, secretValues),
+  }));
+}

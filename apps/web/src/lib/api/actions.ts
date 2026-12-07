@@ -11,6 +11,9 @@ import {
   type FieldChangeInput,
   type FieldChangeResponse,
   FieldChangeResponseSchema,
+  type OnLoadInput,
+  type OnLoadResponse,
+  OnLoadResponseSchema,
   type UpdateActionInput,
   type WizardSubmitInput,
 } from "@erp/shared";
@@ -85,6 +88,23 @@ export async function triggerFieldChange(
     companyId: params.companyId,
     body: params.input,
     schema: FieldChangeResponseSchema,
+  });
+}
+
+export interface TriggerOnLoadParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  input: OnLoadInput;
+}
+
+export async function triggerOnLoad(params: TriggerOnLoadParams): Promise<OnLoadResponse> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/on-load`;
+  return apiRequest<OnLoadResponse>(path, {
+    method: "POST",
+    companyId: params.companyId,
+    body: params.input,
+    schema: OnLoadResponseSchema,
   });
 }
 

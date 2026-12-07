@@ -2,6 +2,17 @@
 
 All notable changes to **Silver & Moon** are documented in this file.
 
+## [1.5.0] - 2026-12-07
+
+### Highlights (v1.5 Pillars: M11–M16)
+
+- **Scripting v2 (M16):** Same-app reusable libraries (`import { ... } from "lib:<name>"` with circular-import guard and live Monaco `.d.ts` typegen), `on_load` form hooks, dynamic form overrides (`ui.setOptions`, `ui.setDomain`, `ui.setFieldProps`), O2M/M2M & aggregate SDK (`db.count`, `db.aggregate`, `db.bulkUpdate`, `db.getLines`), pure UTC calendar `date.*` helpers, AES-256-GCM App Secrets (`secrets.get`), and SSRF-safe allowlisted `http.fetch` with automatic `[REDACTED]` log/error scrubbing.
+- **Bulk List Actions & Saved Views (M15):** Atomic all-or-nothing `POST /data/:app/:model/bulk` (`update`, `archive`, `restore`, `delete`, `action`) and `personal` / `role` / `company` Saved Views with default view precedence.
+- **Circular App Launcher & Icon Studio (M14):** Full-width shell with `CircularAppLauncher`, `AppIconStudio` (preset icons + magic-byte PNG/WebP/JPEG uploads), and horizontal app sub-menu navigation.
+- **Form Layout Engine & Rich Widgets (M13):** 14 field widget variants (`richtext` with XSS sanitization, `toggle`, `radio`, `currency`, `email`, `phone`, `url`, etc.), Sections/Tabs/Header form layout builder, "Save & New", and `RelationQuickCreateModal`.
+- **`one_to_many` & `many_to_many` Relations (M12):** Virtual `one_to_many` inline tables with exact-`Decimal` footer totals and `j_<16hex>` `many_to_many` junction tables with `FORCE ROW LEVEL SECURITY`.
+- **5-Layer Multi-Company Vault (M11):** Least-privilege `sm_app_user` role, optional `DATABASE_APP_URL`, `FORCE ROW LEVEL SECURITY` (`sm_company_isolation`), and composite company-scoped foreign keys.
+
 ## [1.0.0] - 2026-12-03
 
 ### Highlights

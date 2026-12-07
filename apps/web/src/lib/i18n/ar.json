@@ -682,7 +682,9 @@
         "after_delete": "بعد الحذف",
         "field_change": "تغيير الحقل",
         "action": "إجراء",
-        "scheduled": "مجدول / مهمة خلفية"
+        "scheduled": "مجدول / مهمة خلفية",
+        "library": "مكتبة قابلة لإعادة الاستخدام",
+        "on_load": "عند تحميل النموذج"
       },
       "create": {
         "title": "إنشاء برنامج نصي",
@@ -749,6 +751,37 @@
         "colDuration": "المدة",
         "colOutput": "المخرجات"
       }
+    },
+    "integrations": {
+      "title": "أسرار التطبيق وقائمة HTTP المسموح بها",
+      "description": "إدارة الأسرار المشفرة للكتابة فقط وأسماء مضيفي HTTPS المسموح بها لتكاملات البرمجة النصية v2.",
+      "secretsTitle": "أسرار التطبيق (AES-256-GCM)",
+      "secretsDescription": "الأسرار للكتابة فقط ولا يتم إرجاعها بعد الحفظ. يمكن الوصول إليها عبر secrets.get() في نصوص الإجراءات والمجدولة وبعد الحفظ.",
+      "secretNameLabel": "اسم السر",
+      "secretNamePlaceholder": "مثال: STRIPE_API_KEY",
+      "secretValueLabel": "قيمة السر",
+      "secretValuePlaceholder": "أدخل قيمة السر",
+      "saveSecret": "حفظ السر",
+      "secretSaved": "تم حفظ السر.",
+      "secretDeleted": "تم حذف السر.",
+      "secretFieldsRequired": "اسم السر وقيمته مطلوبان.",
+      "noSecrets": "لم يتم تكوين أي أسرار لهذا التطبيق بعد.",
+      "maskedValue": "••••••••",
+      "updatedLabel": "تاريخ التحديث",
+      "rotateSecret": "تدوير السر {{name}}",
+      "deleteSecret": "حذف السر {{name}}",
+      "allowlistTitle": "قائمة HTTP المسموح بها (HTTPS فقط)",
+      "allowlistDescription": "لا يمكن استدعاء سوى أسماء المضيفين العامة المدرجة هنا عبر http.fetch() في نصوص الإجراءات والمجدولة وبعد الحفظ.",
+      "hostnameLabel": "اسم المضيف",
+      "hostnamePlaceholder": "مثال: api.example.com",
+      "descriptionLabel": "الوصف",
+      "descriptionPlaceholder": "ملاحظة اختيارية",
+      "addHostname": "إضافة اسم مضيف",
+      "allowlistAdded": "تمت إضافة اسم المضيف إلى القائمة المسموح بها.",
+      "allowlistDeleted": "تمت إزالة اسم المضيف من القائمة المسموح بها.",
+      "hostnameRequired": "اسم المضيف مطلوب.",
+      "noAllowlist": "لم يتم إدراج أي أسماء مضيفين لهذا التطبيق بعد.",
+      "deleteHostname": "إزالة {{hostname}} من القائمة المسموح بها"
     },
     "expression": {
       "validBadge": "تعبير صحيح",
@@ -1974,7 +2007,9 @@
     "PACKAGE_PUBLISHER_MISMATCH": "توقيع الترقية لا يطابق ناشر التطبيق المثبّت.",
     "PACKAGE_LICENSE_REQUIRED": "مطلوب مفتاح ترخيص غير متصل صالح لهذا التطبيق.",
     "PACKAGE_LICENSE_INVALID": "مفتاح الترخيص غير المتصل غير صالح.",
-    "PACKAGE_LICENSE_EXPIRED": "انتهت صلاحية مفتاح الترخيص غير المتصل."
+    "PACKAGE_LICENSE_EXPIRED": "انتهت صلاحية مفتاح الترخيص غير المتصل.",
+    "SECRET_NOT_FOUND": "السر الخاص بالتطبيق غير موجود.",
+    "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "إدخال قائمة HTTP المسموح بها غير موجود."
   },
   "records": {
     "archive": "أرشفة",

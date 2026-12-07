@@ -1,10 +1,13 @@
 import {
   type ActionExecuteResponse,
   type AuthUser,
+  type DynamicFieldOverride,
   type ErrorDetail,
   extractSelectOptions,
   type FieldChangeInput,
   type FieldChangeResponse,
+  type OnLoadInput,
+  type OnLoadResponse,
   type ScriptLogItem,
   type UiEffect,
   validateBooleanValue,
@@ -382,6 +385,7 @@ export class WizardExecutor {
     };
     const nowIso = new Date().toISOString();
     const allEffects: UiEffect[] = [];
+    const fieldOverrides: Record<string, DynamicFieldOverride> = {};
 
     try {
       await this.db.transaction().execute(async (trx) => {
@@ -398,6 +402,9 @@ export class WizardExecutor {
           budget,
           maxDbCalls: DEFAULT_MAX_DB_CALLS,
           readOnly: true,
+          appId: runtime.appId,
+          trigger: "field_change",
+          dryRun: false,
           ...(this.logError ? { logError: this.logError } : {}),
         });
 
@@ -459,12 +466,170 @@ export class WizardExecutor {
               }
             }
           }
+
+          if (runRes.fieldOverrides) {
+            for (const [fieldKey, override] of Object.entries(runRes.fieldOverrides)) {
+              fieldOverrides[fieldKey] = {
+                ...fieldOverrides[fieldKey],
+                ...override,
+              };
+            }
+          }
         }
       });
 
       return {
         values: mergedValues,
         uiEffects: allEffects,
+        ...(Object.keys(fieldOverrides).length > 0 ? { fieldOverrides } : {}),
+      };
+    } finally {
+      await this.flushLogs(budget.logs);
+    }
+  }
+
+  async runOnLoad(params: {
+    appApiName: string;
+    modelApiName: string;
+    input: OnLoadInput;
+    actor: AuthUser;
+    companyId: string | null;
+    correlationId: string | null;
+  }): Promise<OnLoadResponse> {
+    const { appApiName, modelApiName, input, actor, companyId, correlationId } = params;
+    const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+    }
+
+    const permissions = new PermissionService(this.db);
+    await permissions.assertPermission(actor, runtime.modelId, "read");
+    if (runtime.scope === "company" && !companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    const scripts = await this.db
+      .selectFrom("_sys_scripts")
+      .select(["id", "name", "revision", "trigger", "compiled_js"])
+      .where("model_id", "=", runtime.modelId)
+      .where("trigger", "=", "on_load")
+      .where("enabled", "=", true)
+      .orderBy("created_at", "asc")
+      .orderBy("id", "asc")
+      .execute();
+
+    if (scripts.length === 0) {
+      return {
+        updates: {},
+        fieldOverrides: {},
+      };
+    }
+
+    const mergedRecord: Record<string, unknown> = { ...input.values };
+    const updates: Record<string, unknown> = {};
+    const fieldOverrides: Record<string, DynamicFieldOverride> = {};
+    const allEffects: UiEffect[] = [];
+    const budget: HookBudget = { hookCount: 0, logs: [] };
+    const nowIso = new Date().toISOString();
+
+    try {
+      await this.db.transaction().execute(async (trx) => {
+        const trxPermissions = new PermissionService(trx);
+        const hostHandlers = createSdkHostHandlers({
+          trx,
+          cache: this.cache,
+          permissions: trxPermissions,
+          dispatcher: this.dispatcher,
+          actor,
+          companyId,
+          correlationId,
+          depth: 0,
+          budget,
+          maxDbCalls: DEFAULT_MAX_DB_CALLS,
+          readOnly: true,
+          appId: runtime.appId,
+          trigger: "on_load",
+          dryRun: false,
+          ...(this.logError ? { logError: this.logError } : {}),
+        });
+
+        for (const script of scripts) {
+          const runRes = await runSandboxedScript({
+            compiledJs: script.compiled_js,
+            ctx: {
+              app: appApiName,
+              model: modelApiName,
+              trigger: "on_load",
+              record: mergedRecord,
+              recordId: input.recordId ?? null,
+              user: {
+                id: actor.id,
+                roles: actor.roles,
+              },
+              companyId,
+            },
+            hostHandlers,
+            nowIso,
+          });
+
+          budget.logs.push({
+            scriptId: script.id,
+            scriptName: script.name,
+            revision: script.revision,
+            trigger: script.trigger,
+            status: runRes.status,
+            durationMs: runRes.durationMs,
+            userId: actor.id,
+            companyId,
+            correlationId,
+            errorCode: runRes.errorCode,
+            errorMessage: runRes.errorMessage,
+            logs: runRes.logs,
+          });
+
+          if (runRes.status !== "ok") {
+            const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
+            const message = runRes.errorMessage ?? "On-load script execution failed";
+            const statusCode = resolveScriptStatusCode(code, runRes.errorStatusCode);
+            const details: ErrorDetail[] | undefined = runRes.fieldErrors;
+            throw new ScriptError(code, message, statusCode, details);
+          }
+
+          if (isPlainObject(runRes.result)) {
+            for (const [key, val] of Object.entries(runRes.result)) {
+              if (!BLOCKED_SYSTEM_FIELDS.has(key)) {
+                mergedRecord[key] = val;
+                updates[key] = val;
+              }
+            }
+          }
+
+          if (Array.isArray(runRes.uiEffects)) {
+            for (const eff of runRes.uiEffects) {
+              if (allEffects.length < 20) {
+                allEffects.push(eff);
+              }
+            }
+          }
+
+          if (runRes.fieldOverrides) {
+            for (const [fieldKey, override] of Object.entries(runRes.fieldOverrides)) {
+              fieldOverrides[fieldKey] = {
+                ...fieldOverrides[fieldKey],
+                ...override,
+              };
+            }
+          }
+        }
+      });
+
+      return {
+        updates,
+        fieldOverrides,
+        ...(allEffects.length > 0 ? { uiEffects: allEffects } : {}),
       };
     } finally {
       await this.flushLogs(budget.logs);

@@ -1,5 +1,15 @@
 import { parentPort, workerData } from "node:worker_threads";
-import type { ScriptFieldError, ScriptLogItem, ScriptRunStatus, UiEffect } from "@erp/shared";
+import {
+  calendarAddDays,
+  calendarAddMonths,
+  calendarDiffDays,
+  calendarTodayUtc,
+  type DynamicFieldOverride,
+  type ScriptFieldError,
+  type ScriptLogItem,
+  type ScriptRunStatus,
+  type UiEffect,
+} from "@erp/shared";
 import { getQuickJS } from "quickjs-emscripten";
 import { formatAndRedactLogArgs, MAX_LOG_ENTRIES } from "./redact.js";
 import { SANDBOX_DECIMAL_JS } from "./sandbox-decimal.js";
@@ -41,6 +51,7 @@ export interface SandboxWorkerResult {
   errorStatusCode?: number;
   fieldErrors?: ScriptFieldError[];
   uiEffects?: UiEffect[];
+  fieldOverrides?: Record<string, DynamicFieldOverride>;
 }
 
 const ABORT_PREFIX = "__SM_ABORT__:";
@@ -244,6 +255,24 @@ async function run(): Promise<void> {
           delete: function(app, model, id) {
             return callHost("db.delete", { app: app, model: model, id: id });
           },
+          count: function(app, model, filter) {
+            return callHost("db.count", { app: app, model: model, filter: filter });
+          },
+          aggregate: function(app, model, options) {
+            return callHost("db.aggregate", { app: app, model: model, options: options || {} });
+          },
+          bulkUpdate: function(app, model, updates) {
+            return callHost("db.bulkUpdate", { app: app, model: model, updates: updates });
+          },
+          getLines: function(app, model, foreignKeyField, parentId, options) {
+            return callHost("db.getLines", {
+              app: app,
+              model: model,
+              foreignKeyField: foreignKeyField,
+              parentId: parentId,
+              options: options || {}
+            });
+          },
           _seqNext: function(name) {
             return callHost("seq.next", { name: name });
           },
@@ -259,6 +288,12 @@ async function run(): Promise<void> {
           },
           _notifyEmail: function(input) {
             return callHost("notify.email", input || {});
+          },
+          _secretsGet: function(name) {
+            return callHost("secrets.get", { name: name });
+          },
+          _httpFetch: function(url, options) {
+            return callHost("http.fetch", { url: url, options: options || {} });
           }
         });
       })
@@ -281,10 +316,22 @@ async function run(): Promise<void> {
 
     // 5b. Build frozen ui SDK inside QuickJS
     const uiObj = vm.newObject();
+    const fieldOverrides: Record<string, DynamicFieldOverride> = {};
+    const MAX_OVERRIDE_FIELDS = 50;
     const pushUiEffect = (effect: UiEffect): void => {
       if (uiEffects.length < MAX_UI_EFFECTS) {
         uiEffects.push(effect);
       }
+    };
+    const mergeFieldOverride = (field: string, patch: Partial<DynamicFieldOverride>): void => {
+      if (!field) return;
+      if (!(field in fieldOverrides) && Object.keys(fieldOverrides).length >= MAX_OVERRIDE_FIELDS) {
+        return;
+      }
+      fieldOverrides[field] = {
+        ...fieldOverrides[field],
+        ...patch,
+      };
     };
 
     const uiToastFn = vm.newFunction("toast", (msgH, varH) => {
@@ -358,6 +405,72 @@ async function run(): Promise<void> {
     });
     vm.setProp(uiObj, "openWizard", uiOpenWizardFn);
     uiOpenWizardFn.dispose();
+
+    const uiSetOptionsFn = vm.newFunction("setOptions", (fieldH, optionsH) => {
+      const field = String(vm.dump(fieldH) ?? "").trim();
+      const rawOptions = optionsH ? (vm.dump(optionsH) as unknown) : undefined;
+      if (!field || !Array.isArray(rawOptions)) {
+        return;
+      }
+      const options: Array<{ value: string; label: string }> = [];
+      for (const item of rawOptions) {
+        if (typeof item === "string") {
+          options.push({ value: item, label: item });
+        } else if (
+          typeof item === "object" &&
+          item !== null &&
+          "value" in item &&
+          typeof (item as { value?: unknown }).value === "string"
+        ) {
+          const typedItem = item as { value: string; label?: unknown };
+          options.push({
+            value: typedItem.value,
+            label: typeof typedItem.label === "string" ? typedItem.label : typedItem.value,
+          });
+        }
+      }
+      mergeFieldOverride(field, { options });
+    });
+    vm.setProp(uiObj, "setOptions", uiSetOptionsFn);
+    uiSetOptionsFn.dispose();
+
+    const uiSetDomainFn = vm.newFunction("setDomain", (fieldH, filterH) => {
+      const field = String(vm.dump(fieldH) ?? "").trim();
+      const rawFilter = filterH ? (vm.dump(filterH) as unknown) : null;
+      if (!field) {
+        return;
+      }
+      const domain =
+        rawFilter === null
+          ? null
+          : typeof rawFilter === "object" && !Array.isArray(rawFilter)
+            ? (rawFilter as Record<string, unknown>)
+            : undefined;
+      if (domain !== undefined) {
+        mergeFieldOverride(field, { domain });
+      }
+    });
+    vm.setProp(uiObj, "setDomain", uiSetDomainFn);
+    uiSetDomainFn.dispose();
+
+    const uiSetFieldPropsFn = vm.newFunction("setFieldProps", (fieldH, propsH) => {
+      const field = String(vm.dump(fieldH) ?? "").trim();
+      const rawProps = propsH ? (vm.dump(propsH) as unknown) : undefined;
+      if (!field || typeof rawProps !== "object" || rawProps === null || Array.isArray(rawProps)) {
+        return;
+      }
+      const typed = rawProps as Record<string, unknown>;
+      const patch: Partial<DynamicFieldOverride> = {};
+      if (typeof typed.hidden === "boolean") patch.hidden = typed.hidden;
+      if (typeof typed.readOnly === "boolean") patch.readOnly = typed.readOnly;
+      if (typeof typed.required === "boolean") patch.required = typed.required;
+      if (typeof typed.label === "string" && typed.label.trim().length > 0) {
+        patch.label = typed.label.trim();
+      }
+      mergeFieldOverride(field, patch);
+    });
+    vm.setProp(uiObj, "setFieldProps", uiSetFieldPropsFn);
+    uiSetFieldPropsFn.dispose();
 
     const freezeUiRes = vm.evalCode("(function(o) { return Object.freeze(o); })", "freeze-ui.js");
     if (!freezeUiRes.error) {
@@ -436,9 +549,11 @@ async function run(): Promise<void> {
     const seqObj = seqCallRes.value;
 
     let isDryRun = false;
+    let triggerName = "";
     try {
-      const parsedCtx = JSON.parse(data.ctxJson) as { dryRun?: unknown };
+      const parsedCtx = JSON.parse(data.ctxJson) as { dryRun?: unknown; trigger?: unknown };
       isDryRun = parsedCtx.dryRun === true;
+      triggerName = typeof parsedCtx.trigger === "string" ? parsedCtx.trigger : "";
     } catch {
       isDryRun = false;
     }
@@ -532,8 +647,117 @@ async function run(): Promise<void> {
     }
     const notifyObj = notifyCallRes.value;
 
+    // 5c. Build frozen date SDK inside QuickJS backed by @erp/shared pure UTC calendar math
+    const dateObj = vm.newObject();
+    const dateTodayFn = vm.newFunction("today", () => vm.newString(calendarTodayUtc(data.nowIso)));
+    vm.setProp(dateObj, "today", dateTodayFn);
+    dateTodayFn.dispose();
+
+    const dateAddDaysFn = vm.newFunction("addDays", (dateH, daysH) => {
+      const dateStr = String(vm.dump(dateH) ?? "");
+      const days = Number(vm.dump(daysH));
+      return vm.newString(calendarAddDays(dateStr, days));
+    });
+    vm.setProp(dateObj, "addDays", dateAddDaysFn);
+    dateAddDaysFn.dispose();
+
+    const dateAddMonthsFn = vm.newFunction("addMonths", (dateH, monthsH) => {
+      const dateStr = String(vm.dump(dateH) ?? "");
+      const months = Number(vm.dump(monthsH));
+      return vm.newString(calendarAddMonths(dateStr, months));
+    });
+    vm.setProp(dateObj, "addMonths", dateAddMonthsFn);
+    dateAddMonthsFn.dispose();
+
+    const dateDiffDaysFn = vm.newFunction("diffDays", (aH, bH) => {
+      const a = String(vm.dump(aH) ?? "");
+      const b = String(vm.dump(bH) ?? "");
+      return vm.newNumber(calendarDiffDays(a, b));
+    });
+    vm.setProp(dateObj, "diffDays", dateDiffDaysFn);
+    dateDiffDaysFn.dispose();
+
+    const freezeDateRes = vm.evalCode(
+      "(function(o) { return Object.freeze(o); })",
+      "freeze-date.js",
+    );
+    if (!freezeDateRes.error) {
+      const frozenRes = vm.callFunction(freezeDateRes.value, vm.undefined, [dateObj]);
+      freezeDateRes.value.dispose();
+      if (!frozenRes.error) frozenRes.value.dispose();
+      else frozenRes.error.dispose();
+    } else {
+      freezeDateRes.error.dispose();
+    }
+
+    // 5d. Build frozen secrets & http SDKs (allowed ONLY in action, scheduled, after_* when !dryRun)
+    const isPrivilegedTrigger =
+      triggerName === "action" ||
+      triggerName === "scheduled" ||
+      triggerName === "after_create" ||
+      triggerName === "after_update" ||
+      triggerName === "after_delete";
+    const allowSecretsAndHttp = isPrivilegedTrigger && !isDryRun;
+
+    const privSdkBuilderRes = vm.evalCode(
+      `
+      (function(dbObj, allowed, isDryRun, triggerName) {
+        "use strict";
+        function throwForbidden(fnName) {
+          var code = isDryRun ? "SCRIPT_READ_ONLY" : "SCRIPT_FORBIDDEN_CONSTRUCT";
+          var reason = isDryRun
+            ? fnName + " is not allowed in dry-run mode"
+            : fnName + " is not allowed in '" + triggerName + "' scripts (allowed only in action, scheduled, and after_* hooks)";
+          var e = new Error("${HOST_ERR_PREFIX}" + JSON.stringify({
+            code: code,
+            message: reason,
+            statusCode: 403
+          }));
+          e.code = code;
+          e.statusCode = 403;
+          throw e;
+        }
+        return {
+          secrets: Object.freeze({
+            get: function(name) {
+              if (!allowed) throwForbidden("secrets.get");
+              return dbObj._secretsGet(name);
+            }
+          }),
+          http: Object.freeze({
+            fetch: function(url, options) {
+              if (!allowed) throwForbidden("http.fetch");
+              return dbObj._httpFetch(url, options);
+            }
+          })
+        };
+      })
+      `,
+      "priv-sdk.js",
+    );
+    if (privSdkBuilderRes.error) {
+      const errDump = vm.dump(privSdkBuilderRes.error);
+      privSdkBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize secrets/http SDK: ${JSON.stringify(errDump)}`);
+    }
+    const privSdkCallRes = vm.callFunction(privSdkBuilderRes.value, vm.undefined, [
+      dbObj,
+      allowSecretsAndHttp ? vm.true : vm.false,
+      isDryRun ? vm.true : vm.false,
+      vm.newString(triggerName),
+    ]);
+    privSdkBuilderRes.value.dispose();
+    if (privSdkCallRes.error) {
+      const errDump = vm.dump(privSdkCallRes.error);
+      privSdkCallRes.error.dispose();
+      throw new Error(`Failed to construct secrets/http SDK: ${JSON.stringify(errDump)}`);
+    }
+    const secretsObj = vm.getProp(privSdkCallRes.value, "secrets");
+    const httpObj = vm.getProp(privSdkCallRes.value, "http");
+    privSdkCallRes.value.dispose();
+
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -567,6 +791,9 @@ async function run(): Promise<void> {
       seqObj,
       jobsObj,
       notifyObj,
+      dateObj,
+      secretsObj,
+      httpObj,
       hostCallFn,
     ]);
 
@@ -580,6 +807,9 @@ async function run(): Promise<void> {
     seqObj.dispose();
     jobsObj.dispose();
     notifyObj.dispose();
+    dateObj.dispose();
+    secretsObj.dispose();
+    httpObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;
@@ -708,6 +938,7 @@ async function run(): Promise<void> {
         errorCode: null,
         errorMessage: null,
         uiEffects,
+        ...(Object.keys(fieldOverrides).length > 0 ? { fieldOverrides } : {}),
       } satisfies SandboxWorkerResult,
     });
   } finally {

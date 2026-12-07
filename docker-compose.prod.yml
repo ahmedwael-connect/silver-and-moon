@@ -37,6 +37,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: postgresql://${POSTGRES_USER:-silvermoon}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-silvermoon}
       DATABASE_APP_URL: ${DATABASE_APP_URL:-}
+      APP_SECRETS_KEY: ${APP_SECRETS_KEY:-}
       APP_ORIGIN: ${APP_ORIGIN:?APP_ORIGIN is required}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       LOCK_TIMEOUT_MS: ${LOCK_TIMEOUT_MS:-5000}

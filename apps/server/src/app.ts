@@ -81,6 +81,8 @@ import { IntegrationError } from "./integrations/errors.js";
 import { WebhookService, type WebhookHttpClient } from "./integrations/webhooks.js";
 import { registerDashboardRoutes } from "./routes/dashboards.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
+import type { HttpFetchTransport } from "./scripting/sdk-handlers.js";
+import { AppSecretsService } from "./scripting/secrets.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -116,6 +118,8 @@ export interface BuildAppOptions {
   attachmentScanner?: MalwareScanner;
   pdfRenderer?: PdfRenderer;
   webhookHttpClient?: WebhookHttpClient;
+  appSecretsKey?: string;
+  httpFetchTransport?: HttpFetchTransport;
 }
 
 const LOG_REDACT_PATHS = [
@@ -488,7 +492,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerPermissionRoutes(app, options.db, adminPreHandlers);
   await registerActionRoutes(app, options.db, adminPreHandlers);
   await registerRuleRoutes(app, options.db, adminPreHandlers);
-  await registerScriptRoutes(app, options.db, adminPreHandlers);
+  const secretsService = new AppSecretsService(options.db, options.appSecretsKey);
+  await registerScriptRoutes(app, options.db, adminPreHandlers, { secretsService });
   const runtimeCache = new ModelRuntimeCache();
   await registerSequenceRoutes(app, options.db, adminPreHandlers);
   await registerWizardRoutes(app, options.db, adminPreHandlers);
@@ -551,6 +556,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, {
     runtimeCache,
     ...(options.dataDb ? { dataDb: options.dataDb } : {}),
+    secretsService,
+    ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
   });
   const attachmentStorage =
     options.attachmentStorage ??
@@ -622,6 +629,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         ? { leaseTimeoutMs: options.jobLeaseTimeoutMs }
         : {}),
       ...(options.webhookHttpClient ? { webhookHttpClient: options.webhookHttpClient } : {}),
+      secretsService,
+      ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
       mailer,
       onError: (err) => {
         app.log.error({ err }, "JobWorker tick failed");

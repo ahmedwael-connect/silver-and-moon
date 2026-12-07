@@ -1,6 +1,6 @@
-# Silver & Moon `v1.0.0` Developer & SDK Reference
+# Silver & Moon `v1.5.0` Developer & SDK Reference
 
-Every signature, operator, limit, and schema in this reference is verified against the `v1.0.0` codebase.
+Every signature, operator, limit, and schema in this reference is verified against the `v1.5.0` codebase.
 
 ---
 
@@ -66,7 +66,7 @@ Enforced by `apps/server/src/scripting/compiler.ts`, `runner.ts`, `dispatcher.ts
 - **Max source size:** `65,536` bytes (`MAX_SCRIPT_SOURCE_BYTES`)
 - **Allowed:** Standard ES2020 TypeScript syntax (types/interfaces stripped by `esbuild`), `const`/`let`, `if`/`else`, loops, functions, `Decimal`, `JSON`, `Math`, `Object`, `Array`, `String`, `Number`, `Boolean`, top-level `return`
 - **Forbidden (rejected at compile time with `SCRIPT_FORBIDDEN_CONSTRUCT`):**
-  `eval()`, `Function` constructor, `import` statements, dynamic `import()`, `require()`, `process`, `Deno`, `Bun`, `__proto__`, `WebAssembly`, `SharedArrayBuffer`, `Atomics`, `Worker`, `constructor.constructor` / `constructor["constructor"]`
+  `eval()`, `Function` constructor, external `import` statements (only same-app `"lib:<name>"` imports are allowed, max depth `5`, circular imports rejected), dynamic `import()`, `require()`, `process`, `Deno`, `Bun`, `__proto__`, `WebAssembly`, `SharedArrayBuffer`, `Atomics`, `Worker`, `constructor.constructor` / `constructor["constructor"]`
 - **Runtime limits:**
   - Wall-clock CPU timeout: `500 ms` (`DEFAULT_SCRIPT_TIMEOUT_MS`; host bridge waits pause the CPU deadline up to `15,000 ms` per host call)
   - Memory limit: `16 MiB` (`DEFAULT_SCRIPT_MEMORY_LIMIT_BYTES`)
@@ -85,15 +85,17 @@ Enforced by `apps/server/src/scripting/compiler.ts`, `runner.ts`, `dispatcher.ts
 
 Common fields on `ctx`: `ctx.trigger`, `ctx.user` (`{ id: string; roles: string[] } | null`), `ctx.companyId` (`string | null`), `ctx.now(): string` (deterministic ISO 8601 UTC timestamp).
 
-| Trigger                          | Additional `ctx` Properties                                                                 | Notes                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `before_create` / `after_create` | `ctx.record`, `ctx.previous` (`null`), `ctx.dryRun`                                         | Return plain object in `before_create` to merge fields      |
-| `before_update` / `after_update` | `ctx.record`, `ctx.previous`, `ctx.dryRun`                                                  | Return plain object in `before_update` to merge fields      |
-| `before_delete` / `after_delete` | `ctx.record`, `ctx.previous`, `ctx.dryRun`                                                  | Cannot mutate deleted record                                |
-| `field_change`                   | `ctx.app`, `ctx.model`, `ctx.field` (watched field `apiName`), `ctx.record`, `ctx.recordId` | **Read-only** DB; return plain object to update form fields |
-| `action` (Record Action)         | `ctx.app`, `ctx.model`, `ctx.action`, `ctx.record`, `ctx.confirmed`, `ctx.payload`          | Transactional; supports `ui.*` effects                      |
-| `action` (Wizard Submit)         | `ctx.app`, `ctx.wizard` (validated values), `ctx.model`, `ctx.recordId`, `ctx.confirmed`    | Transactional; supports `ui.*` effects                      |
-| `scheduled` / background job     | `ctx.dryRun`, `ctx.payload`, `ctx.jobId`, `ctx.scheduledJobId`                              | Runs in `JobWorker` transaction                             |
+| Trigger                          | Additional `ctx` Properties                                                                 | Notes                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `before_create` / `after_create` | `ctx.record`, `ctx.previous` (`null`), `ctx.dryRun`                                         | Return plain object in `before_create` to merge fields                                        |
+| `before_update` / `after_update` | `ctx.record`, `ctx.previous`, `ctx.dryRun`                                                  | Return plain object in `before_update` to merge fields                                        |
+| `before_delete` / `after_delete` | `ctx.record`, `ctx.previous`, `ctx.dryRun`                                                  | Cannot mutate deleted record                                                                  |
+| `field_change`                   | `ctx.app`, `ctx.model`, `ctx.field` (watched field `apiName`), `ctx.record`, `ctx.recordId` | **Read-only** DB; return plain object to update form fields                                   |
+| `on_load`                        | `ctx.app`, `ctx.model`, `ctx.record`, `ctx.recordId`                                        | **Read-only** DB; runs on form open; supports `ui.setOptions` / `setDomain` / `setFieldProps` |
+| `library`                        | Shared same-app module (`export function ...`)                                              | Bundled into same-app scripts via `import { ... } from "lib:<name>"`                          |
+| `action` (Record Action)         | `ctx.app`, `ctx.model`, `ctx.action`, `ctx.record`, `ctx.confirmed`, `ctx.payload`          | Transactional; supports `ui.*`, `secrets.get`, `http.fetch`                                   |
+| `action` (Wizard Submit)         | `ctx.app`, `ctx.wizard` (validated values), `ctx.model`, `ctx.recordId`, `ctx.confirmed`    | Transactional; supports `ui.*`, `secrets.get`, `http.fetch`                                   |
+| `scheduled` / background job     | `ctx.dryRun`, `ctx.payload`, `ctx.jobId`, `ctx.scheduledJobId`                              | Runs in `JobWorker` transaction; supports `secrets.get`, `http.fetch`                         |
 
 ### `db` (Synchronous, Permission-Checked & Company-Scoped)
 
@@ -105,6 +107,28 @@ All `db.*` methods take **`(app, model, ...)`** as the first two arguments (`wor
 - `db.create(app: string, model: string, data: Record): Record`
 - `db.update(app: string, model: string, id: string, data: Record): Record`
 - `db.delete(app: string, model: string, id: string): void`
+- `db.count(app: string, model: string, filter?: Record): number`
+- `db.aggregate(app: string, model: string, options: AggregateQueryInput): { rows: Record[], totalGroups: number }`
+- `db.bulkUpdate(app: string, model: string, updates: Array<{ id: string, data: Record }>): Record[]` (max 100 updates)
+- `db.getLines(app: string, model: string, foreignKeyField: string, parentId: string, options?: DbQueryOptions): Record[]`
+
+### `date` (Pure UTC Calendar Math)
+
+- `date.today(): string` (`YYYY-MM-DD` in UTC)
+- `date.addDays(dateStr: string, days: number): string`
+- `date.addMonths(dateStr: string, months: number): string` (clamps month-end & leap years)
+- `date.diffDays(a: string, b: string): number` (`a - b` in days)
+
+### `ui` Dynamic Form Overrides (`on_load` & `field_change`)
+
+- `ui.setOptions(field: string, options: Array<{ value: string; label: string }>): void`
+- `ui.setDomain(field: string, filter: Record<string, unknown> | null): void`
+- `ui.setFieldProps(field: string, props: { hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): void`
+
+### `secrets` & `http` (`action`, `scheduled`, `after_*` only; blocked in `dryRun`)
+
+- `secrets.get(name: string): string | null` (AES-256-GCM decrypted; retrieved values are automatically scrubbed as `[REDACTED]` from `_sys_script_logs` and errors)
+- `http.fetch(url: string, options?: { method?, headers?, body?, timeoutMs? }): { ok, status, headers, text, json }` (HTTPS-only, per-app allowlist, SSRF private-IP block, max 5 calls, 5s timeout, 256 KB response cap)
 
 > **Note:** On models with an active workflow, `db.update` cannot directly mutate the workflow state field (`409 WORKFLOW_STATE_PROTECTED`); use workflow transitions instead.
 

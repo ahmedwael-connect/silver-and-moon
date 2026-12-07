@@ -1,4 +1,9 @@
 import {
+  type AddAppHttpAllowlistInput,
+  type AppHttpAllowlistEntryDto,
+  AppHttpAllowlistEntryDtoSchema,
+  type AppSecretDto,
+  AppSecretDtoSchema,
   type CreateScriptInput,
   type DryRunScriptInput,
   type DryRunScriptResult,
@@ -15,7 +20,9 @@ import {
   type ScriptVersionListResponse,
   ScriptVersionListResponseSchema,
   type UpdateScriptInput,
+  type UpsertAppSecretInput,
 } from "@erp/shared";
+import { z } from "zod";
 import { apiRequest } from "./client";
 
 export interface ListScriptsParams {
@@ -147,4 +154,71 @@ export async function fetchScriptTypes(
     schema: ScriptTypesResponseSchema,
     ...(signal ? { signal } : {}),
   });
+}
+
+const AppSecretListSchema = z.object({ data: z.array(AppSecretDtoSchema) });
+const AppHttpAllowlistListSchema = z.object({ data: z.array(AppHttpAllowlistEntryDtoSchema) });
+
+export async function listAppSecrets(appId: string, signal?: AbortSignal): Promise<AppSecretDto[]> {
+  const res = await apiRequest<{ data: AppSecretDto[] }>(
+    `/meta/apps/${encodeURIComponent(appId)}/secrets`,
+    {
+      schema: AppSecretListSchema,
+      ...(signal ? { signal } : {}),
+    },
+  );
+  return res.data;
+}
+
+export async function upsertAppSecret(
+  appId: string,
+  input: UpsertAppSecretInput,
+): Promise<AppSecretDto> {
+  return apiRequest<AppSecretDto>(`/meta/apps/${encodeURIComponent(appId)}/secrets`, {
+    method: "PUT",
+    body: input,
+    schema: AppSecretDtoSchema,
+  });
+}
+
+export async function deleteAppSecret(appId: string, name: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/meta/apps/${encodeURIComponent(appId)}/secrets/${encodeURIComponent(name)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function listAppHttpAllowlist(
+  appId: string,
+  signal?: AbortSignal,
+): Promise<AppHttpAllowlistEntryDto[]> {
+  const res = await apiRequest<{ data: AppHttpAllowlistEntryDto[] }>(
+    `/meta/apps/${encodeURIComponent(appId)}/http-allowlist`,
+    {
+      schema: AppHttpAllowlistListSchema,
+      ...(signal ? { signal } : {}),
+    },
+  );
+  return res.data;
+}
+
+export async function addAppHttpAllowlistEntry(
+  appId: string,
+  input: AddAppHttpAllowlistInput,
+): Promise<AppHttpAllowlistEntryDto> {
+  return apiRequest<AppHttpAllowlistEntryDto>(
+    `/meta/apps/${encodeURIComponent(appId)}/http-allowlist`,
+    {
+      method: "POST",
+      body: input,
+      schema: AppHttpAllowlistEntryDtoSchema,
+    },
+  );
+}
+
+export async function deleteAppHttpAllowlistEntry(appId: string, entryId: string): Promise<void> {
+  await apiRequest<unknown>(
+    `/meta/apps/${encodeURIComponent(appId)}/http-allowlist/${encodeURIComponent(entryId)}`,
+    { method: "DELETE" },
+  );
 }
