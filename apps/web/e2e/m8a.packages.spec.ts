@@ -144,7 +144,7 @@ test.describe("M8a App Packaging & Upgrades E2E Gate (M79-M82)", () => {
     // Verify runtime works on the newly installed app
     await page.goto(`/c/MAIN/apps/${importedAppApi}/note/new`);
     await page.getByLabel("Title").fill("Imported Note 1");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Edit Note" })).toBeVisible();
     await expect(page.getByLabel("Title")).toHaveValue("Imported Note 1");
   });

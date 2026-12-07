@@ -566,6 +566,37 @@ export async function applyAppPackage(
         if (incomingModel.settings.softDelete !== undefined) {
           nextSettings.softDelete = incomingModel.settings.softDelete;
         }
+        if (incomingModel.settings.formLayout) {
+          const mapApis = (apis: readonly string[] | undefined): string[] =>
+            (apis ?? [])
+              .map((a) => fieldApiToId.get(a))
+              .filter((id): id is string => typeof id === "string");
+          const rawLayout = incomingModel.settings.formLayout;
+          nextSettings.formLayout = {
+            ...(rawLayout.headerFields !== undefined
+              ? { headerFieldIds: mapApis(rawLayout.headerFields) }
+              : {}),
+            ...(rawLayout.sections !== undefined
+              ? {
+                  sections: rawLayout.sections.map((s) => ({
+                    id: s.id,
+                    title: s.title,
+                    ...(s.collapsed !== undefined ? { collapsed: s.collapsed } : {}),
+                    fieldIds: mapApis(s.fields),
+                  })),
+                }
+              : {}),
+            ...(rawLayout.tabs !== undefined
+              ? {
+                  tabs: rawLayout.tabs.map((t) => ({
+                    id: t.id,
+                    title: t.title,
+                    fieldIds: mapApis(t.fields),
+                  })),
+                }
+              : {}),
+          };
+        }
         await trx
           .updateTable("_sys_models")
           .set({ settings: sql`${JSON.stringify(nextSettings)}::jsonb` })

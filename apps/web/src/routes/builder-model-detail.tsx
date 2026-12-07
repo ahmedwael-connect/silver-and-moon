@@ -62,6 +62,7 @@ import {
   summarizeOperations,
 } from "@/features/builder/edit-operations";
 import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
+import { FormLayoutBuilderCard } from "@/features/builder/FormLayoutBuilderCard";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
@@ -425,6 +426,15 @@ export function BuilderModelDetailPage(): ReactElement {
     }
     if ((saved.sequenceId ?? "") !== (originalDraft.sequenceId ?? "")) {
       patch.sequenceId = saved.sequenceId ?? "";
+    }
+    if (saved.widget !== originalDraft.widget) {
+      patch.widget = saved.widget;
+    }
+    if (
+      JSON.stringify(saved.displayStyle ?? null) !==
+      JSON.stringify(originalDraft.displayStyle ?? null)
+    ) {
+      patch.displayStyle = saved.displayStyle;
     }
 
     setOperations((prev) => {
@@ -1010,15 +1020,24 @@ export function BuilderModelDetailPage(): ReactElement {
       </Card>
 
       {model.status === "active" && (
-        <ModelSettingsPanel
-          model={model}
-          disabled={hasPendingChanges}
-          cleanupDescriptions={settingsCleanupNotices}
-          onDismissCleanup={() => setSettingsCleanupNotices([])}
-          onReloadModel={async () => {
-            await detailQuery.refetch();
-          }}
-        />
+        <>
+          <ModelSettingsPanel
+            model={model}
+            disabled={hasPendingChanges}
+            cleanupDescriptions={settingsCleanupNotices}
+            onDismissCleanup={() => setSettingsCleanupNotices([])}
+            onReloadModel={async () => {
+              await detailQuery.refetch();
+            }}
+          />
+          <FormLayoutBuilderCard
+            model={model}
+            disabled={hasPendingChanges}
+            onReloadModel={async () => {
+              await detailQuery.refetch();
+            }}
+          />
+        </>
       )}
 
       <Card id="change-log-panel" data-testid="change-log-panel">

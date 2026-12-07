@@ -114,7 +114,7 @@ test.describe("M4.5c Arabic & RTL End-to-End Gate (I01–I08)", () => {
     await page.goto(`/c/MAIN/apps/${appApiName}/${modelApiName}/new`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await page.getByLabel("Full Name").fill(`عميل ${runTag}`);
-    await page.getByRole("button", { name: "حفظ" }).click();
+    await page.getByRole("button", { name: "حفظ", exact: true }).click();
     await expect(page).toHaveURL(
       new RegExp(`/c/MAIN/apps/${appApiName}/${modelApiName}/[0-9a-f-]+$`),
     );

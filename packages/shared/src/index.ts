@@ -43,6 +43,7 @@ export * from "./notifications.js";
 export * from "./packages.js";
 export * from "./print-templates.js";
 export * from "./rebuild.js";
+export * from "./richtext.js";
 export * from "./routes.js";
 export * from "./rules.js";
 export * from "./scripting.js";

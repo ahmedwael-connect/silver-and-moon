@@ -271,6 +271,37 @@ export async function exportAppPackage(
     if (rawSettings.softDelete !== undefined) {
       settings.softDelete = rawSettings.softDelete;
     }
+    if (rawSettings.formLayout) {
+      const mapIds = (ids: readonly string[] | undefined): string[] =>
+        (ids ?? [])
+          .map((fid) => fieldIdToApiName.get(fid))
+          .filter((name): name is string => typeof name === "string");
+      const rawLayout = rawSettings.formLayout;
+      settings.formLayout = {
+        ...(rawLayout.headerFieldIds !== undefined
+          ? { headerFields: mapIds(rawLayout.headerFieldIds) }
+          : {}),
+        ...(rawLayout.sections !== undefined
+          ? {
+              sections: rawLayout.sections.map((s) => ({
+                id: s.id,
+                title: s.title,
+                ...(s.collapsed !== undefined ? { collapsed: s.collapsed } : {}),
+                fields: mapIds(s.fieldIds),
+              })),
+            }
+          : {}),
+        ...(rawLayout.tabs !== undefined
+          ? {
+              tabs: rawLayout.tabs.map((t) => ({
+                id: t.id,
+                title: t.title,
+                fields: mapIds(t.fieldIds),
+              })),
+            }
+          : {}),
+      };
+    }
 
     const hasSettings = Object.keys(settings).length > 0;
     return {

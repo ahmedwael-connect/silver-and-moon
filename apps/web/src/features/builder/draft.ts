@@ -3,7 +3,9 @@ import {
   type CreateFieldInput,
   type CreateModelInput,
   type DesiredModelSpec,
+  type FieldDisplayStyle,
   type FieldType,
+  type FieldWidget,
   type ModelScope,
   type ModelWithFieldsDto,
   type OnDeleteAction,
@@ -40,6 +42,8 @@ export interface DraftField {
   sumColumns?: string[];
   defaultValue?: string | number | boolean | null;
   sequenceId?: string;
+  widget?: FieldWidget;
+  displayStyle?: FieldDisplayStyle;
 }
 
 export interface DraftModel {
@@ -289,6 +293,20 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
     if (parsed.ok && parsed.value !== undefined) {
       config.defaultValue = parsed.value;
     }
+  }
+
+  if (field.widget) {
+    config.widget = field.widget;
+  }
+  if (
+    field.displayStyle &&
+    (field.displayStyle.width || field.displayStyle.height || field.displayStyle.fontSize)
+  ) {
+    config.displayStyle = {
+      ...(field.displayStyle.width ? { width: field.displayStyle.width } : {}),
+      ...(field.displayStyle.height ? { height: field.displayStyle.height } : {}),
+      ...(field.displayStyle.fontSize ? { fontSize: field.displayStyle.fontSize } : {}),
+    };
   }
 
   return config;

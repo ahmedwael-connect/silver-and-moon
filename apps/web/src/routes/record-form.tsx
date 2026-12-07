@@ -1,4 +1,4 @@
-import { type CatalogModel, type DataRecord, validateUuid } from "@erp/shared";
+import { type CatalogField, type CatalogModel, type DataRecord, validateUuid } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
@@ -6,8 +6,11 @@ import {
   ArchiveRestore,
   ArrowLeft,
   Asterisk,
+  ChevronDown,
+  ChevronRight,
   Info,
   Lock,
+  PlusCircle,
   Save,
   Trash2,
   Undo2,
@@ -38,6 +41,7 @@ import { executeUiEffects } from "@/features/actions/effect-runner";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { mergeFieldChangeValues, shouldTriggerFieldChange } from "@/features/records/field-change";
 import { FIELD_WIDGETS } from "@/features/records/field-widgets";
+import { getFieldStyleClasses, resolveFormLayout } from "@/features/records/form-layout-helpers";
 import { mapServerErrorToForm } from "@/features/records/form-errors";
 import {
   buildFormSchema,
@@ -236,6 +240,18 @@ function RecordFormEditor({
   const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
 
   const isCreateMode = initialRecord === null;
+  const saveAndNewRef = useRef(false);
+  const resolvedLayout = useMemo(() => resolveFormLayout(model), [model]);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const sec of resolvedLayout.sections) {
+      if (sec.collapsed) {
+        initial[sec.id] = true;
+      }
+    }
+    return initial;
+  });
+  const [activeTabId, setActiveTabId] = useState<string>(() => resolvedLayout.tabs[0]?.id ?? "");
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
   const isArchived = isRecordArchived(loadedRecord);
   const isStateLocked = !isCreateMode && isRecordStateLocked(model.workflow, loadedRecord);
@@ -529,11 +545,19 @@ function RecordFormEditor({
       }),
     onSuccess: (res) => {
       toast.success(t("form.createdToast"));
-      allowNavigationRef.current = true;
-      setFormDirty(false);
       void queryClient.invalidateQueries({
         queryKey: ["data", companyCode, appApiName, model.apiName],
       });
+      if (saveAndNewRef.current) {
+        saveAndNewRef.current = false;
+        reset(recordToFormValues(model, null));
+        setFormDirty(false);
+        setBannerError(null);
+        setHighlightedFields({});
+        return;
+      }
+      allowNavigationRef.current = true;
+      setFormDirty(false);
       navigate(`${listPath}/${res.data.id}`, { replace: true });
     },
     onError: (err) => {
@@ -674,15 +698,33 @@ function RecordFormEditor({
     (errs: Record<string, unknown>) => {
       for (const field of orderedFields) {
         if (errs[field.apiName]) {
-          document.getElementById(`field-${field.apiName}`)?.focus();
+          for (const sec of resolvedLayout.sections) {
+            if (sec.fields.some((f) => f.apiName === field.apiName)) {
+              setCollapsedSections((prev) => ({ ...prev, [sec.id]: false }));
+            }
+          }
+          for (const tab of resolvedLayout.tabs) {
+            if (tab.fields.some((f) => f.apiName === field.apiName)) {
+              setActiveTabId(tab.id);
+            }
+          }
+          setTimeout(() => {
+            document.getElementById(`field-${field.apiName}`)?.focus();
+          }, 0);
           break;
         }
       }
     },
-    [orderedFields],
+    [orderedFields, resolvedLayout],
   );
 
   const triggerSave = useCallback(() => {
+    saveAndNewRef.current = false;
+    void handleSubmit((vals) => submitForm(vals, false), onInvalid)();
+  }, [handleSubmit, submitForm, onInvalid]);
+
+  const triggerSaveAndNew = useCallback(() => {
+    saveAndNewRef.current = true;
     void handleSubmit((vals) => submitForm(vals, false), onInvalid)();
   }, [handleSubmit, submitForm, onInvalid]);
 
@@ -816,6 +858,19 @@ function RecordFormEditor({
                 <Save className="me-1.5 h-4 w-4" aria-hidden="true" />
                 <span>{isSaving ? t("form.saving") : t("form.save")}</span>
               </Button>
+              {isCreateMode && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={saveDisabled}
+                  data-testid="save-and-new-btn"
+                  onClick={triggerSaveAndNew}
+                >
+                  <PlusCircle className="me-1.5 h-4 w-4" aria-hidden="true" />
+                  <span>{t("form.saveAndNew")}</span>
+                </Button>
+              )}
             </>
           )}
           {canDelete && (
@@ -983,95 +1038,218 @@ function RecordFormEditor({
             e.preventDefault();
           }
         }}
-        className="grid grid-cols-1 gap-5 rounded-lg border border-border bg-card p-6 lg:grid-cols-2"
+        className={
+          resolvedLayout.hasCustomLayout
+            ? "space-y-6"
+            : "grid grid-cols-1 gap-5 rounded-lg border border-border bg-card p-6 lg:grid-cols-2"
+        }
       >
-        {orderedFields.map((field) => {
-          if (uiRuleState.hiddenFields.has(field.apiName)) {
-            return null;
+        {(() => {
+          const renderFieldCell = (field: CatalogField): ReactElement | null => {
+            if (uiRuleState.hiddenFields.has(field.apiName)) {
+              return null;
+            }
+            const isFieldReadOnly =
+              uiRuleState.readonlyFields.has(field.apiName) ||
+              isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);
+            const highlightMsg = highlightedFields[field.apiName];
+            const isHighlighted = highlightMsg !== undefined;
+            const inputId = `field-${field.apiName}`;
+            const errorId = `error-${field.apiName}`;
+            const fieldErr = errors[field.apiName];
+            const errMessage = typeof fieldErr?.message === "string" ? fieldErr.message : undefined;
+            const Widget = FIELD_WIDGETS[field.type];
+            const { colSpanClass } = getFieldStyleClasses(field);
+
+            return (
+              <div
+                key={field.apiName}
+                data-testid={`field-container-${field.apiName}`}
+                className={
+                  isHighlighted
+                    ? `${colSpanClass} space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20`
+                    : `${colSpanClass} space-y-1.5`
+                }
+              >
+                <Label htmlFor={inputId} className="flex items-center gap-1">
+                  <span>{field.label}</span>
+                  {field.required && (
+                    <>
+                      <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
+                      <span className="sr-only">{t("form.requiredMarker")}</span>
+                    </>
+                  )}
+                </Label>
+
+                <Controller
+                  name={field.apiName}
+                  control={control}
+                  render={({ field: rhfField }) => (
+                    <Widget
+                      id={inputId}
+                      field={field}
+                      value={rhfField.value ?? ""}
+                      onChange={(nextVal) => {
+                        rhfField.onChange(nextVal);
+                        scheduleFieldChange(field.apiName, nextVal);
+                      }}
+                      onBlur={rhfField.onBlur}
+                      disabled={isReadOnly || isSaving || isFieldReadOnly}
+                      hasError={Boolean(errMessage)}
+                      ariaDescribedBy={errMessage ? errorId : undefined}
+                      companyCode={companyCode}
+                      companyId={companyId}
+                      resolveTargetModel={resolveTargetModel}
+                      initialRecord={loadedRecord}
+                      t={t}
+                    />
+                  )}
+                />
+
+                {isHighlighted && highlightMsg.length > 0 && (
+                  <p
+                    role="status"
+                    data-testid={`highlight-${field.apiName}`}
+                    className="text-xs font-medium text-amber-700 dark:text-amber-400"
+                  >
+                    {highlightMsg}
+                  </p>
+                )}
+
+                {errMessage && (
+                  <p
+                    id={errorId}
+                    role="alert"
+                    data-testid={`error-${field.apiName}`}
+                    className="text-xs text-destructive"
+                  >
+                    {errMessage}
+                  </p>
+                )}
+              </div>
+            );
+          };
+
+          if (!resolvedLayout.hasCustomLayout) {
+            return <>{orderedFields.map((f) => renderFieldCell(f))}</>;
           }
-          const isFieldReadOnly =
-            uiRuleState.readonlyFields.has(field.apiName) ||
-            isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);
-          const highlightMsg = highlightedFields[field.apiName];
-          const isHighlighted = highlightMsg !== undefined;
-          const inputId = `field-${field.apiName}`;
-          const errorId = `error-${field.apiName}`;
-          const fieldErr = errors[field.apiName];
-          const errMessage = typeof fieldErr?.message === "string" ? fieldErr.message : undefined;
-          const Widget = FIELD_WIDGETS[field.type];
+
+          const currentTab =
+            resolvedLayout.tabs.find((tab) => tab.id === activeTabId) ?? resolvedLayout.tabs[0];
 
           return (
-            <div
-              key={field.apiName}
-              data-testid={`field-container-${field.apiName}`}
-              className={
-                field.type === "one_to_many"
-                  ? isHighlighted
-                    ? "md:col-span-2 space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
-                    : "md:col-span-2 space-y-1.5"
-                  : isHighlighted
-                    ? "space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
-                    : "space-y-1.5"
-              }
-            >
-              <Label htmlFor={inputId} className="flex items-center gap-1">
-                <span>{field.label}</span>
-                {field.required && (
-                  <>
-                    <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
-                    <span className="sr-only">{t("form.requiredMarker")}</span>
-                  </>
-                )}
-              </Label>
-
-              <Controller
-                name={field.apiName}
-                control={control}
-                render={({ field: rhfField }) => (
-                  <Widget
-                    id={inputId}
-                    field={field}
-                    value={rhfField.value ?? ""}
-                    onChange={(nextVal) => {
-                      rhfField.onChange(nextVal);
-                      scheduleFieldChange(field.apiName, nextVal);
-                    }}
-                    onBlur={rhfField.onBlur}
-                    disabled={isReadOnly || isSaving || isFieldReadOnly}
-                    hasError={Boolean(errMessage)}
-                    ariaDescribedBy={errMessage ? errorId : undefined}
-                    companyCode={companyCode}
-                    companyId={companyId}
-                    resolveTargetModel={resolveTargetModel}
-                    initialRecord={loadedRecord}
-                    t={t}
-                  />
-                )}
-              />
-
-              {isHighlighted && highlightMsg.length > 0 && (
-                <p
-                  role="status"
-                  data-testid={`highlight-${field.apiName}`}
-                  className="text-xs font-medium text-amber-700 dark:text-amber-400"
+            <>
+              {resolvedLayout.headerFields.length > 0 && (
+                <div
+                  data-testid="form-layout-header"
+                  className="grid grid-cols-1 gap-5 rounded-lg border border-border bg-card p-6 lg:grid-cols-2"
                 >
-                  {highlightMsg}
-                </p>
+                  {resolvedLayout.headerFields.map((f) => renderFieldCell(f))}
+                </div>
               )}
 
-              {errMessage && (
-                <p
-                  id={errorId}
-                  role="alert"
-                  data-testid={`error-${field.apiName}`}
-                  className="text-xs text-destructive"
+              {resolvedLayout.sections.map((sec) => {
+                const isCollapsed = Boolean(collapsedSections[sec.id]);
+                const sectionFields = sec.fields.filter(
+                  (f) => !uiRuleState.hiddenFields.has(f.apiName),
+                );
+                if (sectionFields.length === 0) {
+                  return null;
+                }
+                return (
+                  <section
+                    key={sec.id}
+                    data-testid={`form-section-${sec.id}`}
+                    className="rounded-lg border border-border bg-card"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={!isCollapsed}
+                      data-testid={`form-section-toggle-${sec.id}`}
+                      onClick={() =>
+                        setCollapsedSections((prev) => ({ ...prev, [sec.id]: !isCollapsed }))
+                      }
+                      className="flex w-full items-center justify-between px-6 py-3.5 text-start font-semibold text-foreground hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring"
+                    >
+                      <span>{sec.title}</span>
+                      {isCollapsed ? (
+                        <ChevronRight
+                          className="h-4 w-4 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                      )}
+                    </button>
+                    {!isCollapsed && (
+                      <div className="grid grid-cols-1 gap-5 border-t border-border p-6 lg:grid-cols-2">
+                        {sec.fields.map((f) => renderFieldCell(f))}
+                      </div>
+                    )}
+                  </section>
+                );
+              })}
+
+              {resolvedLayout.tabs.length > 0 && currentTab && (
+                <div
+                  data-testid="form-layout-tabs"
+                  className="rounded-lg border border-border bg-card"
                 >
-                  {errMessage}
-                </p>
+                  <div
+                    role="tablist"
+                    aria-label={t("form.layout.tabsLabel")}
+                    className="flex flex-wrap gap-1 border-b border-border bg-muted/30 px-4 pt-2"
+                  >
+                    {resolvedLayout.tabs.map((tab) => {
+                      const isActive = tab.id === currentTab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          id={`form-tab-${tab.id}`}
+                          aria-selected={isActive}
+                          aria-controls={`form-tabpanel-${tab.id}`}
+                          data-testid={`form-tab-${tab.id}`}
+                          onClick={() => setActiveTabId(tab.id)}
+                          className={
+                            isActive
+                              ? "rounded-t-md border border-b-0 border-border bg-card px-4 py-2 text-sm font-medium text-foreground"
+                              : "rounded-t-md px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                          }
+                        >
+                          {tab.title}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div
+                    role="tabpanel"
+                    id={`form-tabpanel-${currentTab.id}`}
+                    aria-labelledby={`form-tab-${currentTab.id}`}
+                    className="grid grid-cols-1 gap-5 p-6 lg:grid-cols-2"
+                  >
+                    {currentTab.fields.map((f) => renderFieldCell(f))}
+                  </div>
+                </div>
               )}
-            </div>
+
+              {resolvedLayout.otherFields.length > 0 && (
+                <section
+                  data-testid="form-layout-other"
+                  className="rounded-lg border border-border bg-card p-6"
+                >
+                  <h2 className="mb-4 text-sm font-semibold text-muted-foreground">
+                    {t("form.layout.otherFields")}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                    {resolvedLayout.otherFields.map((f) => renderFieldCell(f))}
+                  </div>
+                </section>
+              )}
+            </>
           );
-        })}
+        })()}
       </form>
 
       {!isCreateMode && loadedRecord && (

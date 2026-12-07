@@ -28,7 +28,11 @@ import {
   getAllowedConversionTargets,
   validateExistingSelectOptions,
 } from "@/features/builder/edit-operations";
-import { FIELD_CONFIG_EDITORS, FieldDefaultsEditor } from "@/features/builder/field-config-editors";
+import {
+  FIELD_CONFIG_EDITORS,
+  FieldAppearanceEditor,
+  FieldDefaultsEditor,
+} from "@/features/builder/field-config-editors";
 import { slugifyApiName } from "@/features/builder/slugify";
 import { listSequences } from "@/lib/api/sequences";
 import { queryKeys } from "@/lib/query-keys";
@@ -329,6 +333,13 @@ export function FieldEditorDialog({
               sequences={sequencesQuery.data?.data ?? []}
               hasAppContext={Boolean(appId)}
               error={visibleErrors.defaultValue}
+              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
+
+          {!hideDefaultsAndSequences && (
+            <FieldAppearanceEditor
+              field={draft}
               onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
             />
           )}

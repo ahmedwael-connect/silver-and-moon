@@ -1,6 +1,8 @@
 import {
   type ErrorDetail,
   type FieldDto,
+  type FormLayout,
+  FormLayoutSchema,
   MAX_DEFAULT_COLUMNS,
   type ModelSettings,
   ModelSettingsSchema,
@@ -36,11 +38,13 @@ export function computeCleanedSettings(
   const existingDisplayId = currentSettings?.displayFieldId;
   const existingCols = currentSettings?.defaultColumnIds;
   const existingSoftDelete = currentSettings?.softDelete;
+  const existingFormLayout = currentSettings?.formLayout;
 
   if (
     !existingDisplayId &&
     (!existingCols || existingCols.length === 0) &&
-    existingSoftDelete === undefined
+    existingSoftDelete === undefined &&
+    !existingFormLayout
   ) {
     return { nextSettings: {}, changed: false, clearSteps: [] };
   }
@@ -97,10 +101,47 @@ export function computeCleanedSettings(
     nextCols = remaining.length > 0 ? remaining : undefined;
   }
 
+  let nextFormLayout: FormLayout | undefined = existingFormLayout;
+  if (existingFormLayout) {
+    const pruneList = (ids: readonly string[] | undefined): string[] | undefined => {
+      if (!ids) return undefined;
+      const kept: string[] = [];
+      for (const fid of ids) {
+        if (archivedFieldIds.has(fid)) {
+          const label = fieldsById.get(fid)?.apiName ?? "field";
+          clearSteps.push({
+            targetFieldId: fid,
+            description: `The field "${label}" will be removed from form layout because the field is being removed`,
+          });
+        } else {
+          kept.push(fid);
+        }
+      }
+      return kept;
+    };
+
+    const nextHeader = pruneList(existingFormLayout.headerFieldIds);
+    const nextSections = existingFormLayout.sections?.map((sec) => ({
+      ...sec,
+      fieldIds: pruneList(sec.fieldIds) ?? [],
+    }));
+    const nextTabs = existingFormLayout.tabs?.map((tab) => ({
+      ...tab,
+      fieldIds: pruneList(tab.fieldIds) ?? [],
+    }));
+
+    nextFormLayout = {
+      ...(nextHeader !== undefined ? { headerFieldIds: nextHeader } : {}),
+      ...(nextSections !== undefined ? { sections: nextSections } : {}),
+      ...(nextTabs !== undefined ? { tabs: nextTabs } : {}),
+    };
+  }
+
   const nextSettings: ModelSettings = {
     ...(nextDisplayId !== undefined ? { displayFieldId: nextDisplayId } : {}),
     ...(nextCols !== undefined ? { defaultColumnIds: nextCols } : {}),
     ...(existingSoftDelete !== undefined ? { softDelete: existingSoftDelete } : {}),
+    ...(nextFormLayout !== undefined ? { formLayout: nextFormLayout } : {}),
   };
 
   return {
@@ -116,6 +157,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   "displayFieldId",
   "defaultColumnIds",
   "softDelete",
+  "formLayout",
 ]);
 
 interface ParsedSettingsRequest {
@@ -123,6 +165,8 @@ interface ParsedSettingsRequest {
   displayFieldId: string | null;
   defaultColumnIds: string[] | null;
   softDelete: boolean | undefined;
+  hasFormLayoutField: boolean;
+  formLayout: FormLayout | null;
   preValidationDetails: ErrorDetail[];
 }
 
@@ -234,11 +278,56 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     }
   }
 
+  let hasFormLayoutField = false;
+  let formLayout: FormLayout | null = null;
+  if (record.formLayout !== undefined) {
+    hasFormLayoutField = true;
+    if (record.formLayout !== null) {
+      const parsedLayout = FormLayoutSchema.safeParse(record.formLayout);
+      if (!parsedLayout.success) {
+        preValidationDetails.push({
+          field: "formLayout",
+          code: "SETTINGS_INVALID",
+          message: parsedLayout.error.issues.map((i) => i.message).join("; "),
+        });
+      } else {
+        const seenFields = new Set<string>();
+        let hasDupField = false;
+        const collectIds = (ids: readonly string[] | undefined): void => {
+          for (const id of ids ?? []) {
+            if (seenFields.has(id)) {
+              hasDupField = true;
+            }
+            seenFields.add(id);
+          }
+        };
+        collectIds(parsedLayout.data.headerFieldIds);
+        for (const sec of parsedLayout.data.sections ?? []) {
+          collectIds(sec.fieldIds);
+        }
+        for (const tab of parsedLayout.data.tabs ?? []) {
+          collectIds(tab.fieldIds);
+        }
+        if (hasDupField) {
+          preValidationDetails.push({
+            field: "formLayout",
+            code: "SETTINGS_INVALID",
+            message: "formLayout must not contain duplicate field ids",
+          });
+        } else {
+          formLayout = parsedLayout.data;
+        }
+      }
+    }
+  }
+
   return {
     baseRevision: baseRevRaw,
     displayFieldId,
     defaultColumnIds,
     softDelete,
+    hasFormLayoutField,
+    formLayout,
     preValidationDetails,
   };
 }
@@ -299,6 +388,22 @@ export async function updateModelSettings(
       }
     }
 
+    if (parsed.formLayout !== null) {
+      const layoutFieldIds: string[] = [
+        ...(parsed.formLayout.headerFieldIds ?? []),
+        ...(parsed.formLayout.sections ?? []).flatMap((s) => s.fieldIds),
+        ...(parsed.formLayout.tabs ?? []).flatMap((t) => t.fieldIds),
+      ];
+      const invalidLayoutIds = layoutFieldIds.filter((id) => !activeById.has(id));
+      if (invalidLayoutIds.length > 0) {
+        details.push({
+          field: "formLayout",
+          code: "SETTINGS_INVALID",
+          message: `Form layout field(s) [${invalidLayoutIds.join(", ")}] are not active user fields on this model`,
+        });
+      }
+    }
+
     if (details.length > 0) {
       throw new MetadataError(
         "SETTINGS_INVALID",
@@ -307,10 +412,15 @@ export async function updateModelSettings(
       );
     }
 
+    const resolvedFormLayout = parsed.hasFormLayoutField
+      ? parsed.formLayout
+      : (currentModel.settings?.formLayout ?? null);
+
     const nextSettings: ModelSettings = ModelSettingsSchema.parse({
       ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
       ...(parsed.defaultColumnIds !== null ? { defaultColumnIds: parsed.defaultColumnIds } : {}),
       ...(parsed.softDelete !== undefined ? { softDelete: parsed.softDelete } : {}),
+      ...(resolvedFormLayout !== null ? { formLayout: resolvedFormLayout } : {}),
     });
 
     const targetRevision = currentModel.revision + 1;

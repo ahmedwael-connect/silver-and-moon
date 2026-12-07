@@ -1,4 +1,4 @@
-import { type ErrorDetail, validateUuid } from "@erp/shared";
+import { type ErrorDetail, sanitizeRichTextHtml, validateUuid } from "@erp/shared";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import { isPhysicalField, type ModelRuntime, type RuntimeField } from "./runtime.js";
 
@@ -153,6 +153,13 @@ export function applyFieldDefaults(runtime: ModelRuntime, body: unknown): unknow
   return next ?? body;
 }
 
+function normalizeValidatedFieldValue(field: RuntimeField, value: unknown): unknown {
+  if (field.type === "text" && field.config.widget === "richtext" && typeof value === "string") {
+    return sanitizeRichTextHtml(value);
+  }
+  return value;
+}
+
 function pushError(errors: ErrorDetail[], detail: ErrorDetail): boolean {
   if (errors.length >= MAX_VALIDATION_ERRORS) {
     return false;
@@ -243,11 +250,13 @@ export function validateCreatePayload(runtime: ModelRuntime, body: unknown): Val
       continue;
     }
 
+    const normalizedValue = normalizeValidatedFieldValue(field, value);
+
     if (
       field.type === "text" &&
       field.required &&
-      typeof value === "string" &&
-      value.trim().length === 0
+      typeof normalizedValue === "string" &&
+      normalizedValue.trim().length === 0
     ) {
       if (
         !pushError(errors, {
@@ -261,7 +270,7 @@ export function validateCreatePayload(runtime: ModelRuntime, body: unknown): Val
       continue;
     }
 
-    dbValues.set(field, fieldRt.toDb(value, field));
+    dbValues.set(field, fieldRt.toDb(normalizedValue, field));
   }
 
   for (const field of runtime.fields) {
@@ -379,11 +388,13 @@ export function validatePatchPayload(runtime: ModelRuntime, body: unknown): Vali
       continue;
     }
 
+    const normalizedValue = normalizeValidatedFieldValue(field, value);
+
     if (
       field.type === "text" &&
       field.required &&
-      typeof value === "string" &&
-      value.trim().length === 0
+      typeof normalizedValue === "string" &&
+      normalizedValue.trim().length === 0
     ) {
       if (
         !pushError(errors, {
@@ -397,7 +408,7 @@ export function validatePatchPayload(runtime: ModelRuntime, body: unknown): Vali
       continue;
     }
 
-    dbValues.set(field, fieldRt.toDb(value, field));
+    dbValues.set(field, fieldRt.toDb(normalizedValue, field));
   }
 
   if (errors.length > 0) {

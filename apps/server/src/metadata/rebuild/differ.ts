@@ -279,12 +279,18 @@ export function diffModel(
     const newColumns = JSON.stringify(desiredField.validated.config.columns ?? null);
     const oldSumColumns = JSON.stringify(currentField.config.sumColumns ?? null);
     const newSumColumns = JSON.stringify(desiredField.validated.config.sumColumns ?? null);
+    const oldWidget = currentField.config.widget ?? null;
+    const newWidget = desiredField.validated.config.widget ?? null;
+    const oldDisplayStyle = JSON.stringify(currentField.config.displayStyle ?? null);
+    const newDisplayStyle = JSON.stringify(desiredField.validated.config.displayStyle ?? null);
 
     if (
       oldDefault !== newDefault ||
       oldSeq !== newSeq ||
       oldColumns !== newColumns ||
-      oldSumColumns !== newSumColumns
+      oldSumColumns !== newSumColumns ||
+      oldWidget !== newWidget ||
+      oldDisplayStyle !== newDisplayStyle
     ) {
       operations.push({
         kind: "change_field_defaults",

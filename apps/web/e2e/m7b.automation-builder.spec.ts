@@ -166,7 +166,7 @@ test.describe("M7b Automation Builder E2E Gate (M25-M30)", () => {
     await page.getByLabel("Code").fill("ORD-100");
     await page.getByLabel("Quantity").fill("3");
     await page.getByLabel("Unit Price").fill("12.50");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/${modelApi}/[0-9a-f-]+`));
     createdRecordId = page.url().split("/").pop() ?? "";

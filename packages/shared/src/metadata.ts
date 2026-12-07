@@ -119,6 +119,95 @@ export interface FieldDto {
   relation?: RelationDto;
 }
 
+export const FIELD_WIDGETS = [
+  "text",
+  "textarea",
+  "richtext",
+  "email",
+  "url",
+  "phone",
+  "color",
+  "number",
+  "progress",
+  "decimal",
+  "currency",
+  "checkbox",
+  "switch",
+  "date",
+  "datetime",
+  "select",
+  "radio",
+  "pills",
+  "badge",
+  "many_to_one",
+  "table",
+  "cards",
+  "tags",
+  "checkboxes",
+] as const;
+
+export const FieldWidgetSchema = z.enum(FIELD_WIDGETS);
+export type FieldWidget = z.infer<typeof FieldWidgetSchema>;
+
+export const WIDGETS_BY_FIELD_TYPE: Record<FieldType, readonly FieldWidget[]> = {
+  text: ["text", "textarea", "richtext", "email", "url", "phone", "color"],
+  number: ["number", "progress"],
+  decimal: ["decimal", "currency", "progress"],
+  boolean: ["checkbox", "switch"],
+  date: ["date"],
+  datetime: ["datetime"],
+  select: ["select", "radio", "pills", "badge"],
+  many_to_one: ["many_to_one"],
+  one_to_many: ["table", "cards"],
+  many_to_many: ["tags", "checkboxes"],
+};
+
+export const FieldWidthSchema = z.enum(["half", "full"]);
+export type FieldWidth = z.infer<typeof FieldWidthSchema>;
+
+export const FieldHeightSchema = z.enum(["compact", "normal", "tall"]);
+export type FieldHeight = z.infer<typeof FieldHeightSchema>;
+
+export const FieldFontSizeSchema = z.enum(["normal", "large", "hero"]);
+export type FieldFontSize = z.infer<typeof FieldFontSizeSchema>;
+
+export const FieldDisplayStyleSchema = z
+  .object({
+    width: FieldWidthSchema.optional(),
+    height: FieldHeightSchema.optional(),
+    fontSize: FieldFontSizeSchema.optional(),
+  })
+  .strict();
+export type FieldDisplayStyle = z.infer<typeof FieldDisplayStyleSchema>;
+
+export const FormLayoutSectionSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    title: z.string().trim().min(1).max(120),
+    collapsed: z.boolean().optional(),
+    fieldIds: z.array(z.string().min(1)).max(100),
+  })
+  .strict();
+export type FormLayoutSection = z.infer<typeof FormLayoutSectionSchema>;
+
+export const FormLayoutTabSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    title: z.string().trim().min(1).max(120),
+    fieldIds: z.array(z.string().min(1)).max(100),
+  })
+  .strict();
+export type FormLayoutTab = z.infer<typeof FormLayoutTabSchema>;
+
+export const FormLayoutSchema = z
+  .object({
+    headerFieldIds: z.array(z.string().min(1)).max(20).optional(),
+    sections: z.array(FormLayoutSectionSchema).max(30).optional(),
+    tabs: z.array(FormLayoutTabSchema).max(20).optional(),
+  })
+  .strict();
+export type FormLayout = z.infer<typeof FormLayoutSchema>;
+
 export const MAX_DEFAULT_COLUMNS = 12;
 
 export const ModelSettingsSchema = z
@@ -126,6 +215,7 @@ export const ModelSettingsSchema = z
     displayFieldId: z.string().min(1).optional(),
     defaultColumnIds: z.array(z.string().min(1)).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
     softDelete: z.boolean().optional(),
+    formLayout: FormLayoutSchema.optional(),
   })
   .strict();
 export type ModelSettings = z.infer<typeof ModelSettingsSchema>;
@@ -136,6 +226,7 @@ export const UpdateModelSettingsInputSchema = z
     displayFieldId: z.string().min(1).nullable().optional(),
     defaultColumnIds: z.array(z.string().min(1)).nullable().optional(),
     softDelete: z.boolean().optional(),
+    formLayout: FormLayoutSchema.nullable().optional(),
   })
   .strict();
 export type UpdateModelSettingsInput = z.input<typeof UpdateModelSettingsInputSchema>;

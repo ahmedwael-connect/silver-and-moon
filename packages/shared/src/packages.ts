@@ -118,10 +118,33 @@ export const SmappFieldSchema = z.object({
 });
 export type SmappField = z.infer<typeof SmappFieldSchema>;
 
+export const SmappFormLayoutSectionSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  title: z.string().trim().min(1).max(120),
+  collapsed: z.boolean().optional(),
+  fields: z.array(ApiNameSchema).max(100),
+});
+export type SmappFormLayoutSection = z.infer<typeof SmappFormLayoutSectionSchema>;
+
+export const SmappFormLayoutTabSchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  title: z.string().trim().min(1).max(120),
+  fields: z.array(ApiNameSchema).max(100),
+});
+export type SmappFormLayoutTab = z.infer<typeof SmappFormLayoutTabSchema>;
+
+export const SmappFormLayoutSchema = z.object({
+  headerFields: z.array(ApiNameSchema).max(20).optional(),
+  sections: z.array(SmappFormLayoutSectionSchema).max(30).optional(),
+  tabs: z.array(SmappFormLayoutTabSchema).max(20).optional(),
+});
+export type SmappFormLayout = z.infer<typeof SmappFormLayoutSchema>;
+
 export const SmappModelSettingsSchema = z.object({
   displayFieldApiName: ApiNameSchema.optional(),
   defaultColumnApiNames: z.array(ApiNameSchema).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
   softDelete: z.boolean().optional(),
+  formLayout: SmappFormLayoutSchema.optional(),
 });
 export type SmappModelSettings = z.infer<typeof SmappModelSettingsSchema>;
 

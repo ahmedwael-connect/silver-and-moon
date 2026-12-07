@@ -5,6 +5,7 @@ import type {
   CatalogAction,
   CatalogApp,
   CatalogField,
+  CatalogFormLayout,
   CatalogModel,
   CatalogPermissions,
   CatalogPrintTemplate,
@@ -330,6 +331,39 @@ export class CatalogService {
         }
       }
 
+      let formLayout: CatalogFormLayout | null = null;
+      if (parsedSettings.formLayout && idMap) {
+        const mapIds = (ids: readonly string[] | undefined): string[] =>
+          (ids ?? [])
+            .map((id) => idMap.get(id)?.apiName)
+            .filter((name): name is string => name !== undefined);
+        const rawLayout = parsedSettings.formLayout;
+        formLayout = {
+          ...(rawLayout.headerFieldIds !== undefined
+            ? { headerFields: mapIds(rawLayout.headerFieldIds) }
+            : {}),
+          ...(rawLayout.sections !== undefined
+            ? {
+                sections: rawLayout.sections.map((s) => ({
+                  id: s.id,
+                  title: s.title,
+                  ...(s.collapsed !== undefined ? { collapsed: s.collapsed } : {}),
+                  fields: mapIds(s.fieldIds),
+                })),
+              }
+            : {}),
+          ...(rawLayout.tabs !== undefined
+            ? {
+                tabs: rawLayout.tabs.map((t) => ({
+                  id: t.id,
+                  title: t.title,
+                  fields: mapIds(t.fieldIds),
+                })),
+              }
+            : {}),
+        };
+      }
+
       const rawActions = Array.isArray(m.actions) ? m.actions : [];
       const permittedActions: CatalogAction[] = rawActions
         .filter((a) => {
@@ -408,6 +442,7 @@ export class CatalogService {
         displayField,
         defaultColumns,
         softDelete: Boolean(parsedSettings.softDelete),
+        formLayout,
         permissions: perms,
         fields: fieldsByModel.get(m.id) ?? [],
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],

@@ -39,6 +39,28 @@ export const CatalogFieldSchema = z.object({
 });
 export type CatalogField = z.infer<typeof CatalogFieldSchema>;
 
+export const CatalogFormLayoutSectionSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  collapsed: z.boolean().optional(),
+  fields: z.array(z.string()),
+});
+export type CatalogFormLayoutSection = z.infer<typeof CatalogFormLayoutSectionSchema>;
+
+export const CatalogFormLayoutTabSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  fields: z.array(z.string()),
+});
+export type CatalogFormLayoutTab = z.infer<typeof CatalogFormLayoutTabSchema>;
+
+export const CatalogFormLayoutSchema = z.object({
+  headerFields: z.array(z.string()).optional(),
+  sections: z.array(CatalogFormLayoutSectionSchema).optional(),
+  tabs: z.array(CatalogFormLayoutTabSchema).optional(),
+});
+export type CatalogFormLayout = z.infer<typeof CatalogFormLayoutSchema>;
+
 export const CatalogModelSchema = z.object({
   apiName: z.string(),
   label: z.string(),
@@ -47,6 +69,7 @@ export const CatalogModelSchema = z.object({
   displayField: z.string().nullable().optional(),
   defaultColumns: z.array(z.string()).nullable().optional(),
   softDelete: z.boolean().optional(),
+  formLayout: CatalogFormLayoutSchema.nullable().optional(),
   permissions: CatalogPermissionsSchema,
   fields: z.array(CatalogFieldSchema),
   uiRules: z.array(CatalogUiRuleSchema).optional(),

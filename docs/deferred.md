@@ -71,3 +71,4 @@
   - **Deferred from M8b:** Online license activation server, key-revocation CRLs, and standalone cross-app extension packages (in-app additive `package_managed = false` extensions are supported in M8b).
   - **Deferred from M9a/M9b:** Additional official starter apps (`Purchasing`, Egyptian Tax Authority e-invoicing integration) — deferred to `M10`+.
   - **Deferred from M12:** Filtering/sorting directly on virtual `one_to_many` / `many_to_many` fields in list views and upgrading starter `.smapp` packages (`sales`, `accounting`) to use `one_to_many` inline tables — deferred to `M13`+.
+  - **Deferred from M13:** Drag-and-drop layout builder reordering (keyboard Move Up/Down implemented in `M13` for full accessibility), multi-column section spans (`3`/`4` columns), and upgrading starter `.smapp` packages with custom `formLayout` presets — deferred to `M14`+.

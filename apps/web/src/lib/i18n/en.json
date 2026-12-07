@@ -240,7 +240,15 @@
     },
     "selectPlaceholder": "Select...",
     "booleanEmpty": "—",
-    "unreadableRelation": "Unreadable reference ({{id}})"
+    "unreadableRelation": "Unreadable reference ({{id}})",
+    "saveAndNew": "Save & New",
+    "quickCreateOption": "+ Create new {{model}}...",
+    "quickCreateTitle": "Create {{model}}",
+    "quickCreateDescription": "Create a new {{model}} record and select it automatically.",
+    "layout": {
+      "tabsLabel": "Form tabs",
+      "otherFields": "Other fields"
+    }
   },
   "builder": {
     "title": "Builder",
@@ -390,7 +398,55 @@
       "apiNameBreakWarning": "Changing the API name of an existing field breaks scripts, URLs, and integrations that reference it.",
       "typeConversionNote": "Only supported type conversions for this field type are enabled.",
       "conversionUnsupported": "Not supported from {{from}}",
-      "selectOptionValueLocked": "Existing option values cannot be edited or removed here. You can relabel, reorder, or add new options."
+      "selectOptionValueLocked": "Existing option values cannot be edited or removed here. You can relabel, reorder, or add new options.",
+      "appearance": {
+        "heading": "Widget & Display Style",
+        "widgetLabel": "Widget",
+        "widthLabel": "Width",
+        "heightLabel": "Height",
+        "fontSizeLabel": "Font size",
+        "defaultOption": "Default",
+        "widths": {
+          "half": "Half width (1 column)",
+          "full": "Full width (2 columns)"
+        },
+        "heights": {
+          "compact": "Compact",
+          "normal": "Normal",
+          "tall": "Tall"
+        },
+        "fontSizes": {
+          "normal": "Normal",
+          "large": "Large",
+          "hero": "Hero"
+        },
+        "widgets": {
+          "text": "Single-line text",
+          "textarea": "Multi-line textarea",
+          "richtext": "Rich text (HTML)",
+          "email": "Email",
+          "url": "URL",
+          "phone": "Phone",
+          "color": "Color picker",
+          "number": "Number",
+          "progress": "Progress bar",
+          "decimal": "Decimal",
+          "currency": "Currency",
+          "checkbox": "Checkbox / Select",
+          "switch": "Toggle switch",
+          "date": "Date",
+          "datetime": "Date & time",
+          "select": "Dropdown select",
+          "radio": "Radio buttons",
+          "pills": "Status pills",
+          "badge": "Dropdown + badge",
+          "many_to_one": "Relation picker",
+          "table": "Inline table",
+          "cards": "Cards list",
+          "tags": "Tag chips",
+          "checkboxes": "Checkbox list"
+        }
+      }
     },
     "modelDetail": {
       "structureHeading": "Structure",
@@ -1182,6 +1238,30 @@
       "previewLangEn": "EN",
       "previewLangAr": "AR",
       "paperBadge": "{{size}} · {{orientation}}"
+    },
+    "formLayout": {
+      "heading": "Form Layout",
+      "description": "Organize form fields into a header band, collapsible sections, and tabs. Unplaced fields appear automatically in Other fields.",
+      "savedToast": "Form layout saved.",
+      "headerHeading": "Header band",
+      "fieldCount": "{{count}} field(s)",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "removeField": "Remove field",
+      "selectField": "Select a field...",
+      "addField": "Add field",
+      "sectionsHeading": "Collapsible sections",
+      "sectionTitlePlaceholder": "Section title...",
+      "addSection": "Add section",
+      "collapsedByDefault": "Collapsed by default",
+      "deleteSection": "Delete section",
+      "tabsHeading": "Tabs",
+      "tabTitlePlaceholder": "Tab title...",
+      "addTab": "Add tab",
+      "deleteTab": "Delete tab",
+      "previewSummary": "Live preview: {{header}} header field(s), {{sections}} section(s), {{tabs}} tab(s), {{unplaced}} unplaced field(s) in Other fields.",
+      "resetLayout": "Reset to default",
+      "saveLayout": "Save layout"
     }
   },
   "settings": {
@@ -2143,5 +2223,35 @@
     "invalidCurrentPassword": "Current password is incorrect.",
     "passwordChangeError": "Could not update password.",
     "passwordChangedToast": "Password updated successfully."
+  },
+  "widgets": {
+    "richtext": {
+      "toolbar": "Formatting toolbar",
+      "bold": "Bold",
+      "italic": "Italic",
+      "heading": "Heading",
+      "list": "Bullet list",
+      "link": "Link",
+      "sampleBold": "bold text",
+      "sampleItalic": "italic text",
+      "sampleHeading": "Heading",
+      "sampleListItem": "List item",
+      "sampleLink": "link text",
+      "mode": "Editor mode",
+      "editTab": "Edit",
+      "previewTab": "Preview"
+    },
+    "email": {
+      "sendLink": "Send email"
+    },
+    "url": {
+      "openLink": "Open link in new tab"
+    },
+    "phone": {
+      "callLink": "Call phone number"
+    },
+    "currency": {
+      "symbol": "$"
+    }
   }
 }

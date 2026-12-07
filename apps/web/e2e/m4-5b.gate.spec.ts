@@ -230,7 +230,7 @@ test.describe("M4.5b Admin Roles, Change Log & Security Log E2E Gate (Z15–Z28)
     await loginViaUi(page, targetUserEmail, BASE_PASSWORD);
     await page.goto(`/c/MAIN/apps/${appApiName}/${modelApiName}/new`);
     await page.getByLabel("Title").fill(`Deal ${runTag}`);
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page).toHaveURL(
       new RegExp(`/c/MAIN/apps/${appApiName}/${modelApiName}/[0-9a-f-]+$`),
     );

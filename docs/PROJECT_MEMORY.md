@@ -12,9 +12,9 @@
 - **Roles:**
   - **Owner / Manager:** Human founder (based in Egypt, non-engineer). Decides product direction, business model, licence, priorities, confirms GitHub Actions CI, and runs hands-on walkthroughs. Always explain plainly and state what is needed from him.
   - **CTO / Technical PM & Orchestrator:** Antigravity (took over CTO/PM from Claude on 2026-11-26; see `docs/HANDOVER.md`), operating with a dedicated **Developer Subagent** for implementation tasks and retaining CTO/Reviewer responsibility for briefs, evidence-based reviews (`docs/reviews/`), and `pnpm verify:gate` audits.
-- **Current milestone:** `M12` (`one_to_many` & `many_to_many` Relations, `v1.2.0`) in progress. `M11` closed (`accepted`, CI green at `414b224`).
+- **Current milestone:** `M13` (Form Layout Engine, Richer Field Widgets & Field Styling, `v1.3.0`) in progress. `M12` closed (`accepted` at `0718b88`).
 - **Next DB migration number:** `026` (migrations `001`–`025` in `apps/server/src/db/migrations/`).
-- **CI status:** All milestones through `M11` (`414b224`) confirmed green.
+- **CI status:** All milestones through `M12` (`0718b88`) confirmed green.
 
 ---
 
@@ -72,12 +72,12 @@
 | `W`    | Web unit (M4.1)                                                                                                                            | `W01`–`W10`                     |
 | `E`    | End-to-end (M4.1)                                                                                                                          | `E01`–`E13`                     |
 | `X`    | Guards & regressions                                                                                                                       | `X01`–`X03`                     |
-| `V`    | Pure web logic (continuous)                                                                                                                | `V01`–`V132` (next: **`V133`**) |
+| `V`    | Pure web logic (continuous)                                                                                                                | `V01`–`V138` (next: **`V139`**) |
 | `I`    | Arabic & RTL E2E (M4.5c)                                                                                                                   | `I01`–`I08`                     |
 | `L`    | List views E2E (M4.2)                                                                                                                      | `L01`–`L15`                     |
 | `R`    | `If-Match` concurrency (M4.3)                                                                                                              | `R01`–`R06`                     |
-| `F`    | Forms E2E (M4.3)                                                                                                                           | `F01`–`F19`                     |
-| `B`    | Builder backend (M4.4a, M8a, M8b, M9a, M9b)                                                                                                | `B01`–`B40` (next: **`B41`**)   |
+| `F`    | Forms E2E (M4.3, M13)                                                                                                                      | `F01`–`F25` (next: **`F26`**)   |
+| `B`    | Builder backend (M4.4a, M8a, M8b, M9a, M9b, M13)                                                                                           | `B01`–`B44` (next: **`B45`**)   |
 | `G`    | Builder E2E (M4.4a)                                                                                                                        | `G01`–`G20`                     |
 | `P`    | Security defaults (M4.4b)                                                                                                                  | `P01`–`P07`                     |
 | `N`    | Plan contracts (M4.4b)                                                                                                                     | `N01`–`N04`                     |

@@ -1,4 +1,15 @@
-import type { FieldType, ModelScope, OverviewAppDto, SequenceDto } from "@erp/shared";
+import {
+  type FieldDisplayStyle,
+  type FieldFontSize,
+  type FieldHeight,
+  type FieldType,
+  type FieldWidget,
+  type FieldWidth,
+  type ModelScope,
+  type OverviewAppDto,
+  type SequenceDto,
+  WIDGETS_BY_FIELD_TYPE,
+} from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
@@ -664,6 +675,123 @@ export function FieldDefaultsEditor({
             {error}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+export interface FieldAppearanceEditorProps {
+  field: DraftField;
+  onChange: (patch: Partial<DraftField>) => void;
+}
+
+export function FieldAppearanceEditor({
+  field,
+  onChange,
+}: FieldAppearanceEditorProps): ReactElement {
+  const { t } = useTranslation();
+  const allowedWidgets = WIDGETS_BY_FIELD_TYPE[field.type];
+  const style: FieldDisplayStyle = field.displayStyle ?? {};
+
+  const updateStyle = (patch: Partial<FieldDisplayStyle>): void => {
+    const next: FieldDisplayStyle = {
+      ...style,
+      ...patch,
+    };
+    if (!next.width && !next.height && !next.fontSize) {
+      onChange({ displayStyle: undefined });
+      return;
+    }
+    onChange({ displayStyle: next });
+  };
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <p className="text-xs font-medium text-foreground">
+        {t("builder.fieldEditor.appearance.heading")}
+      </p>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="field-editor-widget">
+            {t("builder.fieldEditor.appearance.widgetLabel")}
+          </Label>
+          <select
+            id="field-editor-widget"
+            data-testid="field-editor-widget"
+            value={field.widget ?? allowedWidgets[0] ?? ""}
+            onChange={(e) => onChange({ widget: e.target.value as FieldWidget })}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {allowedWidgets.map((w) => (
+              <option key={w} value={w}>
+                {t(`builder.fieldEditor.appearance.widgets.${w}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="field-editor-style-width">
+            {t("builder.fieldEditor.appearance.widthLabel")}
+          </Label>
+          <select
+            id="field-editor-style-width"
+            data-testid="field-editor-style-width"
+            value={style.width ?? ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              updateStyle({ width: v ? (v as FieldWidth) : undefined });
+            }}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t("builder.fieldEditor.appearance.defaultOption")}</option>
+            <option value="half">{t("builder.fieldEditor.appearance.widths.half")}</option>
+            <option value="full">{t("builder.fieldEditor.appearance.widths.full")}</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="field-editor-style-height">
+            {t("builder.fieldEditor.appearance.heightLabel")}
+          </Label>
+          <select
+            id="field-editor-style-height"
+            data-testid="field-editor-style-height"
+            value={style.height ?? ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              updateStyle({ height: v ? (v as FieldHeight) : undefined });
+            }}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t("builder.fieldEditor.appearance.defaultOption")}</option>
+            <option value="compact">{t("builder.fieldEditor.appearance.heights.compact")}</option>
+            <option value="normal">{t("builder.fieldEditor.appearance.heights.normal")}</option>
+            <option value="tall">{t("builder.fieldEditor.appearance.heights.tall")}</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="field-editor-style-fontsize">
+            {t("builder.fieldEditor.appearance.fontSizeLabel")}
+          </Label>
+          <select
+            id="field-editor-style-fontsize"
+            data-testid="field-editor-style-fontsize"
+            value={style.fontSize ?? ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              updateStyle({ fontSize: v ? (v as FieldFontSize) : undefined });
+            }}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">{t("builder.fieldEditor.appearance.defaultOption")}</option>
+            <option value="normal">{t("builder.fieldEditor.appearance.fontSizes.normal")}</option>
+            <option value="large">{t("builder.fieldEditor.appearance.fontSizes.large")}</option>
+            <option value="hero">{t("builder.fieldEditor.appearance.fontSizes.hero")}</option>
+          </select>
+        </div>
       </div>
     </div>
   );

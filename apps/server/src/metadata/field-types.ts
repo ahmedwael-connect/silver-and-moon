@@ -1,10 +1,14 @@
 import {
+  FieldDisplayStyleSchema,
   type FieldType,
+  type FieldWidget,
+  FieldWidgetSchema,
   type OnDeleteAction,
   OnDeleteSchema,
   type ParsedCreateFieldInput,
   type RelationKind,
   SelectOptionSchema,
+  WIDGETS_BY_FIELD_TYPE,
   validateBooleanValue,
   validateCalendarDate,
   validateDecimalString,
@@ -65,6 +69,17 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
         );
       }
 
+      const rawWidget = parsed.data.widget;
+      if (typeof rawWidget === "string") {
+        const allowed = WIDGETS_BY_FIELD_TYPE[options.type];
+        if (!allowed.includes(rawWidget as FieldWidget)) {
+          throw new MetadataError(
+            "INVALID_FIELD_CONFIG",
+            `Widget "${rawWidget}" is not valid for field type "${options.type}"`,
+          );
+        }
+      }
+
       if (options.validateFlags) {
         options.validateFlags(field, parsed.data);
       }
@@ -86,6 +101,8 @@ const textConfigSchema = z
   .object({
     defaultValue: z.unknown().optional(),
     sequenceId: z.string().min(1).optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict()
   .default({});
@@ -93,6 +110,8 @@ const textConfigSchema = z
 const defaultOnlyConfigSchema = z
   .object({
     defaultValue: z.unknown().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict()
   .default({});
@@ -102,6 +121,8 @@ const decimalConfigSchema = z
     precision: z.number().int().min(1).max(38),
     scale: z.number().int().min(0).max(38),
     defaultValue: z.unknown().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict()
   .refine((c) => c.scale <= c.precision, {
@@ -118,6 +139,8 @@ const selectConfigSchema = z
         "select option values must be unique",
       ),
     defaultValue: z.unknown().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict();
 
@@ -125,6 +148,8 @@ const manyToOneConfigSchema = z
   .object({
     targetModelId: z.string().min(1, "targetModelId is required"),
     onDelete: OnDeleteSchema.default("restrict"),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict();
 
@@ -134,12 +159,16 @@ const oneToManyConfigSchema = z
     inverseFieldId: z.string().min(1, "inverseFieldId is required"),
     columns: z.array(z.string().min(1)).optional(),
     sumColumns: z.array(z.string().min(1)).optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict();
 
 const manyToManyConfigSchema = z
   .object({
     targetModelId: z.string().min(1, "targetModelId is required"),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict();
 

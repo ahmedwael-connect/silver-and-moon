@@ -3,8 +3,10 @@ import {
   type DesiredModelSpec,
   extractSelectOptions,
   FIELD_CONVERSIONS,
+  type FieldDisplayStyle,
   type FieldDto,
   type FieldType,
+  type FieldWidget,
   type ModelWithFieldsDto,
   type SelectOption,
   validateBooleanValue,
@@ -75,6 +77,27 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       : undefined;
   const sequenceId =
     typeof field.config.sequenceId === "string" ? field.config.sequenceId : undefined;
+  const widget =
+    typeof field.config.widget === "string" ? (field.config.widget as FieldWidget) : undefined;
+  const rawStyle = field.config.displayStyle;
+  let displayStyle: FieldDisplayStyle | undefined;
+  if (typeof rawStyle === "object" && rawStyle !== null && !Array.isArray(rawStyle)) {
+    const s = rawStyle as Record<string, unknown>;
+    const width = s.width === "half" || s.width === "full" ? s.width : undefined;
+    const height =
+      s.height === "compact" || s.height === "normal" || s.height === "tall" ? s.height : undefined;
+    const fontSize =
+      s.fontSize === "normal" || s.fontSize === "large" || s.fontSize === "hero"
+        ? s.fontSize
+        : undefined;
+    if (width || height || fontSize) {
+      displayStyle = {
+        ...(width ? { width } : {}),
+        ...(height ? { height } : {}),
+        ...(fontSize ? { fontSize } : {}),
+      };
+    }
+  }
 
   return {
     clientKey: field.id,
@@ -100,6 +123,8 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       : {}),
     ...(defaultValue !== undefined ? { defaultValue } : {}),
     ...(sequenceId !== undefined ? { sequenceId } : {}),
+    ...(widget !== undefined ? { widget } : {}),
+    ...(displayStyle !== undefined ? { displayStyle } : {}),
   };
 }
 

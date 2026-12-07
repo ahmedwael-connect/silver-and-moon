@@ -240,7 +240,15 @@
     },
     "selectPlaceholder": "اختر...",
     "booleanEmpty": "—",
-    "unreadableRelation": "مرجع غير قابل للقراءة ({{id}})"
+    "unreadableRelation": "مرجع غير قابل للقراءة ({{id}})",
+    "saveAndNew": "حفظ وإنشاء جديد",
+    "quickCreateOption": "+ إنشاء {{model}} جديد...",
+    "quickCreateTitle": "إنشاء {{model}}",
+    "quickCreateDescription": "أنشئ سجل {{model}} جديدًا واختره تلقائيًا.",
+    "layout": {
+      "tabsLabel": "علامات تبويب النموذج",
+      "otherFields": "حقول أخرى"
+    }
   },
   "builder": {
     "title": "المُنشئ",
@@ -390,7 +398,55 @@
       "apiNameBreakWarning": "يؤدي تغيير الاسم البرمجي لحقل موجود إلى تعطيل البرمجيات والروابط والتكاملات التي تشير إليه.",
       "typeConversionNote": "يتم تفعيل تحويلات الأنواع المدعومة لهذا النوع فقط.",
       "conversionUnsupported": "غير مدعوم من {{from}}",
-      "selectOptionValueLocked": "لا يمكن تعديل أو حذف قيم الخيارات الحالية هنا. يمكنك إعادة تسميتها أو إعادة ترتيبها أو إضافة خيارات جديدة."
+      "selectOptionValueLocked": "لا يمكن تعديل أو حذف قيم الخيارات الحالية هنا. يمكنك إعادة تسميتها أو إعادة ترتيبها أو إضافة خيارات جديدة.",
+      "appearance": {
+        "heading": "الأداة ونمط العرض",
+        "widgetLabel": "الأداة",
+        "widthLabel": "العرض",
+        "heightLabel": "الارتفاع",
+        "fontSizeLabel": "حجم الخط",
+        "defaultOption": "افتراضي",
+        "widths": {
+          "half": "نصف العرض (عمود واحد)",
+          "full": "العرض الكامل (عمودان)"
+        },
+        "heights": {
+          "compact": "مضغوط",
+          "normal": "عادي",
+          "tall": "طويل"
+        },
+        "fontSizes": {
+          "normal": "عادي",
+          "large": "كبير",
+          "hero": "بارز"
+        },
+        "widgets": {
+          "text": "نص من سطر واحد",
+          "textarea": "مربع نص متعدد الأسطر",
+          "richtext": "نص منسق (HTML)",
+          "email": "بريد إلكتروني",
+          "url": "رابط URL",
+          "phone": "هاتف",
+          "color": "منتقي الألوان",
+          "number": "رقم",
+          "progress": "شريط التقدم",
+          "decimal": "رقم عشري",
+          "currency": "عملة",
+          "checkbox": "مربع اختيار / قائمة",
+          "switch": "مفتاح تبديل",
+          "date": "تاريخ",
+          "datetime": "تاريخ ووقت",
+          "select": "قائمة منسدلة",
+          "radio": "أزرار اختيار",
+          "pills": "شارات الحالة",
+          "badge": "قائمة + شارة",
+          "many_to_one": "منتقي العلاقة",
+          "table": "جدول مضمن",
+          "cards": "قائمة بطاقات",
+          "tags": "وسوم",
+          "checkboxes": "قائمة مربعات اختيار"
+        }
+      }
     },
     "modelDetail": {
       "structureHeading": "البنية",
@@ -1182,6 +1238,30 @@
       "previewLangEn": "إنجليزي (EN)",
       "previewLangAr": "عربي (AR)",
       "paperBadge": "{{size}} · {{orientation}}"
+    },
+    "formLayout": {
+      "heading": "تخطيط النموذج",
+      "description": "نظّم حقول النموذج في شريط ترويسة وأقسام قابلة للطي وعلامات تبويب. تظهر الحقول غير الموزعة تلقائيًا في حقول أخرى.",
+      "savedToast": "تم حفظ تخطيط النموذج.",
+      "headerHeading": "شريط الترويسة",
+      "fieldCount": "{{count}} حقل",
+      "moveUp": "نقل لأعلى",
+      "moveDown": "نقل لأسفل",
+      "removeField": "إزالة الحقل",
+      "selectField": "اختر حقلًا...",
+      "addField": "إضافة حقل",
+      "sectionsHeading": "الأقسام القابلة للطي",
+      "sectionTitlePlaceholder": "عنوان القسم...",
+      "addSection": "إضافة قسم",
+      "collapsedByDefault": "مطوي افتراضيًا",
+      "deleteSection": "حذف القسم",
+      "tabsHeading": "علامات التبويب",
+      "tabTitlePlaceholder": "عنوان التبويب...",
+      "addTab": "إضافة تبويب",
+      "deleteTab": "حذف التبويب",
+      "previewSummary": "معاينة مباشرة: {{header}} حقل ترويسة، {{sections}} قسم، {{tabs}} تبويب، {{unplaced}} حقل غير موزع في حقول أخرى.",
+      "resetLayout": "إعادة تعيين للافتراضي",
+      "saveLayout": "حفظ التخطيط"
     }
   },
   "settings": {
@@ -2143,5 +2223,35 @@
     "invalidCurrentPassword": "كلمة المرور الحالية غير صحيحة.",
     "passwordChangeError": "تعذّر تحديث كلمة المرور.",
     "passwordChangedToast": "تم تحديث كلمة المرور بنجاح."
+  },
+  "widgets": {
+    "richtext": {
+      "toolbar": "شريط التنسيق",
+      "bold": "عريض",
+      "italic": "مائل",
+      "heading": "عنوان",
+      "list": "قائمة نقطية",
+      "link": "رابط",
+      "sampleBold": "نص عريض",
+      "sampleItalic": "نص مائل",
+      "sampleHeading": "عنوان",
+      "sampleListItem": "عنصر قائمة",
+      "sampleLink": "نص الرابط",
+      "mode": "وضع المحرر",
+      "editTab": "تحرير",
+      "previewTab": "معاينة"
+    },
+    "email": {
+      "sendLink": "إرسال بريد إلكتروني"
+    },
+    "url": {
+      "openLink": "فتح الرابط في علامة تبويب جديدة"
+    },
+    "phone": {
+      "callLink": "الاتصال برقم الهاتف"
+    },
+    "currency": {
+      "symbol": "$"
+    }
   }
 }
