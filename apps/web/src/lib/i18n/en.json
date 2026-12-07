@@ -1877,6 +1877,7 @@
     "FILTER_INVALID": "The filter query is invalid.",
     "EXPAND_INVALID": "The requested relation expansion is invalid.",
     "INVALID_QUERY": "The query parameters are invalid.",
+    "INVALID_BULK_PATCH": "One or more selected fields cannot be updated in bulk.",
     "INVALID_REFERENCE": "The referenced record does not exist in this company.",
     "PERMISSION_DENIED": "You do not have permission to perform this action.",
     "INVALID_COMPANY_ID": "The selected company identifier is invalid.",
