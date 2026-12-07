@@ -3,6 +3,7 @@ import {
   type OnDeleteAction,
   OnDeleteSchema,
   type ParsedCreateFieldInput,
+  type RelationKind,
   SelectOptionSchema,
   validateBooleanValue,
   validateCalendarDate,
@@ -22,8 +23,10 @@ export interface ValidatedFieldSpec {
   config: Record<string, unknown>;
   sqlType: string;
   relation?: {
+    kind: RelationKind;
     targetModelId: string;
     onDelete: OnDeleteAction;
+    inverseFieldId?: string;
   };
 }
 
@@ -49,7 +52,7 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
   configSchema: z.ZodType<TConfig>;
   sqlType: (config: TConfig) => string;
   validateFlags?: (field: ParsedCreateFieldInput, config: TConfig) => void;
-  extractRelation?: (config: TConfig) => { targetModelId: string; onDelete: OnDeleteAction };
+  extractRelation?: (config: TConfig) => ValidatedFieldSpec["relation"];
 }): FieldTypeEntry {
   return {
     validateAndPlan(field: ParsedCreateFieldInput): ValidatedFieldSpec {
@@ -122,6 +125,21 @@ const manyToOneConfigSchema = z
   .object({
     targetModelId: z.string().min(1, "targetModelId is required"),
     onDelete: OnDeleteSchema.default("restrict"),
+  })
+  .strict();
+
+const oneToManyConfigSchema = z
+  .object({
+    targetModelId: z.string().min(1, "targetModelId is required"),
+    inverseFieldId: z.string().min(1, "inverseFieldId is required"),
+    columns: z.array(z.string().min(1)).optional(),
+    sumColumns: z.array(z.string().min(1)).optional(),
+  })
+  .strict();
+
+const manyToManyConfigSchema = z
+  .object({
+    targetModelId: z.string().min(1, "targetModelId is required"),
   })
   .strict();
 
@@ -246,8 +264,48 @@ export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
       }
     },
     extractRelation: (config) => ({
+      kind: "many_to_one",
       targetModelId: config.targetModelId,
       onDelete: config.onDelete,
+    }),
+  }),
+
+  one_to_many: defineFieldType({
+    type: "one_to_many",
+    configSchema: oneToManyConfigSchema,
+    sqlType: () => "",
+    validateFlags: (field) => {
+      if (field.required || field.unique) {
+        throw new MetadataError(
+          "INVALID_FIELD_CONFIG",
+          `Field "${field.apiName}" (one_to_many) cannot be required or unique`,
+        );
+      }
+    },
+    extractRelation: (config) => ({
+      kind: "one_to_many",
+      targetModelId: config.targetModelId,
+      onDelete: "restrict",
+      inverseFieldId: config.inverseFieldId,
+    }),
+  }),
+
+  many_to_many: defineFieldType({
+    type: "many_to_many",
+    configSchema: manyToManyConfigSchema,
+    sqlType: () => "",
+    validateFlags: (field) => {
+      if (field.required || field.unique) {
+        throw new MetadataError(
+          "INVALID_FIELD_CONFIG",
+          `Field "${field.apiName}" (many_to_many) cannot be required or unique`,
+        );
+      }
+    },
+    extractRelation: (config) => ({
+      kind: "many_to_many",
+      targetModelId: config.targetModelId,
+      onDelete: "cascade",
     }),
   }),
 };

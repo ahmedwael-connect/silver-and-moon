@@ -89,6 +89,15 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     selectOptions: selectOptions.length > 0 ? selectOptions : [{ value: "", label: "" }],
     targetModelId: field.relation?.targetModelId ?? "",
     onDelete: field.relation?.onDelete ?? "restrict",
+    ...(field.relation?.inverseFieldId ? { inverseFieldId: field.relation.inverseFieldId } : {}),
+    ...(Array.isArray(field.config.columns)
+      ? { columns: field.config.columns.filter((c): c is string => typeof c === "string") }
+      : {}),
+    ...(Array.isArray(field.config.sumColumns)
+      ? {
+          sumColumns: field.config.sumColumns.filter((c): c is string => typeof c === "string"),
+        }
+      : {}),
     ...(defaultValue !== undefined ? { defaultValue } : {}),
     ...(sequenceId !== undefined ? { sequenceId } : {}),
   };
@@ -381,5 +390,8 @@ export function validateBackfillValue(
         ? { ok: true, value: res.value }
         : { ok: false, message: t("form.validation.invalidUuid") };
     }
+    case "one_to_many":
+    case "many_to_many":
+      return { ok: true, value: undefined };
   }
 }

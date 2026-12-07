@@ -11,6 +11,7 @@ import {
   formatIntegerNumber,
   shortenId,
 } from "./format";
+import { formatManyToManyChips, formatOneToManyCount } from "./relations-helpers";
 
 export interface CellRenderProps {
   value: unknown;
@@ -18,6 +19,10 @@ export interface CellRenderProps {
   record: DataRecord;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
   t: (key: string) => string;
+}
+
+function tr(t: (key: string) => string, key: string, params?: Record<string, unknown>): string {
+  return String((t as (k: string, p?: Record<string, unknown>) => unknown)(key, params));
 }
 
 export type CellRenderer = (props: CellRenderProps) => ReactElement;
@@ -47,7 +52,7 @@ function getSelectLabel(field: CatalogField, rawValue: string): string {
 }
 
 function renderEmptyCell(t: (key: string) => string): ReactElement {
-  return <span className="text-muted-foreground">{t("list.emptyCell")}</span>;
+  return <span className="text-muted-foreground">{tr(t, "list.emptyCell")}</span>;
 }
 
 export const CELL_RENDERERS: Record<FieldType, CellRenderer> = {
@@ -170,6 +175,36 @@ export const CELL_RENDERERS: Record<FieldType, CellRenderer> = {
       <span className="font-mono text-xs text-muted-foreground" title={rawId}>
         {short}
       </span>
+    );
+  },
+
+  one_to_many: ({ value, t }) => {
+    const count = formatOneToManyCount(value);
+    return (
+      <Badge variant="secondary" className="font-mono text-xs tabular-nums">
+        {tr(t, "records.relations.listCount", { count })}
+      </Badge>
+    );
+  },
+
+  many_to_many: ({ value, t }) => {
+    const { visible, overflow } = formatManyToManyChips(value, 3);
+    if (visible.length === 0) {
+      return renderEmptyCell(t);
+    }
+    return (
+      <div className="flex flex-wrap items-center gap-1">
+        {visible.map((item) => (
+          <Badge key={item.id} variant="secondary" className="text-xs">
+            {item.label}
+          </Badge>
+        ))}
+        {overflow > 0 && (
+          <Badge variant="outline" className="text-xs">
+            {tr(t, "records.relations.moreChips", { count: overflow })}
+          </Badge>
+        )}
+      </div>
     );
   },
 };

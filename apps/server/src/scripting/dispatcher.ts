@@ -6,6 +6,7 @@ import type {
   ScriptRunStatus,
   ScriptTrigger,
 } from "@erp/shared";
+import type { RelationActorContext } from "../data/relations.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
@@ -77,6 +78,7 @@ export interface CreateWithHooksParams {
   correlationId: string | null;
   depth?: number;
   budget?: HookBudget;
+  authorizeModel?: RelationActorContext["authorizeModel"];
 }
 
 export interface UpdateWithHooksParams {
@@ -92,6 +94,7 @@ export interface UpdateWithHooksParams {
   correlationId: string | null;
   depth?: number;
   budget?: HookBudget;
+  authorizeModel?: RelationActorContext["authorizeModel"];
 }
 
 export interface DeleteWithHooksParams {
@@ -352,6 +355,63 @@ export class ScriptDispatcher {
     }
   }
 
+  private buildRelationActor(
+    params: {
+      actor: AuthUser;
+      companyId: string | null;
+      correlationId: string | null;
+      authorizeModel?: RelationActorContext["authorizeModel"];
+    },
+    depth: number,
+    budget: HookBudget,
+  ): RelationActorContext {
+    return {
+      userId: params.actor.id,
+      ...(params.authorizeModel ? { authorizeModel: params.authorizeModel } : {}),
+      createChild: (child) =>
+        this.createRecordWithHooks({
+          trx: child.trx,
+          appApiName: child.appApiName,
+          modelApiName: child.modelApiName,
+          body: child.body,
+          actor: params.actor,
+          companyId: params.companyId,
+          correlationId: params.correlationId,
+          depth: depth + 1,
+          budget,
+          authorizeModel: params.authorizeModel,
+        }),
+      updateChild: (child) =>
+        this.updateRecordWithHooks({
+          trx: child.trx,
+          appApiName: child.appApiName,
+          modelApiName: child.modelApiName,
+          id: child.id,
+          body: child.body,
+          actor: params.actor,
+          companyId: params.companyId,
+          ifMatch: null,
+          correlationId: params.correlationId,
+          depth: depth + 1,
+          budget,
+          authorizeModel: params.authorizeModel,
+        }),
+      deleteChild: (child) =>
+        this.deleteRecordWithHooks({
+          trx: child.trx,
+          appApiName: child.appApiName,
+          modelApiName: child.modelApiName,
+          id: child.id,
+          actor: params.actor,
+          companyId: params.companyId,
+          ifMatch: null,
+          correlationId: params.correlationId,
+          depth: depth + 1,
+          budget,
+        }),
+    };
+  }
+
   async createRecordWithHooks(params: CreateWithHooksParams): Promise<DataRecord> {
     const depth = params.depth ?? 0;
     if (depth > this.maxDepth) {
@@ -375,13 +435,14 @@ export class ScriptDispatcher {
         this.hasEnabledRules(this.db, runtime.modelId),
       ]);
       if (!hasHooks && !hasRules) {
-        return new RecordService(this.db, this.cache, this.logError).createRecord(
+        return new RecordService(this.db, this.cache, this.logError, this.dataDb).createRecord(
           params.appApiName,
           params.modelApiName,
           params.body,
           params.actor.id,
           runtime,
           params.companyId,
+          this.buildRelationActor(params, depth, { hookCount: 0, logs: [] }),
         );
       }
     }
@@ -429,6 +490,7 @@ export class ScriptDispatcher {
         params.actor.id,
         runtime,
         params.companyId,
+        this.buildRelationActor(params, depth, budget),
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_create");
@@ -495,7 +557,7 @@ export class ScriptDispatcher {
         this.hasEnabledRules(this.db, runtime.modelId),
       ]);
       if (!hasHooks && !hasRules) {
-        return new RecordService(this.db, this.cache, this.logError).updateRecord(
+        return new RecordService(this.db, this.cache, this.logError, this.dataDb).updateRecord(
           params.appApiName,
           params.modelApiName,
           params.id,
@@ -504,6 +566,7 @@ export class ScriptDispatcher {
           runtime,
           params.companyId,
           params.ifMatch,
+          this.buildRelationActor(params, depth, { hookCount: 0, logs: [] }),
         );
       }
     }
@@ -563,6 +626,7 @@ export class ScriptDispatcher {
         runtime,
         params.companyId,
         params.ifMatch,
+        this.buildRelationActor(params, depth, budget),
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_update");

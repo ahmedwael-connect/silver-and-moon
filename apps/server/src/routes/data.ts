@@ -145,6 +145,8 @@ export async function registerDataRoutes(
         runtime,
         companyId,
         correlationId: request.id,
+        authorizeModel: (targetModelId, action) =>
+          permissions.assertPermission(authUser, targetModelId, action),
       });
       return reply.status(201).send({ data: created });
     },
@@ -306,6 +308,8 @@ export async function registerDataRoutes(
         companyId,
         ifMatch,
         correlationId: request.id,
+        authorizeModel: (targetModelId, action) =>
+          permissions.assertPermission(authUser, targetModelId, action),
       });
       return { data: updated };
     },

@@ -13,6 +13,7 @@ import {
   type OnDeleteAction,
   type OverviewModelDto,
   type PlanStep,
+  type RelationKind,
   type StepClass,
 } from "@erp/shared";
 import { type Kysely, sql } from "kysely";
@@ -54,6 +55,9 @@ export interface InsertRelationParams {
   fieldId: string;
   targetModelId: string;
   onDelete: OnDeleteAction;
+  kind?: RelationKind;
+  inverseFieldId?: string | null;
+  junctionTable?: string | null;
 }
 
 function toAppDto(row: {
@@ -277,6 +281,9 @@ export async function insertRelations(
         field_id: r.fieldId,
         target_model_id: r.targetModelId,
         on_delete: r.onDelete,
+        kind: r.kind ?? "many_to_one",
+        inverse_field_id: r.inverseFieldId ?? null,
+        junction_table: r.junctionTable ?? null,
       })),
     )
     .execute();
@@ -312,6 +319,9 @@ export async function getModelWithFields(
       "f.created_at",
       "r.target_model_id",
       "r.on_delete",
+      "r.kind as relation_kind",
+      "r.inverse_field_id",
+      "r.junction_table",
       "tm.api_name as target_model_api_name",
       "tm.label as target_model_label",
       "ta.api_name as target_app_api_name",
@@ -332,7 +342,8 @@ export async function getModelWithFields(
     config: row.config,
     position: row.position,
     status: row.status,
-    physicalColumn: physicalColumnName(row.id),
+    physicalColumn:
+      row.type === "one_to_many" || row.type === "many_to_many" ? "" : physicalColumnName(row.id),
     packageManaged: row.package_managed,
     createdAt: row.created_at.toISOString(),
     ...(row.target_model_id !== null && row.on_delete !== null
@@ -341,6 +352,11 @@ export async function getModelWithFields(
             fieldId: row.id,
             targetModelId: row.target_model_id,
             onDelete: row.on_delete,
+            ...(row.relation_kind && row.relation_kind !== "many_to_one"
+              ? { kind: row.relation_kind }
+              : {}),
+            ...(row.inverse_field_id !== null ? { inverseFieldId: row.inverse_field_id } : {}),
+            ...(row.junction_table !== null ? { junctionTable: row.junction_table } : {}),
             ...(options?.includeRelationTargets && row.target_model_api_name !== null
               ? { targetModelApiName: row.target_model_api_name }
               : {}),

@@ -18,7 +18,13 @@ import {
   parsePagination,
   parseSort,
 } from "./filter.js";
-import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
+import { hydrateListRelations, hydrateRecordRelations } from "./relations.js";
+import {
+  isPhysicalField,
+  type ModelRuntime,
+  type ModelRuntimeCache,
+  type RuntimeField,
+} from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
 import { buildTextSearchClause } from "./search.js";
 import {
@@ -221,6 +227,26 @@ export class QueryService {
       await this.applyExpand(records, expandFields, selectedFields, companyId);
     }
 
+    if (records.length > 0 && activeRuntime.fields.some((f) => !isPhysicalField(f))) {
+      await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: activeRuntime.scope === "company" ? companyId : null,
+        },
+        (trx) =>
+          hydrateListRelations({
+            trx,
+            cache: this.cache,
+            runtime: activeRuntime,
+            records,
+            companyId,
+            authorizeRead: authorizeExpandTarget,
+            selectedFields,
+          }),
+      );
+    }
+
     const page: DataPageMeta = {
       limit,
       offset,
@@ -303,6 +329,26 @@ export class QueryService {
     const record = serializeRow(rowWithArchive, activeRuntime, selectedFields);
     if (expandFields.length > 0) {
       await this.applyExpand([record], expandFields, selectedFields, companyId);
+    }
+
+    if (activeRuntime.fields.some((f) => !isPhysicalField(f))) {
+      await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: activeRuntime.scope === "company" ? companyId : null,
+        },
+        (trx) =>
+          hydrateRecordRelations({
+            trx,
+            cache: this.cache,
+            runtime: activeRuntime,
+            record,
+            companyId,
+            authorizeRead: authorizeExpandTarget,
+            selectedFields,
+          }),
+      );
     }
     return record;
   }

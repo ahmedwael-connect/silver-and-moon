@@ -9,6 +9,7 @@ import {
   MAX_DEFAULT_COLUMNS,
   ModelScopeSchema,
   OnDeleteSchema,
+  RelationKindSchema,
 } from "./metadata.js";
 import {
   PrintDirectionSchema,
@@ -98,7 +99,11 @@ export type SmappManifest = z.infer<typeof SmappManifestSchema>;
 export const SmappFieldRelationSchema = z.object({
   targetAppApiName: ApiNameSchema,
   targetModelApiName: ApiNameSchema,
-  onDelete: OnDeleteSchema,
+  onDelete: OnDeleteSchema.default("restrict"),
+  kind: RelationKindSchema.optional(),
+  inverseFieldApiName: ApiNameSchema.optional(),
+  columns: z.array(ApiNameSchema).optional(),
+  sumColumns: z.array(ApiNameSchema).optional(),
 });
 export type SmappFieldRelation = z.infer<typeof SmappFieldRelationSchema>;
 

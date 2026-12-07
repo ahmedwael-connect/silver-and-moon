@@ -10,7 +10,17 @@ import { SequenceService } from "../sequences/service.js";
 import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import { computeFieldDiff, insertRecordHistory } from "./history.js";
-import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
+import {
+  applyRelationMutations,
+  hydrateRecordRelations,
+  type RelationActorContext,
+} from "./relations.js";
+import {
+  isPhysicalField,
+  type ModelRuntime,
+  type ModelRuntimeCache,
+  type RuntimeField,
+} from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
 import { applyFieldDefaults, validateCreatePayload, validatePatchPayload } from "./validate.js";
 
@@ -51,6 +61,7 @@ export function selectColumnsSql(runtime: ModelRuntime): string {
     ...(runtime.scope === "company" ? ['"company_id"'] : []),
   ];
   for (const field of runtime.fields) {
+    if (!isPhysicalField(field)) continue;
     cols.push(FIELD_RUNTIME_REGISTRY[field.type].selectExpr(field.physicalColumn));
   }
   return cols.join(", ");
@@ -92,6 +103,7 @@ export function serializeRow(
   };
 
   for (const field of runtime.fields) {
+    if (!isPhysicalField(field)) continue;
     full[field.apiName] = FIELD_RUNTIME_REGISTRY[field.type].fromDb(
       row[field.physicalColumn],
       field,
@@ -199,6 +211,7 @@ export class RecordService {
     userId: string,
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
+    relationActor?: RelationActorContext,
   ): Promise<DataRecord> {
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
@@ -305,6 +318,26 @@ export class RecordService {
             throw new DataError("INTERNAL_ERROR", "Insert did not return a row");
           }
           const created = serializeRow(row, rt);
+          const authorizeModel = relationActor?.authorizeModel;
+          await applyRelationMutations({
+            trx: exec,
+            cache: this.cache,
+            runtime: rt,
+            parentId: created.id,
+            rawBody: payload,
+            companyId,
+            actor: relationActor,
+          });
+          await hydrateRecordRelations({
+            trx: exec,
+            cache: this.cache,
+            runtime: rt,
+            record: created,
+            companyId,
+            authorizeRead: authorizeModel
+              ? (targetId) => authorizeModel(targetId, "read")
+              : undefined,
+          });
           await insertRecordHistory(exec, {
             appId: rt.appId,
             modelId: rt.modelId,
@@ -389,6 +422,7 @@ export class RecordService {
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
     ifMatch: Date | null = null,
+    relationActor?: RelationActorContext,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -504,6 +538,26 @@ export class RecordService {
 
           const before = serializeRow(existingRow, rt);
           const after = serializeRow(row, rt);
+          const authorizeModel = relationActor?.authorizeModel;
+          await applyRelationMutations({
+            trx: exec,
+            cache: this.cache,
+            runtime: rt,
+            parentId: id,
+            rawBody: body,
+            companyId,
+            actor: relationActor,
+          });
+          await hydrateRecordRelations({
+            trx: exec,
+            cache: this.cache,
+            runtime: rt,
+            record: after,
+            companyId,
+            authorizeRead: authorizeModel
+              ? (targetId) => authorizeModel(targetId, "read")
+              : undefined,
+          });
           await insertRecordHistory(exec, {
             appId: rt.appId,
             modelId: rt.modelId,

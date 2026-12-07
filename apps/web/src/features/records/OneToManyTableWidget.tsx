@@ -1,0 +1,444 @@
+import {
+  type CatalogField,
+  type CatalogModel,
+  type DataRecord,
+  extractSelectOptions,
+} from "@erp/shared";
+import { useQuery } from "@tanstack/react-query";
+import { Plus, Trash2 } from "lucide-react";
+import { type ReactElement, useMemo, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { fetchRecordList } from "@/lib/api/data";
+import { queryKeys } from "@/lib/query-keys";
+import { getRecordDisplayLabel } from "./display-field";
+import type { FieldWidgetProps } from "./field-widgets";
+import {
+  buildOneToManyDiff,
+  computeOneToManyColumnSum,
+  type OneToManyDiffPayload,
+  type OneToManyRowState,
+} from "./relations-helpers";
+
+interface StoredOneToManyState {
+  initialRows?: DataRecord[];
+  rows?: OneToManyRowState[];
+  diff?: OneToManyDiffPayload;
+}
+
+function parseRowsFromValue(
+  value: string,
+  editableFields: readonly CatalogField[],
+): OneToManyRowState[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value) as StoredOneToManyState | DataRecord[];
+    if (Array.isArray(parsed)) {
+      return parsed.map((rec, idx) => toRowState(rec, idx, editableFields));
+    }
+    if (Array.isArray(parsed.rows)) {
+      return parsed.rows;
+    }
+    if (Array.isArray(parsed.initialRows)) {
+      return parsed.initialRows.map((rec, idx) => toRowState(rec, idx, editableFields));
+    }
+  } catch {
+    return [];
+  }
+  return [];
+}
+
+function toRowState(
+  rec: DataRecord,
+  idx: number,
+  editableFields: readonly CatalogField[],
+): OneToManyRowState {
+  const data: Record<string, unknown> = {};
+  for (const f of editableFields) {
+    const val = rec[f.apiName];
+    data[f.apiName] = val === undefined || val === null ? "" : val;
+  }
+  const labels =
+    typeof rec._labels === "object" && rec._labels !== null && !Array.isArray(rec._labels)
+      ? (rec._labels as Record<string, string>)
+      : undefined;
+  return {
+    localKey: rec.id || `row_${idx}`,
+    id: rec.id,
+    data,
+    originalData: { ...data },
+    ...(labels ? { labels } : {}),
+  };
+}
+
+function InlineManyToOneSelect({
+  col,
+  value,
+  initialLabel,
+  disabled,
+  companyCode,
+  companyId,
+  resolveTargetModel,
+  onChange,
+  testId,
+  placeholder,
+}: {
+  col: CatalogField;
+  value: string;
+  initialLabel?: string;
+  disabled: boolean;
+  companyCode: string;
+  companyId: string | null;
+  resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
+  onChange: (nextVal: string) => void;
+  testId: string;
+  placeholder: string;
+}): ReactElement {
+  const relation = col.relation;
+  const targetModel =
+    relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
+  const canQuery = Boolean(relation && relation.targetReadable);
+
+  const listQuery = useQuery({
+    queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
+      o2mCellPicker: col.apiName,
+    }),
+    queryFn: () =>
+      fetchRecordList({
+        companyId,
+        app: relation?.app ?? "",
+        model: relation?.model ?? "",
+        limit: 50,
+        offset: 0,
+      }),
+    enabled: canQuery,
+    staleTime: 30_000,
+  });
+
+  const options = useMemo(() => {
+    const recs = listQuery.data?.data ?? [];
+    return recs.map((r) => ({
+      id: r.id,
+      label: getRecordDisplayLabel(r, targetModel),
+    }));
+  }, [listQuery.data, targetModel]);
+
+  const hasCurrentOption = value === "" || options.some((o) => o.id === value);
+
+  return (
+    <select
+      aria-label={col.label}
+      data-testid={testId}
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+      className="flex h-8 w-full min-w-32 rounded-md border border-input bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <option value="">{placeholder}</option>
+      {!hasCurrentOption && value !== "" && <option value={value}>{initialLabel || value}</option>}
+      {options.map((opt) => (
+        <option key={opt.id} value={opt.id}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function OneToManyTableWidget({
+  field,
+  value,
+  onChange,
+  onBlur,
+  disabled,
+  companyCode,
+  companyId,
+  resolveTargetModel,
+  t,
+}: FieldWidgetProps): ReactElement {
+  const relation = field.relation;
+  const targetModel =
+    relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
+  const keyCounterRef = useRef(0);
+
+  const editableFields = useMemo(() => {
+    if (!targetModel) return [];
+    const inverseApi = relation?.inverseField;
+    const eligible = targetModel.fields.filter(
+      (f) => f.apiName !== inverseApi && f.type !== "one_to_many" && f.type !== "many_to_many",
+    );
+    const configuredCols = relation?.columns;
+    if (configuredCols && configuredCols.length > 0) {
+      const byApi = new Map(eligible.map((f) => [f.apiName, f]));
+      const ordered = configuredCols
+        .map((c) => byApi.get(c))
+        .filter((f): f is CatalogField => f !== undefined);
+      if (ordered.length > 0) return ordered;
+    }
+    return eligible;
+  }, [targetModel, relation]);
+
+  const sumColumns = useMemo(() => new Set(relation?.sumColumns ?? []), [relation]);
+  const rows = useMemo(() => parseRowsFromValue(value, editableFields), [value, editableFields]);
+  const activeRows = useMemo(() => rows.filter((r) => !r.deleted), [rows]);
+
+  const emitChange = (nextRows: OneToManyRowState[]): void => {
+    const diff = buildOneToManyDiff(nextRows, editableFields);
+    onChange(JSON.stringify({ rows: nextRows, diff }));
+  };
+
+  const handleAddRow = (): void => {
+    keyCounterRef.current += 1;
+    const initialData: Record<string, unknown> = {};
+    for (const col of editableFields) {
+      if (col.defaultValue !== undefined && col.defaultValue !== null) {
+        initialData[col.apiName] = col.defaultValue;
+      } else if (col.type === "boolean") {
+        initialData[col.apiName] = false;
+      } else {
+        initialData[col.apiName] = "";
+      }
+    }
+    const nextRows: OneToManyRowState[] = [
+      ...rows,
+      {
+        localKey: `new_${Date.now()}_${keyCounterRef.current}`,
+        data: initialData,
+      },
+    ];
+    emitChange(nextRows);
+    onBlur();
+  };
+
+  const handleRemoveRow = (localKey: string): void => {
+    const nextRows = rows
+      .map((r) => {
+        if (r.localKey !== localKey) return r;
+        if (!r.id) return null;
+        return { ...r, deleted: true };
+      })
+      .filter((r): r is OneToManyRowState => r !== null);
+    emitChange(nextRows);
+    onBlur();
+  };
+
+  const handleCellChange = (localKey: string, col: CatalogField, nextVal: unknown): void => {
+    const nextRows = rows.map((r) => {
+      if (r.localKey !== localKey) return r;
+      return {
+        ...r,
+        data: { ...r.data, [col.apiName]: nextVal },
+      };
+    });
+    emitChange(nextRows);
+  };
+
+  if (!relation || !relation.targetReadable || !targetModel) {
+    return (
+      <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+        {t("records.relations.targetUnavailable")}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2" data-testid={`widget-${field.apiName}`}>
+      <div
+        role="region"
+        tabIndex={0}
+        aria-label={t("records.relations.linesRegionLabel", { label: field.label })}
+        className="overflow-x-auto rounded-md border border-border bg-background"
+      >
+        <table className="w-full border-collapse text-sm">
+          <thead className="border-b border-border bg-muted/40">
+            <tr>
+              {editableFields.map((col) => (
+                <th
+                  key={col.apiName}
+                  scope="col"
+                  className="px-3 py-2 text-start text-xs font-medium text-muted-foreground"
+                >
+                  {col.label}
+                </th>
+              ))}
+              {!disabled && (
+                <th
+                  scope="col"
+                  className="w-12 px-2 py-2 text-end text-xs font-medium text-muted-foreground"
+                >
+                  <span className="sr-only">{t("records.relations.actionsColumn")}</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {activeRows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={editableFields.length + (disabled ? 0 : 1)}
+                  className="px-3 py-4 text-center text-xs text-muted-foreground"
+                >
+                  {t("records.relations.emptyLines")}
+                </td>
+              </tr>
+            ) : (
+              activeRows.map((row, idx) => (
+                <tr key={row.localKey} data-testid={`o2m-row-${field.apiName}-${idx}`}>
+                  {editableFields.map((col) => {
+                    const cellVal = row.data[col.apiName];
+                    const strVal = cellVal === null || cellVal === undefined ? "" : String(cellVal);
+                    const cellTestId = `o2m-cell-${field.apiName}-${idx}-${col.apiName}`;
+
+                    return (
+                      <td key={col.apiName} className="px-2 py-1.5 align-middle">
+                        {col.type === "boolean" ? (
+                          <input
+                            type="checkbox"
+                            aria-label={col.label}
+                            data-testid={cellTestId}
+                            checked={Boolean(cellVal === true || cellVal === "true")}
+                            disabled={disabled}
+                            onChange={(e) => handleCellChange(row.localKey, col, e.target.checked)}
+                            onBlur={onBlur}
+                            className="h-4 w-4 rounded border-input"
+                          />
+                        ) : col.type === "select" ? (
+                          <select
+                            aria-label={col.label}
+                            data-testid={cellTestId}
+                            value={strVal}
+                            disabled={disabled}
+                            onChange={(e) => handleCellChange(row.localKey, col, e.target.value)}
+                            onBlur={onBlur}
+                            className="flex h-8 w-full min-w-28 rounded-md border border-input bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <option value="">{t("form.selectPlaceholder")}</option>
+                            {extractSelectOptions(col.config).map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : col.type === "many_to_one" ? (
+                          <InlineManyToOneSelect
+                            col={col}
+                            value={strVal}
+                            initialLabel={row.labels?.[col.apiName]}
+                            disabled={disabled}
+                            companyCode={companyCode}
+                            companyId={companyId}
+                            resolveTargetModel={resolveTargetModel}
+                            onChange={(next) => handleCellChange(row.localKey, col, next)}
+                            testId={cellTestId}
+                            placeholder={t("form.relationPlaceholder")}
+                          />
+                        ) : (
+                          <Input
+                            type={col.type === "date" ? "date" : "text"}
+                            inputMode={
+                              col.type === "number"
+                                ? "numeric"
+                                : col.type === "decimal"
+                                  ? "decimal"
+                                  : undefined
+                            }
+                            aria-label={col.label}
+                            data-testid={cellTestId}
+                            value={strVal}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (col.type === "number") {
+                                const trimmed = raw.trim();
+                                const parsed = trimmed === "" ? "" : Number(trimmed);
+                                handleCellChange(
+                                  row.localKey,
+                                  col,
+                                  typeof parsed === "number" && Number.isSafeInteger(parsed)
+                                    ? parsed
+                                    : raw,
+                                );
+                              } else {
+                                handleCellChange(row.localKey, col, raw);
+                              }
+                            }}
+                            onBlur={onBlur}
+                            className="h-8 min-w-24 text-sm"
+                          />
+                        )}
+                      </td>
+                    );
+                  })}
+                  {!disabled && (
+                    <td className="px-2 py-1.5 text-end align-middle">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        data-testid={`o2m-remove-${field.apiName}-${idx}`}
+                        aria-label={t("records.relations.removeLine", { index: idx + 1 })}
+                        onClick={() => handleRemoveRow(row.localKey)}
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
+          </tbody>
+          {sumColumns.size > 0 && (
+            <tfoot className="border-t border-border bg-muted/30 font-medium">
+              <tr>
+                {editableFields.map((col, idx) => {
+                  const isSummable = sumColumns.has(col.apiName);
+                  const scale =
+                    col.type === "decimal" && typeof col.config.scale === "number"
+                      ? col.config.scale
+                      : col.type === "number"
+                        ? 0
+                        : 2;
+                  return (
+                    <td
+                      key={col.apiName}
+                      data-testid={
+                        isSummable ? `o2m-sum-${field.apiName}-${col.apiName}` : undefined
+                      }
+                      className="px-3 py-2 text-start text-xs text-foreground"
+                    >
+                      {isSummable
+                        ? computeOneToManyColumnSum(
+                            activeRows.map((r) => r.data),
+                            col.apiName,
+                            scale,
+                          )
+                        : idx === 0
+                          ? t("records.relations.total")
+                          : ""}
+                    </td>
+                  );
+                })}
+                {!disabled && <td />}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+
+      {!disabled && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid={`o2m-add-${field.apiName}`}
+          onClick={handleAddRow}
+          className="gap-1.5"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>{t("records.relations.addLine")}</span>
+        </Button>
+      )}
+    </div>
+  );
+}

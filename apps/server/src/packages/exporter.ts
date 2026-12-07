@@ -4,9 +4,11 @@ import {
   type ExportPackageInput,
   ExportPackageInputSchema,
   type ExportPackageResponse,
+  type OnDeleteAction,
   PrintDirectionSchema,
   PrintOrientationSchema,
   PrintPaperSizeSchema,
+  type RelationKind,
   SMAPP_FORMAT_VERSION,
   type SmappAction,
   type SmappDashboard,
@@ -37,8 +39,13 @@ function sanitizeFieldConfig(
   const cleaned: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rawConfig)) {
     if (
-      type === "many_to_one" &&
-      (k === "targetModelId" || k === "targetAppId" || k === "onDelete")
+      (type === "many_to_one" || type === "many_to_many" || type === "one_to_many") &&
+      (k === "targetModelId" ||
+        k === "targetAppId" ||
+        k === "onDelete" ||
+        k === "inverseFieldId" ||
+        k === "columns" ||
+        k === "sumColumns")
     ) {
       continue;
     }
@@ -132,6 +139,8 @@ export async function exportAppPackage(
           .select([
             "r.field_id",
             "r.on_delete",
+            "r.kind",
+            "r.inverse_field_id",
             "tm.api_name as target_model_api_name",
             "ta.api_name as target_app_api_name",
           ])
@@ -139,17 +148,40 @@ export async function exportAppPackage(
           .execute()
       : [];
 
+  const fieldConfigById = new Map(fieldRows.map((f) => [f.id, f.config ?? {}]));
   const relationByFieldId = new Map<
     string,
-    { targetAppApiName: string; targetModelApiName: string; onDelete: "restrict" | "set_null" }
+    {
+      targetAppApiName: string;
+      targetModelApiName: string;
+      onDelete: OnDeleteAction;
+      kind?: RelationKind;
+      inverseFieldApiName?: string;
+      columns?: string[];
+      sumColumns?: string[];
+    }
   >();
   const dependencyMap = new Map<string, Set<string>>();
 
   for (const rel of relationRows) {
+    const fCfg = fieldConfigById.get(rel.field_id) ?? {};
+    const invApiName = rel.inverse_field_id
+      ? fieldIdToApiName.get(rel.inverse_field_id)
+      : undefined;
+    const cols = Array.isArray(fCfg.columns)
+      ? fCfg.columns.filter((c): c is string => typeof c === "string")
+      : undefined;
+    const sumCols = Array.isArray(fCfg.sumColumns)
+      ? fCfg.sumColumns.filter((c): c is string => typeof c === "string")
+      : undefined;
     relationByFieldId.set(rel.field_id, {
       targetAppApiName: rel.target_app_api_name,
       targetModelApiName: rel.target_model_api_name,
       onDelete: rel.on_delete,
+      ...(rel.kind !== "many_to_one" ? { kind: rel.kind } : {}),
+      ...(invApiName ? { inverseFieldApiName: invApiName } : {}),
+      ...(cols && cols.length > 0 ? { columns: cols } : {}),
+      ...(sumCols && sumCols.length > 0 ? { sumColumns: sumCols } : {}),
     });
     if (rel.target_app_api_name !== app.api_name) {
       let set = dependencyMap.get(rel.target_app_api_name);

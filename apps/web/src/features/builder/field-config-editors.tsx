@@ -1,4 +1,5 @@
 import type { FieldType, ModelScope, OverviewAppDto, SequenceDto } from "@erp/shared";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatOptionLabel } from "@/features/builder/automation/automation-helpers";
 import type { DraftField } from "@/features/builder/draft";
+import { fetchModelDetail } from "@/lib/api/meta";
+import { queryKeys } from "@/lib/query-keys";
 
 export interface FieldConfigEditorProps {
   field: DraftField;
@@ -275,7 +278,14 @@ function RelationConfigEditor({
           aria-invalid={Boolean(errors.onDelete)}
           aria-describedby={errors.onDelete ? "field-relation-on-delete-err" : undefined}
           onChange={(e) =>
-            onChange({ onDelete: e.target.value === "set_null" ? "set_null" : "restrict" })
+            onChange({
+              onDelete:
+                e.target.value === "set_null"
+                  ? "set_null"
+                  : e.target.value === "cascade"
+                    ? "cascade"
+                    : "restrict",
+            })
           }
           className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -283,6 +293,7 @@ function RelationConfigEditor({
           <option value="set_null" disabled={field.required}>
             {t("builder.fieldEditor.relation.onDeleteSetNull")}
           </option>
+          <option value="cascade">{t("builder.fieldEditor.relation.onDeleteCascade")}</option>
         </select>
         {field.required && (
           <p className="text-xs text-muted-foreground">
@@ -304,6 +315,199 @@ function RelationConfigEditor({
   );
 }
 
+function OneToManyConfigEditor({
+  field,
+  modelScope,
+  overviewApps,
+  errors,
+  onChange,
+}: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+
+  const targetModelQuery = useQuery({
+    queryKey: queryKeys.meta.model(field.targetModelId),
+    queryFn: ({ signal }) => fetchModelDetail(field.targetModelId, signal),
+    enabled: field.targetModelId.length > 0 && field.targetModelId !== "self",
+    staleTime: 10_000,
+  });
+
+  const targetFields = targetModelQuery.data?.fields ?? [];
+  const inverseCandidates = targetFields.filter((f) => f.type === "many_to_one");
+  const eligibleColumns = targetFields.filter(
+    (f) => f.id !== field.inverseFieldId && f.type !== "one_to_many" && f.type !== "many_to_many",
+  );
+  const summableCandidates = eligibleColumns.filter(
+    (f) => f.type === "number" || f.type === "decimal",
+  );
+
+  const selectedColumns = field.columns ?? [];
+  const selectedSumColumns = field.sumColumns ?? [];
+
+  const toggleItem = (arr: string[], item: string): string[] =>
+    arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="field-o2m-target">{t("builder.fieldEditor.relation.targetLabel")}</Label>
+        <select
+          id="field-o2m-target"
+          value={field.targetModelId}
+          aria-invalid={Boolean(errors.targetModelId)}
+          onChange={(e) =>
+            onChange({
+              targetModelId: e.target.value,
+              inverseFieldId: "",
+              columns: [],
+              sumColumns: [],
+            })
+          }
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">{t("builder.fieldEditor.relation.selectTarget")}</option>
+          {overviewApps.map((app) =>
+            app.models.length === 0 ? null : (
+              <optgroup key={app.id} label={app.label}>
+                {app.models.map((m) => {
+                  const disabled = modelScope === "shared" && m.scope === "company";
+                  return (
+                    <option key={m.id} value={m.id} disabled={disabled}>
+                      {disabled
+                        ? t("builder.fieldEditor.relation.disabledSharedTarget", { label: m.label })
+                        : m.label}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ),
+          )}
+        </select>
+        {errors.targetModelId && (
+          <p role="alert" className="text-xs text-destructive">
+            {errors.targetModelId}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="field-o2m-inverse">
+          {t("builder.fieldEditor.relation.inverseFieldLabel")}
+        </Label>
+        <select
+          id="field-o2m-inverse"
+          value={field.inverseFieldId ?? ""}
+          aria-invalid={Boolean(errors.inverseFieldId)}
+          disabled={!field.targetModelId || targetModelQuery.isLoading}
+          onChange={(e) => onChange({ inverseFieldId: e.target.value })}
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">{t("builder.fieldEditor.relation.selectInverseField")}</option>
+          {inverseCandidates.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+        {errors.inverseFieldId && (
+          <p role="alert" className="text-xs text-destructive">
+            {errors.inverseFieldId}
+          </p>
+        )}
+      </div>
+
+      {eligibleColumns.length > 0 && (
+        <div className="space-y-1.5">
+          <Label>{t("builder.fieldEditor.relation.visibleColumnsLabel")}</Label>
+          <div className="flex flex-wrap gap-3">
+            {eligibleColumns.map((col) => (
+              <label key={col.apiName} className="flex items-center gap-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  data-testid={`o2m-col-${col.apiName}`}
+                  checked={selectedColumns.includes(col.apiName)}
+                  onChange={() => onChange({ columns: toggleItem(selectedColumns, col.apiName) })}
+                  className="h-3.5 w-3.5 rounded border-input"
+                />
+                <span>{col.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {summableCandidates.length > 0 && (
+        <div className="space-y-1.5">
+          <Label>{t("builder.fieldEditor.relation.sumColumnsLabel")}</Label>
+          <div className="flex flex-wrap gap-3">
+            {summableCandidates.map((col) => (
+              <label key={col.apiName} className="flex items-center gap-1.5 text-xs">
+                <input
+                  type="checkbox"
+                  data-testid={`o2m-sum-col-${col.apiName}`}
+                  checked={selectedSumColumns.includes(col.apiName)}
+                  onChange={() =>
+                    onChange({ sumColumns: toggleItem(selectedSumColumns, col.apiName) })
+                  }
+                  className="h-3.5 w-3.5 rounded border-input"
+                />
+                <span>{col.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ManyToManyConfigEditor({
+  field,
+  modelScope,
+  overviewApps,
+  errors,
+  onChange,
+}: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="field-m2m-target">{t("builder.fieldEditor.relation.targetLabel")}</Label>
+        <select
+          id="field-m2m-target"
+          value={field.targetModelId}
+          aria-invalid={Boolean(errors.targetModelId)}
+          onChange={(e) => onChange({ targetModelId: e.target.value })}
+          className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">{t("builder.fieldEditor.relation.selectTarget")}</option>
+          {overviewApps.map((app) =>
+            app.models.length === 0 ? null : (
+              <optgroup key={app.id} label={app.label}>
+                {app.models.map((m) => {
+                  const disabled = modelScope === "shared" && m.scope === "company";
+                  return (
+                    <option key={m.id} value={m.id} disabled={disabled}>
+                      {disabled
+                        ? t("builder.fieldEditor.relation.disabledSharedTarget", { label: m.label })
+                        : m.label}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ),
+          )}
+        </select>
+        {errors.targetModelId && (
+          <p role="alert" className="text-xs text-destructive">
+            {errors.targetModelId}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const EmptyConfigEditor = (): null => null;
 
 export type FieldConfigEditorComponent = (props: FieldConfigEditorProps) => ReactElement | null;
@@ -317,6 +521,8 @@ export const FIELD_CONFIG_EDITORS: Record<FieldType, FieldConfigEditorComponent>
   datetime: EmptyConfigEditor,
   select: SelectConfigEditor,
   many_to_one: RelationConfigEditor,
+  one_to_many: OneToManyConfigEditor,
+  many_to_many: ManyToManyConfigEditor,
 };
 
 export interface FieldDefaultsEditorProps {

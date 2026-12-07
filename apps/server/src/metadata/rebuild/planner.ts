@@ -21,11 +21,13 @@ import {
   sql,
 } from "kysely";
 import { assertModelChangeAllowed, assertPackageItemUnlocked } from "../../packages/locks.js";
+import { planCreateJunctionTable } from "../ddl.js";
 import { MetadataError } from "../errors.js";
 import {
   fkConstraintName,
   ixIndexName,
   physicalColumnName,
+  physicalJunctionTableName,
   physicalSchemaName,
   physicalTableName,
   uqConstraintName,
@@ -258,10 +260,10 @@ function buildFkAddSql(
   const fkSql =
     sourceScope === "company" && targetScope === "company"
       ? compileSql(
-          sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${sql.id("company_id")}, ${col}) REFERENCES ${targetTbl} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE ${onDelete === "set_null" ? sql`SET NULL (${col})` : sql`RESTRICT`}`,
+          sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${sql.id("company_id")}, ${col}) REFERENCES ${targetTbl} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE ${onDelete === "set_null" ? sql`SET NULL (${col})` : onDelete === "cascade" ? sql`CASCADE` : sql`RESTRICT`}`,
         )
       : compileSql(
-          sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${col}) REFERENCES ${targetTbl} (${sql.id("id")}) ON DELETE ${sql.raw(onDelete === "set_null" ? "SET NULL" : "RESTRICT")}`,
+          sql`ALTER TABLE ${tbl} ADD CONSTRAINT ${fk} FOREIGN KEY (${col}) REFERENCES ${targetTbl} (${sql.id("id")}) ON DELETE ${sql.raw(onDelete === "set_null" ? "SET NULL" : onDelete === "cascade" ? "CASCADE" : "RESTRICT")}`,
         );
 
   return [fkSql, compileSql(sql`CREATE INDEX ${ix} ON ${tbl} (${col})`)];
@@ -478,6 +480,34 @@ async function planOperation(
 
     case "archive_field": {
       const f = op.field;
+      if (f.type === "one_to_many") {
+        out.push({
+          phase: 1,
+          op: "archive_field",
+          targetFieldId: f.id,
+          class: "metadata_only",
+          description: `Archive virtual one_to_many field "${f.apiName}"`,
+          sql: [],
+        });
+        return;
+      }
+      if (f.type === "many_to_many") {
+        const junctionName = physicalJunctionTableName(f.id);
+        const archiveJunctionName = `zm_j_${f.id}_${targetRevision}`;
+        out.push({
+          phase: 1,
+          op: "archive_field",
+          targetFieldId: f.id,
+          class: "destructive",
+          description: `Archive many_to_many junction table "${junctionName}" to "${archiveJunctionName}"`,
+          sql: [
+            compileSql(
+              sql`ALTER TABLE ${sql.id(ref.schema)}.${sql.id(junctionName)} RENAME TO ${sql.id(archiveJunctionName)}`,
+            ),
+          ],
+        });
+        return;
+      }
       const col = sql.id(f.physicalColumn);
       const archiveCol = sql.id(archiveColumnName(f.id, targetRevision));
       const stmts: string[] = [];
@@ -585,6 +615,70 @@ async function planOperation(
           });
           return;
         }
+      }
+
+      if (f.validated.type === "one_to_many") {
+        const inverseFieldId = f.validated.relation?.inverseFieldId;
+        if (!inverseFieldId || !relationTarget) {
+          throw new MetadataError(
+            "INVALID_FIELD_CONFIG",
+            `one_to_many field "${f.input.apiName}" requires inverseFieldId`,
+          );
+        }
+        const invField = await db
+          .selectFrom("_sys_fields as f")
+          .innerJoin("_sys_relations as r", "r.field_id", "f.id")
+          .select(["f.id", "f.type", "r.target_model_id"])
+          .where("f.id", "=", inverseFieldId)
+          .where("f.model_id", "=", relationTarget.targetModelId)
+          .where("f.status", "=", "active")
+          .executeTakeFirst();
+        if (
+          !invField ||
+          invField.type !== "many_to_one" ||
+          invField.target_model_id !== currentModel.id
+        ) {
+          throw new MetadataError(
+            "INVALID_FIELD_CONFIG",
+            `inverseFieldId "${inverseFieldId}" must be an active many_to_one field on target model targeting this model`,
+          );
+        }
+        out.push({
+          phase: 4,
+          op: "add_field",
+          targetFieldId: f.id,
+          class: "safe",
+          description: `Add virtual one_to_many field "${f.input.apiName}"`,
+          sql: [],
+        });
+        return;
+      }
+
+      if (f.validated.type === "many_to_many") {
+        if (!relationTarget) {
+          throw new MetadataError(
+            "INVALID_FIELD_CONFIG",
+            `many_to_many field "${f.input.apiName}" requires targetModelId`,
+          );
+        }
+        const stmts = planCreateJunctionTable({
+          appId: currentModel.appId,
+          modelId: currentModel.id,
+          fieldId: f.id,
+          sourceScope: currentModel.scope,
+          targetAppId: relationTarget.targetAppId,
+          targetModelId: relationTarget.targetModelId,
+          targetScope: relationTarget.targetScope,
+        });
+        out.push({
+          phase: 5,
+          op: "add_field",
+          targetFieldId: f.id,
+          class: "safe",
+          description: `Add many_to_many field "${f.input.apiName}" with junction table ${physicalJunctionTableName(f.id)}`,
+          sql: stmts.map((s) => s.sql),
+        });
+        return;
       }
 
       if (!f.input.required) {

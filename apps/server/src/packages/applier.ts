@@ -42,10 +42,15 @@ export interface ApplyPackageOptions {
   onBeforeCommit?: (trx: DbExecutor) => Promise<void>;
 }
 
+function isRelationFieldType(type: string): boolean {
+  return type === "many_to_one" || type === "one_to_many" || type === "many_to_many";
+}
+
 function buildDesiredFieldConfig(
   field: SmappField,
   sequenceNameToId: ReadonlyMap<string, string>,
   resolvedTargetModelId?: string,
+  resolvedInverseFieldId?: string,
 ): Record<string, unknown> {
   const base: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(field.config)) {
@@ -63,6 +68,21 @@ function buildDesiredFieldConfig(
       ...base,
       ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
       onDelete: field.relation.onDelete,
+    };
+  }
+  if (field.type === "many_to_many" && field.relation) {
+    return {
+      ...base,
+      ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
+    };
+  }
+  if (field.type === "one_to_many" && field.relation) {
+    return {
+      ...base,
+      ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
+      ...(resolvedInverseFieldId ? { inverseFieldId: resolvedInverseFieldId } : {}),
+      ...(field.relation.columns ? { columns: field.relation.columns } : {}),
+      ...(field.relation.sumColumns ? { sumColumns: field.relation.sumColumns } : {}),
     };
   }
   return base;
@@ -241,8 +261,8 @@ export async function applyAppPackage(
 
       const modelId = generateId();
       newlyCreatedModelIds.add(modelId);
-      const nonRelationFields = incomingModel.fields.filter((f) => f.type !== "many_to_one");
-      const hasRelations = incomingModel.fields.some((f) => f.type === "many_to_one");
+      const nonRelationFields = incomingModel.fields.filter((f) => !isRelationFieldType(f.type));
+      const hasRelations = incomingModel.fields.some((f) => isRelationFieldType(f.type));
 
       const fieldRowsToInsert = nonRelationFields.map((f, idx) => {
         const validated = validateFieldDefinition({
@@ -359,102 +379,157 @@ export async function applyAppPackage(
       }
     }
 
-    // Pass 2: Add relation fields to newly created models + run additive M2 upgrades on existing models
+    // Pass 2a: Add non-o2m relation fields (many_to_one, many_to_many) + scalar upgrades
+    // Pass 2b: Add one_to_many fields (after child many_to_one fields exist)
+    for (const pass of ["2a", "2b"] as const) {
+      for (const incomingModel of pkg.models) {
+        const modelRow = appModelByApi.get(incomingModel.apiName);
+        if (!modelRow) continue;
+
+        if (pass === "2a") {
+          const isNewlyCreatedWithoutRels =
+            newlyCreatedModelIds.has(modelRow.id) &&
+            incomingModel.fields.every((f) => !isRelationFieldType(f.type));
+          if (isNewlyCreatedWithoutRels) continue;
+        } else {
+          const hasO2m = incomingModel.fields.some((f) => f.type === "one_to_many");
+          if (!hasO2m) continue;
+        }
+
+        const currentModel = await getModelWithFields(trx, modelRow.id);
+        if (!currentModel) continue;
+
+        const existingByApi = new Map(currentModel.fields.map((f) => [f.apiName, f]));
+        const incomingByApi = new Map(incomingModel.fields.map((f) => [f.apiName, f]));
+
+        const desiredFields: DesiredFieldSpec[] = [];
+
+        // Preserve all existing customer fields first
+        for (const existingField of currentModel.fields) {
+          const incomingField = incomingByApi.get(existingField.apiName);
+          if (!incomingField || (pass === "2a" && incomingField.type === "one_to_many")) {
+            desiredFields.push({
+              id: existingField.id,
+              apiName: existingField.apiName,
+              label: existingField.label,
+              type: existingField.type,
+              required: existingField.required,
+              unique: existingField.unique,
+              config: existingField.config,
+            });
+            continue;
+          }
+
+          let targetModelId: string | undefined;
+          if (isRelationFieldType(incomingField.type) && incomingField.relation) {
+            targetModelId = targetModelLookup.get(
+              `${incomingField.relation.targetAppApiName}.${incomingField.relation.targetModelApiName}`,
+            );
+          }
+          let inverseFieldId: string | undefined;
+          if (
+            incomingField.type === "one_to_many" &&
+            targetModelId &&
+            incomingField.relation?.inverseFieldApiName
+          ) {
+            const inv = await trx
+              .selectFrom("_sys_fields")
+              .select("id")
+              .where("model_id", "=", targetModelId)
+              .where("api_name", "=", incomingField.relation.inverseFieldApiName)
+              .where("status", "=", "active")
+              .executeTakeFirst();
+            inverseFieldId = inv?.id;
+          }
+
+          desiredFields.push({
+            id: existingField.id,
+            apiName: incomingField.apiName,
+            label: incomingField.label,
+            type: incomingField.type,
+            required: incomingField.required,
+            unique: incomingField.unique,
+            config: buildDesiredFieldConfig(
+              incomingField,
+              sequenceNameToId,
+              targetModelId,
+              inverseFieldId,
+            ),
+          });
+        }
+
+        // Append incoming new fields
+        for (const incomingField of incomingModel.fields) {
+          if (existingByApi.has(incomingField.apiName)) continue;
+          if (pass === "2a" && incomingField.type === "one_to_many") continue;
+          if (pass === "2b" && incomingField.type !== "one_to_many") continue;
+
+          let targetModelId: string | undefined;
+          if (isRelationFieldType(incomingField.type) && incomingField.relation) {
+            targetModelId = targetModelLookup.get(
+              `${incomingField.relation.targetAppApiName}.${incomingField.relation.targetModelApiName}`,
+            );
+          }
+          let inverseFieldId: string | undefined;
+          if (
+            incomingField.type === "one_to_many" &&
+            targetModelId &&
+            incomingField.relation?.inverseFieldApiName
+          ) {
+            const inv = await trx
+              .selectFrom("_sys_fields")
+              .select("id")
+              .where("model_id", "=", targetModelId)
+              .where("api_name", "=", incomingField.relation.inverseFieldApiName)
+              .where("status", "=", "active")
+              .executeTakeFirst();
+            inverseFieldId = inv?.id;
+          }
+
+          desiredFields.push({
+            clientKey: `pkg_${incomingField.apiName}`,
+            apiName: incomingField.apiName,
+            label: incomingField.label,
+            type: incomingField.type,
+            required: incomingField.required,
+            unique: incomingField.unique,
+            config: buildDesiredFieldConfig(
+              incomingField,
+              sequenceNameToId,
+              targetModelId,
+              inverseFieldId,
+            ),
+          });
+        }
+
+        const desiredSpec: DesiredModelSpec = {
+          apiName: incomingModel.apiName,
+          label: incomingModel.label,
+          fields: desiredFields,
+        };
+
+        const m2Plan = await planModelChange(trx, currentModel.id, desiredSpec, {
+          allowPackageManaged: true,
+        });
+        if (!m2Plan.isNoop) {
+          const ack =
+            m2Plan.highestClass === "destructive"
+              ? ("destructive" as const)
+              : m2Plan.highestClass === "needs_confirmation"
+                ? ("needs_confirmation" as const)
+                : undefined;
+          await applyModelChangeInTrx(trx, currentModel.id, desiredSpec, m2Plan.planHash, ack, {
+            appliedBy: actorId,
+            allowPackageManaged: true,
+          });
+        }
+      }
+    }
+
+    // Pass 3: Mark package-managed flags & apply model settings
     for (const incomingModel of pkg.models) {
       const modelRow = appModelByApi.get(incomingModel.apiName);
       if (!modelRow) continue;
-
-      const isNewlyCreatedWithoutRels =
-        newlyCreatedModelIds.has(modelRow.id) &&
-        incomingModel.fields.every((f) => f.type !== "many_to_one");
-
-      if (!isNewlyCreatedWithoutRels) {
-        const currentModel = await getModelWithFields(trx, modelRow.id);
-        if (currentModel) {
-          const existingByApi = new Map(currentModel.fields.map((f) => [f.apiName, f]));
-          const incomingByApi = new Map(incomingModel.fields.map((f) => [f.apiName, f]));
-
-          const desiredFields: DesiredFieldSpec[] = [];
-
-          // Preserve all existing customer fields first
-          for (const existingField of currentModel.fields) {
-            const incomingField = incomingByApi.get(existingField.apiName);
-            if (!incomingField) {
-              desiredFields.push({
-                id: existingField.id,
-                apiName: existingField.apiName,
-                label: existingField.label,
-                type: existingField.type,
-                required: existingField.required,
-                unique: existingField.unique,
-                config: existingField.config,
-              });
-              continue;
-            }
-
-            let targetModelId: string | undefined;
-            if (incomingField.type === "many_to_one" && incomingField.relation) {
-              targetModelId = targetModelLookup.get(
-                `${incomingField.relation.targetAppApiName}.${incomingField.relation.targetModelApiName}`,
-              );
-            }
-
-            desiredFields.push({
-              id: existingField.id,
-              apiName: incomingField.apiName,
-              label: incomingField.label,
-              type: incomingField.type,
-              required: incomingField.required,
-              unique: incomingField.unique,
-              config: buildDesiredFieldConfig(incomingField, sequenceNameToId, targetModelId),
-            });
-          }
-
-          // Append incoming new fields
-          for (const incomingField of incomingModel.fields) {
-            if (existingByApi.has(incomingField.apiName)) continue;
-
-            let targetModelId: string | undefined;
-            if (incomingField.type === "many_to_one" && incomingField.relation) {
-              targetModelId = targetModelLookup.get(
-                `${incomingField.relation.targetAppApiName}.${incomingField.relation.targetModelApiName}`,
-              );
-            }
-
-            desiredFields.push({
-              clientKey: `pkg_${incomingField.apiName}`,
-              apiName: incomingField.apiName,
-              label: incomingField.label,
-              type: incomingField.type,
-              required: incomingField.required,
-              unique: incomingField.unique,
-              config: buildDesiredFieldConfig(incomingField, sequenceNameToId, targetModelId),
-            });
-          }
-
-          const desiredSpec: DesiredModelSpec = {
-            apiName: incomingModel.apiName,
-            label: incomingModel.label,
-            fields: desiredFields,
-          };
-
-          const m2Plan = await planModelChange(trx, currentModel.id, desiredSpec, {
-            allowPackageManaged: true,
-          });
-          if (!m2Plan.isNoop) {
-            const ack =
-              m2Plan.highestClass === "destructive"
-                ? ("destructive" as const)
-                : m2Plan.highestClass === "needs_confirmation"
-                  ? ("needs_confirmation" as const)
-                  : undefined;
-            await applyModelChangeInTrx(trx, currentModel.id, desiredSpec, m2Plan.planHash, ack, {
-              appliedBy: actorId,
-              allowPackageManaged: true,
-            });
-          }
-        }
-      }
 
       if (markManaged) {
         await trx

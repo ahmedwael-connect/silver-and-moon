@@ -203,7 +203,7 @@ describe("M4.2 Unit Gate (V01–V06)", () => {
         expect(FILTER_OPERATORS_BY_FIELD_TYPE[f.type]).toContain(uiOperatorToApiOperator(uiOp));
       }
     }
-    expect(FIELD_TYPES).toHaveLength(8);
+    expect(FIELD_TYPES).toHaveLength(10);
 
     // Every UI condition produces the exact API AST leaf
     const conditions: UiFilterCondition[] = [

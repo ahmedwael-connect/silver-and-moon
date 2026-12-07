@@ -14,6 +14,7 @@ import {
   ixCompanyIndexName,
   ixIndexName,
   physicalColumnName,
+  physicalJunctionTableName,
   SM_COMPANY_ISOLATION_POLICY,
   uqCidConstraintName,
   uqConstraintName,
@@ -71,6 +72,9 @@ function expectedColumnSpec(field: FieldDto): {
       return { dataType: "timestamp with time zone" };
     case "many_to_one":
       return { dataType: "uuid" };
+    case "one_to_many":
+    case "many_to_many":
+      return { dataType: "" };
   }
 }
 
@@ -323,6 +327,70 @@ export async function verifyModel(
   }
 
   for (const field of model.fields) {
+    if (field.type === "one_to_many") {
+      continue;
+    }
+    if (field.type === "many_to_many") {
+      const junctionName = physicalJunctionTableName(field.id);
+      const juncTableRes = await sql<{ table_name: string }>`
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = ${model.physicalSchema}
+          AND table_name = ${junctionName}
+      `.execute(db);
+      if (juncTableRes.rows.length === 0) {
+        discrepancies.push({
+          kind: "missing_junction_table",
+          target: `${model.physicalSchema}.${junctionName}`,
+          expected: "exists",
+          actual: "missing",
+        });
+        continue;
+      }
+      if (model.scope === "company") {
+        const juncRlsRes = await sql<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>`
+          SELECT c.relrowsecurity, c.relforcerowsecurity
+          FROM pg_class c
+          INNER JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = ${model.physicalSchema}
+            AND c.relname = ${junctionName}
+        `.execute(db);
+        const juncRls = juncRlsRes.rows[0];
+        if (!juncRls || !juncRls.relrowsecurity) {
+          discrepancies.push({
+            kind: "missing_rls",
+            target: `${model.physicalSchema}.${junctionName}`,
+            expected: "ROW LEVEL SECURITY enabled",
+            actual: "disabled",
+          });
+        }
+        if (!juncRls || !juncRls.relforcerowsecurity) {
+          discrepancies.push({
+            kind: "missing_force_rls",
+            target: `${model.physicalSchema}.${junctionName}`,
+            expected: "FORCE ROW LEVEL SECURITY enabled",
+            actual: "disabled",
+          });
+        }
+        const juncPolicyRes = await sql<{ policyname: string }>`
+          SELECT policyname
+          FROM pg_policies
+          WHERE schemaname = ${model.physicalSchema}
+            AND tablename = ${junctionName}
+            AND policyname = ${SM_COMPANY_ISOLATION_POLICY}
+        `.execute(db);
+        if (juncPolicyRes.rows.length === 0) {
+          discrepancies.push({
+            kind: "missing_rls",
+            target: `${model.physicalSchema}.${junctionName} (${SM_COMPANY_ISOLATION_POLICY})`,
+            expected: `policy ${SM_COMPANY_ISOLATION_POLICY}`,
+            actual: "missing",
+          });
+        }
+      }
+      continue;
+    }
+
     const colName = physicalColumnName(field.id);
     const live = liveColumns.get(colName);
     const expectedSpec = expectedColumnSpec(field);
@@ -388,7 +456,12 @@ export async function verifyModel(
     if (field.relation) {
       const fkName = fkConstraintName(field.id);
       const fk = liveConstraints.get(fkName);
-      const expectedDelType = field.relation.onDelete === "set_null" ? "n" : "r";
+      const expectedDelType =
+        field.relation.onDelete === "set_null"
+          ? "n"
+          : field.relation.onDelete === "cascade"
+            ? "c"
+            : "r";
 
       if (!fk || fk.contype !== "f") {
         discrepancies.push({

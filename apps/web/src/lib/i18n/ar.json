@@ -320,7 +320,9 @@
         "date": "تاريخ",
         "datetime": "تاريخ ووقت",
         "select": "قائمة اختيار",
-        "many_to_one": "علاقة (متعدد إلى واحد)"
+        "many_to_one": "علاقة (متعدد إلى واحد)",
+        "one_to_many": "جدول بنود (واحد إلى متعدد)",
+        "many_to_many": "وسوم (متعدد إلى متعدد)"
       },
       "hints": {
         "text": "قيمة نصية من سطر واحد",
@@ -330,7 +332,9 @@
         "date": "تاريخ تقويمي بدون وقت",
         "datetime": "تاريخ ووقت دقيقان مع المنطقة الزمنية",
         "select": "قائمة ثابتة من الخيارات المسماة",
-        "many_to_one": "يشير إلى سجل في نموذج آخر"
+        "many_to_one": "يشير إلى سجل في نموذج آخر",
+        "one_to_many": "بنود فرعية قابلة للتعديل تُحفظ مع هذا السجل",
+        "many_to_many": "وسوم متعددة الاختيار مرتبطة عبر جدول ربط"
       },
       "decimal": {
         "precision": "الدقة (إجمالي الخانات، 1–38)",
@@ -351,7 +355,12 @@
         "onDeleteLabel": "عند حذف السجل الهدف",
         "onDeleteRestrict": "تقييد (منع الحذف أثناء وجود مراجع)",
         "onDeleteSetNull": "تعيين كفارغ (مسح المرجع)",
-        "setNullRequiredNote": "خيار التعيين كفارغ غير متاح عندما يكون الحقل مطلوبًا."
+        "onDeleteCascade": "تتالي (حذف السجلات الفرعية مع السجل الأب)",
+        "setNullRequiredNote": "خيار التعيين كفارغ غير متاح عندما يكون الحقل مطلوبًا.",
+        "inverseFieldLabel": "حقل الربط العكسي في النموذج الفرعي",
+        "selectInverseField": "اختر حقل الربط العكسي...",
+        "visibleColumnsLabel": "الأعمدة الظاهرة",
+        "sumColumnsLabel": "أعمدة المجموع في التذييل"
       },
       "errors": {
         "labelRequired": "الاسم مطلوب.",
@@ -365,6 +374,7 @@
         "selectOptionIncomplete": "يحتاج كل خيار إلى قيمة وتسمية.",
         "selectValueDuplicate": "يجب أن تكون قيم الخيارات فريدة.",
         "relationTargetRequired": "اختر نموذجًا هدفًا.",
+        "inverseFieldRequired": "اختر حقل الربط العكسي في النموذج الهدف.",
         "relationSharedToCompany": "لا يمكن للنموذج المشترك الإشارة إلى نموذج خاص بشركة.",
         "relationSetNullRequired": "لا يمكن لعلاقة مطلوبة استخدام التعيين كفارغ عند الحذف.",
         "defaultAndSequenceConflict": "لا يمكن للحقل أن يحتوي على قيمة افتراضية وتسلسل تلقائي معًا."
@@ -1868,6 +1878,20 @@
     "restoring": "جاري الاستعادة...",
     "restoredToast": "تمت استعادة السجل.",
     "archivedFilterLabel": "تصفية حسب حالة الأرشفة",
+    "relations": {
+      "linesRegionLabel": "جدول بنود {{label}}",
+      "actionsColumn": "الإجراءات",
+      "emptyLines": "لا توجد بنود بعد. انقر على إضافة بند للبدء.",
+      "addLine": "إضافة بند",
+      "removeLine": "إزالة البند {{index}}",
+      "total": "المجموع",
+      "targetUnavailable": "النموذج المرتبط غير متاح.",
+      "addTagsPlaceholder": "ابحث لإضافة وسوم...",
+      "noTagsAvailable": "لا توجد سجلات مطابقة",
+      "removeTag": "إزالة {{label}}",
+      "listCount": "{{count}} بنود",
+      "moreChips": "+{{count}}"
+    },
     "archivedFilter": {
       "active": "النشطة فقط",
       "all": "جميع السجلات",

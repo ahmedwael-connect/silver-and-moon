@@ -136,6 +136,9 @@ function validateWizardValues(
       case "many_to_one":
         result = validateUuid(raw);
         break;
+      case "one_to_many":
+      case "many_to_many":
+        continue;
     }
 
     if (!result.ok) {

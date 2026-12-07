@@ -77,6 +77,12 @@ export function recordToFormValues(
           values[field.apiName] = String(raw);
         }
         break;
+      case "one_to_many":
+        values[field.apiName] = Array.isArray(raw) ? JSON.stringify({ initialRows: raw }) : "";
+        break;
+      case "many_to_many":
+        values[field.apiName] = Array.isArray(raw) ? JSON.stringify(raw) : "";
+        break;
     }
   }
   return values;
@@ -253,6 +259,10 @@ export function buildFormSchema(
           }
           return;
         }
+
+        case "one_to_many":
+        case "many_to_many":
+          return;
       }
     });
   }
@@ -282,6 +292,31 @@ function formValueToApiValue(field: CatalogField, rawVal: string): unknown {
       const check = localInputToUtcIso(rawVal);
       return check.ok ? check.value : rawVal;
     }
+    case "one_to_many": {
+      try {
+        const parsed = JSON.parse(rawVal) as { diff?: Record<string, unknown> };
+        return parsed.diff ?? {};
+      } catch {
+        return {};
+      }
+    }
+    case "many_to_many": {
+      try {
+        const parsed = JSON.parse(rawVal) as unknown;
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+          .map((item) =>
+            typeof item === "string"
+              ? item
+              : typeof item === "object" && item !== null && "id" in item
+                ? String((item as { id: unknown }).id)
+                : "",
+          )
+          .filter((id) => id.length > 0);
+      } catch {
+        return [];
+      }
+    }
   }
 }
 
@@ -301,7 +336,17 @@ export function formValuesToCreatePayload(
     if (raw === "") {
       continue;
     }
-    payload[field.apiName] = formValueToApiValue(field, raw);
+    const apiVal = formValueToApiValue(field, raw);
+    if (
+      field.type === "one_to_many" &&
+      (typeof apiVal !== "object" || apiVal === null || Object.keys(apiVal).length === 0)
+    ) {
+      continue;
+    }
+    if (field.type === "many_to_many" && Array.isArray(apiVal) && apiVal.length === 0) {
+      continue;
+    }
+    payload[field.apiName] = apiVal;
   }
   return payload;
 }
@@ -329,8 +374,15 @@ export function formValuesToPatchPayload(
     if (current === initial) {
       continue;
     }
+    const apiVal = formValueToApiValue(field, current);
+    if (
+      field.type === "one_to_many" &&
+      (typeof apiVal !== "object" || apiVal === null || Object.keys(apiVal).length === 0)
+    ) {
+      continue;
+    }
     dirtyFields.push(field.apiName);
-    payload[field.apiName] = formValueToApiValue(field, current);
+    payload[field.apiName] = apiVal;
   }
 
   return { payload, dirtyFields };

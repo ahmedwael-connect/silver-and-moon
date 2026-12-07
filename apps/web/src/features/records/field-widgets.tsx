@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { localInputToUtcIso } from "./datetime";
 import { getRecordDisplayLabel } from "./display-field";
 import { shortenId } from "./format";
+import { ManyToManyTagsWidget } from "./ManyToManyTagsWidget";
+import { OneToManyTableWidget } from "./OneToManyTableWidget";
 
 export interface FieldWidgetProps {
   id: string;
@@ -405,4 +407,6 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
   },
 
   many_to_one: (props) => <RelationFormPicker {...props} />,
+  one_to_many: (props) => <OneToManyTableWidget {...props} />,
+  many_to_many: (props) => <ManyToManyTagsWidget {...props} />,
 };

@@ -1,4 +1,4 @@
-import type { ModelScope, OnDeleteAction } from "@erp/shared";
+import type { ModelScope, OnDeleteAction, RelationKind } from "@erp/shared";
 import {
   DummyDriver,
   Kysely,
@@ -12,9 +12,13 @@ import { MetadataError } from "./errors.js";
 import {
   fkCompanyConstraintName,
   fkConstraintName,
+  fkJunctionSourceName,
+  fkJunctionTargetName,
   ixCompanyIndexName,
   ixIndexName,
+  ixJunctionTargetName,
   physicalColumnName,
+  physicalJunctionTableName,
   physicalSchemaName,
   physicalTableName,
   SM_APP_USER_ROLE,
@@ -53,6 +57,7 @@ export interface DdlFieldPlanInput {
   required: boolean;
   unique: boolean;
   relation?: {
+    kind?: RelationKind;
     targetAppId: string;
     targetModelId: string;
     targetScope?: ModelScope;
@@ -129,6 +134,23 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
 
   for (const field of spec.fields) {
     assertHexId(field.id, "field");
+    if (field.sqlType === "") {
+      // Virtual / junction-backed relations (one_to_many, many_to_many) have no column on the parent table.
+      if (field.relation?.kind === "many_to_many") {
+        indexStatements.push(
+          ...planCreateJunctionTable({
+            appId: spec.appId,
+            modelId: spec.modelId,
+            fieldId: field.id,
+            sourceScope: spec.scope,
+            targetAppId: field.relation.targetAppId,
+            targetModelId: field.relation.targetModelId,
+            targetScope: field.relation.targetScope,
+          }),
+        );
+      }
+      continue;
+    }
     const colName = physicalColumnName(field.id);
     const colIdent = sql.id(colName);
     const notNullClause = field.required ? sql` NOT NULL` : sql``;
@@ -157,12 +179,21 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
 
       if (isCompositeCompanyFk) {
         const onDeleteClause =
-          field.relation.onDelete === "set_null" ? sql`SET NULL (${colIdent})` : sql`RESTRICT`;
+          field.relation.onDelete === "set_null"
+            ? sql`SET NULL (${colIdent})`
+            : field.relation.onDelete === "cascade"
+              ? sql`CASCADE`
+              : sql`RESTRICT`;
         tableConstraints.push(
           sql`CONSTRAINT ${sql.id(fkConstraintName(field.id))} FOREIGN KEY (${sql.id("company_id")}, ${colIdent}) REFERENCES ${targetTable} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE ${onDeleteClause}`,
         );
       } else {
-        const onDeleteSql = field.relation.onDelete === "set_null" ? "SET NULL" : "RESTRICT";
+        const onDeleteSql =
+          field.relation.onDelete === "set_null"
+            ? "SET NULL"
+            : field.relation.onDelete === "cascade"
+              ? "CASCADE"
+              : "RESTRICT";
         tableConstraints.push(
           sql`CONSTRAINT ${sql.id(fkConstraintName(field.id))} FOREIGN KEY (${colIdent}) REFERENCES ${targetTable} (${sql.id("id")}) ON DELETE ${sql.raw(onDeleteSql)}`,
         );
@@ -240,4 +271,126 @@ export function planCreateModel(spec: DdlModelPlanInput): DdlStatement[] {
     },
     ...postStatements,
   ];
+}
+
+export interface DdlJunctionPlanInput {
+  appId: string;
+  modelId: string;
+  fieldId: string;
+  sourceScope: ModelScope;
+  targetAppId: string;
+  targetModelId: string;
+  targetScope?: ModelScope;
+}
+
+export function planCreateJunctionTable(spec: DdlJunctionPlanInput): DdlStatement[] {
+  assertHexId(spec.appId, "app");
+  assertHexId(spec.modelId, "model");
+  assertHexId(spec.fieldId, "field");
+  assertHexId(spec.targetAppId, "targetApp");
+  assertHexId(spec.targetModelId, "targetModel");
+
+  const schemaName = physicalSchemaName(spec.appId);
+  const junctionName = physicalJunctionTableName(spec.fieldId);
+  const qualifiedJunction = sql`${sql.id(schemaName)}.${sql.id(junctionName)}`;
+  const sourceTable = sql`${sql.id(schemaName)}.${sql.id(physicalTableName(spec.modelId))}`;
+  const targetTable = sql`${sql.id(physicalSchemaName(spec.targetAppId))}.${sql.id(physicalTableName(spec.targetModelId))}`;
+
+  const columns: RawBuilder<unknown>[] = [];
+  if (spec.sourceScope === "company") {
+    columns.push(sql`${sql.id("company_id")} uuid NOT NULL`);
+  }
+  columns.push(sql`${sql.id("source_id")} uuid NOT NULL`);
+  columns.push(sql`${sql.id("target_id")} uuid NOT NULL`);
+
+  const constraints: RawBuilder<unknown>[] = [
+    sql`PRIMARY KEY (${sql.id("source_id")}, ${sql.id("target_id")})`,
+  ];
+
+  if (spec.sourceScope === "company") {
+    constraints.push(
+      sql`CONSTRAINT ${sql.id(fkJunctionSourceName(spec.fieldId))} FOREIGN KEY (${sql.id("company_id")}, ${sql.id("source_id")}) REFERENCES ${sourceTable} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE CASCADE`,
+    );
+  } else {
+    constraints.push(
+      sql`CONSTRAINT ${sql.id(fkJunctionSourceName(spec.fieldId))} FOREIGN KEY (${sql.id("source_id")}) REFERENCES ${sourceTable} (${sql.id("id")}) ON DELETE CASCADE`,
+    );
+  }
+
+  if (spec.sourceScope === "company" && spec.targetScope === "company") {
+    constraints.push(
+      sql`CONSTRAINT ${sql.id(fkJunctionTargetName(spec.fieldId))} FOREIGN KEY (${sql.id("company_id")}, ${sql.id("target_id")}) REFERENCES ${targetTable} (${sql.id("company_id")}, ${sql.id("id")}) ON DELETE CASCADE`,
+    );
+  } else {
+    constraints.push(
+      sql`CONSTRAINT ${sql.id(fkJunctionTargetName(spec.fieldId))} FOREIGN KEY (${sql.id("target_id")}) REFERENCES ${targetTable} (${sql.id("id")}) ON DELETE CASCADE`,
+    );
+  }
+
+  const compiledTable =
+    sql`CREATE TABLE ${qualifiedJunction} (${sql.join([...columns, ...constraints], sql`, `)})`.compile(
+      ddlCompilerDb,
+    );
+
+  const idxName = ixJunctionTargetName(spec.fieldId);
+  const compiledIdx =
+    sql`CREATE INDEX ${sql.id(idxName)} ON ${qualifiedJunction} (${sql.id("target_id")})`.compile(
+      ddlCompilerDb,
+    );
+
+  const compiledGrant =
+    sql`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE ${qualifiedJunction} TO ${sql.id(SM_APP_USER_ROLE)}`.compile(
+      ddlCompilerDb,
+    );
+
+  const statements: DdlStatement[] = [
+    {
+      kind: "create_table",
+      sql: compiledTable.sql,
+      description: `Create junction table ${schemaName}.${junctionName}`,
+    },
+    {
+      kind: "create_index",
+      sql: compiledIdx.sql,
+      description: `Create index ${idxName} on ${schemaName}.${junctionName}`,
+    },
+    {
+      kind: "grant",
+      sql: compiledGrant.sql,
+      description: `Grant DML on ${schemaName}.${junctionName} to ${SM_APP_USER_ROLE}`,
+    },
+  ];
+
+  if (spec.sourceScope === "company") {
+    const compiledEnableRls =
+      sql`ALTER TABLE ${qualifiedJunction} ENABLE ROW LEVEL SECURITY`.compile(ddlCompilerDb);
+    const compiledForceRls = sql`ALTER TABLE ${qualifiedJunction} FORCE ROW LEVEL SECURITY`.compile(
+      ddlCompilerDb,
+    );
+    const compiledPolicy = sql`CREATE POLICY ${sql.id(
+      SM_COMPANY_ISOLATION_POLICY,
+    )} ON ${qualifiedJunction} USING (${sql.id("company_id")} = NULLIF(current_setting('app.current_company_id', true), '')::uuid) WITH CHECK (${sql.id("company_id")} = NULLIF(current_setting('app.current_company_id', true), '')::uuid)`.compile(
+      ddlCompilerDb,
+    );
+
+    statements.push(
+      {
+        kind: "rls",
+        sql: compiledEnableRls.sql,
+        description: `Enable RLS on ${schemaName}.${junctionName}`,
+      },
+      {
+        kind: "rls",
+        sql: compiledForceRls.sql,
+        description: `Force RLS on ${schemaName}.${junctionName}`,
+      },
+      {
+        kind: "rls",
+        sql: compiledPolicy.sql,
+        description: `Create policy ${SM_COMPANY_ISOLATION_POLICY} on ${schemaName}.${junctionName}`,
+      },
+    );
+  }
+
+  return statements;
 }

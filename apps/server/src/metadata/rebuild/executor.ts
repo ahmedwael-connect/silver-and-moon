@@ -10,7 +10,7 @@ import { CompiledQuery, sql } from "kysely";
 import type { DbClient } from "../../db/client.js";
 import { MetadataError } from "../errors.js";
 import { verifyFieldSequences } from "../field-types.js";
-import { generateId, physicalColumnName } from "../ids.js";
+import { generateId, physicalColumnName, physicalJunctionTableName } from "../ids.js";
 import {
   type DbExecutor,
   getModelWithFields,
@@ -256,6 +256,10 @@ export async function applyModelChangeInTrx(
               ? modelId
               : (f.validated.relation?.targetModelId ?? ""),
           onDelete: f.validated.relation?.onDelete ?? "restrict",
+          kind: f.validated.relation?.kind ?? "many_to_one",
+          inverseFieldId: f.validated.relation?.inverseFieldId ?? null,
+          junctionTable:
+            f.validated.relation?.kind === "many_to_many" ? physicalJunctionTableName(f.id) : null,
         })),
     );
 
@@ -311,7 +315,12 @@ export async function applyModelChangeInTrx(
           kind: "field",
           modelId,
           fieldId: op.field.id,
-          physicalName: archiveColumnName(op.field.id, targetRevision),
+          physicalName:
+            op.field.type === "one_to_many"
+              ? ""
+              : op.field.type === "many_to_many"
+                ? `zm_j_${op.field.id}_${targetRevision}`
+                : archiveColumnName(op.field.id, targetRevision),
           originalType: op.field.type,
           reason: "drop_field",
           revision: targetRevision,

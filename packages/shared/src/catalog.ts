@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CatalogActionSchema } from "./actions.js";
-import { FieldTypeSchema, ModelScopeSchema } from "./metadata.js";
+import { FieldTypeSchema, ModelScopeSchema, RelationKindSchema } from "./metadata.js";
 import { CatalogPrintTemplateSchema } from "./print-templates.js";
 import { CatalogUiRuleSchema } from "./rules.js";
 import { CatalogWizardSchema } from "./wizards.js";
@@ -18,6 +18,10 @@ export const CatalogRelationSchema = z.object({
   app: z.string(),
   model: z.string(),
   targetReadable: z.boolean(),
+  kind: RelationKindSchema.optional(),
+  inverseField: z.string().optional(),
+  columns: z.array(z.string()).optional(),
+  sumColumns: z.array(z.string()).optional(),
 });
 export type CatalogRelation = z.infer<typeof CatalogRelationSchema>;
 

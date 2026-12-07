@@ -205,6 +205,8 @@ export function getRegisteredConversionPairs(): Record<FieldType, FieldType[]> {
     datetime: [],
     select: [],
     many_to_one: [],
+    one_to_many: [],
+    many_to_many: [],
   };
   for (const key of Object.keys(CONVERSION_REGISTRY) as ConversionKey[]) {
     const [from, to] = key.split("->") as [FieldType, FieldType];

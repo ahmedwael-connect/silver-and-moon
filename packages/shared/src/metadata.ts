@@ -9,12 +9,18 @@ export const FIELD_TYPES = [
   "datetime",
   "select",
   "many_to_one",
+  "one_to_many",
+  "many_to_many",
 ] as const;
 
 export const FieldTypeSchema = z.enum(FIELD_TYPES);
 export type FieldType = z.infer<typeof FieldTypeSchema>;
 
-export const ON_DELETE_ACTIONS = ["restrict", "set_null"] as const;
+export const RELATION_KINDS = ["many_to_one", "one_to_many", "many_to_many"] as const;
+export const RelationKindSchema = z.enum(RELATION_KINDS);
+export type RelationKind = z.infer<typeof RelationKindSchema>;
+
+export const ON_DELETE_ACTIONS = ["restrict", "set_null", "cascade"] as const;
 export const OnDeleteSchema = z.enum(ON_DELETE_ACTIONS);
 export type OnDeleteAction = z.infer<typeof OnDeleteSchema>;
 
@@ -88,6 +94,9 @@ export interface RelationDto {
   fieldId: string;
   targetModelId: string;
   onDelete: OnDeleteAction;
+  kind?: RelationKind;
+  inverseFieldId?: string | null;
+  junctionTable?: string | null;
   targetModelApiName?: string;
   targetModelLabel?: string;
   targetAppApiName?: string;
@@ -164,6 +173,7 @@ export interface DriftDiscrepancy {
     | "fk_company_scope_mismatch"
     | "missing_fk_index"
     | "missing_user_index"
+    | "missing_junction_table"
     | "missing_rls"
     | "missing_force_rls"
     | "invalid_setting_reference";
@@ -223,6 +233,9 @@ export const RelationDtoSchema = z.object({
   fieldId: z.string(),
   targetModelId: z.string(),
   onDelete: OnDeleteSchema,
+  kind: RelationKindSchema.optional(),
+  inverseFieldId: z.string().nullable().optional(),
+  junctionTable: z.string().nullable().optional(),
   targetModelApiName: z.string().optional(),
   targetModelLabel: z.string().optional(),
   targetAppApiName: z.string().optional(),
@@ -275,6 +288,7 @@ export const DriftDiscrepancySchema = z.object({
     "fk_company_scope_mismatch",
     "missing_fk_index",
     "missing_user_index",
+    "missing_junction_table",
     "missing_rls",
     "missing_force_rls",
     "invalid_setting_reference",

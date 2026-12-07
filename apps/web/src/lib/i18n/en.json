@@ -320,7 +320,9 @@
         "date": "Date",
         "datetime": "Date & time",
         "select": "Select",
-        "many_to_one": "Relation (many-to-one)"
+        "many_to_one": "Relation (many-to-one)",
+        "one_to_many": "Lines table (one-to-many)",
+        "many_to_many": "Tags (many-to-many)"
       },
       "hints": {
         "text": "Single-line text value",
@@ -330,7 +332,9 @@
         "date": "Calendar date without time",
         "datetime": "Exact date and time with timezone",
         "select": "Fixed list of named options",
-        "many_to_one": "Points to a record of another model"
+        "many_to_one": "Points to a record of another model",
+        "one_to_many": "Inline editable child lines saved with this record",
+        "many_to_many": "Multi-select tags linked via a junction table"
       },
       "decimal": {
         "precision": "Precision (total digits, 1–38)",
@@ -351,7 +355,12 @@
         "onDeleteLabel": "When target record is deleted",
         "onDeleteRestrict": "Restrict (block delete while referenced)",
         "onDeleteSetNull": "Set null (clear reference)",
-        "setNullRequiredNote": "Set null is unavailable when the field is required."
+        "onDeleteCascade": "Cascade (delete child records with parent)",
+        "setNullRequiredNote": "Set null is unavailable when the field is required.",
+        "inverseFieldLabel": "Inverse link field on child model",
+        "selectInverseField": "Select inverse field...",
+        "visibleColumnsLabel": "Visible columns",
+        "sumColumnsLabel": "Footer total columns"
       },
       "errors": {
         "labelRequired": "Label is required.",
@@ -365,6 +374,7 @@
         "selectOptionIncomplete": "Every option needs both a value and a label.",
         "selectValueDuplicate": "Option values must be unique.",
         "relationTargetRequired": "Choose a target model.",
+        "inverseFieldRequired": "Choose an inverse link field on the target model.",
         "relationSharedToCompany": "A shared model cannot reference a per-company model.",
         "relationSetNullRequired": "A required relation cannot use Set null on delete.",
         "defaultAndSequenceConflict": "A field cannot have both a default value and an auto-sequence."
@@ -1868,6 +1878,20 @@
     "restoring": "Restoring...",
     "restoredToast": "Record restored.",
     "archivedFilterLabel": "Filter by archive status",
+    "relations": {
+      "linesRegionLabel": "{{label}} lines table",
+      "actionsColumn": "Actions",
+      "emptyLines": "No lines yet. Click Add line to begin.",
+      "addLine": "Add line",
+      "removeLine": "Remove line {{index}}",
+      "total": "Total",
+      "targetUnavailable": "Related model is not accessible.",
+      "addTagsPlaceholder": "Search to add tags...",
+      "noTagsAvailable": "No matching records",
+      "removeTag": "Remove {{label}}",
+      "listCount": "{{count}} lines",
+      "moreChips": "+{{count}}"
+    },
     "archivedFilter": {
       "active": "Active only",
       "all": "All records",

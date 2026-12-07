@@ -43,5 +43,21 @@ export function uqCidConstraintName(modelId: string): string {
   return `uq_cid_${modelId}`;
 }
 
+export function physicalJunctionTableName(fieldId: string): string {
+  return `j_${fieldId}`;
+}
+
+export function fkJunctionSourceName(fieldId: string): string {
+  return `fk_js_${fieldId}`;
+}
+
+export function fkJunctionTargetName(fieldId: string): string {
+  return `fk_jt_${fieldId}`;
+}
+
+export function ixJunctionTargetName(fieldId: string): string {
+  return `ix_jt_${fieldId}`;
+}
+
 export const SM_APP_USER_ROLE = "sm_app_user";
 export const SM_COMPANY_ISOLATION_POLICY = "sm_company_isolation";

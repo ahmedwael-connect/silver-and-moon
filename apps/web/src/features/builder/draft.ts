@@ -35,6 +35,9 @@ export interface DraftField {
   selectOptions: DraftSelectOption[];
   targetModelId: string;
   onDelete: OnDeleteAction;
+  inverseFieldId?: string;
+  columns?: string[];
+  sumColumns?: string[];
   defaultValue?: string | number | boolean | null;
   sequenceId?: string;
 }
@@ -148,6 +151,31 @@ export function validateDraftField(
     }
   }
 
+  if (field.type === "one_to_many") {
+    if (field.targetModelId.trim().length === 0) {
+      errors.targetModelId = t("builder.fieldEditor.errors.relationTargetRequired");
+    } else if (ctx.modelScope === "shared") {
+      const targetScope = ctx.targetScopeByModelId?.get(field.targetModelId);
+      if (targetScope === "company") {
+        errors.targetModelId = t("builder.fieldEditor.errors.relationSharedToCompany");
+      }
+    }
+    if (!field.inverseFieldId || field.inverseFieldId.trim().length === 0) {
+      errors.inverseFieldId = t("builder.fieldEditor.errors.inverseFieldRequired");
+    }
+  }
+
+  if (field.type === "many_to_many") {
+    if (field.targetModelId.trim().length === 0) {
+      errors.targetModelId = t("builder.fieldEditor.errors.relationTargetRequired");
+    } else if (ctx.modelScope === "shared") {
+      const targetScope = ctx.targetScopeByModelId?.get(field.targetModelId);
+      if (targetScope === "company") {
+        errors.targetModelId = t("builder.fieldEditor.errors.relationSharedToCompany");
+      }
+    }
+  }
+
   if (
     field.type === "text" &&
     field.sequenceId &&
@@ -172,6 +200,8 @@ export function parseDraftDefaultValue(
 ): { ok: true; value: string | number | boolean | undefined } | { ok: false; message: string } {
   if (
     field.type === "many_to_one" ||
+    field.type === "one_to_many" ||
+    field.type === "many_to_many" ||
     field.defaultValue === undefined ||
     field.defaultValue === null ||
     field.defaultValue === ""
@@ -238,6 +268,17 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
     config = {
       targetModelId: field.targetModelId,
       onDelete: field.onDelete,
+    };
+  } else if (field.type === "one_to_many") {
+    config = {
+      targetModelId: field.targetModelId,
+      inverseFieldId: field.inverseFieldId ?? "",
+      ...(field.columns && field.columns.length > 0 ? { columns: field.columns } : {}),
+      ...(field.sumColumns && field.sumColumns.length > 0 ? { sumColumns: field.sumColumns } : {}),
+    };
+  } else if (field.type === "many_to_many") {
+    config = {
+      targetModelId: field.targetModelId,
     };
   }
 

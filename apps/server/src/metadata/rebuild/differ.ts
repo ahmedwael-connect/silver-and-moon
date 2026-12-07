@@ -275,7 +275,17 @@ export function diffModel(
         ? desiredField.validated.config.sequenceId
         : null;
 
-    if (oldDefault !== newDefault || oldSeq !== newSeq) {
+    const oldColumns = JSON.stringify(currentField.config.columns ?? null);
+    const newColumns = JSON.stringify(desiredField.validated.config.columns ?? null);
+    const oldSumColumns = JSON.stringify(currentField.config.sumColumns ?? null);
+    const newSumColumns = JSON.stringify(desiredField.validated.config.sumColumns ?? null);
+
+    if (
+      oldDefault !== newDefault ||
+      oldSeq !== newSeq ||
+      oldColumns !== newColumns ||
+      oldSumColumns !== newSumColumns
+    ) {
       operations.push({
         kind: "change_field_defaults",
         fieldId: currentField.id,

@@ -181,6 +181,8 @@ export class CatalogService {
         "f.config",
         "f.position",
         "r.target_model_id",
+        "r.kind as relation_kind",
+        "r.inverse_field_id",
       ])
       .where("f.status", "=", "active")
       .orderBy("f.position", "asc")
@@ -237,6 +239,7 @@ export class CatalogService {
       }
     }
 
+    const fieldApiNameById = new Map(activeFields.map((f) => [f.id, f.api_name]));
     const fieldsByModel = new Map<string, CatalogField[]>();
     const fieldMetaByModel = new Map<string, Map<string, { apiName: string; type: string }>>();
     for (const f of activeFields) {
@@ -275,6 +278,24 @@ export class CatalogService {
                 app: targetInfo.appApiName,
                 model: targetInfo.modelApiName,
                 targetReadable: readableModelIds.has(f.target_model_id),
+                ...(f.relation_kind && f.relation_kind !== "many_to_one"
+                  ? { kind: f.relation_kind }
+                  : {}),
+                ...(f.inverse_field_id && fieldApiNameById.has(f.inverse_field_id)
+                  ? { inverseField: fieldApiNameById.get(f.inverse_field_id) }
+                  : {}),
+                ...(f.type === "one_to_many" && Array.isArray(f.config.columns)
+                  ? {
+                      columns: f.config.columns.filter((c): c is string => typeof c === "string"),
+                    }
+                  : {}),
+                ...(f.type === "one_to_many" && Array.isArray(f.config.sumColumns)
+                  ? {
+                      sumColumns: f.config.sumColumns.filter(
+                        (c): c is string => typeof c === "string",
+                      ),
+                    }
+                  : {}),
               },
             }
           : {}),

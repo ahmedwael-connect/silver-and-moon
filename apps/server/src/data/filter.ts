@@ -9,7 +9,7 @@ import {
 } from "@erp/shared";
 import { DataError } from "./errors.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
-import type { ModelRuntime, RuntimeField } from "./runtime.js";
+import { isPhysicalField, type ModelRuntime, type RuntimeField } from "./runtime.js";
 
 export const MAX_FILTER_DEPTH = 5;
 export const MAX_FILTER_NODES = 50;
@@ -390,7 +390,7 @@ export function parseSort(runtime: ModelRuntime, rawSort: string | undefined): S
     }
 
     const field = runtime.fieldsByApiName.get(fieldName);
-    if (!field) {
+    if (!field || !isPhysicalField(field)) {
       throw new DataError("INVALID_QUERY", `Unknown sort field "${fieldName}"`);
     }
     keys.push({ physicalColumn: field.physicalColumn, direction });

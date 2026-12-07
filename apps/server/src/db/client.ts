@@ -75,6 +75,9 @@ export interface SysRelationsTable {
   field_id: string;
   target_model_id: string;
   on_delete: OnDeleteAction;
+  kind: Generated<import("@erp/shared").RelationKind>;
+  inverse_field_id: string | null;
+  junction_table: string | null;
 }
 
 export interface SysArchivesTable {

@@ -22,10 +22,15 @@ import { getTrustedPublicKeys, verifySmappPackageSignature } from "./crypto.js";
 import { PackageError } from "./errors.js";
 import { evaluateLicenseToken } from "./licenses.js";
 
+function isRelationFieldType(type: string): boolean {
+  return type === "many_to_one" || type === "one_to_many" || type === "many_to_many";
+}
+
 function buildDesiredFieldConfig(
   field: SmappField,
   sequenceNameToId: ReadonlyMap<string, string>,
   resolvedTargetModelId?: string,
+  resolvedInverseFieldId?: string,
 ): Record<string, unknown> {
   const base: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(field.config)) {
@@ -43,6 +48,21 @@ function buildDesiredFieldConfig(
       ...base,
       ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
       onDelete: field.relation.onDelete,
+    };
+  }
+  if (field.type === "many_to_many" && field.relation) {
+    return {
+      ...base,
+      ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
+    };
+  }
+  if (field.type === "one_to_many" && field.relation) {
+    return {
+      ...base,
+      ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
+      ...(resolvedInverseFieldId ? { inverseFieldId: resolvedInverseFieldId } : {}),
+      ...(field.relation.columns ? { columns: field.relation.columns } : {}),
+      ...(field.relation.sumColumns ? { sumColumns: field.relation.sumColumns } : {}),
     };
   }
   return base;
@@ -351,7 +371,7 @@ export async function planAppPackage(
       }
 
       let targetModelId: string | undefined;
-      if (incomingField.type === "many_to_one" && incomingField.relation) {
+      if (isRelationFieldType(incomingField.type) && incomingField.relation) {
         const target = modelLookupByAppAndName.get(
           `${incomingField.relation.targetAppApiName}.${incomingField.relation.targetModelApiName}`,
         );
@@ -371,6 +391,22 @@ export async function planAppPackage(
         }
       }
 
+      let inverseFieldId: string | undefined;
+      if (
+        incomingField.type === "one_to_many" &&
+        targetModelId &&
+        incomingField.relation?.inverseFieldApiName
+      ) {
+        const inv = await db
+          .selectFrom("_sys_fields")
+          .select("id")
+          .where("model_id", "=", targetModelId)
+          .where("api_name", "=", incomingField.relation.inverseFieldApiName)
+          .where("status", "=", "active")
+          .executeTakeFirst();
+        inverseFieldId = inv?.id;
+      }
+
       desiredFields.push({
         id: existingField.id,
         apiName: incomingField.apiName,
@@ -378,7 +414,12 @@ export async function planAppPackage(
         type: incomingField.type,
         required: incomingField.required,
         unique: incomingField.unique,
-        config: buildDesiredFieldConfig(incomingField, sequenceNameToId, targetModelId),
+        config: buildDesiredFieldConfig(
+          incomingField,
+          sequenceNameToId,
+          targetModelId,
+          inverseFieldId,
+        ),
       });
     }
 
@@ -389,7 +430,7 @@ export async function planAppPackage(
       }
       newFieldCount += 1;
 
-      if (incomingField.type === "many_to_one" && incomingField.relation) {
+      if (isRelationFieldType(incomingField.type) && incomingField.relation) {
         const target = modelLookupByAppAndName.get(
           `${incomingField.relation.targetAppApiName}.${incomingField.relation.targetModelApiName}`,
         );
@@ -403,6 +444,27 @@ export async function planAppPackage(
           }
           continue;
         }
+        let inverseFieldId: string | undefined;
+        if (incomingField.type === "one_to_many") {
+          if (incomingField.relation.inverseFieldApiName) {
+            const inv = await db
+              .selectFrom("_sys_fields")
+              .select("id")
+              .where("model_id", "=", target.id)
+              .where("api_name", "=", incomingField.relation.inverseFieldApiName)
+              .where("status", "=", "active")
+              .executeTakeFirst();
+            inverseFieldId = inv?.id;
+          }
+          if (!inverseFieldId) {
+            deferredNewRelationSteps.push({
+              op: "add_field",
+              class: "safe",
+              description: `Add one_to_many field "${incomingField.apiName}" -> "${incomingField.relation.targetModelApiName}"`,
+            });
+            continue;
+          }
+        }
         desiredFields.push({
           clientKey: `pkg_${incomingField.apiName}`,
           apiName: incomingField.apiName,
@@ -410,7 +472,12 @@ export async function planAppPackage(
           type: incomingField.type,
           required: incomingField.required,
           unique: incomingField.unique,
-          config: buildDesiredFieldConfig(incomingField, sequenceNameToId, target.id),
+          config: buildDesiredFieldConfig(
+            incomingField,
+            sequenceNameToId,
+            target.id,
+            inverseFieldId,
+          ),
         });
         continue;
       }

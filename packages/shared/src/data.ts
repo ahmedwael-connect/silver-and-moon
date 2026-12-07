@@ -57,6 +57,8 @@ export const FILTER_OPERATORS_BY_FIELD_TYPE: Record<FieldType, readonly FilterOp
   datetime: ORDERED_FILTER_OPERATORS,
   select: COMMON_FILTER_OPERATORS,
   many_to_one: COMMON_FILTER_OPERATORS,
+  one_to_many: [],
+  many_to_many: [],
 };
 
 export const SYSTEM_COLUMN_NAMES = [
@@ -102,6 +104,8 @@ export const UI_FILTER_OPERATORS_BY_FIELD_TYPE: Record<FieldType, readonly UiFil
   datetime: ["lt", "gt", "is_empty", "is_not_empty"],
   select: ["eq", "ne", "is_empty", "is_not_empty"],
   many_to_one: ["eq", "ne", "is_empty", "is_not_empty"],
+  one_to_many: [],
+  many_to_many: [],
 };
 
 export const UI_SYSTEM_COLUMN_NAMES = ["createdAt", "updatedAt", "createdBy", "updatedBy"] as const;

@@ -247,12 +247,15 @@ export function FieldEditorDialog({
             <select
               id="field-editor-type"
               value={draft.type}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextType = e.target.value as FieldType;
+                const isVirtual = nextType === "one_to_many" || nextType === "many_to_many";
                 setDraft((prev) => ({
                   ...prev,
-                  type: e.target.value as FieldType,
-                }))
-              }
+                  type: nextType,
+                  ...(isVirtual ? { required: false, unique: false } : {}),
+                }));
+              }}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {FIELD_TYPES.map((ft) => {
@@ -281,6 +284,7 @@ export function FieldEditorDialog({
                 id="field-editor-required"
                 type="checkbox"
                 checked={draft.required}
+                disabled={draft.type === "one_to_many" || draft.type === "many_to_many"}
                 onChange={(e) =>
                   setDraft((prev) => ({
                     ...prev,
@@ -297,6 +301,7 @@ export function FieldEditorDialog({
                 id="field-editor-unique"
                 type="checkbox"
                 checked={draft.unique}
+                disabled={draft.type === "one_to_many" || draft.type === "many_to_many"}
                 onChange={(e) =>
                   setDraft((prev) => ({
                     ...prev,

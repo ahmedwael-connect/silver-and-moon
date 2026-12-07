@@ -70,3 +70,4 @@
   - **Deferred from M7.5l:** Dedicated webhook delivery attempt log viewer & dead-letter replay UI (existing `/settings/jobs` covers job inspection), per-model/fine-grained API key ACL overrides beyond `read`/`write` scopes, and an interactive "Try it out" request runner inside the OpenAPI Docs tab.
   - **Deferred from M8b:** Online license activation server, key-revocation CRLs, and standalone cross-app extension packages (in-app additive `package_managed = false` extensions are supported in M8b).
   - **Deferred from M9a/M9b:** Additional official starter apps (`Purchasing`, Egyptian Tax Authority e-invoicing integration) — deferred to `M10`+.
+  - **Deferred from M12:** Filtering/sorting directly on virtual `one_to_many` / `many_to_many` fields in list views and upgrading starter `.smapp` packages (`sales`, `accounting`) to use `one_to_many` inline tables — deferred to `M13`+.

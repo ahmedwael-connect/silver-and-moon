@@ -196,4 +196,38 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
       return raw === null || raw === undefined ? null : String(raw);
     },
   },
+
+  one_to_many: {
+    type: "one_to_many",
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.one_to_many,
+    validateInput() {
+      return null;
+    },
+    toDb() {
+      return null;
+    },
+    selectExpr() {
+      return "";
+    },
+    fromDb() {
+      return null;
+    },
+  },
+
+  many_to_many: {
+    type: "many_to_many",
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.many_to_many,
+    validateInput() {
+      return null;
+    },
+    toDb() {
+      return null;
+    },
+    selectExpr() {
+      return "";
+    },
+    fromDb() {
+      return null;
+    },
+  },
 };

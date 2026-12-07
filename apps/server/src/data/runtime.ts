@@ -3,12 +3,13 @@ import type {
   FieldType,
   ModelScope,
   OnDeleteAction,
+  RelationKind,
   WorkflowTransition,
 } from "@erp/shared";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "../metadata/ids.js";
 import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
 
-const GENERATED_PHYSICAL_IDENTIFIER_RE = /^[amfz]_[0-9a-f]{16}(_[0-9]+)?$/;
+const GENERATED_PHYSICAL_IDENTIFIER_RE = /^[amfzj]_[0-9a-f]{16}(_[0-9]+)?$/;
 const ALLOWED_SYSTEM_COLUMNS = new Set([
   "id",
   "company_id",
@@ -29,6 +30,13 @@ export interface RuntimeRelation {
   fieldId: string;
   targetModelId: string;
   onDelete: OnDeleteAction;
+  kind?: RelationKind;
+  inverseFieldId?: string | null;
+  junctionTable?: string | null;
+}
+
+export function isPhysicalField(field: Pick<RuntimeField, "type">): boolean {
+  return field.type !== "one_to_many" && field.type !== "many_to_many";
 }
 
 export interface RuntimeField {
@@ -61,6 +69,7 @@ export interface ModelRuntime {
   scope: ModelScope;
   revision: number;
   softDelete: boolean;
+  displayFieldId: string | null;
   workflow: RuntimeWorkflow | null;
   physicalSchema: string;
   physicalTable: string;
@@ -80,7 +89,7 @@ function toRuntimeField(field: FieldDto): RuntimeField {
     unique: field.unique,
     config: field.config,
     position: field.position,
-    physicalColumn: physicalColumnName(field.id),
+    physicalColumn: isPhysicalField(field) ? physicalColumnName(field.id) : "",
     ...(field.relation ? { relation: field.relation } : {}),
   };
 }
@@ -166,9 +175,11 @@ export class ModelRuntimeCache {
     const fieldsById = new Map<string, RuntimeField>();
 
     for (const f of fields) {
-      assertPhysicalIdentifier(f.physicalColumn);
+      if (isPhysicalField(f)) {
+        assertPhysicalIdentifier(f.physicalColumn);
+        fieldsByPhysicalColumn.set(f.physicalColumn, f);
+      }
       fieldsByApiName.set(f.apiName, f);
-      fieldsByPhysicalColumn.set(f.physicalColumn, f);
       fieldsById.set(f.id, f);
     }
 
@@ -205,6 +216,7 @@ export class ModelRuntimeCache {
       scope: full.scope,
       revision: full.revision,
       softDelete: Boolean(full.settings?.softDelete),
+      displayFieldId: full.settings?.displayFieldId ?? null,
       workflow,
       physicalSchema,
       physicalTable,

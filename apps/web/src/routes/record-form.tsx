@@ -1005,9 +1005,13 @@ function RecordFormEditor({
               key={field.apiName}
               data-testid={`field-container-${field.apiName}`}
               className={
-                isHighlighted
-                  ? "space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
-                  : "space-y-1.5"
+                field.type === "one_to_many"
+                  ? isHighlighted
+                    ? "md:col-span-2 space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
+                    : "md:col-span-2 space-y-1.5"
+                  : isHighlighted
+                    ? "space-y-1.5 rounded-md p-2 -m-2 ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20"
+                    : "space-y-1.5"
               }
             >
               <Label htmlFor={inputId} className="flex items-center gap-1">

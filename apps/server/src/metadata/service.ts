@@ -17,7 +17,7 @@ import {
 } from "./ddl.js";
 import { MetadataError } from "./errors.js";
 import { validateFieldDefinition, verifyFieldSequences } from "./field-types.js";
-import { generateId } from "./ids.js";
+import { generateId, physicalJunctionTableName } from "./ids.js";
 import { validateApiName } from "./names.js";
 import {
   type DbExecutor,
@@ -237,7 +237,41 @@ export class MetadataService {
             targetScope = targetModel.scope;
           }
 
+          let junctionTable: string | null = null;
+          let inverseFieldId: string | null = null;
+
+          if (item.validated.relation.kind === "one_to_many") {
+            inverseFieldId = item.validated.relation.inverseFieldId ?? null;
+            if (!inverseFieldId) {
+              throw new MetadataError(
+                "INVALID_FIELD_CONFIG",
+                `one_to_many field "${item.input.apiName}" requires inverseFieldId`,
+              );
+            }
+            const invField = await trx
+              .selectFrom("_sys_fields as f")
+              .innerJoin("_sys_relations as r", "r.field_id", "f.id")
+              .select(["f.id", "f.type", "r.target_model_id"])
+              .where("f.id", "=", inverseFieldId)
+              .where("f.model_id", "=", targetModelId)
+              .where("f.status", "=", "active")
+              .executeTakeFirst();
+            if (
+              !invField ||
+              invField.type !== "many_to_one" ||
+              invField.target_model_id !== modelId
+            ) {
+              throw new MetadataError(
+                "INVALID_FIELD_CONFIG",
+                `inverseFieldId "${inverseFieldId}" must be an active many_to_one field on target model targeting this model`,
+              );
+            }
+          } else if (item.validated.relation.kind === "many_to_many") {
+            junctionTable = physicalJunctionTableName(item.id);
+          }
+
           resolvedRelation = {
+            kind: item.validated.relation.kind,
             targetAppId,
             targetModelId,
             targetScope,
@@ -248,6 +282,9 @@ export class MetadataService {
             fieldId: item.id,
             targetModelId,
             onDelete: item.validated.relation.onDelete,
+            kind: item.validated.relation.kind,
+            inverseFieldId,
+            junctionTable,
           });
         }
 

@@ -16,6 +16,8 @@ export const FIELD_CONVERSIONS: Record<FieldType, readonly FieldType[]> = {
   datetime: ["date"],
   select: ["text"],
   many_to_one: [],
+  one_to_many: [],
+  many_to_many: [],
 };
 
 export const PLAN_BLOCKED_CODES = [
