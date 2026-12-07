@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { CatalogActionSchema } from "./actions.js";
-import { FieldTypeSchema, ModelScopeSchema, RelationKindSchema } from "./metadata.js";
+import {
+  AppIconConfigSchema,
+  FieldTypeSchema,
+  ModelScopeSchema,
+  RelationKindSchema,
+} from "./metadata.js";
 import { CatalogPrintTemplateSchema } from "./print-templates.js";
 import { CatalogUiRuleSchema } from "./rules.js";
 import { CatalogWizardSchema } from "./wizards.js";
@@ -83,6 +88,7 @@ export type CatalogModel = z.infer<typeof CatalogModelSchema>;
 export const CatalogAppSchema = z.object({
   apiName: z.string(),
   label: z.string(),
+  iconConfig: AppIconConfigSchema.nullable().optional(),
   models: z.array(CatalogModelSchema),
   wizards: z.array(CatalogWizardSchema).optional(),
 });

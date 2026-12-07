@@ -1,5 +1,6 @@
 import {
   type AppDto,
+  type AppIconConfig,
   type ChangeLogEntryDto,
   type FieldDto,
   type FieldType,
@@ -20,6 +21,7 @@ import { type Kysely, sql } from "kysely";
 import { parseAdminChangeLogQuery } from "../auth/admin-query.js";
 import type { Database } from "../db/client.js";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "./ids.js";
+import { parseStoredIconConfig } from "./app-icon.js";
 
 export type DbExecutor = Kysely<Database>;
 
@@ -28,6 +30,7 @@ export interface InsertAppParams {
   apiName: string;
   label: string;
   version?: string;
+  iconConfig?: AppIconConfig | null;
 }
 
 export interface InsertModelParams {
@@ -65,6 +68,7 @@ function toAppDto(row: {
   api_name: string;
   label: string;
   version: string;
+  icon_config?: unknown;
   is_locked?: boolean;
   publisher_key_id?: string | null;
   publisher_name?: string | null;
@@ -77,6 +81,7 @@ function toAppDto(row: {
     label: row.label,
     version: row.version,
     physicalSchema: physicalSchemaName(row.id),
+    iconConfig: parseStoredIconConfig(row.icon_config),
     isLocked: row.is_locked ?? false,
     publisherKeyId: row.publisher_key_id ?? null,
     publisherName: row.publisher_name ?? null,
@@ -134,6 +139,7 @@ export async function insertApp(db: DbExecutor, params: InsertAppParams): Promis
       api_name: params.apiName,
       label: params.label,
       ...(params.version !== undefined ? { version: params.version } : {}),
+      ...(params.iconConfig !== undefined ? { icon_config: params.iconConfig } : {}),
     })
     .returningAll()
     .executeTakeFirstOrThrow();
@@ -459,6 +465,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
         "id",
         "api_name",
         "label",
+        "icon_config",
         "is_locked",
         "publisher_key_id",
         "publisher_name",
@@ -516,6 +523,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
       id: app.id,
       apiName: app.api_name,
       label: app.label,
+      iconConfig: parseStoredIconConfig(app.icon_config),
       isLocked: app.is_locked,
       publisherKeyId: app.publisher_key_id,
       publisherName: app.publisher_name,

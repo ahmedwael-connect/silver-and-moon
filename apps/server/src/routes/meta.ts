@@ -4,6 +4,7 @@ import {
   CreateModelInputSchema,
   DesiredModelSpecSchema,
   RenameAppInputSchema,
+  UpdateAppInputSchema,
 } from "@erp/shared";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import type { DbClient } from "../db/client.js";
@@ -43,6 +44,15 @@ export async function registerMetaRoutes(
   app.get("/meta/apps", { preHandler: authPreHandler }, async () => {
     return service.listApps();
   });
+
+  app.patch<{ Params: { appId: string } }>(
+    "/meta/apps/:appId",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const input = UpdateAppInputSchema.parse(request.body);
+      return service.updateApp(request.params.appId, input, request.user?.id ?? null);
+    },
+  );
 
   app.post<{ Params: { appId: string } }>(
     "/meta/apps/:appId/rename",

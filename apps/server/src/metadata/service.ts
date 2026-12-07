@@ -6,9 +6,13 @@ import {
   CreateModelInputSchema,
   type ModelDto,
   type ModelWithFieldsDto,
+  type UpdateAppInput,
+  UpdateAppInputSchema,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { assertAppUnlocked } from "../packages/locks.js";
+import { validateAppIconConfig } from "./app-icon.js";
 import {
   type DdlFieldPlanInput,
   type DdlStatement,
@@ -94,11 +98,15 @@ export class MetadataService {
         );
       }
 
+      const validatedIconConfig =
+        parsed.data.iconConfig !== undefined ? validateAppIconConfig(parsed.data.iconConfig) : null;
+
       const appId = generateId();
       const app = await insertApp(trx, {
         id: appId,
         apiName: parsed.data.apiName,
         label: parsed.data.label,
+        ...(validatedIconConfig !== null ? { iconConfig: validatedIconConfig } : {}),
       });
 
       if (hooks?.onAfterCatalogInsert) {
@@ -122,6 +130,74 @@ export class MetadataService {
       throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
     }
     return app;
+  }
+
+  async updateApp(
+    appId: string,
+    rawInput: UpdateAppInput,
+    appliedBy: string | null = null,
+  ): Promise<AppDto> {
+    const parsed = UpdateAppInputSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      const msg = parsed.error.issues.map((i) => i.message).join("; ");
+      throw new MetadataError("INVALID_INPUT", msg);
+    }
+
+    const validatedIconConfig =
+      parsed.data.iconConfig !== undefined
+        ? validateAppIconConfig(parsed.data.iconConfig)
+        : undefined;
+
+    return this.db.transaction().execute(async (trx) => {
+      await acquireDdlLock(trx);
+
+      const existing = await findAppById(trx, appId);
+      if (!existing) {
+        throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
+      }
+
+      await assertAppUnlocked(trx, appId, "update");
+
+      const nextLabel = parsed.data.label ?? existing.label;
+      const nextIconConfig =
+        validatedIconConfig !== undefined ? validatedIconConfig : (existing.iconConfig ?? null);
+
+      await trx
+        .updateTable("_sys_apps")
+        .set({
+          label: nextLabel,
+          icon_config: nextIconConfig,
+        })
+        .where("id", "=", appId)
+        .execute();
+
+      const updated = await findAppById(trx, appId);
+      if (!updated) {
+        throw new MetadataError("APP_NOT_FOUND", `App "${appId}" not found`);
+      }
+
+      await insertChangeLog(trx, {
+        id: generateId(),
+        appId,
+        modelId: null,
+        revisionFrom: 0,
+        revisionTo: 0,
+        planHash: "update_app",
+        highestClass: "metadata_only",
+        steps: [
+          {
+            id: "s1",
+            op: "update_app",
+            class: "metadata_only",
+            description: `Update app "${existing.apiName}" (${existing.label} -> ${nextLabel})`,
+            sql: [],
+          },
+        ],
+        appliedBy,
+      });
+
+      return updated;
+    });
   }
 
   async createModel(

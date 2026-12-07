@@ -13,7 +13,7 @@
 ## Repository Layout
 
 - `packages/shared/src/`: Shared Zod schemas, validators, and DTOs (`index.ts`, `routes.ts`, `validators.ts`, `metadata.ts`, `rebuild.ts`, `data.ts`, `companies.ts`, `catalog.ts`, `admin.ts`, `errors.ts`)
-- `apps/server/src/db/`: Kysely client and migrations (`001`–`025`, plus `rls.ts`)
+- `apps/server/src/db/`: Kysely client and migrations (`001`–`026`, plus `rls.ts`)
 - `apps/server/src/metadata/`: M1 catalog, ID-based DDL planner (`settings.ts`), drift verifier, and `rebuild/` (M2 diff, preflight, planner, executor)
 - `apps/server/src/data/`: M3/M3.6/M4.1 generic data engine (`runtime.ts`, `field-runtime.ts`, `validate.ts`, `filter.ts`, `service.ts`, `query.ts`, `permissions.ts`, `scope.ts`, `company-context.ts`, `catalog.ts`)
 - `apps/server/src/auth/`: M3.5/M3.6/M4.5a authentication & admin (`password.ts`, `users.ts`, `sessions.ts`, `provider.ts`, `throttle.ts`, `events.ts`, `login.ts`, `csrf.ts`, `companies.ts`, `admin-query.ts`, `stub.ts`)
@@ -78,9 +78,10 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 | M10       | Done   | v1.0.0 Launch Readiness, Security Hardening, Dark Mode & Self-Service Account Security (`onSend` security headers + `PRINT_DOCUMENT_CSP` preservation, `/me/sessions*` & `/me/password` with cookie rotation, WCAG AA Dark Mode + `erp:theme` pre-paint script, `/account` UI, `1.0.0` version bump, `SUPPORT.md` zero telemetry, `CHANGELOG.md`, live Docker smoke test)                                                                                  |
 | M11       | Done   | Defense-in-Depth Multi-Company Security — 5-Layer Vault (`024_rls_and_composite_fks.ts`, `sm_app_user` least-privilege role, optional `DATABASE_APP_URL` `dataDb` pool, `withCompanyDbContext` parameterized `set_config`, `FORCE ROW LEVEL SECURITY` `sm_company_isolation`, composite `company`→`company` FKs with `ON DELETE SET NULL ("f_<hex>")`, drift verifier checks, red-team suite `C41`–`C48`/`S35`–`S36`/`O13`–`O14`; `accepted` at `414b224`) |
 | M12       | Done   | `one_to_many` & `many_to_many` Relations (`025_o2m_and_m2m_relations.ts`, virtual `one_to_many` inline tables + exact-`Decimal` footer totals, `j_<16hex>` junction tables with `FORCE RLS`, `onDelete: "cascade"`, atomic nested `POST`/`PATCH`, batch list counts/chips, `.smapp` Pass 2a/2b round-trip, Builder UI, `S37`–`S40`/`D107`–`D114`/`V129`–`V132`/`M99`–`M102`; `accepted` at `0718b88`)                                                      |
-| M13       | Done   | Form Layout Engine, Richer Field Widgets & Field Styling (`sanitizeRichTextHtml`, `WIDGETS_BY_FIELD_TYPE`, `FieldDisplayStyleSchema`, `FormLayoutSchema`, server `richtext` sanitization + `archive_field` pruning + `.smapp` round-trip, 14 widget variants, Header/Sections/Tabs + `"Other fields"`, `"Save & New"`, `RelationQuickCreateModal`, `FormLayoutBuilderCard`, `B41`–`B44`/`V133`–`V138`/`F20`–`F25`)                                         |
+| M13       | Done   | Form Layout Engine, Richer Field Widgets & Field Styling (`sanitizeRichTextHtml`, `WIDGETS_BY_FIELD_TYPE`, `FieldDisplayStyleSchema`, `FormLayoutSchema`, server `richtext` sanitization + `archive_field` pruning + `.smapp` round-trip, 14 widget variants, Header/Sections/Tabs + `"Other fields"`, `"Save & New"`, `RelationQuickCreateModal`, `FormLayoutBuilderCard`, `B41`–`B44`/`V133`–`V138`/`F20`–`F25`; `accepted` at `dcbd27a`)                |
+| M14       | Done   | Circular App Launcher, App Icon Studio & Top Sub-Menu Navigation (`026_app_icons.ts`, `PRESET_APP_ICONS` + magic-byte PNG/WebP/JPEG validation, `PATCH /meta/apps/:appId`, `CatalogApp`/`OverviewAppDto`/`.smapp` `iconConfig`, `CircularAppLauncher` + `AppIconBadge`, full-width `AppShell` + Header quick links + `app-submenu-bar`, Builder `AppIconStudio`, `B45`–`B48`/`V139`–`V142`/`M103`–`M108`)                                                  |
 
-**Current Test Totals:** 629 tests in 82 files (`apps/server`), 1 test in 1 file (`packages/shared`), 150 unit tests in 35 files (`apps/web`), 227 Playwright E2E tests in 34 files (`apps/web`).
+**Current Test Totals:** 633 tests in 83 files (`apps/server`), 1 test in 1 file (`packages/shared`), 154 unit tests in 36 files (`apps/web`), 233 Playwright E2E tests in 35 files (`apps/web`).
 
 ## Architectural Invariants
 

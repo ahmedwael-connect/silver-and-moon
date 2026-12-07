@@ -3,6 +3,7 @@ import type {
   ActionPlacement,
   ActionVariant,
   ApiKeyScope,
+  AppIconConfig,
   DashboardWidget,
   FieldType,
   JobKind,
@@ -36,6 +37,7 @@ export interface SysAppsTable {
   api_name: string;
   label: string;
   version: Generated<string>;
+  icon_config: Generated<AppIconConfig | null>;
   is_locked: Generated<boolean>;
   publisher_key_id: Generated<string | null>;
   publisher_name: Generated<string | null>;

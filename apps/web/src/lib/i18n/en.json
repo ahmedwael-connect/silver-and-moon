@@ -68,9 +68,14 @@
     "noAccessTitle": "No company access",
     "noAccessDescription": "Your account does not have access to any company yet. Ask an administrator to assign you a company membership.",
     "homeTitle": "Welcome to {{company}}",
-    "homeDescription": "Select a model from the sidebar to get started."
+    "homeDescription": "Select an application below to get started."
+  },
+  "launcher": {
+    "regionLabel": "Circular application launcher"
   },
   "shell": {
+    "appLauncher": "App Launcher",
+    "appSubmenuLabel": "App models",
     "noApps": "No applications available for your roles.",
     "builder": "Builder",
     "admin": "Settings",
@@ -267,8 +272,30 @@
       "renameTitle": "Rename application",
       "renameDescription": "Updating the API name changes the application's runtime URL immediately.",
       "renameApp": "Rename app",
+      "editApp": "Edit app & icon",
+      "editTitle": "Edit application",
+      "editDescription": "Update the application display label and icon.",
       "createdToast": "Application created",
-      "renamedToast": "Application renamed"
+      "renamedToast": "Application renamed",
+      "updatedToast": "Application updated"
+    },
+    "iconStudio": {
+      "previewLabel": "App icon preview",
+      "modeLabel": "Icon source",
+      "presetTab": "Preset icon",
+      "uploadTab": "Upload image",
+      "fgColor": "Icon color",
+      "bgColor": "Background color",
+      "searchLabel": "Search icons",
+      "searchPlaceholder": "Filter icons...",
+      "gridLabel": "Preset icon grid",
+      "uploadLabel": "Upload PNG, WebP, or JPEG",
+      "uploadHelp": "Maximum size: 256 KB. SVG files are not allowed.",
+      "errors": {
+        "invalidType": "Only PNG, WebP, and JPEG images are allowed.",
+        "tooLarge": "Image exceeds the 256 KB size limit.",
+        "readFailed": "Failed to read the selected image file."
+      }
     },
     "models": {
       "heading": "Models",

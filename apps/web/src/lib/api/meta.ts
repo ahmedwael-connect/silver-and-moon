@@ -17,6 +17,7 @@ import {
   type Plan,
   PlanSchema,
   type RenameAppInput,
+  type UpdateAppInput,
   type UpdateModelSettingsInput,
 } from "@erp/shared";
 import { z } from "zod";
@@ -42,6 +43,14 @@ export async function createApp(input: CreateAppInput): Promise<AppDto> {
 export async function renameApp(appId: string, input: RenameAppInput): Promise<AppDto> {
   return apiRequest<AppDto>(`/meta/apps/${encodeURIComponent(appId)}/rename`, {
     method: "POST",
+    body: input,
+    schema: AppDtoSchema,
+  });
+}
+
+export async function updateApp(appId: string, input: UpdateAppInput): Promise<AppDto> {
+  return apiRequest<AppDto>(`/meta/apps/${encodeURIComponent(appId)}`, {
+    method: "PATCH",
     body: input,
     schema: AppDtoSchema,
   });

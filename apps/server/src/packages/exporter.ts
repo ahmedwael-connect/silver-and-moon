@@ -29,6 +29,7 @@ import {
   type SmappWorkflow,
 } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
+import { parseStoredIconConfig } from "../metadata/app-icon.js";
 import { PackageError } from "./errors.js";
 
 function sanitizeFieldConfig(
@@ -74,7 +75,7 @@ export async function exportAppPackage(
 
   const app = await db
     .selectFrom("_sys_apps")
-    .select(["id", "api_name", "label", "version", "is_locked"])
+    .select(["id", "api_name", "label", "version", "icon_config", "is_locked"])
     .where("id", "=", appId)
     .executeTakeFirst();
 
@@ -608,6 +609,8 @@ export async function exportAppPackage(
       modelApiNames: Array.from(modelSet).sort(),
     }));
 
+  const iconConfig = parseStoredIconConfig(app.icon_config);
+
   const pkg: SmappPackage = SmappPackageSchema.parse({
     formatVersion: SMAPP_FORMAT_VERSION,
     manifest: {
@@ -616,6 +619,7 @@ export async function exportAppPackage(
       version: input.version,
       ...(input.description ? { description: input.description } : {}),
       ...(input.author ? { author: input.author } : {}),
+      ...(iconConfig !== null ? { iconConfig } : {}),
       exportedAt: new Date().toISOString(),
       dependencies,
     },

@@ -68,9 +68,14 @@
     "noAccessTitle": "لا يوجد وصول إلى شركة",
     "noAccessDescription": "لا يملك حسابك صلاحية الوصول إلى أي شركة بعد. اطلب من المسؤول إضافتك إلى شركة.",
     "homeTitle": "مرحبًا بك في {{company}}",
-    "homeDescription": "اختر نموذجًا من القائمة الجانبية للبدء."
+    "homeDescription": "اختر تطبيقًا أدناه للبدء."
+  },
+  "launcher": {
+    "regionLabel": "مشغّل التطبيقات الدائري"
   },
   "shell": {
+    "appLauncher": "مشغّل التطبيقات",
+    "appSubmenuLabel": "نماذج التطبيق",
     "noApps": "لا توجد تطبيقات متاحة لأدوارك.",
     "builder": "المُنشئ",
     "admin": "الإعدادات",
@@ -267,8 +272,30 @@
       "renameTitle": "إعادة تسمية التطبيق",
       "renameDescription": "يؤدي تحديث الاسم البرمجي إلى تغيير رابط التطبيق فورًا.",
       "renameApp": "إعادة التسمية",
+      "editApp": "تعديل التطبيق والأيقونة",
+      "editTitle": "تعديل التطبيق",
+      "editDescription": "حدّث اسم العرض للتطبيق وأيقونته.",
       "createdToast": "تم إنشاء التطبيق",
-      "renamedToast": "تمت إعادة تسمية التطبيق"
+      "renamedToast": "تمت إعادة تسمية التطبيق",
+      "updatedToast": "تم تحديث التطبيق"
+    },
+    "iconStudio": {
+      "previewLabel": "معاينة أيقونة التطبيق",
+      "modeLabel": "مصدر الأيقونة",
+      "presetTab": "أيقونة جاهزة",
+      "uploadTab": "رفع صورة",
+      "fgColor": "لون الأيقونة",
+      "bgColor": "لون الخلفية",
+      "searchLabel": "البحث في الأيقونات",
+      "searchPlaceholder": "تصفية الأيقونات...",
+      "gridLabel": "شبكة الأيقونات الجاهزة",
+      "uploadLabel": "رفع صورة PNG أو WebP أو JPEG",
+      "uploadHelp": "الحد الأقصى للحجم: 256 كيلوبايت. لا يُسمح بملفات SVG.",
+      "errors": {
+        "invalidType": "يُسمح فقط بصور PNG وWebP وJPEG.",
+        "tooLarge": "يتجاوز حجم الصورة الحد الأقصى البالغ 256 كيلوبايت.",
+        "readFailed": "تعذّر قراءة ملف الصورة المحدد."
+      }
     },
     "models": {
       "heading": "النماذج",

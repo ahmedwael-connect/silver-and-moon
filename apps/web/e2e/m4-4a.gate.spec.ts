@@ -69,7 +69,8 @@ test.describe("M4.4a Builder UI Part 1 E2E Gate (G01–G20)", () => {
 
     // Non-admin -> no Builder nav link, /builder renders 403
     await loginViaUi(page, readerEmail, basePassword);
-    await expect(page.getByRole("link", { name: "Builder" })).toHaveCount(0);
+    await expect(page.getByTestId("header-builder-link")).toHaveCount(0);
+    await expect(page.getByTestId("launcher-tile-builder")).toHaveCount(0);
     await page.goto("/builder");
     await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
 
@@ -79,7 +80,7 @@ test.describe("M4.4a Builder UI Part 1 E2E Gate (G01–G20)", () => {
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await loginViaUi(page, adminEmail, basePassword);
 
-    const builderLink = page.getByRole("link", { name: "Builder" });
+    const builderLink = page.getByTestId("header-builder-link");
     await expect(builderLink).toBeVisible();
     await builderLink.click();
     await expect(page).toHaveURL(/\/builder$/);

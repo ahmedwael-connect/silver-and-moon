@@ -1,4 +1,4 @@
-import { API_NAME_PATTERN } from "@erp/shared";
+import { API_NAME_PATTERN, type AppIconConfig } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Lock, Plus } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
@@ -21,9 +21,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppIconStudio } from "@/features/builder/AppIconStudio";
 import { mapBuilderError } from "@/features/builder/builder-errors";
 import { slugifyApiName } from "@/features/builder/slugify";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
+import { AppIconBadge } from "@/features/shell/AppIconBadge";
+import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { createApp } from "@/lib/api/meta";
 import { queryKeys } from "@/lib/query-keys";
@@ -37,6 +40,12 @@ export function BuilderAppsPage(): ReactElement {
   const [label, setLabel] = useState("");
   const [apiName, setApiName] = useState("");
   const [apiNameTouched, setApiNameTouched] = useState(false);
+  const [iconConfig, setIconConfig] = useState<AppIconConfig>({
+    kind: "preset",
+    icon: "AppWindow",
+    color: "#ffffff",
+    bgColor: "#0f172a",
+  });
   const [fieldErrors, setFieldErrors] = useState<{ label?: string; apiName?: string }>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
 
@@ -44,12 +53,18 @@ export function BuilderAppsPage(): ReactElement {
     setLabel("");
     setApiName("");
     setApiNameTouched(false);
+    setIconConfig({
+      kind: "preset",
+      icon: "AppWindow",
+      color: "#ffffff",
+      bgColor: "#0f172a",
+    });
     setFieldErrors({});
     setBannerError(null);
   };
 
   const createMutation = useMutation({
-    mutationFn: () => createApp({ label: label.trim(), apiName: apiName.trim() }),
+    mutationFn: () => createApp({ label: label.trim(), apiName: apiName.trim(), iconConfig }),
     onSuccess: async () => {
       toast.success(t("builder.apps.createdToast"));
       clearCatalogEtagCache();
@@ -151,7 +166,13 @@ export function BuilderAppsPage(): ReactElement {
               <Card className="h-full transition-colors hover:border-primary/50">
                 <CardHeader>
                   <CardTitle className="flex items-center justify-between gap-2 text-lg">
-                    <span className="truncate">{appItem.label}</span>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <AppIconBadge
+                        iconConfig={resolveAppIconConfig(appItem.apiName, appItem.iconConfig)}
+                        size="sm"
+                      />
+                      <span className="truncate">{appItem.label}</span>
+                    </span>
                     {appItem.isLocked && (
                       <Badge
                         data-testid={`app-locked-badge-${appItem.apiName}`}
@@ -182,7 +203,7 @@ export function BuilderAppsPage(): ReactElement {
           }
         }}
       >
-        <DialogContent data-testid="create-app-dialog">
+        <DialogContent data-testid="create-app-dialog" className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t("builder.apps.createTitle")}</DialogTitle>
             <DialogDescription>{t("builder.apps.createDescription")}</DialogDescription>
@@ -248,6 +269,8 @@ export function BuilderAppsPage(): ReactElement {
                 </p>
               )}
             </div>
+
+            <AppIconStudio value={iconConfig} onChange={setIconConfig} appLabel={label} />
 
             <DialogFooter className="gap-2 sm:justify-end">
               <Button

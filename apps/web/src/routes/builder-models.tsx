@@ -1,6 +1,6 @@
-import { API_NAME_PATTERN } from "@erp/shared";
+import { API_NAME_PATTERN, type AppIconConfig } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Lock, Pencil, Plus } from "lucide-react";
+import { Lock, Palette, Pencil, Plus } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -22,10 +22,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AppIconStudio } from "@/features/builder/AppIconStudio";
 import { mapBuilderError } from "@/features/builder/builder-errors";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
+import { AppIconBadge } from "@/features/shell/AppIconBadge";
+import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
-import { renameApp } from "@/lib/api/meta";
+import { renameApp, updateApp } from "@/lib/api/meta";
 import { queryKeys } from "@/lib/query-keys";
 
 export function BuilderModelsPage(): ReactElement {
@@ -36,12 +39,40 @@ export function BuilderModelsPage(): ReactElement {
   const overviewQuery = useMetaOverview();
 
   const [renameOpen, setRenameOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [apiName, setApiName] = useState("");
+  const [editLabel, setEditLabel] = useState("");
+  const [editIconConfig, setEditIconConfig] = useState<AppIconConfig>({
+    kind: "preset",
+    icon: "AppWindow",
+    color: "#ffffff",
+    bgColor: "#0f172a",
+  });
+  const [editError, setEditError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ label?: string; apiName?: string }>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
 
   const currentApp = overviewQuery.data?.apps.find((a) => a.apiName === appApiName);
+
+  const editMutation = useMutation({
+    mutationFn: () =>
+      updateApp(currentApp?.id ?? "", {
+        label: editLabel.trim(),
+        iconConfig: editIconConfig,
+      }),
+    onSuccess: async () => {
+      toast.success(t("builder.apps.updatedToast"));
+      clearCatalogEtagCache();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.meta.overview() });
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      setEditOpen(false);
+    },
+    onError: (err) => {
+      const mapped = mapBuilderError(err, t);
+      setEditError(mapped.message);
+    },
+  });
 
   const renameMutation = useMutation({
     mutationFn: () =>
@@ -87,6 +118,23 @@ export function BuilderModelsPage(): ReactElement {
     setRenameOpen(true);
   };
 
+  const openEditDialog = (): void => {
+    setEditLabel(currentApp.label);
+    setEditIconConfig(resolveAppIconConfig(currentApp.apiName, currentApp.iconConfig));
+    setEditError(null);
+    setEditOpen(true);
+  };
+
+  const handleEditSubmit = (e: FormEvent): void => {
+    e.preventDefault();
+    setEditError(null);
+    if (editLabel.trim().length === 0) {
+      setEditError(t("builder.fieldEditor.errors.labelRequired"));
+      return;
+    }
+    editMutation.mutate();
+  };
+
   const handleRenameSubmit = (e: FormEvent): void => {
     e.preventDefault();
     setBannerError(null);
@@ -110,19 +158,35 @@ export function BuilderModelsPage(): ReactElement {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{currentApp.label}</h1>
-            {currentApp.isLocked && (
-              <Badge data-testid="app-locked-badge" variant="secondary">
-                <Lock className="me-1 h-3 w-3" aria-hidden="true" />
-                {t("builder.packages.lockedBadge")}
-              </Badge>
-            )}
+        <div className="flex items-center gap-3">
+          <AppIconBadge
+            iconConfig={resolveAppIconConfig(currentApp.apiName, currentApp.iconConfig)}
+            size="md"
+          />
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-semibold tracking-tight">{currentApp.label}</h1>
+              {currentApp.isLocked && (
+                <Badge data-testid="app-locked-badge" variant="secondary">
+                  <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                  {t("builder.packages.lockedBadge")}
+                </Badge>
+              )}
+            </div>
+            <p className="font-mono text-xs text-muted-foreground">{currentApp.apiName}</p>
           </div>
-          <p className="font-mono text-xs text-muted-foreground">{currentApp.apiName}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="edit-app-btn"
+            disabled={Boolean(currentApp.isLocked)}
+            onClick={openEditDialog}
+          >
+            <Palette className="me-2 h-4 w-4" aria-hidden="true" />
+            <span>{t("builder.apps.editApp")}</span>
+          </Button>
           <Button
             type="button"
             variant="outline"
@@ -253,6 +317,54 @@ export function BuilderModelsPage(): ReactElement {
                 data-testid="rename-app-submit"
                 disabled={renameMutation.isPending}
               >
+                {t("common.save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent data-testid="edit-app-dialog" className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("builder.apps.editTitle")}</DialogTitle>
+            <DialogDescription>{t("builder.apps.editDescription")}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleEditSubmit} className="space-y-4">
+            {editError && (
+              <p
+                role="alert"
+                className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {editError}
+              </p>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-app-label">{t("builder.names.label")}</Label>
+              <Input
+                id="edit-app-label"
+                data-testid="edit-app-label-input"
+                value={editLabel}
+                onChange={(e) => setEditLabel(e.target.value)}
+              />
+            </div>
+
+            <AppIconStudio
+              value={editIconConfig}
+              onChange={setEditIconConfig}
+              appLabel={editLabel}
+            />
+
+            <DialogFooter className="gap-2 sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditOpen(false)}
+                disabled={editMutation.isPending}
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" data-testid="edit-app-submit" disabled={editMutation.isPending}>
                 {t("common.save")}
               </Button>
             </DialogFooter>

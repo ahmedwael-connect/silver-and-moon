@@ -5,6 +5,7 @@ import { RoleNameSchema } from "./data.js";
 import { validateCronExpression } from "./jobs.js";
 import {
   ApiNameSchema,
+  AppIconConfigSchema,
   FieldTypeSchema,
   MAX_DEFAULT_COLUMNS,
   ModelScopeSchema,
@@ -91,6 +92,7 @@ export const SmappManifestSchema = z.object({
   version: SemverSchema,
   description: z.string().trim().max(1000).optional(),
   author: z.string().trim().max(120).optional(),
+  iconConfig: AppIconConfigSchema.nullable().optional(),
   exportedAt: z.string().min(1),
   dependencies: z.array(SmappDependencySchema).default([]),
 });

@@ -18,6 +18,7 @@ import type {
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { parseStoredIconConfig } from "../metadata/app-icon.js";
 import { parseStoredSettings } from "../metadata/repository.js";
 
 interface RawCatalogAction extends CatalogAction {
@@ -61,6 +62,7 @@ export class CatalogService {
         "id",
         "api_name",
         "label",
+        "icon_config",
         sql<RawCatalogWizard[]>`coalesce((
           select json_agg(
             json_build_object(
@@ -479,6 +481,7 @@ export class CatalogService {
       catalogApps.push({
         apiName: a.api_name,
         label: a.label,
+        iconConfig: parseStoredIconConfig(a.icon_config),
         models,
         wizards: permittedWizards,
       });

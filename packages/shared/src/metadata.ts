@@ -41,11 +41,111 @@ export const ApiNameSchema = z
     "Must start with a lowercase letter, contain only [a-z0-9_], and be 1-40 characters",
   );
 
+export const PRESET_APP_ICONS = [
+  "AppWindow",
+  "BarChart3",
+  "Box",
+  "Briefcase",
+  "Building2",
+  "Calculator",
+  "Calendar",
+  "CheckSquare",
+  "ClipboardList",
+  "Clock",
+  "Coins",
+  "Compass",
+  "Contact",
+  "CreditCard",
+  "Database",
+  "FileSpreadsheet",
+  "FileText",
+  "FolderKanban",
+  "Globe",
+  "Handshake",
+  "Headphones",
+  "HeartPulse",
+  "Home",
+  "Inbox",
+  "Layers",
+  "LayoutGrid",
+  "LifeBuoy",
+  "LineChart",
+  "Lock",
+  "Mail",
+  "MapPin",
+  "Megaphone",
+  "MessageSquare",
+  "Package",
+  "Percent",
+  "PieChart",
+  "Receipt",
+  "Repeat",
+  "Scale",
+  "Send",
+  "Server",
+  "Settings",
+  "ShieldCheck",
+  "ShoppingBag",
+  "ShoppingCart",
+  "Sparkles",
+  "Store",
+  "Tag",
+  "Truck",
+  "Users",
+  "Wallet",
+  "Warehouse",
+  "Wrench",
+] as const;
+export type PresetAppIcon = (typeof PRESET_APP_ICONS)[number];
+export const PresetAppIconSchema = z.enum(PRESET_APP_ICONS);
+
+export const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+export const HexColorSchema = z
+  .string()
+  .regex(HEX_COLOR_PATTERN, "Color must be a 6-digit hex code (e.g. #0f172a)");
+
+export const MAX_APP_ICON_BYTES = 256 * 1024;
+export const ALLOWED_APP_ICON_MIME_TYPES = ["image/png", "image/webp", "image/jpeg"] as const;
+export type AllowedAppIconMimeType = (typeof ALLOWED_APP_ICON_MIME_TYPES)[number];
+
+export const PresetAppIconConfigSchema = z.object({
+  kind: z.literal("preset"),
+  icon: PresetAppIconSchema,
+  color: HexColorSchema.default("#ffffff"),
+  bgColor: HexColorSchema.default("#0f172a"),
+});
+export type PresetAppIconConfig = z.infer<typeof PresetAppIconConfigSchema>;
+
+export const UploadAppIconConfigSchema = z.object({
+  kind: z.literal("upload"),
+  mimeType: z.enum(ALLOWED_APP_ICON_MIME_TYPES),
+  dataBase64: z.string().min(1, "Icon image data is required").max(400_000),
+  bgColor: HexColorSchema.optional(),
+});
+export type UploadAppIconConfig = z.infer<typeof UploadAppIconConfigSchema>;
+
+export const AppIconConfigSchema = z.discriminatedUnion("kind", [
+  PresetAppIconConfigSchema,
+  UploadAppIconConfigSchema,
+]);
+export type AppIconConfig = z.infer<typeof AppIconConfigSchema>;
+
 export const CreateAppInputSchema = z.object({
   apiName: ApiNameSchema,
   label: z.string().trim().min(1, "Label is required").max(120),
+  iconConfig: AppIconConfigSchema.nullable().optional(),
 });
-export type CreateAppInput = z.infer<typeof CreateAppInputSchema>;
+export type CreateAppInput = z.input<typeof CreateAppInputSchema>;
+
+export const UpdateAppInputSchema = z
+  .object({
+    label: z.string().trim().min(1, "Label is required").max(120).optional(),
+    iconConfig: AppIconConfigSchema.nullable().optional(),
+  })
+  .refine((v) => v.label !== undefined || v.iconConfig !== undefined, {
+    message: "At least one of label or iconConfig must be provided",
+  });
+export type UpdateAppInput = z.infer<typeof UpdateAppInputSchema>;
 
 export const SelectOptionSchema = z.object({
   value: z.string().trim().min(1, "Option value is required").max(80),
@@ -83,6 +183,7 @@ export interface AppDto {
   label: string;
   version: string;
   physicalSchema: string;
+  iconConfig?: AppIconConfig | null;
   isLocked?: boolean;
   publisherKeyId?: string | null;
   publisherName?: string | null;
@@ -296,6 +397,7 @@ export interface OverviewAppDto {
   id: string;
   apiName: string;
   label: string;
+  iconConfig?: AppIconConfig | null;
   isLocked?: boolean;
   publisherKeyId?: string | null;
   publisherName?: string | null;
@@ -313,6 +415,7 @@ export const AppDtoSchema = z.object({
   label: z.string(),
   version: z.string(),
   physicalSchema: z.string(),
+  iconConfig: AppIconConfigSchema.nullable().optional(),
   isLocked: z.boolean().optional(),
   publisherKeyId: z.string().nullable().optional(),
   publisherName: z.string().nullable().optional(),
@@ -412,6 +515,7 @@ export const OverviewAppDtoSchema = z.object({
   id: z.string(),
   apiName: z.string(),
   label: z.string(),
+  iconConfig: AppIconConfigSchema.nullable().optional(),
   isLocked: z.boolean().optional(),
   publisherKeyId: z.string().nullable().optional(),
   publisherName: z.string().nullable().optional(),

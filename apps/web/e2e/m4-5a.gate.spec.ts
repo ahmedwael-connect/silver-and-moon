@@ -93,8 +93,8 @@ test.describe("M4.5a Admin Users & Companies E2E Gate (Z01–Z14)", () => {
   test("Z01: Settings navigation and admin guard", async ({ page, browser }) => {
     await loginViaUi(page, adminEmail, BASE_PASSWORD);
 
-    // Sidebar shows Settings link for admin
-    const settingsLink = page.getByRole("link", { name: "Settings" });
+    // Header & launcher show Settings link for admin
+    const settingsLink = page.getByTestId("header-settings-link");
     await expect(settingsLink).toBeVisible();
     await settingsLink.click();
 
@@ -115,7 +115,8 @@ test.describe("M4.5a Admin Users & Companies E2E Gate (Z01–Z14)", () => {
     const viewerPage = await viewerCtx.newPage();
     try {
       await loginViaUi(viewerPage, viewerEmail, BASE_PASSWORD);
-      await expect(viewerPage.getByRole("link", { name: "Settings" })).toHaveCount(0);
+      await expect(viewerPage.getByTestId("header-settings-link")).toHaveCount(0);
+      await expect(viewerPage.getByTestId("launcher-tile-settings")).toHaveCount(0);
 
       for (const path of ["/settings", "/settings/users", "/settings/companies"]) {
         await viewerPage.goto(path);

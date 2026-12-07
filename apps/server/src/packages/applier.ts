@@ -13,6 +13,7 @@ import { sql } from "kysely";
 import type { TrustedPublicKey } from "../config.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import { validateAppIconConfig } from "../metadata/app-icon.js";
 import { type DdlFieldPlanInput, planCreateAppSchema, planCreateModel } from "../metadata/ddl.js";
 import { validateFieldDefinition } from "../metadata/field-types.js";
 import { generateId } from "../metadata/ids.js";
@@ -133,6 +134,8 @@ export async function applyAppPackage(
 
     // 1. App create or update
     const markManaged = plan.locked;
+    const validatedIconConfig =
+      pkg.manifest.iconConfig !== undefined ? validateAppIconConfig(pkg.manifest.iconConfig) : null;
     let appId: string;
     if (plan.mode === "install") {
       appId = generateId();
@@ -140,6 +143,7 @@ export async function applyAppPackage(
         id: appId,
         apiName: pkg.manifest.apiName,
         label: pkg.manifest.label,
+        iconConfig: validatedIconConfig,
       });
       await trx
         .updateTable("_sys_apps")
@@ -169,6 +173,7 @@ export async function applyAppPackage(
         .set({
           label: pkg.manifest.label,
           version: pkg.manifest.version,
+          ...(pkg.manifest.iconConfig !== undefined ? { icon_config: validatedIconConfig } : {}),
           is_locked: plan.locked,
           publisher_key_id: plan.keyId,
           publisher_name: plan.publisher,
