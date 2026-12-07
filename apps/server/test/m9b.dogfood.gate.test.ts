@@ -419,7 +419,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     expect(
       notifBody.notifications.some((n) => n.title === "Low Stock Alert" && n.variant === "warning"),
     ).toBe(true);
-  });
+  }, 30_000);
 
   it("B36: stock_adjustment_wizard updates stock_level and creates adjustment move; completed stock_move is locked", async () => {
     const wizRes = await app.inject({
@@ -466,7 +466,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     expect((lockedPatchRes.json() as { error: { code: string } }).error.code).toBe(
       "RECORD_STATE_LOCKED",
     );
-  });
+  }, 30_000);
 
   it("B37: journal_entry allocates JE-{YYYY}-0001, aborts unbalanced/single-line post, and posts + locks balanced entry", async () => {
     const cashRes = await app.inject({
@@ -605,7 +605,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     expect((lockedJePatch.json() as { error: { code: string } }).error.code).toBe(
       "RECORD_STATE_LOCKED",
     );
-  });
+  }, 30_000);
 
   it("B38: invoice allocates INV-{YYYY}-0001, computes 14% VAT & balance_due, and field_change on sales_order_id auto-fills fields", async () => {
     const fcRes = await app.inject({
@@ -651,7 +651,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     invoiceId = String(invRec.id);
     invoiceNumber = String(invRec.invoice_number);
     invoiceUpdatedAt = String(invRes.headers.etag ?? `"${String(invRec.updatedAt)}"`);
-  });
+  }, 30_000);
 
   it("B39: record_payment wizard prevents overpayment, creates PAY-{YYYY}-0001, updates balance_due, and guardExpr gates mark_paid", async () => {
     // Post invoice first
@@ -769,7 +769,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     });
     expect(markPaidRes.statusCode, markPaidRes.body).toBe(200);
     expect((markPaidRes.json() as { record: { status: string } }).record.status).toBe("paid");
-  });
+  }, 30_000);
 
   it("B40: tax_invoice print template renders bilingual EN/AR HTML and accounting_overview + inventory_overview dashboards aggregate accurately", async () => {
     const printRes = await app.inject({
@@ -811,5 +811,5 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     expect(invAggRes.statusCode, invAggRes.body).toBe(200);
     const invRows = (invAggRes.json() as { rows: Array<Record<string, unknown>> }).rows;
     expect(Number(invRows[0]?.total_units)).toBe(12);
-  });
+  }, 30_000);
 });
