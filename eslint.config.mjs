@@ -7,6 +7,8 @@ export default tseslint.config(
   {
     ignores: [
       "**/dist/**",
+      "**/.docusaurus/**",
+      "apps/docs/build/**",
       "**/node_modules/**",
       "**/coverage/**",
       "**/playwright-report/**",

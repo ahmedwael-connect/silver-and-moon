@@ -33,12 +33,20 @@ const SCENARIO_RANGES = [
   { prefix: "Q", start: 1, end: 10 },
   { prefix: "U", start: 1, end: 20 },
   { prefix: "Z", start: 1, end: 28 },
-  { prefix: "O", start: 1, end: 14 },
+  { prefix: "O", start: 1, end: 17 },
   { prefix: "T", start: 1, end: 83 },
   { prefix: "M", start: 1, end: 112 },
 ];
 
-const IGNORE_DIRS = new Set(["node_modules", "dist", ".git", "test-results", "playwright-report"]);
+const IGNORE_DIRS = new Set([
+  "node_modules",
+  "dist",
+  ".docusaurus",
+  "build",
+  ".git",
+  "test-results",
+  "playwright-report",
+]);
 
 const walk = (dir, predicate, results = []) => {
   if (!fs.existsSync(dir)) return results;

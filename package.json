@@ -10,6 +10,8 @@
   "scripts": {
     "dev": "pnpm --parallel --stream dev",
     "build": "pnpm -r build",
+    "docs:dev": "pnpm --filter @erp/docs start",
+    "docs:build": "pnpm --filter @erp/docs build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -2489,3 +2489,17 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run test/m18.electronics-showcase.gate.test.ts` (`6` passed in `1` file).
   - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter web test` (`162` tests in `38` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`661` tests in `87` files).
 - **Deferred:** None.
+
+## M19 — Versioned Documentation Website (`apps/docs/`, Docusaurus 3) (2026-12-08)
+
+- **Built:**
+  - **ADR (`docs/decisions.md`):** Recorded Docusaurus 3 adoption strictly inside `apps/docs/package.json` (`@erp/docs`), `1.5.0 (Latest)` + `Next` versioning policy, and CI-enforced broken-link/MDX build checks with offline local search.
+  - **Docusaurus 3 Site (`apps/docs/`):** Created `package.json`, `tsconfig.json`, `docusaurus.config.ts`, `sidebars.ts`, `static/img/logo.svg`, `src/css/custom.css` (Silver & Moon midnight-indigo & silver-slate palette), `src/pages/index.tsx` + `index.module.css` (hero + 4 quick-start cards), `@easyops-cn/docusaurus-search-local`, and all 6 documentation sections (`intro.md`, `getting-started/*`, `platform/*`, `scripting/*`, `smapp/*`, `ai-skill.md`, `changelog.md`).
+  - **Version `1.5.0` Snapshot:** Executed `pnpm --filter @erp/docs docs:version 1.5.0` (`versions.json`, `versioned_docs/version-1.5.0/`, `versioned_sidebars/version-1.5.0-sidebars.json`) and configured `lastVersion: "1.5.0"` + `Next` (`path: "next"`).
+  - **Monorepo & Hygiene:** Added `"docs:dev"` and `"docs:build"` to root `package.json`, updated `.gitignore`, `.prettierignore`, `eslint.config.mjs`, `pnpm-workspace.yaml` (`core-js: false`), and `scripts/verify-gate.mjs` (`IGNORE_DIRS` includes `.docusaurus` & `build`; `O` range `1..17`, `871` scenarios).
+  - **Gate Tests (`O15`–`O17`):** Created `apps/server/test/m19.docs-site.gate.test.ts` (`O15`–`O17`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm typecheck && pnpm lint && pnpm verify:gate && pnpm build` (`871/871` scenarios, `0` violations).
+  - `pnpm --filter @erp/server exec vitest run test/m19.docs-site.gate.test.ts` (`3` passed in `1` file).
+  - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter web test` (`162` tests in `38` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`664` tests in `88` files).
+- **Deferred:** None.

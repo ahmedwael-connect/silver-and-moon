@@ -1,0 +1,119 @@
+.heroBanner {
+  padding: 4.5rem 0 4rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  background: var(--sm-hero-bg);
+  color: #f8fafc;
+}
+
+.heroTitle {
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 1rem;
+  margin-bottom: 0.75rem;
+  color: #f8fafc;
+}
+
+.heroSubtitle {
+  max-width: 44rem;
+  margin: 0 auto 2rem;
+  font-size: 1.2rem;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.primaryBtn {
+  background-color: #f8fafc;
+  color: #0f172a;
+  border-color: #f8fafc;
+  font-weight: 600;
+}
+
+.primaryBtn:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+.secondaryBtn {
+  color: #f8fafc;
+  border-color: rgba(203, 213, 225, 0.5);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.secondaryBtn:hover {
+  color: #ffffff;
+  border-color: #f8fafc;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.cardsSection {
+  padding: 3.5rem 0 4.5rem;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--sm-card-border);
+  background: var(--sm-card-bg);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--ifm-color-primary);
+  text-decoration: none;
+  color: inherit;
+}
+
+.cardTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.cardDesc {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  opacity: 0.85;
+  margin-bottom: 1rem;
+}
+
+.cardLink {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ifm-color-primary);
+}
+
+@media screen and (max-width: 768px) {
+  .heroBanner {
+    padding: 3rem 1rem;
+  }
+
+  .heroTitle {
+    font-size: 2.2rem;
+  }
+}

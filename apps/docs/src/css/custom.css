@@ -1,0 +1,52 @@
+:root {
+  --ifm-color-primary: #3b4cca;
+  --ifm-color-primary-dark: #303fb5;
+  --ifm-color-primary-darker: #2d3baa;
+  --ifm-color-primary-darkest: #25318c;
+  --ifm-color-primary-light: #4f5fd2;
+  --ifm-color-primary-lighter: #5b6ad5;
+  --ifm-color-primary-lightest: #7b88df;
+  --ifm-code-font-size: 94%;
+  --ifm-font-family-base:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ifm-font-family-monospace:
+    "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --docusaurus-highlighted-code-line-bg: rgba(59, 76, 202, 0.1);
+  --sm-hero-bg: linear-gradient(135deg, #0d132b 0%, #172047 52%, #1e295b 100%);
+  --sm-silver-accent: #cbd5e1;
+  --sm-card-border: #e2e8f0;
+  --sm-card-bg: #ffffff;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #93c5fd;
+  --ifm-color-primary-dark: #74b3fc;
+  --ifm-color-primary-darker: #64aafb;
+  --ifm-color-primary-darkest: #3590fa;
+  --ifm-color-primary-light: #b2d7fe;
+  --ifm-color-primary-lighter: #c2dffe;
+  --ifm-color-primary-lightest: #eff6ff;
+  --ifm-background-color: #0b1020;
+  --ifm-background-surface-color: #11182d;
+  --ifm-navbar-background-color: #0d1326;
+  --ifm-footer-background-color: #090d1a;
+  --docusaurus-highlighted-code-line-bg: rgba(147, 197, 253, 0.14);
+  --sm-card-border: #253154;
+  --sm-card-bg: #11182d;
+}
+
+.navbar__logo img {
+  border-radius: 6px;
+}
+
+.badge-v15 {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(203, 213, 225, 0.35);
+}

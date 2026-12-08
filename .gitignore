@@ -5,6 +5,8 @@ node_modules/
 # Build outputs
 dist/
 build/
+apps/docs/.docusaurus/
+apps/docs/build/
 *.tsbuildinfo
 
 # Environment & secrets

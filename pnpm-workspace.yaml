@@ -4,6 +4,7 @@ packages:
 
 allowBuilds:
   esbuild: true
+  core-js: false
   protobufjs: false
   cpu-features: false
   ssh2: false

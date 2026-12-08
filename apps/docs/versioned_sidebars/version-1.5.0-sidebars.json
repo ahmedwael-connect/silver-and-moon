@@ -1,0 +1,54 @@
+{
+  "docsSidebar": [
+    "intro",
+    {
+      "type": "category",
+      "label": "Getting Started",
+      "collapsed": false,
+      "items": [
+        "getting-started/local-setup",
+        "getting-started/docker-deploy",
+        "getting-started/architecture"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Platform Guide",
+      "collapsed": false,
+      "items": [
+        "platform/multi-company-security",
+        "platform/models-and-relations",
+        "platform/form-layouts-and-widgets",
+        "platform/launcher-and-views",
+        "platform/workflows-and-wizards",
+        "platform/dashboards-print-integrations"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Scripting v2 Handbook",
+      "collapsed": false,
+      "items": [
+        "scripting/overview",
+        "scripting/triggers-and-context",
+        "scripting/database-decimal-date",
+        "scripting/dynamic-ui-and-libraries",
+        "scripting/secrets-and-http",
+        "scripting/recipes"
+      ]
+    },
+    {
+      "type": "category",
+      "label": ".smapp Packaging & Showcase",
+      "collapsed": false,
+      "items": [
+        "smapp/anatomy",
+        "smapp/coding-and-validating",
+        "smapp/signing-and-uploading",
+        "smapp/electronics-showcase"
+      ]
+    },
+    "ai-skill",
+    "changelog"
+  ]
+}

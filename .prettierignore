@@ -4,3 +4,5 @@ coverage/
 playwright-report/
 test-results/
 pnpm-lock.yaml
+apps/docs/.docusaurus/
+apps/docs/build/

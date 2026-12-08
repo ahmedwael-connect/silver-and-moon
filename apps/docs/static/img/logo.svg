@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Silver &amp; Moon">
+  <defs>
+    <linearGradient id="sm-indigo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e295b" />
+      <stop offset="100%" stop-color="#0f1736" />
+    </linearGradient>
+    <linearGradient id="sm-silver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="55%" stop-color="#cbd5e1" />
+      <stop offset="100%" stop-color="#94a3b8" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#sm-indigo)" stroke="#475569" stroke-width="1.5" />
+  <path
+    d="M36.5 16.5a15.5 15.5 0 1 0 11 26.5 12.5 12.5 0 0 1-11-26.5Z"
+    fill="url(#sm-silver)"
+  />
+  <path
+    d="M44 17l1.35 3.65L49 22l-3.65 1.35L44 27l-1.35-3.65L39 22l3.65-1.35L44 17Z"
+    fill="#e2e8f0"
+  />
+</svg>
