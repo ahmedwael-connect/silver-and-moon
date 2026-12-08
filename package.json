@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck",
     "verify:gate": "node scripts/verify-gate.mjs",
+    "smapp:validate": "node skills/silver-and-moon/scripts/validate-smapp.mjs",
     "prod:init": "node scripts/init-prod-env.mjs",
     "test": "pnpm -r test",
     "test:e2e": "pnpm --filter web test:e2e"

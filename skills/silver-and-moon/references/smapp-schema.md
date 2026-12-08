@@ -1,0 +1,177 @@
+# Silver & Moon `.smapp` Schema Reference (`formatVersion: 1`)
+
+Verified against `packages/shared/src/packages.ts`, `metadata.ts`, `rules.ts`, `actions.ts`, `wizards.ts`, `analytics.ts`, `print-templates.ts`, `sequences.ts`, and `starter-apps/*.smapp`.
+
+---
+
+## 1. Naming & Format Rules
+
+- **`ApiNameSchema`:** `/^[a-z][a-z0-9_]{0,39}$/` (lowercase letter followed by `[a-z0-9_]`, max 40 chars).
+- **Reserved field names:** `id`, `created_at`, `updated_at`, `created_by`, `updated_by` (plus `company_id` on `company`-scoped models).
+- **Canonical JSON:** `canonicalizeSmappJson` sorts all object keys alphabetically.
+
+Top-level object (`SmappPackageSchema`):
+
+```json
+{
+  "formatVersion": 1,
+  "manifest": { ... },
+  "models": [],
+  "sequences": [],
+  "workflows": [],
+  "rules": [],
+  "scripts": [],
+  "actions": [],
+  "wizards": [],
+  "printTemplates": [],
+  "dashboards": [],
+  "schedules": [],
+  "permissions": []
+}
+```
+
+(`signature` is optional and added by `package:sign`.)
+
+---
+
+## 2. `manifest` (`SmappManifestSchema`)
+
+```json
+{
+  "apiName": "pos",
+  "label": "Point of Sale",
+  "version": "1.0.0",
+  "description": "Retail POS register and receipts",
+  "author": "Silver & Moon",
+  "exportedAt": "2026-12-08T00:00:00.000Z",
+  "iconConfig": {
+    "kind": "preset",
+    "icon": "ShoppingCart",
+    "color": "#ffffff",
+    "bgColor": "#0f172a"
+  },
+  "dependencies": [{ "appApiName": "contacts", "modelApiNames": ["contact"] }]
+}
+```
+
+- `version`: strict semver `/^\d+\.\d+\.\d+$/`.
+- `iconConfig` (nullable/optional):
+  - **Preset:** `{ "kind": "preset", "icon": "<PresetAppIcon>", "color": "#rrggbb", "bgColor": "#rrggbb" }` (e.g. `AppWindow`, `Box`, `Calculator`, `Coins`, `CreditCard`, `Package`, `Receipt`, `ShoppingBag`, `ShoppingCart`, `Store`, `Users`, `Warehouse`, `Wrench`).
+  - **Upload:** `{ "kind": "upload", "mimeType": "image/png" | "image/webp" | "image/jpeg", "dataBase64": "...", "bgColor"?: "#rrggbb" }` (max 256 KiB raw).
+- `dependencies`: `{ appApiName, modelApiNames: string[] }[]`.
+
+---
+
+## 3. `models` (`SmappModelSchema`)
+
+```json
+{
+  "apiName": "pos_order",
+  "label": "POS Order",
+  "scope": "company",
+  "fields": [ ... ],
+  "settings": {
+    "displayFieldApiName": "order_number",
+    "defaultColumnApiNames": ["order_number", "customer", "total", "status"],
+    "softDelete": true,
+    "formLayout": {
+      "headerFields": ["order_number", "status"],
+      "sections": [
+        { "id": "main", "title": "Order Details", "collapsed": false, "fields": ["customer", "order_date"] }
+      ],
+      "tabs": [
+        { "id": "lines_tab", "title": "Lines", "fields": ["lines"] }
+      ]
+    }
+  },
+  "indexes": [
+    { "name": "idx_order_date", "fieldApiNames": ["order_date"], "isUnique": false }
+  ]
+}
+```
+
+- `scope`: `"company"` (isolated via `company_id` + `FORCE ROW LEVEL SECURITY`) or `"shared"` (global).
+- `settings.defaultColumnApiNames`: `1..12` field `apiName`s.
+- `settings.formLayout`: `headerFields` (max 20), `sections` (max 30, each up to 100 `fields`), `tabs` (max 20, each up to 100 `fields`). Note: `.smapp` uses `headerFields` and `fields` (API names), whereas runtime `ModelSettings` uses `headerFieldIds` / `fieldIds`.
+- `indexes`: max 6 `fieldApiNames` per index.
+
+### The 10 Field Types (`FIELD_TYPES`) & `config`
+
+| `type`         | Wire Value                   | Allowed `config.widget`                                          | Notes & `config` / `relation`                                                                                                                                                                       |
+| -------------- | ---------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`         | `string`                     | `text`, `textarea`, `richtext`, `email`, `url`, `phone`, `color` | `{ defaultValue?, widget?, style? }`                                                                                                                                                                |
+| `number`       | `number` (safe int)          | `number`, `progress`                                             | Stored as `BIGINT`. `{ defaultValue?, widget?, style? }`                                                                                                                                            |
+| `decimal`      | `string` (never float)       | `decimal`, `currency`, `progress`                                | `{ precision?: 18, scale?: 4, defaultValue?, widget?, style? }`                                                                                                                                     |
+| `boolean`      | `boolean`                    | `checkbox`, `switch`                                             | `{ defaultValue?, widget?, style? }`                                                                                                                                                                |
+| `date`         | `string` (`YYYY-MM-DD`)      | `date`                                                           | Calendar date string. `{ defaultValue?, widget?, style? }`                                                                                                                                          |
+| `datetime`     | `string` (ISO 8601 UTC)      | `datetime`                                                       | Stored as `TIMESTAMPTZ`. `{ defaultValue?, widget?, style? }`                                                                                                                                       |
+| `select`       | `string`                     | `select`, `radio`, `pills`, `badge`                              | `{ options: [{ value, label }], defaultValue?, widget?, style? }`                                                                                                                                   |
+| `many_to_one`  | `string` (UUID)              | `many_to_one`                                                    | Requires `relation: { targetAppApiName, targetModelApiName, onDelete: "restrict" \| "set_null" \| "cascade", kind?: "many_to_one" }`                                                                |
+| `one_to_many`  | virtual array on nested save | `table`, `cards`                                                 | Requires `relation: { targetAppApiName, targetModelApiName, kind: "one_to_many", inverseFieldApiName, onDelete: "cascade" \| "restrict" \| "set_null", columns?: string[], sumColumns?: string[] }` |
+| `many_to_many` | `string[]` (UUIDs)           | `tags`, `checkboxes`                                             | Requires `relation: { targetAppApiName, targetModelApiName, kind: "many_to_many", onDelete: "cascade" \| "restrict" \| "set_null" }`                                                                |
+
+`config.style` (`FieldDisplayStyleSchema`):
+`{ width?: "half" | "full", height?: "compact" | "normal" | "tall", fontSize?: "normal" | "large" | "hero" }` (strict object).
+
+---
+
+## 4. `sequences`, `workflows`, `rules`
+
+### `sequences` (`SmappSequenceSchema`)
+
+`{ name, label, prefix?, suffix?, padding? (1..12, default 4), step? (1..1000, default 1), startValue? (default 1), resetPeriod?: "none" | "yearly" | "monthly", enabled? }`
+Tokens in `prefix`/`suffix`: `{YYYY}`, `{YY}`, `{MM}`.
+
+### `workflows` (`SmappWorkflowSchema`)
+
+`{ modelApiName, fieldApiName, initialState, lockedStates: string[], transitions: [...], enabled? }`
+Each transition: `{ name, label, fromStates: string[], toState, variant?: "default" | "secondary" | "destructive", allowedRoles?: string[], guardExpr?: string | null, confirmTitle?: string | null, confirmMessage?: string | null, scriptName?: string | null }`.
+
+### `rules` (`SmappRuleSchema`)
+
+`{ modelApiName, name, label, kind: "default" | "computed" | "on_change" | "validation" | "ui_condition", targetField?, watchField?, expression, conditionExpr?, message?, uiEffect?: "hidden" | "readonly", enabled? }`
+
+Expression AST (`MAX_EXPRESSION_LENGTH = 2000`, `MAX_EXPRESSION_AST_DEPTH = 20`):
+
+- Operators: `!`, `-`, `+`, `*`, `/`, `<`, `<=`, `>`, `>=`, `==`, `!=`, `&&`, `||`, `cond ? a : b`
+- Functions: `round(val, scale?)`, `abs(val)`, `min(...)`, `max(...)`, `coalesce(...)`, `isEmpty(val)`, `concat(...)`, `lower(s)`, `upper(s)`, `len(s)`
+
+---
+
+## 5. `scripts`, `actions`, `wizards`
+
+### `scripts` (`SmappScriptSchema`)
+
+`{ name, label, trigger, modelApiName?: string | null, watchFields?: string[] | null, sealed?: boolean, sourceTs?: string, compiledJs?: string, enabled?: boolean }`
+Non-sealed scripts must provide `sourceTs`.
+
+### `actions` (`SmappActionSchema`)
+
+`{ modelApiName, scriptName, name, label, placement?: "form" | "list" | "both", variant?: "default" | "secondary" | "destructive", requiredPermission?: "read" | "create" | "update" | "delete", allowedRoles?: string[], visibilityExpr?: string | null, confirmTitle?: string | null, confirmMessage?: string | null, position?: number, enabled?: boolean }`
+
+### `wizards` (`SmappWizardSchema`)
+
+`{ scriptName, name, title, description?: string | null, submitLabel?: string | null, fields: [{ apiName, label, type, required?, config? }], allowedRoles?: string[], enabled?: boolean }`
+
+---
+
+## 6. `printTemplates`, `dashboards`, `schedules`, `permissions`
+
+### `printTemplates` (`SmappPrintTemplateSchema`)
+
+`{ modelApiName, name, label, htmlTemplate, css?: string | null, paperSize?: "A4" | "Letter", orientation?: "portrait" | "landscape", direction?: "auto" | "ltr" | "rtl", enabled?: boolean }`
+Mustache syntax: `{{record.field}}`, `{{#if ...}}...{{else}}...{{/if}}`, `{{#each items}}...{{/each}}`.
+
+### `dashboards` (`SmappDashboardSchema`)
+
+`{ name, label, description?: string | null, widgets: [...], allowedRoles?: string[], enabled?: boolean }`
+Widget (`DashboardWidgetSchema`, max 24):
+`{ id, type: "kpi" | "bar" | "donut" | "table", title, appApiName, modelApiName, groupBy?, dateBucket?: "day" | "month" | "year", metric: { fn: "count" | "sum" | "avg" | "min" | "max", field?, alias }, metrics?, limit? }`
+
+### `schedules` (`SmappScheduleSchema`)
+
+`{ scriptName, name, label, cronExpr: "<5-field UTC cron>", payload?: {}, maxAttempts?: 1..20 (default 3), enabled?: boolean }`
+
+### `permissions` (`SmappPermissionSchema[]`, optional)
+
+`[{ role, modelApiName, canRead, canCreate, canUpdate, canDelete }]`

@@ -2458,3 +2458,17 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Fresh-Postgres `e2e/m16.scripting-v2.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (44.3s)`, `0` flaky).
   - Fresh-Postgres full Playwright E2E suite `--workers=2 --fail-on-flaky-tests` (`243 passed (9.4m)`, `0` flaky).
 - **Deferred:** Auto-recompiling dependent scripts on `library` update, cross-app shared library imports, and OAuth2 token-refresh flows in `http.fetch` (`v2.0`).
+
+## M17 — Silver & Moon AI Skill (`skills/silver-and-moon/`) (2026-12-08)
+
+- **Built:**
+  - **Skill Package (`skills/silver-and-moon/`):** Created `SKILL.md` (YAML frontmatter `name: silver-and-moon`, platform invariants, reference routing table, mandatory validation workflow), `references/scripting-v2.md` (all 11 triggers, `ctx`, `db.*`, `Decimal`, `date.*`, `ui.*`, `seq`, `jobs`, `notify`, `secrets`, `http`, `lib:<name>`, sandbox limits, recipes), `references/smapp-schema.md` (`formatVersion: 1` `SmappPackageSchema`, `iconConfig`, all 10 field types, 24 widgets, `FieldDisplayStyleSchema`, `formLayout`, rules, workflows, scripts, actions, wizards, print templates, dashboards, schedules, permissions), and `references/cookbook-pos-and-erp.md` (multi-app topology, POS/Order-to-Cash `one_to_many` + `many_to_many`, workflows, RBAC, packaging/signing checklist).
+  - **`.smapp` Validator CLI (`skills/silver-and-moon/scripts/validate-smapp.mjs` + `package.json` `smapp:validate`):** Executable Node ESM script exporting `validateSmappFiles(filePaths)` and acting as a CLI; validates `SmappPackageSchema` (`packages/shared/dist/index.js`), duplicate models/fields/scripts, cross-app dependency cycles & topological install order, and compiles every non-sealed script (including `lib:<name>` bundling) via `compileScriptSource` (`apps/server/dist/scripting/compiler.js`).
+  - **Local Antigravity Installation:** Symlinked `/home/ahmed/Silver_and_Moon/skills/silver-and-moon` to `/home/ahmed/.gemini/config/skills/silver-and-moon`.
+  - **Gate Tests & Registry (`T80`–`T83`):** Updated `scripts/verify-gate.mjs` (`T` range `1..83`, `862` total scenarios) and created `apps/server/test/m17.skill-validator.gate.test.ts` (`T80`–`T83`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`862/862` scenarios, `0` violations).
+  - `pnpm smapp:validate starter-apps/*.smapp` (`accounting@1.0.0`, `contacts@1.0.0`, `inventory@1.0.0`, `sales@1.0.0` passed; topological order `contacts -> sales -> accounting -> inventory`).
+  - `pnpm --filter @erp/server exec vitest run test/m17.skill-validator.gate.test.ts` (`4` passed in `1` file).
+  - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter web test` (`162` tests in `38` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`655` tests in `86` files).
+- **Deferred:** None.
