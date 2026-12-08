@@ -16,6 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "verify:gate": "node scripts/verify-gate.mjs",
     "smapp:validate": "node skills/silver-and-moon/scripts/validate-smapp.mjs",
+    "demo:electronics": "pnpm --filter @erp/server exec tsx ../../showcase/electronics-store/seed.ts",
     "prod:init": "node scripts/init-prod-env.mjs",
     "test": "pnpm -r test",
     "test:e2e": "pnpm --filter web test:e2e"

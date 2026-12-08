@@ -2472,3 +2472,20 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run test/m17.skill-validator.gate.test.ts` (`4` passed in `1` file).
   - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter web test` (`162` tests in `38` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`655` tests in `86` files).
 - **Deferred:** None.
+
+## M18 — Electronics Store Full Showcase ERP ("NovaTech Electronics") (2026-12-08)
+
+- **Built:**
+  - **4 Connected `.smapp` Packages (`showcase/electronics-store/`):**
+    - `electro_catalog-1.0.0.smapp`: `brand` (`shared`), `tag` (`shared`), `product` (`company`) with `SKU-0001` sequence, `many_to_one` (`brand_id`), `many_to_many` (`tag_ids`), computed `margin_pct`, `stock_qty` progress widget, and tabbed M13 `formLayout`.
+    - `electro_inventory-1.0.0.smapp`: `warehouse` (`company`), `stock_move` (`company`) with `STK-0001` sequence, `done`-locking workflow, and `confirm_stock_move` transition script atomically updating `electro_catalog.product.stock_qty` via `db.update` + `notify.send`.
+    - `electro_sales-1.0.0.smapp`: `customer` (`company`), `sales_order` (`company`), `sales_order_line` (`company`) with `SO-{YYYY}-0001` sequence, Scripting v2 `library` `pricing_lib`, `on_load` & `field_change` (`date.addDays`, `ui.setOptions`, `ui.setFieldProps`), `before_create` & `before_update` (`db.getLines` + post-submission edit lock for `sales_rep`), 5-transition approval workflow, `record_payment_wizard` + `open_payment_wizard`, `novatech_tax_invoice` print template, and `sales_executive_overview` dashboard.
+    - `electro_service-1.0.0.smapp`: `repair_ticket` (`company`) with `RMA-0001` sequence, `customer_name`/`customer_phone` + optional `customer_id` (so `service_tech` can read/update tickets cleanly without `electro_sales` in `/catalog`), 4-transition repair workflow, and `service_bench_overview` dashboard.
+  - **Idempotent Seeder & Docs:** Created `showcase/electronics-store/seed.ts` (exporting `seedElectronicsShowcase({ db, reset })` + CLI wired to root `package.json` `"demo:electronics"`) and `showcase/electronics-store/README.md` (5 accounts: `ceo@`, `manager@`, `sales@`, `warehouse@`, `tech@novatech.demo`; 2 companies: `RETAIL`, `ONLINE`; M15 Saved Views: `"Pending Approvals"`, `"My Draft Orders"`, `"High Priority Repairs"`).
+  - **Gate Tests (`B49`–`B54`):** Expanded `B` range in `scripts/verify-gate.mjs` to `1..54` (`868` scenarios) and added `apps/server/test/m18.electronics-showcase.gate.test.ts` (`B49`–`B54`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`868/868` scenarios, `0` violations).
+  - `pnpm smapp:validate showcase/electronics-store/*.smapp` (`electro_catalog@1.0.0`, `electro_inventory@1.0.0`, `electro_sales@1.0.0`, `electro_service@1.0.0` passed; topological order `electro_catalog -> electro_inventory -> electro_sales -> electro_service`).
+  - `pnpm --filter @erp/server exec vitest run test/m18.electronics-showcase.gate.test.ts` (`6` passed in `1` file).
+  - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter web test` (`162` tests in `38` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`661` tests in `87` files).
+- **Deferred:** None.

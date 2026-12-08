@@ -1,0 +1,515 @@
+{
+  "actions": [],
+  "dashboards": [],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "electro_catalog",
+    "author": "Silver & Moon",
+    "dependencies": [],
+    "description": "NovaTech Electronics product catalog, brands, and merchandising tags.",
+    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#0284c7",
+      "color": "#ffffff",
+      "icon": "Box",
+      "kind": "preset"
+    },
+    "label": "Catalog & Brands",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "brand",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Brand Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "website",
+          "config": {
+            "widget": "url"
+          },
+          "label": "Website",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "rating",
+          "config": {
+            "defaultValue": 5,
+            "widget": "number"
+          },
+          "label": "Partner Rating (1-5)",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "brand_color",
+          "config": {
+            "defaultValue": "#0f172a",
+            "widget": "color"
+          },
+          "label": "Brand Color",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Brands",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "website",
+          "rating",
+          "brand_color",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": false
+      }
+    },
+    {
+      "apiName": "tag",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Tag Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "color",
+          "config": {
+            "defaultValue": "#2563eb",
+            "widget": "color"
+          },
+          "label": "Badge Color",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Product Tags",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "color"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": false
+      }
+    },
+    {
+      "apiName": "product",
+      "fields": [
+        {
+          "apiName": "sku",
+          "config": {},
+          "label": "SKU",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Product Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "brand_id",
+          "config": {},
+          "label": "Brand",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "electro_catalog",
+            "targetModelApiName": "brand"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tag_ids",
+          "config": {
+            "widget": "tags"
+          },
+          "label": "Tags",
+          "relation": {
+            "kind": "many_to_many",
+            "onDelete": "cascade",
+            "targetAppApiName": "electro_catalog",
+            "targetModelApiName": "tag"
+          },
+          "required": false,
+          "type": "many_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "category",
+          "config": {
+            "defaultValue": "smartphones",
+            "options": [
+              {
+                "label": "Smartphones",
+                "value": "smartphones"
+              },
+              {
+                "label": "Laptops",
+                "value": "laptops"
+              },
+              {
+                "label": "GPUs",
+                "value": "gpus"
+              },
+              {
+                "label": "Consoles",
+                "value": "consoles"
+              },
+              {
+                "label": "Accessories",
+                "value": "accessories"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Category",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "cost_usd",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cost (USD)",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "price_usd",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Retail Price (USD)",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "stock_qty",
+          "config": {
+            "defaultValue": 0,
+            "widget": "progress"
+          },
+          "label": "Stock Qty",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "margin_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Margin %",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "specs",
+          "config": {
+            "displayStyle": {
+              "height": "tall",
+              "width": "full"
+            },
+            "widget": "textarea"
+          },
+          "label": "Technical Specs",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_featured",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Featured",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "category",
+            "is_featured"
+          ],
+          "isUnique": false,
+          "name": "ix_product_category_featured"
+        }
+      ],
+      "label": "Products",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "sku",
+          "name",
+          "brand_id",
+          "category",
+          "price_usd",
+          "stock_qty",
+          "margin_pct",
+          "is_featured"
+        ],
+        "displayFieldApiName": "name",
+        "formLayout": {
+          "headerFields": [
+            "sku",
+            "category",
+            "is_featured"
+          ],
+          "sections": [
+            {
+              "collapsed": false,
+              "fields": [
+                "name",
+                "brand_id",
+                "tag_ids"
+              ],
+              "id": "identity",
+              "title": "Product Identity"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "cost_usd",
+                "price_usd",
+                "margin_pct",
+                "stock_qty"
+              ],
+              "id": "pricing_stock",
+              "title": "Pricing & Stock"
+            },
+            {
+              "fields": [
+                "specs"
+              ],
+              "id": "specs_tab",
+              "title": "Technical Specs"
+            }
+          ]
+        },
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "brand",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "tag",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "brand",
+      "role": "sales_rep"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "tag",
+      "role": "sales_rep"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product",
+      "role": "sales_rep"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "brand",
+      "role": "warehouse_clerk"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "tag",
+      "role": "warehouse_clerk"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product",
+      "role": "warehouse_clerk"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "brand",
+      "role": "service_tech"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "tag",
+      "role": "service_tech"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product",
+      "role": "service_tech"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "rating == null || (rating >= 1 && rating <= 5)",
+      "kind": "validation",
+      "label": "Brand Rating 1 to 5",
+      "message": "Partner rating must be between 1 and 5.",
+      "modelApiName": "brand",
+      "name": "brand_rating_range",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "price_usd > 0 ? round(((price_usd - cost_usd) / price_usd) * 100, 2) : 0",
+      "kind": "computed",
+      "label": "Compute Margin %",
+      "message": null,
+      "modelApiName": "product",
+      "name": "product_margin_pct",
+      "targetField": "margin_pct",
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "price_usd >= 0 && cost_usd >= 0",
+      "kind": "validation",
+      "label": "Non-negative Cost & Price",
+      "message": "Cost and retail price must be non-negative.",
+      "modelApiName": "product",
+      "name": "product_price_positive",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Assign Product SKU",
+      "modelApiName": "product",
+      "name": "product_before_create",
+      "sourceTs": "const currentSku = typeof ctx.record.sku === \"string\" ? ctx.record.sku.trim() : \"\";\nif (currentSku.length === 0) {\n  return { sku: seq.next(\"product_sku_seq\") };\n}\nreturn {};",
+      "trigger": "before_create",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Product SKU",
+      "name": "product_sku_seq",
+      "padding": 4,
+      "prefix": "SKU-",
+      "resetPeriod": "none",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [],
+  "workflows": []
+}

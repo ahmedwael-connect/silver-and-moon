@@ -1,0 +1,431 @@
+{
+  "actions": [],
+  "dashboards": [
+    {
+      "allowedRoles": [
+        "admin",
+        "service_tech",
+        "sales_manager"
+      ],
+      "description": "Active RMA repair tickets by status and priority.",
+      "enabled": true,
+      "label": "Service Bench Overview",
+      "name": "service_bench_overview",
+      "widgets": [
+        {
+          "appApiName": "electro_service",
+          "id": "kpi_open_tickets",
+          "metric": {
+            "alias": "ticket_count",
+            "fn": "count"
+          },
+          "modelApiName": "repair_ticket",
+          "title": "Total Repair Tickets",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "electro_service",
+          "groupBy": "status",
+          "id": "bar_tickets_by_status",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "repair_ticket",
+          "title": "Tickets by Status",
+          "type": "bar"
+        },
+        {
+          "appApiName": "electro_service",
+          "groupBy": "priority",
+          "id": "donut_tickets_by_priority",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "repair_ticket",
+          "title": "Tickets by Priority",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "electro_service",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "electro_catalog",
+        "modelApiNames": [
+          "product"
+        ]
+      },
+      {
+        "appApiName": "electro_sales",
+        "modelApiNames": [
+          "customer"
+        ]
+      }
+    ],
+    "description": "NovaTech Electronics warranty claims, RMA intake, diagnostics, and repair bench tracking.",
+    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#7c3aed",
+      "color": "#ffffff",
+      "icon": "Wrench",
+      "kind": "preset"
+    },
+    "label": "Warranty & Repairs",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "repair_ticket",
+      "fields": [
+        {
+          "apiName": "ticket_number",
+          "config": {},
+          "label": "RMA Ticket",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "customer_id",
+          "config": {},
+          "label": "Customer Record",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "electro_sales",
+            "targetModelApiName": "customer"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "customer_name",
+          "config": {},
+          "label": "Customer Name",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_phone",
+          "config": {
+            "widget": "phone"
+          },
+          "label": "Customer Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "electro_catalog",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "serial_number",
+          "config": {},
+          "label": "Serial Number",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "issue",
+          "config": {
+            "displayStyle": {
+              "height": "tall",
+              "width": "full"
+            },
+            "widget": "textarea"
+          },
+          "label": "Reported Issue",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "medium",
+            "options": [
+              {
+                "label": "Low",
+                "value": "low"
+              },
+              {
+                "label": "Medium",
+                "value": "medium"
+              },
+              {
+                "label": "High",
+                "value": "high"
+              },
+              {
+                "label": "Urgent",
+                "value": "urgent"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Priority",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "progress_pct",
+          "config": {
+            "defaultValue": 0,
+            "widget": "progress"
+          },
+          "label": "Repair Progress %",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "promised_date",
+          "config": {
+            "widget": "date"
+          },
+          "label": "Promised Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "intake",
+            "options": [
+              {
+                "label": "Intake",
+                "value": "intake"
+              },
+              {
+                "label": "Diagnosing",
+                "value": "diagnosing"
+              },
+              {
+                "label": "Repairing",
+                "value": "repairing"
+              },
+              {
+                "label": "Ready",
+                "value": "ready"
+              },
+              {
+                "label": "Delivered",
+                "value": "delivered"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "priority"
+          ],
+          "isUnique": false,
+          "name": "ix_repair_status_priority"
+        }
+      ],
+      "label": "Repair Tickets",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "ticket_number",
+          "customer_name",
+          "product_id",
+          "serial_number",
+          "priority",
+          "progress_pct",
+          "promised_date",
+          "status"
+        ],
+        "displayFieldApiName": "ticket_number",
+        "formLayout": {
+          "headerFields": [
+            "ticket_number",
+            "status",
+            "priority",
+            "progress_pct"
+          ],
+          "sections": [
+            {
+              "collapsed": false,
+              "fields": [
+                "product_id",
+                "serial_number",
+                "customer_id",
+                "customer_name",
+                "customer_phone",
+                "promised_date"
+              ],
+              "id": "ticket_info",
+              "title": "Device & Customer"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "issue"
+              ],
+              "id": "issue_tab",
+              "title": "Issue & Diagnostics"
+            }
+          ]
+        },
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "repair_ticket",
+      "role": "service_tech"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "repair_ticket",
+      "role": "sales_manager"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Assign RMA Ticket & Promised Date",
+      "modelApiName": "repair_ticket",
+      "name": "repair_ticket_before_create",
+      "sourceTs": "const out: Record<string, unknown> = {};\nconst currentNum = typeof ctx.record.ticket_number === \"string\" ? ctx.record.ticket_number.trim() : \"\";\nif (currentNum.length === 0) {\n  out.ticket_number = seq.next(\"repair_ticket_seq\");\n}\nif (!ctx.record.promised_date) {\n  out.promised_date = date.addDays(date.today(), 7);\n}\nreturn out;",
+      "trigger": "before_create",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "RMA Ticket Number",
+      "name": "repair_ticket_seq",
+      "padding": 4,
+      "prefix": "RMA-",
+      "resetPeriod": "none",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "intake",
+      "lockedStates": [
+        "delivered"
+      ],
+      "modelApiName": "repair_ticket",
+      "transitions": [
+        {
+          "allowedRoles": [
+            "admin",
+            "service_tech"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "intake"
+          ],
+          "guardExpr": null,
+          "label": "Start Diagnosis",
+          "name": "start_diagnosis",
+          "scriptName": null,
+          "toState": "diagnosing",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "service_tech"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "diagnosing"
+          ],
+          "guardExpr": null,
+          "label": "Start Repair",
+          "name": "start_repair",
+          "scriptName": null,
+          "toState": "repairing",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "service_tech"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "repairing"
+          ],
+          "guardExpr": null,
+          "label": "Mark Ready",
+          "name": "mark_ready",
+          "scriptName": null,
+          "toState": "ready",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "service_tech"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "ready"
+          ],
+          "guardExpr": null,
+          "label": "Deliver to Customer",
+          "name": "mark_delivered",
+          "scriptName": null,
+          "toState": "delivered",
+          "variant": "default"
+        }
+      ]
+    }
+  ]
+}

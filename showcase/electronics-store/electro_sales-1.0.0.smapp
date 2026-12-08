@@ -1,0 +1,878 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager"
+      ],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Record Payment",
+      "modelApiName": "sales_order",
+      "name": "open_payment_wizard",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "open_payment_wizard",
+      "variant": "default",
+      "visibilityExpr": "status == 'approved' || status == 'invoiced'"
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager",
+        "sales_rep"
+      ],
+      "description": "USD sales revenue, order volume, and status pipeline.",
+      "enabled": true,
+      "label": "Sales Executive Overview",
+      "name": "sales_executive_overview",
+      "widgets": [
+        {
+          "appApiName": "electro_sales",
+          "id": "kpi_total_revenue",
+          "metric": {
+            "alias": "total_revenue",
+            "field": "total_usd",
+            "fn": "sum"
+          },
+          "modelApiName": "sales_order",
+          "title": "Total Revenue (USD)",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "electro_sales",
+          "id": "kpi_total_orders",
+          "metric": {
+            "alias": "order_count",
+            "fn": "count"
+          },
+          "modelApiName": "sales_order",
+          "title": "Total Orders",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "electro_sales",
+          "groupBy": "status",
+          "id": "bar_orders_by_status",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "sales_order",
+          "title": "Orders by Status",
+          "type": "bar"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "electro_sales",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "electro_catalog",
+        "modelApiNames": [
+          "product"
+        ]
+      }
+    ],
+    "description": "NovaTech Electronics customers, multi-line USD sales orders, approvals, payments, and tax invoices.",
+    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#16a34a",
+      "color": "#ffffff",
+      "icon": "ShoppingCart",
+      "kind": "preset"
+    },
+    "label": "Sales & POS",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "customer",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Customer Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "email",
+          "config": {
+            "widget": "email"
+          },
+          "label": "Email",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "phone",
+          "config": {
+            "widget": "phone"
+          },
+          "label": "Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "tier",
+          "config": {
+            "defaultValue": "standard",
+            "options": [
+              {
+                "label": "Standard",
+                "value": "standard"
+              },
+              {
+                "label": "VIP",
+                "value": "vip"
+              },
+              {
+                "label": "Wholesale",
+                "value": "wholesale"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Tier",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "credit_limit",
+          "config": {
+            "defaultValue": "1000.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Credit Limit (USD)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Customers",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "email",
+          "phone",
+          "tier",
+          "credit_limit"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_order",
+      "fields": [
+        {
+          "apiName": "order_number",
+          "config": {},
+          "label": "Order Number",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "customer_id",
+          "config": {},
+          "label": "Customer",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "electro_sales",
+            "targetModelApiName": "customer"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "order_date",
+          "config": {
+            "widget": "date"
+          },
+          "label": "Order Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "due_date",
+          "config": {
+            "widget": "date"
+          },
+          "label": "Due Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "label": "Pending Approval",
+                "value": "pending_approval"
+              },
+              {
+                "label": "Approved",
+                "value": "approved"
+              },
+              {
+                "label": "Invoiced",
+                "value": "invoiced"
+              },
+              {
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "payment_status",
+          "config": {
+            "defaultValue": "unpaid",
+            "options": [
+              {
+                "label": "Unpaid",
+                "value": "unpaid"
+              },
+              {
+                "label": "Partial",
+                "value": "partial"
+              },
+              {
+                "label": "Paid",
+                "value": "paid"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Payment Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Discount %",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal_usd",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Subtotal (USD)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_usd",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Tax 10% (USD)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total_usd",
+          "config": {
+            "defaultValue": "0.00",
+            "displayStyle": {
+              "fontSize": "large"
+            },
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Total (USD)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "paid_usd",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Paid (USD)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "approval_note",
+          "config": {
+            "displayStyle": {
+              "width": "full"
+            },
+            "widget": "textarea"
+          },
+          "label": "Approval Note",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "lines",
+          "config": {
+            "widget": "table"
+          },
+          "label": "Order Lines",
+          "relation": {
+            "columns": [
+              "product_id",
+              "qty",
+              "unit_price",
+              "line_total"
+            ],
+            "inverseFieldApiName": "order_id",
+            "kind": "one_to_many",
+            "onDelete": "cascade",
+            "sumColumns": [
+              "line_total"
+            ],
+            "targetAppApiName": "electro_sales",
+            "targetModelApiName": "sales_order_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "order_date"
+          ],
+          "isUnique": false,
+          "name": "ix_electro_so_status_date"
+        }
+      ],
+      "label": "Sales Orders",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_number",
+          "customer_id",
+          "order_date",
+          "due_date",
+          "status",
+          "payment_status",
+          "total_usd",
+          "paid_usd"
+        ],
+        "displayFieldApiName": "order_number",
+        "formLayout": {
+          "headerFields": [
+            "order_number",
+            "status",
+            "payment_status",
+            "total_usd"
+          ],
+          "sections": [
+            {
+              "collapsed": false,
+              "fields": [
+                "customer_id",
+                "order_date",
+                "due_date",
+                "discount_pct"
+              ],
+              "id": "order_info",
+              "title": "Customer & Schedule"
+            },
+            {
+              "collapsed": false,
+              "fields": [
+                "subtotal_usd",
+                "tax_usd",
+                "paid_usd"
+              ],
+              "id": "totals_section",
+              "title": "Financial Summary"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "lines"
+              ],
+              "id": "lines_tab",
+              "title": "Order Lines"
+            },
+            {
+              "fields": [
+                "approval_note"
+              ],
+              "id": "notes_tab",
+              "title": "Approval Notes"
+            }
+          ]
+        },
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_order_line",
+      "fields": [
+        {
+          "apiName": "order_id",
+          "config": {},
+          "label": "Sales Order",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "electro_sales",
+            "targetModelApiName": "sales_order"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "electro_catalog",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty",
+          "config": {
+            "defaultValue": 1
+          },
+          "label": "Qty",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Unit Price (USD)",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "line_total",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Line Total (USD)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Sales Order Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_id",
+          "product_id",
+          "qty",
+          "unit_price",
+          "line_total"
+        ],
+        "softDelete": false
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "customer",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order_line",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "customer",
+      "role": "sales_rep"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order",
+      "role": "sales_rep"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order_line",
+      "role": "sales_rep"
+    }
+  ],
+  "printTemplates": [
+    {
+      "css": ".invoice-box { font-family: system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px; color: #0f172a; }\n.header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 16px; margin-bottom: 24px; }\n.title { font-size: 22px; font-weight: 700; margin: 0; color: #0f172a; }\n.subtitle { font-size: 13px; color: #475569; margin-top: 4px; }\n.totals { width: 320px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }\n.totals tr.grand td { font-weight: 700; font-size: 16px; border-top: 2px solid #0f172a; border-bottom: none; }",
+      "direction": "auto",
+      "enabled": true,
+      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">NovaTech Electronics — Tax Invoice</h1>\n      <div class=\"subtitle\">{{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.order_number}}</strong></div>\n      <div>Status: {{record.status}}</div>\n      <div>Order Date: {{record.order_date}}</div>\n      <div>Due Date: {{record.due_date}}</div>\n    </div>\n  </div>\n  <table class=\"totals\">\n    <tr><td>Subtotal (USD)</td><td>${{record.subtotal_usd}}</td></tr>\n    <tr><td>Discount</td><td>{{record.discount_pct}}%</td></tr>\n    <tr><td>Tax (10%)</td><td>${{record.tax_usd}}</td></tr>\n    <tr class=\"grand\"><td>Total (USD)</td><td>${{record.total_usd}}</td></tr>\n    <tr><td>Paid (USD)</td><td>${{record.paid_usd}}</td></tr>\n  </table>\n</div>",
+      "label": "NovaTech USD Tax Invoice",
+      "modelApiName": "sales_order",
+      "name": "novatech_tax_invoice",
+      "orientation": "portrait",
+      "paperSize": "A4"
+    }
+  ],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "round(qty * unit_price, 2)",
+      "kind": "computed",
+      "label": "Compute Line Total",
+      "message": null,
+      "modelApiName": "sales_order_line",
+      "name": "line_total_computed",
+      "targetField": "line_total",
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "qty > 0",
+      "kind": "validation",
+      "label": "Positive Quantity",
+      "message": "Quantity must be greater than zero.",
+      "modelApiName": "sales_order_line",
+      "name": "line_qty_positive",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    },
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "discount_pct == null || (discount_pct >= 0 && discount_pct <= 50)",
+      "kind": "validation",
+      "label": "Discount 0-50%",
+      "message": "Discount percentage must be between 0% and 50%.",
+      "modelApiName": "sales_order",
+      "name": "order_discount_range",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Pricing & Due Date Library",
+      "modelApiName": null,
+      "name": "pricing_lib",
+      "sourceTs": "export interface OrderTotals {\n  subtotal_usd: string;\n  tax_usd: string;\n  total_usd: string;\n}\n\nexport function computeOrderTotals(\n  lines: Array<Record<string, unknown>>,\n  discountPctRaw: unknown,\n): OrderTotals {\n  let rawSubtotal = new Decimal(\"0\");\n  for (const line of lines) {\n    const qty = new Decimal(String(line.qty ?? \"0\"));\n    const unit = new Decimal(String(line.unit_price ?? \"0\"));\n    const lineTotal = line.line_total !== undefined && line.line_total !== null\n      ? new Decimal(String(line.line_total))\n      : qty.mul(unit);\n    rawSubtotal = rawSubtotal.add(lineTotal);\n  }\n  const discountPct = new Decimal(String(discountPctRaw ?? \"0\"));\n  const discountFactor = new Decimal(\"1\").sub(discountPct.div(\"100\", 6, \"HALF_UP\"));\n  const discountedSubtotal = rawSubtotal.mul(discountFactor).round(2, \"HALF_UP\");\n  const tax = discountedSubtotal.mul(\"0.10\").round(2, \"HALF_UP\");\n  const total = discountedSubtotal.add(tax).round(2, \"HALF_UP\");\n  return {\n    subtotal_usd: discountedSubtotal.toFixed(2, \"HALF_UP\"),\n    tax_usd: tax.toFixed(2, \"HALF_UP\"),\n    total_usd: total.toFixed(2, \"HALF_UP\"),\n  };\n}\n\nexport function computeDueDate(orderDate: string, tier: string): string {\n  const termDays = tier === \"vip\" ? 30 : 14;\n  return date.addDays(orderDate, termDays);\n}",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order On Load",
+      "modelApiName": "sales_order",
+      "name": "sales_order_on_load",
+      "sourceTs": "import { computeDueDate } from \"lib:pricing_lib\";\n\nconst orderDate = typeof ctx.record.order_date === \"string\" && ctx.record.order_date.length > 0\n  ? ctx.record.order_date\n  : date.today();\n\nlet tier = \"standard\";\nif (typeof ctx.record.customer_id === \"string\" && ctx.record.customer_id.length > 0) {\n  const customer = db.get(\"electro_sales\", \"customer\", ctx.record.customer_id);\n  if (customer && typeof customer.tier === \"string\") {\n    tier = customer.tier;\n  }\n}\n\nui.setOptions(\"payment_status\", [\n  { value: \"unpaid\", label: \"Unpaid\" },\n  { value: \"partial\", label: \"Partial\" },\n  { value: \"paid\", label: \"Paid\" },\n]);\n\nconst total = new Decimal(String(ctx.record.total_usd ?? \"0\"));\nconst isHighValue = total.gte(\"2000\") || tier === \"vip\";\nui.setFieldProps(\"approval_note\", {\n  required: isHighValue,\n  label: isHighValue ? \"Approval Note (VIP / High-Value)\" : \"Approval Note\",\n});\n\nconst patch: Record<string, unknown> = {};\nif (!ctx.record.order_date) {\n  patch.order_date = orderDate;\n}\nif (!ctx.record.due_date) {\n  patch.due_date = computeDueDate(orderDate, tier);\n}\nreturn patch;",
+      "trigger": "on_load",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Field Change",
+      "modelApiName": "sales_order",
+      "name": "sales_order_field_change",
+      "sourceTs": "import { computeDueDate } from \"lib:pricing_lib\";\n\nlet tier = \"standard\";\nif (typeof ctx.record.customer_id === \"string\" && ctx.record.customer_id.length > 0) {\n  const customer = db.get(\"electro_sales\", \"customer\", ctx.record.customer_id);\n  if (customer && typeof customer.tier === \"string\") {\n    tier = customer.tier;\n  }\n}\n\nui.setFieldProps(\"approval_note\", {\n  required: tier === \"vip\",\n  label: tier === \"vip\" ? \"Approval Note (VIP Priority)\" : \"Approval Note\",\n});\n\nconst orderDate = typeof ctx.record.order_date === \"string\" && ctx.record.order_date.length > 0\n  ? ctx.record.order_date\n  : date.today();\n\nreturn {\n  due_date: computeDueDate(orderDate, tier),\n};",
+      "trigger": "field_change",
+      "watchFields": [
+        "customer_id",
+        "order_date",
+        "discount_pct"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Auto-Populate Line Unit Price",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_product_change",
+      "sourceTs": "if (typeof ctx.record.product_id !== \"string\" || ctx.record.product_id.length === 0) {\n  return {};\n}\nconst product = db.get(\"electro_catalog\", \"product\", ctx.record.product_id);\nif (!product) {\n  return {};\n}\nreturn {\n  unit_price: String(product.price_usd ?? \"0.00\"),\n};",
+      "trigger": "field_change",
+      "watchFields": [
+        "product_id"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Before Create",
+      "modelApiName": "sales_order",
+      "name": "sales_order_before_create",
+      "sourceTs": "import { computeDueDate, computeOrderTotals } from \"lib:pricing_lib\";\n\nconst out: Record<string, unknown> = {};\nconst currentNum = typeof ctx.record.order_number === \"string\" ? ctx.record.order_number.trim() : \"\";\nif (currentNum.length === 0) {\n  out.order_number = seq.next(\"sales_order_seq\");\n}\n\nconst orderDate = typeof ctx.record.order_date === \"string\" && ctx.record.order_date.length > 0\n  ? ctx.record.order_date\n  : date.today();\nout.order_date = orderDate;\n\nif (!ctx.record.due_date) {\n  let tier = \"standard\";\n  if (typeof ctx.record.customer_id === \"string\" && ctx.record.customer_id.length > 0) {\n    const customer = db.get(\"electro_sales\", \"customer\", ctx.record.customer_id);\n    if (customer && typeof customer.tier === \"string\") {\n      tier = customer.tier;\n    }\n  }\n  out.due_date = computeDueDate(orderDate, tier);\n}\n\nconst rawLines = ctx.record.lines;\nconst createLines = Array.isArray(rawLines)\n  ? (rawLines as Array<Record<string, unknown>>)\n  : rawLines && typeof rawLines === \"object\" && Array.isArray((rawLines as { create?: unknown }).create)\n    ? ((rawLines as { create: Array<Record<string, unknown>> }).create)\n    : [];\nif (createLines.length > 0) {\n  const totals = computeOrderTotals(createLines, ctx.record.discount_pct);\n  out.subtotal_usd = totals.subtotal_usd;\n  out.tax_usd = totals.tax_usd;\n  out.total_usd = totals.total_usd;\n}\n\nreturn out;",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Before Update",
+      "modelApiName": "sales_order",
+      "name": "sales_order_before_update",
+      "sourceTs": "import { computeOrderTotals } from \"lib:pricing_lib\";\n\nconst prevStatus = String(ctx.previous?.status ?? \"draft\");\nconst roles = ctx.user?.roles ?? [];\nconst canEditLocked = roles.includes(\"admin\") || roles.includes(\"sales_manager\");\n\nif ((prevStatus === \"pending_approval\" || prevStatus === \"approved\") && !canEditLocked) {\n  abort(\"EDIT_LOCKED\", \"Only a Sales Manager or Admin can edit an order after submission.\", [\n    { field: \"status\", code: \"EDIT_LOCKED\", message: \"Order is locked for sales reps after submission.\" },\n  ]);\n}\n\nconst orderId = String(ctx.previous?.id ?? ctx.record.id ?? \"\");\nif (orderId.length > 0) {\n  const lines = db.getLines(\"electro_sales\", \"sales_order_line\", \"order_id\", orderId);\n  if (lines.length > 0) {\n    const discountPct = ctx.record.discount_pct !== undefined\n      ? ctx.record.discount_pct\n      : ctx.previous?.discount_pct;\n    return computeOrderTotals(lines, discountPct);\n  }\n}\n\nreturn {};",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Open Payment Wizard",
+      "modelApiName": "sales_order",
+      "name": "open_payment_wizard",
+      "sourceTs": "const total = new Decimal(String(ctx.record.total_usd ?? \"0.00\"));\nconst paid = new Decimal(String(ctx.record.paid_usd ?? \"0.00\"));\nconst remaining = total.sub(paid);\nconst suggested = remaining.gt(\"0\") ? remaining.toFixed(2, \"HALF_UP\") : \"0.00\";\nui.openWizard(\"record_payment_wizard\", {\n  amount_usd: suggested,\n});",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Submit Payment Wizard",
+      "modelApiName": null,
+      "name": "submit_payment_wizard",
+      "sourceTs": "if (!ctx.recordId) {\n  abort(\"Select a sales order before recording a payment.\");\n}\nconst amount = new Decimal(String(ctx.wizard.amount_usd ?? \"0\"));\nif (amount.lte(\"0\")) {\n  abort(\"INVALID_AMOUNT\", \"Payment amount must be greater than zero.\", [\n    { field: \"amount_usd\", code: \"INVALID_AMOUNT\", message: \"Must be > 0\" },\n  ]);\n}\nconst order = db.get(\"electro_sales\", \"sales_order\", ctx.recordId);\nif (!order) {\n  abort(\"Sales order not found.\");\n}\nconst currentPaid = new Decimal(String(order.paid_usd ?? \"0\"));\nconst total = new Decimal(String(order.total_usd ?? \"0\"));\nconst nextPaid = currentPaid.add(amount).round(2, \"HALF_UP\");\nconst nextStatus = nextPaid.gte(total) ? \"paid\" : \"partial\";\n\ndb.update(\"electro_sales\", \"sales_order\", ctx.recordId, {\n  paid_usd: nextPaid.toFixed(2, \"HALF_UP\"),\n  payment_status: nextStatus,\n});\n\nnotify.send({\n  role: \"sales_manager\",\n  title: \"Payment Recorded\",\n  body: `USD ${amount.toFixed(2, \"HALF_UP\")} recorded on ${String(order.order_number ?? ctx.recordId)}.`,\n  variant: \"success\",\n});\n\nui.toast(\"Payment recorded successfully.\", \"success\");\nui.refresh();",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Sales Order Number",
+      "name": "sales_order_seq",
+      "padding": 4,
+      "prefix": "SO-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager"
+      ],
+      "description": "Record a partial or full USD payment against this sales order.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "amount_usd",
+          "config": {
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Amount (USD)",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "payment_note",
+          "config": {},
+          "label": "Reference / Note",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "name": "record_payment_wizard",
+      "scriptName": "submit_payment_wizard",
+      "submitLabel": "Record Payment",
+      "title": "Record USD Payment"
+    }
+  ],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "invoiced",
+        "cancelled"
+      ],
+      "modelApiName": "sales_order",
+      "transitions": [
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager",
+            "sales_rep"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": "total_usd > 0",
+          "label": "Submit for Approval",
+          "name": "submit_for_approval",
+          "scriptName": null,
+          "toState": "pending_approval",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending_approval"
+          ],
+          "guardExpr": null,
+          "label": "Approve Order",
+          "name": "approve_order",
+          "scriptName": null,
+          "toState": "approved",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending_approval"
+          ],
+          "guardExpr": null,
+          "label": "Reject to Draft",
+          "name": "reject_to_draft",
+          "scriptName": null,
+          "toState": "draft",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager"
+          ],
+          "confirmMessage": "Lock this order and issue the final USD tax invoice?",
+          "confirmTitle": "Issue Tax Invoice",
+          "fromStates": [
+            "approved"
+          ],
+          "guardExpr": null,
+          "label": "Issue Invoice",
+          "name": "issue_invoice",
+          "scriptName": null,
+          "toState": "invoiced",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager"
+          ],
+          "confirmMessage": "Cancel this sales order? This cannot be undone.",
+          "confirmTitle": "Cancel Sales Order",
+          "fromStates": [
+            "draft",
+            "pending_approval"
+          ],
+          "guardExpr": null,
+          "label": "Cancel Order",
+          "name": "cancel_order",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}

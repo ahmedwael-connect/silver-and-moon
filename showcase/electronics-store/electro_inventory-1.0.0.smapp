@@ -1,0 +1,289 @@
+{
+  "actions": [],
+  "dashboards": [],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "electro_inventory",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "electro_catalog",
+        "modelApiNames": [
+          "product"
+        ]
+      }
+    ],
+    "description": "NovaTech Electronics warehouses and atomic stock movements.",
+    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#d97706",
+      "color": "#ffffff",
+      "icon": "Warehouse",
+      "kind": "preset"
+    },
+    "label": "Warehouse & Stock",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "warehouse",
+      "fields": [
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Warehouse Code",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Warehouse Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "location",
+          "config": {},
+          "label": "Location",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Warehouses",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "code",
+          "name",
+          "location"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": false
+      }
+    },
+    {
+      "apiName": "stock_move",
+      "fields": [
+        {
+          "apiName": "move_number",
+          "config": {},
+          "label": "Move Number",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "electro_catalog",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "electro_inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "move_type",
+          "config": {
+            "defaultValue": "in",
+            "options": [
+              {
+                "label": "Receipt (In)",
+                "value": "in"
+              },
+              {
+                "label": "Issue (Out)",
+                "value": "out"
+              },
+              {
+                "label": "Adjustment",
+                "value": "adjustment"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Move Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "qty",
+          "config": {
+            "defaultValue": 1
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "label": "Done",
+                "value": "done"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {
+            "widget": "textarea"
+          },
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Stock Moves",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "move_number",
+          "product_id",
+          "warehouse_id",
+          "move_type",
+          "qty",
+          "status"
+        ],
+        "displayFieldApiName": "move_number",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "warehouse",
+      "role": "warehouse_clerk"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_move",
+      "role": "warehouse_clerk"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [
+    {
+      "conditionExpr": null,
+      "enabled": true,
+      "expression": "qty != 0",
+      "kind": "validation",
+      "label": "Non-Zero Move Quantity",
+      "message": "Stock move quantity cannot be zero.",
+      "modelApiName": "stock_move",
+      "name": "stock_move_qty_nonzero",
+      "targetField": null,
+      "uiEffect": null,
+      "watchField": null
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Assign Stock Move Number",
+      "modelApiName": "stock_move",
+      "name": "stock_move_before_create",
+      "sourceTs": "const currentNum = typeof ctx.record.move_number === \"string\" ? ctx.record.move_number.trim() : \"\";\nif (currentNum.length === 0) {\n  return { move_number: seq.next(\"stock_move_seq\") };\n}\nreturn {};",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Confirm Stock Move & Update Product Stock",
+      "modelApiName": "stock_move",
+      "name": "confirm_stock_move",
+      "sourceTs": "const productId = String(ctx.record.product_id ?? \"\");\nif (!productId) {\n  abort(\"Product is required to confirm stock move.\");\n}\nconst product = db.get(\"electro_catalog\", \"product\", productId);\nif (!product) {\n  abort(\"Target product not found.\");\n}\nconst currentQty = Number(product.stock_qty ?? 0);\nconst moveQty = Number(ctx.record.qty ?? 0);\nconst moveType = String(ctx.record.move_type ?? \"in\");\nlet nextQty = currentQty;\nif (moveType === \"in\") {\n  nextQty = currentQty + moveQty;\n} else if (moveType === \"out\") {\n  nextQty = currentQty - moveQty;\n} else {\n  nextQty = currentQty + moveQty;\n}\nif (nextQty < 0) {\n  abort(\"INSUFFICIENT_STOCK\", \"Stock quantity cannot become negative.\", [\n    { field: \"qty\", code: \"INSUFFICIENT_STOCK\", message: \"Insufficient stock\" },\n  ]);\n}\ndb.update(\"electro_catalog\", \"product\", productId, {\n  stock_qty: nextQty,\n});\nnotify.send({\n  role: \"warehouse_clerk\",\n  title: \"Stock Move Confirmed\",\n  body: `${String(ctx.record.move_number ?? \"Move\")} updated ${String(product.name ?? \"product\")} stock to ${nextQty}.`,\n  variant: \"success\",\n});\nui.toast(`Stock updated to ${nextQty}.`, \"success\");\nui.refresh();",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Stock Move Number",
+      "name": "stock_move_seq",
+      "padding": 4,
+      "prefix": "STK-",
+      "resetPeriod": "none",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "done"
+      ],
+      "modelApiName": "stock_move",
+      "transitions": [
+        {
+          "allowedRoles": [
+            "admin",
+            "warehouse_clerk"
+          ],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": "qty != 0",
+          "label": "Confirm Stock Move",
+          "name": "confirm_stock_move",
+          "scriptName": "confirm_stock_move",
+          "toState": "done",
+          "variant": "default"
+        }
+      ]
+    }
+  ]
+}

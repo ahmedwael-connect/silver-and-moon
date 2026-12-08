@@ -24,7 +24,7 @@ const SCENARIO_RANGES = [
   { prefix: "L", start: 1, end: 21 },
   { prefix: "R", start: 1, end: 6 },
   { prefix: "F", start: 1, end: 25 },
-  { prefix: "B", start: 1, end: 48 },
+  { prefix: "B", start: 1, end: 54 },
   { prefix: "G", start: 1, end: 20 },
   { prefix: "P", start: 1, end: 7 },
   { prefix: "N", start: 1, end: 4 },
