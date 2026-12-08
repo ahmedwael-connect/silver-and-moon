@@ -86,6 +86,11 @@ export async function runSandboxedScript(
       resolve(res);
     };
 
+    // Allow extra wall-clock headroom for cold `--import tsx` + QuickJS WASM
+    // worker boot under concurrent CI CPU load without relaxing QuickJS CPU limits.
+    const startupBufferMs = execArgv.includes("tsx") ? 4500 : 1500;
+    const hardTimeoutMs = timeoutMs + startupBufferMs;
+
     const armHardTimer = (): void => {
       if (hardTimer) {
         clearTimeout(hardTimer);
@@ -97,9 +102,9 @@ export async function runSandboxedScript(
           logs: [],
           durationMs: Date.now() - startedAt,
           errorCode: "SCRIPT_TIMEOUT",
-          errorMessage: `Script worker exceeded hard timeout (${timeoutMs + 500}ms)`,
+          errorMessage: `Script worker exceeded hard timeout (${hardTimeoutMs}ms)`,
         });
-      }, timeoutMs + 500);
+      }, hardTimeoutMs);
     };
 
     const pauseHardTimer = (): void => {
