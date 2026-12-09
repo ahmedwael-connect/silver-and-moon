@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { APP_MENU_KINDS } from "./app-menus.js";
+import { SETTING_FIELD_TYPES, SettingOptionSchema } from "./app-settings.js";
 import {
   ActionFormLocationSchema,
   ActionPermissionSchema,
@@ -363,6 +365,34 @@ export const SmappActivityTypeSchema = z.object({
 });
 export type SmappActivityType = z.infer<typeof SmappActivityTypeSchema>;
 
+export const SmappMenuNodeSchema = z.object({
+  key: z.string().trim().min(1).max(120),
+  parentKey: z.string().trim().min(1).max(120).nullable().optional(),
+  kind: z.enum(APP_MENU_KINDS),
+  label: z.string().trim().min(1).max(120),
+  labelAr: z.string().trim().max(120).nullable().optional(),
+  icon: z.string().trim().max(64).nullable().optional(),
+  modelApiName: ApiNameSchema.nullable().optional(),
+  dashboardName: ApiNameSchema.nullable().optional(),
+  targetUrl: z.string().trim().max(1000).nullable().optional(),
+  sequence: z.number().int().min(0).default(0),
+});
+export type SmappMenuNode = z.infer<typeof SmappMenuNodeSchema>;
+
+export const SmappSettingDefinitionSchema = z.object({
+  modelApiName: ApiNameSchema.nullable().optional(),
+  key: ApiNameSchema,
+  label: z.string().trim().min(1).max(120),
+  labelAr: z.string().trim().max(120).nullable().optional(),
+  description: z.string().trim().max(500).nullable().optional(),
+  fieldType: z.enum(SETTING_FIELD_TYPES),
+  options: z.array(SettingOptionSchema).max(100).default([]),
+  defaultValue: z.unknown().nullable().optional(),
+  groupName: z.string().trim().max(120).nullable().optional(),
+  sequence: z.number().int().min(0).default(0),
+});
+export type SmappSettingDefinition = z.infer<typeof SmappSettingDefinitionSchema>;
+
 export const SmappPackageSchema = z.object({
   formatVersion: z.literal(SMAPP_FORMAT_VERSION),
   manifest: SmappManifestSchema,
@@ -378,6 +408,8 @@ export const SmappPackageSchema = z.object({
   dashboards: z.array(SmappDashboardSchema).default([]),
   schedules: z.array(SmappScheduleSchema).default([]),
   permissions: z.array(SmappPermissionSchema).optional(),
+  menus: z.array(SmappMenuNodeSchema).optional(),
+  settingDefinitions: z.array(SmappSettingDefinitionSchema).optional(),
   signature: SmappSignatureSchema.optional(),
 });
 export type SmappPackage = z.infer<typeof SmappPackageSchema>;

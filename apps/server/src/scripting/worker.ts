@@ -294,6 +294,9 @@ async function run(): Promise<void> {
           },
           _httpFetch: function(url, options) {
             return callHost("http.fetch", { url: url, options: options || {} });
+          },
+          _settingsGet: function(key, modelSlug) {
+            return callHost("settings.get", { key: key, modelSlug: modelSlug });
           }
         });
       })
@@ -729,6 +732,11 @@ async function run(): Promise<void> {
               if (!allowed) throwForbidden("http.fetch");
               return dbObj._httpFetch(url, options);
             }
+          }),
+          settings: Object.freeze({
+            get: function(key, modelSlug) {
+              return dbObj._settingsGet(key, modelSlug);
+            }
           })
         };
       })
@@ -754,10 +762,11 @@ async function run(): Promise<void> {
     }
     const secretsObj = vm.getProp(privSdkCallRes.value, "secrets");
     const httpObj = vm.getProp(privSdkCallRes.value, "http");
+    const settingsObj = vm.getProp(privSdkCallRes.value, "settings");
     privSdkCallRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -794,6 +803,7 @@ async function run(): Promise<void> {
       dateObj,
       secretsObj,
       httpObj,
+      settingsObj,
       hostCallFn,
     ]);
 
@@ -810,6 +820,7 @@ async function run(): Promise<void> {
     dateObj.dispose();
     secretsObj.dispose();
     httpObj.dispose();
+    settingsObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;

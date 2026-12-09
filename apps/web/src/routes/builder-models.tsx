@@ -24,6 +24,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppIconStudio } from "@/features/builder/AppIconStudio";
 import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
+import { AppMenuTreeEditor } from "@/features/builder/AppMenuTreeEditor";
+import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
 import { mapBuilderError } from "@/features/builder/builder-errors";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
@@ -241,6 +243,10 @@ export function BuilderModelsPage(): ReactElement {
           ))}
         </div>
       )}
+
+      <AppMenuTreeEditor appId={currentApp.id} models={currentApp.models} />
+
+      <SettingsSchemaCard appId={currentApp.id} />
 
       <AppIntegrationsCard appId={currentApp.id} />
 

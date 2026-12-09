@@ -5,6 +5,7 @@ import type {
   ActionVariant,
   ApiKeyScope,
   AppIconConfig,
+  AppMenuKind,
   DashboardWidget,
   FieldType,
   JobKind,
@@ -21,6 +22,8 @@ import type {
   ScriptRunStatus,
   ScriptTrigger,
   SequenceResetPeriod,
+  SettingFieldType,
+  SettingOption,
   UiRuleEffect,
   WebhookEvent,
   WizardField,
@@ -628,6 +631,50 @@ export interface SysRecordActivitiesTable {
   created_at: Generated<Date>;
 }
 
+export interface SysAppMenusTable {
+  id: string;
+  app_id: string;
+  parent_id: string | null;
+  kind: AppMenuKind;
+  label: string;
+  label_ar: string | null;
+  icon: string | null;
+  model_id: string | null;
+  dashboard_id: string | null;
+  target_url: string | null;
+  sequence: Generated<number>;
+  package_managed: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysSettingDefinitionsTable {
+  id: string;
+  app_id: string;
+  model_id: string | null;
+  key: string;
+  label: string;
+  label_ar: string | null;
+  description: string | null;
+  field_type: SettingFieldType;
+  options_json: Generated<SettingOption[]>;
+  default_value_json: unknown | null;
+  group_name: string | null;
+  sequence: Generated<number>;
+  package_managed: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysSettingValuesTable {
+  id: Generated<string>;
+  definition_id: string;
+  company_id: string | null;
+  value_json: unknown | null;
+  updated_by: string | null;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -673,6 +720,9 @@ export interface Database {
   _sys_chatter_messages: SysChatterMessagesTable;
   _sys_activity_types: SysActivityTypesTable;
   _sys_record_activities: SysRecordActivitiesTable;
+  _sys_app_menus: SysAppMenusTable;
+  _sys_setting_definitions: SysSettingDefinitionsTable;
+  _sys_setting_values: SysSettingValuesTable;
 }
 
 export type DbClient = Kysely<Database>;

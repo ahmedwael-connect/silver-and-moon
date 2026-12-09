@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AppMenuTreeNodeDtoSchema } from "./app-menus.js";
 import { CatalogActionSchema } from "./actions.js";
 import { CatalogActivityTypeSchema } from "./chatter.js";
 import {
@@ -94,6 +95,8 @@ export const CatalogAppSchema = z.object({
   iconConfig: AppIconConfigSchema.nullable().optional(),
   models: z.array(CatalogModelSchema),
   wizards: z.array(CatalogWizardSchema).optional(),
+  menus: z.array(AppMenuTreeNodeDtoSchema).default([]),
+  hasSettings: z.boolean().default(false),
 });
 export type CatalogApp = z.infer<typeof CatalogAppSchema>;
 

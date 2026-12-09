@@ -7,7 +7,9 @@ import {
   PackageApplyInputSchema,
   type PackageApplyResponse,
   type PackageInstallRecord,
+  type SettingOption,
   type SmappField,
+  type SmappMenuNode,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { TrustedPublicKey } from "../config.js";
@@ -999,6 +1001,136 @@ export async function applyAppPackage(
             is_default: at.isDefault,
             enabled: at.enabled,
             position: at.position,
+            package_managed: markManaged,
+          })
+          .execute();
+      }
+    }
+
+    // 6c. App Menus (M21)
+    if (pkg.menus && pkg.menus.length > 0) {
+      await trx.deleteFrom("_sys_app_menus").where("app_id", "=", appId).execute();
+
+      const byKey = new Map<string, SmappMenuNode>();
+      for (const mn of pkg.menus) {
+        byKey.set(mn.key, mn);
+      }
+      const orderedMenus: SmappMenuNode[] = [];
+      const visitedMenus = new Set<string>();
+      const visitMenu = (mn: SmappMenuNode): void => {
+        if (visitedMenus.has(mn.key)) return;
+        if (mn.parentKey) {
+          const parent = byKey.get(mn.parentKey);
+          if (parent) visitMenu(parent);
+        }
+        visitedMenus.add(mn.key);
+        orderedMenus.push(mn);
+      };
+      for (const mn of pkg.menus) {
+        visitMenu(mn);
+      }
+
+      const dashNames = [
+        ...new Set(
+          orderedMenus
+            .map((m) => m.dashboardName)
+            .filter((n): n is string => typeof n === "string" && n.length > 0),
+        ),
+      ];
+      const dashNameToId = new Map<string, string>();
+      if (dashNames.length > 0) {
+        const dashRows = await trx
+          .selectFrom("_sys_dashboards")
+          .select(["id", "name"])
+          .where("name", "in", dashNames)
+          .execute();
+        for (const d of dashRows) {
+          dashNameToId.set(d.name, d.id);
+        }
+      }
+
+      const keyToDbId = new Map<string, string>();
+      for (const mn of orderedMenus) {
+        const dbId = generateId();
+        keyToDbId.set(mn.key, dbId);
+        const parentId = mn.parentKey ? (keyToDbId.get(mn.parentKey) ?? null) : null;
+        const modelId = mn.modelApiName ? (modelApiToId.get(mn.modelApiName) ?? null) : null;
+        const dashboardId = mn.dashboardName ? (dashNameToId.get(mn.dashboardName) ?? null) : null;
+        await trx
+          .insertInto("_sys_app_menus")
+          .values({
+            id: dbId,
+            app_id: appId,
+            parent_id: parentId,
+            kind: mn.kind,
+            label: mn.label,
+            label_ar: mn.labelAr ?? null,
+            icon: mn.icon ?? null,
+            model_id: modelId,
+            dashboard_id: dashboardId,
+            target_url: mn.targetUrl ?? null,
+            sequence: mn.sequence,
+            package_managed: markManaged,
+          })
+          .execute();
+      }
+    }
+
+    // 6d. Setting Definitions (M21)
+    for (const sd of pkg.settingDefinitions ?? []) {
+      const modelId = sd.modelApiName ? (modelApiToId.get(sd.modelApiName) ?? null) : null;
+      if (sd.modelApiName && !modelId) continue;
+
+      let existingQuery = trx
+        .selectFrom("_sys_setting_definitions")
+        .select(["id"])
+        .where("app_id", "=", appId)
+        .where("key", "=", sd.key);
+      existingQuery =
+        modelId === null
+          ? existingQuery.where("model_id", "is", null)
+          : existingQuery.where("model_id", "=", modelId);
+      const existingSd = await existingQuery.executeTakeFirst();
+
+      const optionsJson = JSON.stringify(sd.options ?? []) as unknown as SettingOption[];
+      const defaultJson =
+        sd.defaultValue === undefined || sd.defaultValue === null
+          ? null
+          : JSON.stringify(sd.defaultValue);
+
+      if (existingSd) {
+        await trx
+          .updateTable("_sys_setting_definitions")
+          .set({
+            label: sd.label,
+            label_ar: sd.labelAr ?? null,
+            description: sd.description ?? null,
+            field_type: sd.fieldType,
+            options_json: optionsJson,
+            default_value_json: defaultJson,
+            group_name: sd.groupName ?? null,
+            sequence: sd.sequence,
+            package_managed: markManaged,
+            updated_at: new Date(),
+          })
+          .where("id", "=", existingSd.id)
+          .execute();
+      } else {
+        await trx
+          .insertInto("_sys_setting_definitions")
+          .values({
+            id: generateId(),
+            app_id: appId,
+            model_id: modelId,
+            key: sd.key,
+            label: sd.label,
+            label_ar: sd.labelAr ?? null,
+            description: sd.description ?? null,
+            field_type: sd.fieldType,
+            options_json: optionsJson,
+            default_value_json: defaultJson,
+            group_name: sd.groupName ?? null,
+            sequence: sd.sequence,
             package_managed: markManaged,
           })
           .execute();

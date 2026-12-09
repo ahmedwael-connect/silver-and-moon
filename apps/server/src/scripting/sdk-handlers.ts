@@ -17,6 +17,7 @@ import { JobService } from "../jobs/service.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueEmailJob, sendInAppNotification } from "../notifications/service.js";
 import { SequenceService } from "../sequences/service.js";
+import { AppSettingsService } from "../settings/service.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
 import type { HostBridgeHandler } from "./runner.js";
@@ -650,6 +651,20 @@ export function createSdkHostHandlers(
         onSecretRetrieved?.(value);
       }
       return value;
+    },
+
+    "settings.get": async (rawArgs): Promise<unknown> => {
+      if (!appId) {
+        throw new ScriptError("INVALID_INPUT", "settings.get requires an app context", 400);
+      }
+      const args = asRecordObject(rawArgs);
+      const key = asNonEmptyString(args.key, "key");
+      const modelSlug =
+        typeof args.modelSlug === "string" && args.modelSlug.length > 0
+          ? args.modelSlug
+          : undefined;
+      const settingsService = new AppSettingsService(trx as DbClient);
+      return settingsService.getSettingValueForScript(appId, companyId, key, modelSlug);
     },
 
     "http.fetch": async (rawArgs) => {

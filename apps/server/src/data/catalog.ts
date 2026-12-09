@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import {
   type ActionPermission,
+  type AppMenuNodeDto,
+  type AppMenuTreeNodeDto,
   type AuthUser,
   type CatalogAction,
   type CatalogActivityType,
@@ -20,6 +22,7 @@ import {
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { buildMenuTree } from "../menus/service.js";
 import { parseStoredIconConfig } from "../metadata/app-icon.js";
 import { parseStoredSettings } from "../metadata/repository.js";
 
@@ -505,6 +508,74 @@ export class CatalogService {
       modelsByApp.set(m.app_id, list);
     }
 
+    const [menuRows, settingAppRows] = await Promise.all([
+      this.db
+        .selectFrom("_sys_app_menus as mn")
+        .leftJoin("_sys_models as m", "m.id", "mn.model_id")
+        .select([
+          "mn.id",
+          "mn.app_id",
+          "mn.parent_id",
+          "mn.kind",
+          "mn.label",
+          "mn.label_ar",
+          "mn.icon",
+          "mn.model_id",
+          "m.api_name as model_api_name",
+          "mn.dashboard_id",
+          "mn.target_url",
+          "mn.sequence",
+          "mn.package_managed",
+        ])
+        .orderBy("mn.sequence", "asc")
+        .orderBy("mn.created_at", "asc")
+        .execute(),
+      this.db.selectFrom("_sys_setting_definitions").select("app_id").distinct().execute(),
+    ]);
+
+    const appsWithSettings = new Set(settingAppRows.map((r) => r.app_id));
+    const menuNodesByApp = new Map<string, AppMenuNodeDto[]>();
+    for (const r of menuRows) {
+      const list = menuNodesByApp.get(r.app_id) ?? [];
+      list.push({
+        id: r.id,
+        appId: r.app_id,
+        parentId: r.parent_id,
+        kind: r.kind,
+        label: r.label,
+        labelAr: r.label_ar,
+        icon: r.icon,
+        modelId: r.model_id,
+        modelApiName: r.model_api_name ?? null,
+        dashboardId: r.dashboard_id,
+        targetUrl: r.target_url,
+        sequence: r.sequence,
+        packageManaged: r.package_managed,
+      });
+      menuNodesByApp.set(r.app_id, list);
+    }
+
+    const pruneMenuTree = (nodes: AppMenuTreeNodeDto[]): AppMenuTreeNodeDto[] => {
+      const result: AppMenuTreeNodeDto[] = [];
+      for (const node of nodes) {
+        if (node.kind === "model") {
+          if (node.modelId && readableModelIds.has(node.modelId)) {
+            result.push(node);
+          }
+          continue;
+        }
+        if (node.kind === "folder") {
+          const children = pruneMenuTree(node.children);
+          if (children.length > 0) {
+            result.push({ ...node, children });
+          }
+          continue;
+        }
+        result.push(node);
+      }
+      return result;
+    };
+
     const catalogApps: CatalogApp[] = [];
     for (const a of apps) {
       const models = modelsByApp.get(a.id);
@@ -527,12 +598,16 @@ export class CatalogService {
           submitLabel: w.submitLabel,
           fields: Array.isArray(w.fields) ? w.fields : [],
         }));
+      const rawMenus = menuNodesByApp.get(a.id) ?? [];
+      const menus = rawMenus.length > 0 ? pruneMenuTree(buildMenuTree(rawMenus)) : [];
       catalogApps.push({
         apiName: a.api_name,
         label: a.label,
         iconConfig: parseStoredIconConfig(a.icon_config),
         models,
         wizards: permittedWizards,
+        menus,
+        hasSettings: appsWithSettings.has(a.id),
       });
     }
 

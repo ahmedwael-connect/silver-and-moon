@@ -16,6 +16,7 @@ import {
   type SmappDependency,
   type SmappField,
   type SmappIndex,
+  type SmappMenuNode,
   type SmappModel,
   type SmappModelSettings,
   type SmappPackage,
@@ -26,6 +27,7 @@ import {
   type SmappSchedule,
   type SmappScript,
   type SmappSequence,
+  type SmappSettingDefinition,
   type SmappWizard,
   type SmappWorkflow,
 } from "@erp/shared";
@@ -644,6 +646,97 @@ export async function exportAppPackage(
     }
   }
 
+  // Menus (M21)
+  const menuRows = await db
+    .selectFrom("_sys_app_menus")
+    .select([
+      "id",
+      "parent_id",
+      "kind",
+      "label",
+      "label_ar",
+      "icon",
+      "model_id",
+      "dashboard_id",
+      "target_url",
+      "sequence",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("sequence", "asc")
+    .orderBy("created_at", "asc")
+    .execute();
+
+  const menuIdToKey = new Map<string, string>();
+  menuRows.forEach((m, idx) => {
+    menuIdToKey.set(m.id, `menu_${idx + 1}`);
+  });
+
+  const dashboardIds = menuRows
+    .map((m) => m.dashboard_id)
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
+  const dashboardIdToName = new Map<string, string>();
+  if (dashboardIds.length > 0) {
+    const dashRows = await db
+      .selectFrom("_sys_dashboards")
+      .select(["id", "name"])
+      .where("id", "in", dashboardIds)
+      .execute();
+    for (const d of dashRows) {
+      dashboardIdToName.set(d.id, d.name);
+    }
+  }
+
+  const menus: SmappMenuNode[] = menuRows.map((m) => ({
+    key: menuIdToKey.get(m.id) ?? m.id,
+    parentKey: m.parent_id ? (menuIdToKey.get(m.parent_id) ?? null) : null,
+    kind: m.kind,
+    label: m.label,
+    labelAr: m.label_ar,
+    icon: m.icon,
+    modelApiName: m.model_id ? (modelIdToApiName.get(m.model_id) ?? null) : null,
+    dashboardName: m.dashboard_id ? (dashboardIdToName.get(m.dashboard_id) ?? null) : null,
+    targetUrl: m.target_url,
+    sequence: m.sequence,
+  }));
+
+  // Setting Definitions (M21)
+  const settingDefRows = await db
+    .selectFrom("_sys_setting_definitions")
+    .select([
+      "model_id",
+      "key",
+      "label",
+      "label_ar",
+      "description",
+      "field_type",
+      "options_json",
+      "default_value_json",
+      "group_name",
+      "sequence",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("sequence", "asc")
+    .orderBy("key", "asc")
+    .execute();
+
+  const settingDefinitions: SmappSettingDefinition[] = [];
+  for (const sd of settingDefRows) {
+    const modelApiName = sd.model_id ? (modelIdToApiName.get(sd.model_id) ?? null) : null;
+    if (sd.model_id && !modelApiName) continue;
+    settingDefinitions.push({
+      modelApiName,
+      key: sd.key,
+      label: sd.label,
+      labelAr: sd.label_ar,
+      description: sd.description,
+      fieldType: sd.field_type,
+      options: Array.isArray(sd.options_json) ? sd.options_json : [],
+      defaultValue: sd.default_value_json ?? null,
+      groupName: sd.group_name,
+      sequence: sd.sequence,
+    });
+  }
+
   const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([appApiName, modelSet]) => ({
@@ -677,6 +770,8 @@ export async function exportAppPackage(
     dashboards,
     schedules,
     ...(permissions !== undefined ? { permissions } : {}),
+    ...(menus.length > 0 ? { menus } : {}),
+    ...(settingDefinitions.length > 0 ? { settingDefinitions } : {}),
   });
 
   const canonical = canonicalizeSmappJson(pkg);

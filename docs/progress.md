@@ -2518,3 +2518,19 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Fresh-Postgres `e2e/m20.devmode-chatter-actions.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (33.5s)`, `0` flaky).
   - Fresh-Postgres full Playwright E2E suite `--workers=2 --fail-on-flaky-tests` (`247 passed (8.6m)`, `0` flaky).
 - **Deferred:** None.
+
+## M21 — Nested App Menus (Folders) & Per-Model / App Settings Gear (`⚙`) (2026-12-09)
+
+- **Built:**
+  - **Migration `030_app_menus_and_settings.ts`:** Created `_sys_app_menus`, `_sys_setting_definitions`, and `_sys_setting_values` with unique indexes and explicit `REVOKE ALL PRIVILEGES` from `sm_app_user`; registered in `apps/server/src/db/migrate.ts` and `apps/server/src/db/client.ts`.
+  - **Shared Contracts (`packages/shared/src/`):** Created `app-menus.ts` (`APP_MENU_KINDS`, `AppMenuNodeDto`, `AppMenuTreeNodeDto`, `ReplaceAppMenusInput`, `validateAppMenuNodes`, `isSafeMenuTargetUrl`) and `app-settings.ts` (`SETTING_FIELD_TYPES`, `SettingDefinitionDto`, `ResolvedSettingDto`, `AppSettingsResponseDto`, `UpdateAppSettingsValuesInput`, `validateSettingValue`); updated `catalog.ts` (`menus`, `hasSettings`), `packages.ts` (`SmappMenuNodeSchema`, `SmappSettingDefinitionSchema`), `errors.ts` (`APP_MENU_DEPTH_EXCEEDED`, `APP_MENU_CYCLE`, `SETTING_DEFINITION_NOT_FOUND`, `SETTING_KEY_DUPLICATE`, `SETTING_VALUE_INVALID`), and `index.ts`.
+  - **Server (`apps/server/src/`):** Created `menus/errors.ts`, `menus/service.ts`, `routes/menus.ts` (`GET/PUT /meta/apps/:appId/menus`), `settings/errors.ts`, `settings/service.ts`, `routes/app-settings.ts` (`/meta/apps/:appId/settings/definitions`, `/meta/settings/definitions/:id`, `GET/PUT /data/:appSlug/_settings`), registered in `app.ts` before `registerDataRoutes`; updated `data/catalog.ts` (permission-filtered menus with empty folder pruning + `hasSettings`), QuickJS scripting (`compiler.ts`, `worker.ts`, `sdk-handlers.ts`, `typegen.ts` for read-only `settings.get(key, modelSlug?)`), and `.smapp` export/apply (`packages/exporter.ts`, `packages/applier.ts`).
+  - **Frontend (`apps/web/src/`):** Added `lib/api/app-menus.ts`, `lib/api/app-settings.ts`, `DropdownMenuSub*` in `components/ui/dropdown-menu.tsx`, `features/shell/AppTopBarMenus.tsx`, updated `AppShell.tsx` (nested folder dropdowns with flat-link fallback + far-end `⚙` Settings Gear shown only when `hasSettings === true`), `routes/app-settings.tsx` (registered in `app/router.tsx`), `features/builder/AppMenuTreeEditor.tsx` (`builder-models.tsx`), `features/builder/SettingsSchemaCard.tsx` (`builder-models.tsx` & `builder-model-detail.tsx`), and 100% EN/AR i18n parity in `en.json` / `ar.json`.
+  - **Gate Tests & Registry:** Updated `scripts/verify-gate.mjs` (`D: 1..136`, `V: 1..158`, `M: 1..120` → `903` scenarios); added `apps/server/test/m21.menus-settings.gate.test.ts` (`D129`–`D136`), `apps/web/src/test/m21.gate.test.tsx` (`V155`–`V158`), and `apps/web/e2e/m21.menus-settings.spec.ts` (`M117`–`M120`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`903/903` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file).
+  - `TZ=Pacific/Auckland pnpm --filter web test` (`170` passed in `40` files).
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`680` passed in `90` files).
+  - `pnpm --filter web exec playwright test e2e/m21.menus-settings.spec.ts --repeat-each=2 --workers=1` (`8 passed (33.0s)`).
+- **Deferred:** None.

@@ -2051,7 +2051,12 @@
     "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "إدخال قائمة HTTP المسموح بها غير موجود.",
     "ACTIVITY_TYPE_NOT_FOUND": "لم يتم العثور على نوع النشاط المطلوب.",
     "ACTIVITY_NOT_FOUND": "لم يتم العثور على النشاط المطلوب.",
-    "ACTIVITY_ALREADY_CLOSED": "هذا النشاط مغلق بالفعل."
+    "ACTIVITY_ALREADY_CLOSED": "هذا النشاط مغلق بالفعل.",
+    "APP_MENU_DEPTH_EXCEEDED": "لا يمكن أن يتجاوز تداخل قوائم التطبيق 3 مستويات.",
+    "APP_MENU_CYCLE": "تم اكتشاف حلقة مفرغة في هيكل قوائم التطبيق.",
+    "SETTING_DEFINITION_NOT_FOUND": "لم يتم العثور على تعريف الإعداد المطلوب.",
+    "SETTING_KEY_DUPLICATE": "يوجد إعداد بهذا المفتاح بالفعل في هذا النطاق.",
+    "SETTING_VALUE_INVALID": "قيمة الإعداد المقدمة غير صالحة لنوع الحقل."
   },
   "records": {
     "archive": "أرشفة",
@@ -2448,5 +2453,71 @@
     "activityScheduledToast": "تمت جدولة النشاط.",
     "activityDoneToast": "تم تحديد النشاط كمكتمل.",
     "activityDeletedToast": "تم حذف النشاط."
+  },
+  "appSettings": {
+    "gearLabel": "الإعدادات",
+    "pageTitle": "الإعدادات",
+    "pageSubtitle": "تكوين تفضيلات التطبيق والنماذج للشركة النشطة أو على مستوى النظام.",
+    "scopeLabel": "نطاق التجاوز",
+    "scopeCompany": "الشركة",
+    "scopeGlobal": "عام",
+    "readOnlyBanner": "لديك صلاحية القراءة فقط لهذه الإعدادات. تواصل مع المسؤول أو المنشئ لإجراء تغييرات.",
+    "appSectionTitle": "إعدادات التطبيق",
+    "appSectionDesc": "التفضيلات العامة لهذا التطبيق.",
+    "modelSectionDesc": "إعدادات خاصة بالنموذج.",
+    "resetToDefault": "إعادة للافتراضي",
+    "savedToast": "تم حفظ الإعدادات.",
+    "emptyState": "لم يتم تعريف أي إعدادات لهذا التطبيق بعد."
+  },
+  "builderMenus": {
+    "title": "قوائم تنقل التطبيق",
+    "description": "تنظيم النماذج ولوحات المعلومات والروابط المخصصة في مجلدات متداخلة (حتى 3 مستويات). عند تركها فارغة، تظهر النماذج كروابط مسطحة.",
+    "kindLabel": "النوع",
+    "kind": {
+      "folder": "مجلد",
+      "model": "نموذج",
+      "dashboard": "لوحة معلومات",
+      "link": "رابط"
+    },
+    "parentLabel": "المجلد الأب",
+    "rootParent": "المستوى الأعلى",
+    "labelEn": "التسمية (EN)",
+    "labelAr": "التسمية (AR)",
+    "modelLabel": "النموذج",
+    "selectModel": "اختر نموذجاً...",
+    "dashboardLabel": "لوحة المعلومات",
+    "selectDashboard": "اختر لوحة معلومات...",
+    "urlLabel": "الرابط المستهدف",
+    "addItem": "إضافة عنصر قائمة",
+    "moveUp": "تحريك لأعلى",
+    "moveDown": "تحريك لأسفل",
+    "labelRequired": "تسمية القائمة مطلوبة.",
+    "savedToast": "تم حفظ قوائم التطبيق.",
+    "emptyFallbackHint": "لا توجد عناصر قائمة مخصصة. سيعرض الشريط العلوي روابط النماذج بشكل مسطح."
+  },
+  "builderSettings": {
+    "appTitle": "مخطط إعدادات التطبيق",
+    "modelTitle": "مخطط إعدادات النموذج",
+    "description": "تعريف مفاتيح إعدادات بأنواع محددة متاحة من أيقونة الترس والسكربتات (settings.get).",
+    "keyLabel": "المفتاح",
+    "labelEn": "التسمية (EN)",
+    "labelAr": "التسمية (AR)",
+    "typeLabel": "النوع",
+    "type": {
+      "boolean": "منطقي",
+      "number": "رقم",
+      "text": "نص",
+      "select": "اختيار",
+      "json": "JSON"
+    },
+    "defaultLabel": "القيمة الافتراضية",
+    "optionsLabel": "الخيارات (مفصولة بفواصل)",
+    "descriptionLabel": "الوصف",
+    "addSetting": "إضافة إعداد",
+    "keyAndLabelRequired": "المفتاح والتسمية مطلوبان.",
+    "invalidDefaultJson": "يجب أن تكون القيمة الافتراضية JSON صالحاً.",
+    "createdToast": "تم إنشاء تعريف الإعداد.",
+    "deletedToast": "تم حذف تعريف الإعداد.",
+    "emptyState": "لا توجد تعريفات إعدادات بعد."
   }
 }

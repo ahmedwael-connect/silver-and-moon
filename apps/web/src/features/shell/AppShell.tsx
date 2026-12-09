@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Settings,
   Shield,
   User,
   X,
@@ -32,6 +33,7 @@ import { CompanySwitcher } from "@/features/companies/CompanySwitcher";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { GlobalSearchDialog } from "@/features/search/GlobalSearchDialog";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
+import { AppTopBarMenus } from "@/features/shell/AppTopBarMenus";
 import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
 import { cn } from "@/lib/utils";
 
@@ -206,34 +208,36 @@ export function AppShell(): ReactElement {
         <nav
           aria-label={t("shell.appSubmenuLabel")}
           data-testid="app-submenu-bar"
-          className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/40 px-3 py-2 sm:px-4"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-3 py-2 sm:px-4"
         >
-          <div className="flex items-center gap-2 pe-2">
-            <AppIconBadge
-              iconConfig={resolveAppIconConfig(activeApp.apiName, activeApp.iconConfig)}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 pe-2">
+              <AppIconBadge
+                iconConfig={resolveAppIconConfig(activeApp.apiName, activeApp.iconConfig)}
+                size="sm"
+              />
+              <span className="text-sm font-semibold text-foreground">{activeApp.label}</span>
+            </div>
+            <AppTopBarMenus app={activeApp} companyCode={company.code} />
+          </div>
+          {activeApp.hasSettings && (
+            <Button
+              asChild
+              variant="ghost"
               size="sm"
-            />
-            <span className="text-sm font-semibold text-foreground">{activeApp.label}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {activeApp.models.map((modelItem) => (
-              <NavLink
-                key={modelItem.apiName}
-                to={`/c/${company.code}/apps/${activeApp.apiName}/${modelItem.apiName}`}
-                data-testid={`submenu-model-${modelItem.apiName}`}
-                className={({ isActive }) =>
-                  cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                    isActive
-                      ? "bg-primary text-primary-foreground"
-                      : "text-foreground hover:bg-accent",
-                  )
-                }
+              data-testid="app-settings-gear-btn"
+              aria-label={t("appSettings.gearLabel")}
+              className="ms-auto shrink-0 gap-1.5"
+            >
+              <Link
+                to={`/c/${company.code}/apps/${activeApp.apiName}/settings`}
+                title={t("appSettings.gearLabel")}
               >
-                {modelItem.label}
-              </NavLink>
-            ))}
-          </div>
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">{t("appSettings.gearLabel")}</span>
+              </Link>
+            </Button>
+          )}
         </nav>
       )}
 

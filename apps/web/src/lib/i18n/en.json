@@ -2051,7 +2051,12 @@
     "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "HTTP allowlist entry not found.",
     "ACTIVITY_TYPE_NOT_FOUND": "The requested activity type was not found.",
     "ACTIVITY_NOT_FOUND": "The requested activity was not found.",
-    "ACTIVITY_ALREADY_CLOSED": "This activity is already closed."
+    "ACTIVITY_ALREADY_CLOSED": "This activity is already closed.",
+    "APP_MENU_DEPTH_EXCEEDED": "App menu nesting cannot exceed 3 levels.",
+    "APP_MENU_CYCLE": "A cycle was detected in the app menu hierarchy.",
+    "SETTING_DEFINITION_NOT_FOUND": "The requested setting definition was not found.",
+    "SETTING_KEY_DUPLICATE": "A setting with this key already exists for this scope.",
+    "SETTING_VALUE_INVALID": "The provided setting value is invalid for its field type."
   },
   "records": {
     "archive": "Archive",
@@ -2448,5 +2453,71 @@
     "activityScheduledToast": "Activity scheduled.",
     "activityDoneToast": "Activity marked as done.",
     "activityDeletedToast": "Activity deleted."
+  },
+  "appSettings": {
+    "gearLabel": "Settings",
+    "pageTitle": "Settings",
+    "pageSubtitle": "Configure app-level and model-level preferences for the active company or globally.",
+    "scopeLabel": "Override scope",
+    "scopeCompany": "Company",
+    "scopeGlobal": "Global",
+    "readOnlyBanner": "You have read-only access to these settings. Contact an administrator or builder to make changes.",
+    "appSectionTitle": "App Settings",
+    "appSectionDesc": "General preferences for this application.",
+    "modelSectionDesc": "Model-specific configuration.",
+    "resetToDefault": "Reset to default",
+    "savedToast": "Settings saved.",
+    "emptyState": "No settings have been defined for this application yet."
+  },
+  "builderMenus": {
+    "title": "App Navigation Menus",
+    "description": "Organize models, dashboards, and custom links into nested folders (up to 3 levels). When empty, models appear as flat links.",
+    "kindLabel": "Type",
+    "kind": {
+      "folder": "Folder",
+      "model": "Model",
+      "dashboard": "Dashboard",
+      "link": "Link"
+    },
+    "parentLabel": "Parent folder",
+    "rootParent": "Top level",
+    "labelEn": "Label (EN)",
+    "labelAr": "Label (AR)",
+    "modelLabel": "Model",
+    "selectModel": "Select a model...",
+    "dashboardLabel": "Dashboard",
+    "selectDashboard": "Select a dashboard...",
+    "urlLabel": "Target URL",
+    "addItem": "Add menu item",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "labelRequired": "Menu label is required.",
+    "savedToast": "App menus saved.",
+    "emptyFallbackHint": "No custom menu items configured. The top bar will show flat model links."
+  },
+  "builderSettings": {
+    "appTitle": "App Settings Schema",
+    "modelTitle": "Model Settings Schema",
+    "description": "Define typed configuration keys accessible from the Settings Gear and scripts (settings.get).",
+    "keyLabel": "Key",
+    "labelEn": "Label (EN)",
+    "labelAr": "Label (AR)",
+    "typeLabel": "Type",
+    "type": {
+      "boolean": "Boolean",
+      "number": "Number",
+      "text": "Text",
+      "select": "Select",
+      "json": "JSON"
+    },
+    "defaultLabel": "Default value",
+    "optionsLabel": "Options (comma-separated)",
+    "descriptionLabel": "Description",
+    "addSetting": "Add setting",
+    "keyAndLabelRequired": "Key and label are required.",
+    "invalidDefaultJson": "Default value must be valid JSON.",
+    "createdToast": "Setting definition created.",
+    "deletedToast": "Setting definition deleted.",
+    "emptyState": "No setting definitions yet."
   }
 }

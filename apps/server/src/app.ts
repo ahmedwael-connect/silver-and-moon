@@ -36,6 +36,10 @@ import { AttachmentService } from "./attachments/service.js";
 import { type AttachmentStorage, createAttachmentStorage } from "./attachments/storage.js";
 import { ChatterError } from "./chatter/errors.js";
 import { registerChatterRoutes } from "./routes/chatter.js";
+import { MenuError } from "./menus/errors.js";
+import { registerMenuRoutes } from "./routes/menus.js";
+import { AppSettingError } from "./settings/errors.js";
+import { registerAppSettingsRoutes } from "./routes/app-settings.js";
 import { DataError } from "./data/errors.js";
 import { ModelRuntimeCache } from "./data/runtime.js";
 import type { DbClient } from "./db/client.js";
@@ -206,6 +210,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | RuleError
         | ActionError
         | ChatterError
+        | MenuError
+        | AppSettingError
         | WizardError
         | WorkflowError
         | JobError
@@ -332,6 +338,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         return reply.status(error.statusCode).send(body);
       }
       if (error instanceof ChatterError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {}),
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof MenuError || error instanceof AppSettingError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -566,6 +582,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     adminPreHandlers,
     authPreHandler,
   );
+
+  await registerMenuRoutes(app, options.db, adminPreHandlers);
+  await registerAppSettingsRoutes(app, options.db, authedCsrfPreHandlers, adminPreHandlers);
 
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, {
     runtimeCache,

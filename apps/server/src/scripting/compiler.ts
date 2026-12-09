@@ -173,7 +173,7 @@ export async function compileScriptSource(
     }
 
     const { hoistedImports, bodyTs } = hoistLibImports(sourceTs);
-    const entryTs = `${hoistedImports.join("\n")}\nexport function __sm_script_entry(ctx: Record<string, unknown>, Decimal: unknown, log: unknown, abort: unknown, db: unknown, ui: unknown, seq: unknown, jobs: unknown, notify: unknown, date: unknown, secrets: unknown, http: unknown): unknown {\n${bodyTs}\n}`;
+    const entryTs = `${hoistedImports.join("\n")}\nexport function __sm_script_entry(ctx: Record<string, unknown>, Decimal: unknown, log: unknown, abort: unknown, db: unknown, ui: unknown, seq: unknown, jobs: unknown, notify: unknown, date: unknown, secrets: unknown, http: unknown, settings: unknown): unknown {\n${bodyTs}\n}`;
 
     const libPlugin: Plugin = {
       name: "sm-app-library",
@@ -223,7 +223,7 @@ export async function compileScriptSource(
       });
 
       const output = built.outputFiles[0]?.text ?? "";
-      return `${output}\nreturn __sm_bundle.__sm_script_entry(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http);`;
+      return `${output}\nreturn __sm_bundle.__sm_script_entry(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings);`;
     } catch (err) {
       if (err instanceof ScriptError) {
         throw err;
@@ -234,7 +234,7 @@ export async function compileScriptSource(
   }
 
   // Wrap user body inside a function so top-level `return` is valid TypeScript.
-  const wrappedTs = `function __sm_script_entry(ctx: Record<string, unknown>, Decimal: unknown, log: unknown, abort: unknown, db: unknown, ui: unknown, seq: unknown, jobs: unknown, notify: unknown, date: unknown, secrets: unknown, http: unknown): unknown {\n${sourceTs}\n}`;
+  const wrappedTs = `function __sm_script_entry(ctx: Record<string, unknown>, Decimal: unknown, log: unknown, abort: unknown, db: unknown, ui: unknown, seq: unknown, jobs: unknown, notify: unknown, date: unknown, secrets: unknown, http: unknown, settings: unknown): unknown {\n${sourceTs}\n}`;
 
   try {
     const result = await transform(wrappedTs, {
@@ -242,7 +242,7 @@ export async function compileScriptSource(
       target: "es2020",
       format: "esm",
     });
-    return `${result.code}\nreturn __sm_script_entry(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http);`;
+    return `${result.code}\nreturn __sm_script_entry(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings);`;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Invalid TypeScript syntax";
     throw new ScriptError("SCRIPT_SYNTAX_ERROR", `Script syntax error: ${message}`, 400);
