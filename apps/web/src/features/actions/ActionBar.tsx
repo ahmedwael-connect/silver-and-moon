@@ -114,8 +114,14 @@ export function ActionBar({
       if (action.placement !== placement && action.placement !== "both") {
         return false;
       }
-      if (placement === "form" && formValues !== undefined) {
-        return evaluateActionVisibility(action.visibilityExpr, formValues);
+      if (placement === "form") {
+        const loc = action.formLocation ?? "bar";
+        if (loc !== "bar" && loc !== "both") {
+          return false;
+        }
+        if (formValues !== undefined) {
+          return evaluateActionVisibility(action.visibilityExpr, formValues);
+        }
       }
       return true;
     });

@@ -27,7 +27,13 @@ import {
   type RoleMatrixMap,
   toggleRolePermission,
 } from "@/features/settings/role-matrix";
-import { fetchMetaPermissions, listAdminRoles, replaceRolePermissions } from "@/lib/api/admin";
+import {
+  fetchMetaPermissions,
+  listAdminRoles,
+  listRoleCapabilities,
+  replaceRolePermissions,
+  updateRoleCapabilities,
+} from "@/lib/api/admin";
 import { fetchMetaOverview } from "@/lib/api/meta";
 import { getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
@@ -49,6 +55,10 @@ export function SettingsRolesPage(): ReactElement {
   const permsQuery = useQuery({
     queryKey: queryKeys.meta.permissions(),
     queryFn: ({ signal }) => fetchMetaPermissions(signal),
+  });
+  const capabilitiesQuery = useQuery({
+    queryKey: queryKeys.admin.roleCapabilities(),
+    queryFn: ({ signal }) => listRoleCapabilities(signal),
   });
 
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
@@ -131,6 +141,30 @@ export function SettingsRolesPage(): ReactElement {
       setSaveError(getErrorMessage(t, err));
     },
   });
+
+  const capabilityMutation = useMutation({
+    mutationFn: (payload: { role: string; canUseDevMode: boolean }) =>
+      updateRoleCapabilities(payload.role, payload.canUseDevMode),
+    onSuccess: async (updated) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.admin.roleCapabilities() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.auth.me() }),
+      ]);
+      toast.success(
+        updated.canUseDevMode
+          ? t("settings.roles.devModeEnabledToast", { role: updated.role })
+          : t("settings.roles.devModeDisabledToast", { role: updated.role }),
+      );
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(t, err));
+    },
+  });
+
+  const selectedRoleCanUseDevMode = useMemo(() => {
+    if (selectedRole === "admin") return true;
+    return capabilitiesQuery.data?.find((c) => c.role === selectedRole)?.canUseDevMode ?? false;
+  }, [capabilitiesQuery.data, selectedRole]);
 
   const isLoading = rolesQuery.isLoading || overviewQuery.isLoading || permsQuery.isLoading;
   const loadError = rolesQuery.error ?? overviewQuery.error ?? permsQuery.error;
@@ -282,6 +316,33 @@ export function SettingsRolesPage(): ReactElement {
                 : ""}
             </p>
           )}
+
+          <Card>
+            <CardContent className="flex items-center justify-between gap-4 py-3">
+              <div>
+                <p className="text-sm font-medium">{t("settings.roles.devModeLabel")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("settings.roles.devModeDescription")}
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  data-testid="role-dev-mode-toggle"
+                  checked={selectedRoleCanUseDevMode}
+                  disabled={selectedRole === "admin" || capabilityMutation.isPending}
+                  onChange={(e) => {
+                    capabilityMutation.mutate({
+                      role: selectedRole,
+                      canUseDevMode: e.target.checked,
+                    });
+                  }}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                />
+                <span>{t("settings.roles.devModeToggle")}</span>
+              </label>
+            </CardContent>
+          </Card>
 
           {saveError && (
             <div

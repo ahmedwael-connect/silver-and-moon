@@ -342,6 +342,10 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/c/MAIN/apps/${appApi}/product/${rec.id}`);
 
+    // Enable Developer Mode to inspect System info panel
+    await page.getByTestId("user-menu-trigger").click();
+    await page.getByTestId("user-menu-dev-mode-toggle").click();
+
     // System info panel collapsed by default, expands on click
     await expect(page.getByTestId("system-panel-body")).toHaveCount(0);
     await page.getByTestId("system-panel-toggle").click();
@@ -570,6 +574,7 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/c/MAIN/apps/${appApi}/product/${rec.id}`);
 
+    await page.getByTestId("record-more-actions-btn").click();
     await page.getByTestId("delete-record-btn").click();
     await expect(page.getByTestId("delete-record-dialog")).toBeVisible();
     await page.getByTestId("delete-confirm-btn").click();
@@ -598,6 +603,7 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/c/MAIN/apps/${appApi}/category/${cat.id}`);
 
+    await page.getByTestId("record-more-actions-btn").click();
     await page.getByTestId("delete-record-btn").click();
     await expect(page.getByTestId("delete-record-dialog")).toBeVisible();
     await page.getByTestId("delete-confirm-btn").click();
@@ -858,6 +864,7 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
     ).toEqual([]);
 
     // 3. Delete dialog
+    await page.getByTestId("record-more-actions-btn").click();
     await page.getByTestId("delete-record-btn").click();
     await expect(page.getByTestId("delete-record-dialog")).toBeVisible();
     const axeDelete = await new AxeBuilder({ page }).analyze();
@@ -916,6 +923,7 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
     expect(patchCount).toBe(1);
 
     // Esc closes delete dialog
+    await page.getByTestId("record-more-actions-btn").click();
     await page.getByTestId("delete-record-btn").click();
     await expect(page.getByTestId("delete-record-dialog")).toBeVisible();
     await page.keyboard.press("Escape");
@@ -1024,8 +1032,10 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
       .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
     expect(gridCols).toBe(2);
 
-    // 3. Shared model hides company code in system info panel
+    // 3. Shared model hides company code in system info panel (enable Dev Mode first)
     await page.goto(`/c/MAIN/apps/${appApi}/shared_note/${sharedNoteId}`);
+    await page.getByTestId("user-menu-trigger").click();
+    await page.getByTestId("user-menu-dev-mode-toggle").click();
     await page.getByTestId("system-panel-toggle").click();
     await expect(page.getByTestId("system-panel-body")).toBeVisible();
     await expect(page.getByTestId("system-company-code")).toHaveCount(0);

@@ -67,6 +67,7 @@ import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
 import { ModelActionsCard } from "@/features/builder/automation/ModelActionsCard";
+import { ModelActivityTypesCard } from "@/features/builder/automation/ModelActivityTypesCard";
 import { ModelRulesCard } from "@/features/builder/automation/ModelRulesCard";
 import { ModelIndexesCard } from "@/features/builder/ModelIndexesCard";
 import { ModelWorkflowCard } from "@/features/builder/automation/ModelWorkflowCard";
@@ -1106,6 +1107,7 @@ export function BuilderModelDetailPage(): ReactElement {
       <ModelRulesCard modelId={model.id} fields={model.fields} />
 
       <ModelActionsCard appId={model.appId} modelId={model.id} fields={model.fields} />
+      <ModelActivityTypesCard appId={model.appId} modelId={model.id} />
 
       <ModelIndexesCard modelId={model.id} fields={model.fields} />
 
@@ -1223,6 +1225,7 @@ export function BuilderModelDetailPage(): ReactElement {
           .map((entry) => entry.field.apiName)}
         overviewApps={overviewQuery.data?.apps ?? []}
         appId={model.appId}
+        currentModelId={model.id}
         onSave={handleSaveFieldDialog}
       />
 

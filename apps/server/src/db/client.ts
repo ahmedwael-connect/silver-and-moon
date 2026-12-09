@@ -1,4 +1,5 @@
 import type {
+  ActionFormLocation,
   ActionPermission,
   ActionPlacement,
   ActionVariant,
@@ -254,6 +255,7 @@ export interface SysActionsTable {
   name: string;
   label: string;
   placement: ActionPlacement;
+  form_location: Generated<ActionFormLocation>;
   variant: ActionVariant;
   required_permission: ActionPermission;
   allowed_roles: Generated<string[]>;
@@ -569,6 +571,63 @@ export interface SysAppHttpAllowlistTable {
   created_at: Generated<Date>;
 }
 
+export interface SysRoleCapabilitiesTable {
+  role: string;
+  can_use_dev_mode: Generated<boolean>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysChatterMessagesTable {
+  id: Generated<string>;
+  app_id: string;
+  model_id: string;
+  record_id: string;
+  company_id: string | null;
+  author_id: string | null;
+  body: string;
+  mentions: Generated<unknown>;
+  created_at: Generated<Date>;
+}
+
+export interface SysActivityTypesTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  label: string;
+  icon: Generated<string>;
+  color: Generated<string>;
+  default_due_days: Generated<number>;
+  script_id: string | null;
+  is_default: Generated<boolean>;
+  enabled: Generated<boolean>;
+  position: Generated<number>;
+  package_managed: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysRecordActivitiesTable {
+  id: Generated<string>;
+  app_id: string;
+  model_id: string;
+  record_id: string;
+  company_id: string | null;
+  activity_type_id: string;
+  activity_type_name: string;
+  activity_type_label: string;
+  summary: string;
+  note: string | null;
+  due_date: string;
+  assigned_to: string | null;
+  status: Generated<"open" | "done" | "cancelled">;
+  done_feedback: string | null;
+  done_at: Date | null;
+  done_by: string | null;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -610,6 +669,10 @@ export interface Database {
   _sys_saved_views: SysSavedViewsTable;
   _sys_app_secrets: SysAppSecretsTable;
   _sys_app_http_allowlist: SysAppHttpAllowlistTable;
+  _sys_role_capabilities: SysRoleCapabilitiesTable;
+  _sys_chatter_messages: SysChatterMessagesTable;
+  _sys_activity_types: SysActivityTypesTable;
+  _sys_record_activities: SysRecordActivitiesTable;
 }
 
 export type DbClient = Kysely<Database>;

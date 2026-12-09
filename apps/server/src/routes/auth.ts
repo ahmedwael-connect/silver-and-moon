@@ -1,6 +1,8 @@
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import { z } from "zod";
 import type { CompanyService } from "../auth/companies.js";
+import { canUserUseDevMode } from "../auth/role-capabilities.js";
+import type { DbClient } from "../db/client.js";
 import type { AuthEventLogger } from "../auth/events.js";
 import type { AuthLoginService } from "../auth/login.js";
 import { SESSION_COOKIE_NAME } from "../auth/provider.js";
@@ -25,6 +27,7 @@ export interface AuthRoutesDeps {
   throttleService: LoginThrottleService;
   eventLogger: AuthEventLogger;
   companyService: CompanyService;
+  db: DbClient;
   cookieSecure: boolean;
 }
 
@@ -101,9 +104,11 @@ export async function registerAuthRoutes(
     const companies = request.isDevUser
       ? await deps.companyService.listDevUserCompanies(request.devCompanyCodes)
       : await deps.companyService.listUserCompanies(user.id);
+    const canUseDevMode = await canUserUseDevMode(deps.db, user.roles);
     return {
       ...user,
       companies,
+      canUseDevMode,
     };
   });
 

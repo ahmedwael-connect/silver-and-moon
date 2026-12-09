@@ -23,6 +23,7 @@ export interface AuthUser {
   email?: string;
   displayName?: string;
   companies?: UserCompanyMembershipDto[];
+  canUseDevMode?: boolean;
 }
 
 export * from "./actions.js";
@@ -30,6 +31,7 @@ export * from "./admin.js";
 export * from "./analytics.js";
 export * from "./attachments.js";
 export * from "./catalog.js";
+export * from "./chatter.js";
 export * from "./companies.js";
 export * from "./csv.js";
 export * from "./data.js";

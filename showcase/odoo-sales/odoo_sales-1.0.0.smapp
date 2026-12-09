@@ -1,0 +1,1396 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager",
+        "salesperson"
+      ],
+      "enabled": true,
+      "label": "Apply Global Discount",
+      "modelApiName": "sales_order",
+      "name": "open_discount_wizard",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "open_discount_wizard",
+      "variant": "secondary",
+      "visibilityExpr": "state == 'draft' || state == 'sent'"
+    },
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager"
+      ],
+      "enabled": true,
+      "label": "Register Payment",
+      "modelApiName": "sales_order",
+      "name": "open_payment_wizard",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "open_payment_wizard",
+      "variant": "default",
+      "visibilityExpr": "state == 'sale' && invoice_status != 'invoiced'"
+    },
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager",
+        "salesperson"
+      ],
+      "enabled": true,
+      "label": "Duplicate",
+      "modelApiName": "sales_order",
+      "name": "duplicate_quotation",
+      "placement": "form",
+      "position": 2,
+      "requiredPermission": "create",
+      "scriptName": "duplicate_quotation",
+      "variant": "secondary",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager",
+        "salesperson"
+      ],
+      "description": "Confirmed revenue, open quotations, orders by stage, and revenue by invoice status.",
+      "enabled": true,
+      "label": "Sales Pipeline Overview",
+      "name": "sales_pipeline_overview",
+      "widgets": [
+        {
+          "appApiName": "odoo_sales",
+          "id": "kpi_confirmed_revenue",
+          "metric": {
+            "alias": "confirmed_revenue",
+            "field": "amount_total",
+            "fn": "sum"
+          },
+          "modelApiName": "sales_order",
+          "title": "Confirmed Revenue",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "odoo_sales",
+          "id": "kpi_open_quotations",
+          "metric": {
+            "alias": "order_count",
+            "fn": "count"
+          },
+          "modelApiName": "sales_order",
+          "title": "Open Quotations",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "odoo_sales",
+          "groupBy": "state",
+          "id": "bar_orders_by_stage",
+          "metric": {
+            "alias": "stage_revenue",
+            "field": "amount_total",
+            "fn": "sum"
+          },
+          "modelApiName": "sales_order",
+          "title": "Orders by Stage",
+          "type": "bar"
+        },
+        {
+          "appApiName": "odoo_sales",
+          "groupBy": "invoice_status",
+          "id": "donut_revenue_by_invoice_status",
+          "metric": {
+            "alias": "invoice_revenue",
+            "field": "amount_total",
+            "fn": "sum"
+          },
+          "modelApiName": "sales_order",
+          "title": "Revenue by Invoice Status",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "odoo_sales",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "odoo_contacts",
+        "modelApiNames": [
+          "contact"
+        ]
+      }
+    ],
+    "description": "Odoo-grade Order-to-Cash Sales Management with Quotations, Sales Orders, Pricing Library, Discount & Payment Wizards, PDF Quotations, and Pipeline Analytics.",
+    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#0f766e",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACRklEQVR42u1bq7KDMBCtrFtbU11Tj6mvqeE/mJVr6jF8Qj0KU4PiE+oxVZh+QhXDvZlZZloKfUFoQjYza2ghOSfJbrKP2UzaeA0I50C4BMI1EHpAuGHx+Jn6bT4lwArQFggDIIyAMP4HnAHhCQhzIDyz5Pws4/9E/I56d2kb6AUQ+kAYAmEKhAUQVl9Kwd8I+ZsLk4GveNYSILz0AN0lF/626mNl2jIPeKZKDcCbUnJfwc+3By9LtWevIwBvypX79n8163tWXtWPJeexLMcCr0zWYaTl/sm2UGPydINXZuloEPCmqLFtdYHfsZ2uDBc1xp2OmbcB/C0J2yH3/NEi8LfbwRtC2x8sBF/LoZd1YPNSWkyAGvu+zyEntxj87TnB/2bpxxMAX0v80Vbgc/Z1QgQoLMEnt7p0QuBrSd+6RfLslxMkoHy5CtiZkUwQfC3JU6cKa/6LKQPuaj2dKv4zAkKTZkwDAUrCZ6YvdYCAtNUk8oWncICAovWixNq/coCAqtUasC/eFQKitohNbBowjQTEdxEoVoCZQwRkd4qQ43InhwhQWNdNr0/uEAH5nbeII7RnhwhQWDdCgGyBgZXg0MDGVIKDmEGLCHgwg4MchCwiIH5IxRniKGwRAZGWy5BFBARarsOWENB5He7tELGEgLQzRtDXJWYJAaE2p6gFBLx0ivZyi1tAQPIy17BPYMRwAsq3wmPOh8acD45KeFwSJCRFRpKkJE1OEiUlVVaSpSVdXgompGRGiqakbE4KJ6V0Voqnp97+AIskunnGlvigAAAAAElFTkSuQmCC",
+      "kind": "upload",
+      "mimeType": "image/png"
+    },
+    "label": "Sales",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "payment_term",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Payment Term",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "days",
+          "config": {
+            "defaultValue": 30
+          },
+          "label": "Days",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "note",
+          "config": {
+            "widget": "textarea"
+          },
+          "label": "Description on Invoice",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Payment Term",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "days",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "product",
+      "fields": [
+        {
+          "apiName": "internal_ref",
+          "config": {},
+          "label": "Internal Reference",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Product Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_type",
+          "config": {
+            "defaultValue": "storable",
+            "options": [
+              {
+                "label": "Storable Product",
+                "value": "storable"
+              },
+              {
+                "label": "Consumable",
+                "value": "consumable"
+              },
+              {
+                "label": "Service",
+                "value": "service"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Product Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "category",
+          "config": {
+            "defaultValue": "hardware",
+            "options": [
+              {
+                "label": "Hardware",
+                "value": "hardware"
+              },
+              {
+                "label": "Software",
+                "value": "software"
+              },
+              {
+                "label": "Services",
+                "value": "services"
+              },
+              {
+                "label": "Accessories",
+                "value": "accessories"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Category",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "list_price",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Sales Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "standard_cost",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "margin_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Margin (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "default_tax_pct",
+          "config": {
+            "defaultValue": "14.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Customer Taxes (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "uom",
+          "config": {
+            "defaultValue": "Units",
+            "options": [
+              {
+                "label": "Units",
+                "value": "Units"
+              },
+              {
+                "label": "Hours",
+                "value": "Hours"
+              },
+              {
+                "label": "Licenses",
+                "value": "Licenses"
+              },
+              {
+                "label": "Boxes",
+                "value": "Boxes"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Unit of Measure",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "qty_on_hand",
+          "config": {
+            "defaultValue": 0,
+            "widget": "progress"
+          },
+          "label": "On Hand",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Can be Sold",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "sales_description",
+          "config": {
+            "displayStyle": {
+              "height": "tall",
+              "width": "full"
+            },
+            "widget": "textarea"
+          },
+          "label": "Sales Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Product",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "internal_ref",
+          "name",
+          "product_type",
+          "category",
+          "list_price",
+          "margin_pct",
+          "qty_on_hand",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "formLayout": {
+          "headerFields": [
+            "internal_ref",
+            "product_type",
+            "category",
+            "is_active"
+          ],
+          "sections": [
+            {
+              "collapsed": false,
+              "fields": [
+                "name",
+                "uom",
+                "qty_on_hand"
+              ],
+              "id": "product_summary",
+              "title": "Product Summary"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "list_price",
+                "standard_cost",
+                "margin_pct",
+                "default_tax_pct"
+              ],
+              "id": "pricing_tax",
+              "title": "Pricing & Taxes"
+            },
+            {
+              "fields": [
+                "sales_description"
+              ],
+              "id": "sales_desc",
+              "title": "Sales Description"
+            }
+          ]
+        },
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_order",
+      "fields": [
+        {
+          "apiName": "order_number",
+          "config": {},
+          "label": "Order Reference",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "customer_id",
+          "config": {
+            "widget": "many_to_one"
+          },
+          "label": "Customer",
+          "relation": {
+            "kind": "many_to_one",
+            "onDelete": "restrict",
+            "targetAppApiName": "odoo_contacts",
+            "targetModelApiName": "contact"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_address",
+          "config": {},
+          "label": "Invoice Address",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "delivery_address",
+          "config": {},
+          "label": "Delivery Address",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "order_date",
+          "config": {},
+          "label": "Order Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "validity_date",
+          "config": {},
+          "label": "Expiration",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "payment_term_id",
+          "config": {
+            "widget": "many_to_one"
+          },
+          "label": "Payment Terms",
+          "relation": {
+            "kind": "many_to_one",
+            "onDelete": "set_null",
+            "targetAppApiName": "odoo_sales",
+            "targetModelApiName": "payment_term"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "due_date",
+          "config": {},
+          "label": "Due Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "client_order_ref",
+          "config": {},
+          "label": "Customer Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "salesperson_name",
+          "config": {},
+          "label": "Salesperson",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "state",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "label": "Quotation",
+                "value": "draft"
+              },
+              {
+                "label": "Quotation Sent",
+                "value": "sent"
+              },
+              {
+                "label": "Sales Order",
+                "value": "sale"
+              },
+              {
+                "label": "Locked",
+                "value": "done"
+              },
+              {
+                "label": "Cancelled",
+                "value": "cancel"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_status",
+          "config": {
+            "defaultValue": "nothing",
+            "options": [
+              {
+                "label": "Nothing to Invoice",
+                "value": "nothing"
+              },
+              {
+                "label": "To Invoice",
+                "value": "to_invoice"
+              },
+              {
+                "label": "Fully Invoiced",
+                "value": "invoiced"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Invoice Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "global_discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Global Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_untaxed",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Untaxed Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_tax",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Taxes",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_total",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_paid",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Amount Paid",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "lines",
+          "config": {
+            "widget": "table"
+          },
+          "label": "Order Lines",
+          "relation": {
+            "columns": [
+              "product_id",
+              "description",
+              "product_uom_qty",
+              "uom",
+              "price_unit",
+              "discount_pct",
+              "tax_pct",
+              "price_subtotal"
+            ],
+            "inverseFieldApiName": "order_id",
+            "kind": "one_to_many",
+            "onDelete": "cascade",
+            "sumColumns": [
+              "price_subtotal"
+            ],
+            "targetAppApiName": "odoo_sales",
+            "targetModelApiName": "sales_order_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "terms_and_notes",
+          "config": {
+            "displayStyle": {
+              "height": "tall",
+              "width": "full"
+            },
+            "widget": "textarea"
+          },
+          "label": "Terms & Conditions",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "state"
+          ],
+          "isUnique": false,
+          "name": "idx_so_state"
+        },
+        {
+          "fieldApiNames": [
+            "order_date"
+          ],
+          "isUnique": false,
+          "name": "idx_so_date"
+        }
+      ],
+      "label": "Sales Order",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_number",
+          "customer_id",
+          "order_date",
+          "salesperson_name",
+          "amount_total",
+          "state",
+          "invoice_status"
+        ],
+        "displayFieldApiName": "order_number",
+        "formLayout": {
+          "headerFields": [
+            "order_number",
+            "state",
+            "invoice_status"
+          ],
+          "sections": [
+            {
+              "collapsed": false,
+              "fields": [
+                "customer_id",
+                "order_date",
+                "validity_date",
+                "payment_term_id",
+                "due_date",
+                "invoice_address",
+                "delivery_address"
+              ],
+              "id": "customer_dates",
+              "title": "Customer & Dates"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "lines",
+                "global_discount_pct",
+                "amount_untaxed",
+                "amount_tax",
+                "amount_total",
+                "amount_paid"
+              ],
+              "id": "order_lines",
+              "title": "Order Lines"
+            },
+            {
+              "fields": [
+                "salesperson_name",
+                "client_order_ref"
+              ],
+              "id": "other_info",
+              "title": "Other Info"
+            },
+            {
+              "fields": [
+                "terms_and_notes"
+              ],
+              "id": "terms_notes",
+              "title": "Terms & Notes"
+            }
+          ]
+        },
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_order_line",
+      "fields": [
+        {
+          "apiName": "order_id",
+          "config": {
+            "widget": "many_to_one"
+          },
+          "label": "Sales Order",
+          "relation": {
+            "kind": "many_to_one",
+            "onDelete": "cascade",
+            "targetAppApiName": "odoo_sales",
+            "targetModelApiName": "sales_order"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {
+            "widget": "many_to_one"
+          },
+          "label": "Product",
+          "relation": {
+            "kind": "many_to_one",
+            "onDelete": "restrict",
+            "targetAppApiName": "odoo_sales",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_uom_qty",
+          "config": {
+            "defaultValue": 1
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "uom",
+          "config": {
+            "defaultValue": "Units"
+          },
+          "label": "UoM",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "price_unit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Disc. (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_pct",
+          "config": {
+            "defaultValue": "14.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Tax (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "price_subtotal",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Subtotal",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Sales Order Line",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_id",
+          "product_id",
+          "description",
+          "product_uom_qty",
+          "uom",
+          "price_unit",
+          "discount_pct",
+          "tax_pct",
+          "price_subtotal"
+        ],
+        "displayFieldApiName": "description",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "payment_term",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order_line",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "payment_term",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order_line",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "payment_term",
+      "role": "salesperson"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product",
+      "role": "salesperson"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order",
+      "role": "salesperson"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_order_line",
+      "role": "salesperson"
+    }
+  ],
+  "printTemplates": [
+    {
+      "css": ".odoo-quote { font-family: system-ui, sans-serif; color: #1e293b; padding: 24px; }\n.quote-header { display: flex; justify-content: space-between; border-bottom: 2px solid #0f766e; padding-bottom: 16px; margin-bottom: 20px; }\n.quote-header h1 { margin: 0; font-size: 20px; color: #0f766e; }\n.order-num { font-size: 24px; font-weight: 700; margin: 4px 0 0; }\n.addresses { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }\n.totals table { width: 320px; margin-left: auto; border-collapse: collapse; }\n.totals td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }\n.totals td.num { text-align: right; font-variant-numeric: tabular-nums; }\n.totals tr.grand td { border-top: 2px solid #0f766e; font-size: 16px; }\n.notes { margin-top: 28px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 13px; color: #475569; }",
+      "direction": "auto",
+      "enabled": true,
+      "htmlTemplate": "<div class=\"odoo-quote\">\n  <header class=\"quote-header\">\n    <div>\n      <h1>Quotation / Sales Order</h1>\n      <p class=\"order-num\">{{record.order_number}}</p>\n    </div>\n    <div class=\"meta\">\n      <p><strong>Order Date:</strong> {{record.order_date}}</p>\n      <p><strong>Validity Date:</strong> {{record.validity_date}}</p>\n      <p><strong>Salesperson:</strong> {{record.salesperson_name}}</p>\n      <p><strong>Status:</strong> {{record.state}}</p>\n    </div>\n  </header>\n  <section class=\"addresses\">\n    <div>\n      <h3>Invoice Address</h3>\n      <p>{{record.invoice_address}}</p>\n    </div>\n    <div>\n      <h3>Delivery Address</h3>\n      <p>{{record.delivery_address}}</p>\n    </div>\n  </section>\n  <section class=\"totals\">\n    <table>\n      <tbody>\n        <tr><td>Untaxed Amount</td><td class=\"num\">$ {{record.amount_untaxed}}</td></tr>\n        <tr><td>Global Discount (%)</td><td class=\"num\">{{record.global_discount_pct}} %</td></tr>\n        <tr><td>Taxes</td><td class=\"num\">$ {{record.amount_tax}}</td></tr>\n        <tr class=\"grand\"><td><strong>Total</strong></td><td class=\"num\"><strong>$ {{record.amount_total}}</strong></td></tr>\n        <tr><td>Amount Paid</td><td class=\"num\">$ {{record.amount_paid}}</td></tr>\n      </tbody>\n    </table>\n  </section>\n  {{#if record.terms_and_notes}}\n  <section class=\"notes\">\n    <h4>Terms &amp; Notes</h4>\n    <p>{{record.terms_and_notes}}</p>\n  </section>\n  {{/if}}\n</div>",
+      "label": "Quotation / Order PDF",
+      "modelApiName": "sales_order",
+      "name": "odoo_quotation_pdf",
+      "orientation": "portrait",
+      "paperSize": "A4"
+    }
+  ],
+  "rules": [
+    {
+      "enabled": true,
+      "expression": "list_price > 0 ? round(((list_price - standard_cost) / list_price) * 100, 2) : 0",
+      "kind": "computed",
+      "label": "Compute Margin %",
+      "modelApiName": "product",
+      "name": "compute_product_margin",
+      "targetField": "margin_pct"
+    },
+    {
+      "enabled": true,
+      "expression": "round(product_uom_qty * price_unit * (1 - discount_pct / 100), 2)",
+      "kind": "computed",
+      "label": "Compute Line Subtotal",
+      "modelApiName": "sales_order_line",
+      "name": "compute_line_subtotal",
+      "targetField": "price_subtotal"
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Odoo Pricing Library",
+      "modelApiName": null,
+      "name": "odoo_pricing",
+      "sourceTs": "export interface LineLike {\n  product_uom_qty?: unknown;\n  price_unit?: unknown;\n  discount_pct?: unknown;\n  tax_pct?: unknown;\n}\n\nexport function computeLineAmounts(\n  qtyVal: unknown,\n  priceVal: unknown,\n  discountVal: unknown,\n  taxVal: unknown,\n): { price_subtotal: string; tax_amount: string } {\n  const qty = new Decimal(String(qtyVal ?? \"0\"));\n  const price = new Decimal(String(priceVal ?? \"0\"));\n  const disc = new Decimal(String(discountVal ?? \"0\"));\n  const taxPct = new Decimal(String(taxVal ?? \"0\"));\n  const factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\n  const subtotal = qty.mul(price).mul(factor).round(2, \"HALF_UP\");\n  const tax = subtotal.mul(taxPct).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\n  return {\n    price_subtotal: subtotal.toFixed(2, \"HALF_UP\"),\n    tax_amount: tax.toFixed(2, \"HALF_UP\"),\n  };\n}\n\nexport function computeOrderTotals(\n  lines: LineLike[],\n  globalDiscountVal: unknown,\n): { amount_untaxed: string; amount_tax: string; amount_total: string } {\n  const globalDisc = new Decimal(String(globalDiscountVal ?? \"0\"));\n  const globalFactor = new Decimal(\"1\").sub(globalDisc.div(\"100\", 6, \"HALF_UP\"));\n  let untaxed = new Decimal(\"0\");\n  let taxTotal = new Decimal(\"0\");\n\n  for (const line of lines) {\n    const res = computeLineAmounts(\n      line.product_uom_qty,\n      line.price_unit,\n      line.discount_pct,\n      line.tax_pct,\n    );\n    const lineSub = new Decimal(res.price_subtotal).mul(globalFactor).round(2, \"HALF_UP\");\n    const lineTax = new Decimal(res.tax_amount).mul(globalFactor).round(2, \"HALF_UP\");\n    untaxed = untaxed.add(lineSub);\n    taxTotal = taxTotal.add(lineTax);\n  }\n\n  const grandTotal = untaxed.add(taxTotal).round(2, \"HALF_UP\");\n  return {\n    amount_untaxed: untaxed.toFixed(2, \"HALF_UP\"),\n    amount_tax: taxTotal.toFixed(2, \"HALF_UP\"),\n    amount_total: grandTotal.toFixed(2, \"HALF_UP\"),\n  };\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Product Before Create",
+      "modelApiName": "product",
+      "name": "product_before_create",
+      "sourceTs": "const rec = ctx.record;\nif (!rec.internal_ref || String(rec.internal_ref).trim() === \"\") {\n  return { internal_ref: seq.next(\"product_ref_seq\") };\n}\nreturn {};\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order On Load",
+      "modelApiName": "sales_order",
+      "name": "sales_order_on_load",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nconst today = date.today();\nif (!rec.order_date) {\n  patch.order_date = today;\n}\nif (!rec.validity_date) {\n  patch.validity_date = date.addDays(today, 30);\n}\nui.setDomain(\"customer_id\", { op: \"eq\", field: \"is_active\", value: true });\nconst state = String(rec.state ?? \"draft\");\nif (state === \"done\" || state === \"cancel\") {\n  ui.setFieldProps(\"global_discount_pct\", { readOnly: true });\n  ui.setFieldProps(\"payment_term_id\", { readOnly: true });\n  ui.setFieldProps(\"customer_id\", { readOnly: true });\n}\nreturn patch;\n",
+      "trigger": "on_load",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Field Change",
+      "modelApiName": "sales_order",
+      "name": "sales_order_field_change",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\n\nif (ctx.field === \"customer_id\" && rec.customer_id) {\n  const contact = db.get(\"odoo_contacts\", \"contact\", String(rec.customer_id));\n  if (contact) {\n    const parts = [contact.street, contact.city, contact.zip, contact.country]\n      .map((p) => (p ? String(p).trim() : \"\"))\n      .filter((p) => p.length > 0);\n    const formatted = parts.join(\", \");\n    if (formatted) {\n      patch.invoice_address = formatted;\n      patch.delivery_address = formatted;\n    }\n  }\n}\n\nif ((ctx.field === \"payment_term_id\" || ctx.field === \"order_date\") && rec.payment_term_id) {\n  const term = db.get(\"odoo_sales\", \"payment_term\", String(rec.payment_term_id));\n  const baseDate = rec.order_date ? String(rec.order_date) : date.today();\n  if (term && term.days !== undefined && term.days !== null) {\n    patch.due_date = date.addDays(baseDate, Number(term.days));\n  }\n}\n\nreturn patch;\n",
+      "trigger": "field_change",
+      "watchFields": [
+        "customer_id",
+        "payment_term_id",
+        "order_date"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Order Line On Load",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_on_load",
+      "sourceTs": "ui.setDomain(\"product_id\", { op: \"eq\", field: \"is_active\", value: true });\nreturn {};\n",
+      "trigger": "on_load",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Order Line Field Change",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_field_change",
+      "sourceTs": "import { computeLineAmounts } from \"lib:odoo_pricing\";\n\nconst rec = ctx.record;\nconst patch: Record<string, unknown> = {};\n\nlet priceUnit = rec.price_unit ?? \"0.00\";\nlet taxPct = rec.tax_pct ?? \"14.00\";\n\nif (ctx.field === \"product_id\" && rec.product_id) {\n  const prod = db.get(\"odoo_sales\", \"product\", String(rec.product_id));\n  if (prod) {\n    patch.description = String(prod.sales_description || prod.name || \"\");\n    patch.uom = String(prod.uom || \"Units\");\n    priceUnit = String(prod.list_price ?? \"0.00\");\n    taxPct = String(prod.default_tax_pct ?? \"14.00\");\n    patch.price_unit = priceUnit;\n    patch.tax_pct = taxPct;\n  }\n}\n\nconst calc = computeLineAmounts(\n  rec.product_uom_qty ?? 1,\n  priceUnit,\n  rec.discount_pct ?? \"0.00\",\n  taxPct,\n);\npatch.price_subtotal = calc.price_subtotal;\nreturn patch;\n",
+      "trigger": "field_change",
+      "watchFields": [
+        "product_id",
+        "product_uom_qty",
+        "price_unit",
+        "discount_pct"
+      ]
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Before Create",
+      "modelApiName": "sales_order",
+      "name": "sales_order_before_create",
+      "sourceTs": "import { computeOrderTotals } from \"lib:odoo_pricing\";\n\nconst rec = ctx.record;\nconst patch: Record<string, unknown> = {};\n\nif (!rec.order_number || String(rec.order_number).trim() === \"\") {\n  patch.order_number = seq.next(\"sales_order_seq\");\n}\nif (!rec.order_date) {\n  patch.order_date = date.today();\n}\nif (!rec.validity_date) {\n  patch.validity_date = date.addDays(String(patch.order_date ?? rec.order_date), 30);\n}\n\nconst roles = ctx.user?.roles ?? [];\nconst isManagerOrAdmin = roles.includes(\"admin\") || roles.includes(\"sales_manager\");\nconst globalDisc = new Decimal(String(rec.global_discount_pct ?? \"0\"));\nif (!isManagerOrAdmin && globalDisc.gt(\"15\")) {\n  abort(\"DISCOUNT_LIMIT_EXCEEDED\", \"Salespersons cannot apply a global discount above 15%.\", [\n    { field: \"global_discount_pct\", code: \"DISCOUNT_LIMIT_EXCEEDED\", message: \"Max 15% for salesperson\" },\n  ]);\n}\n\nconst totals = computeOrderTotals([], rec.global_discount_pct ?? \"0\");\nif (!rec.amount_untaxed) patch.amount_untaxed = totals.amount_untaxed;\nif (!rec.amount_tax) patch.amount_tax = totals.amount_tax;\nif (!rec.amount_total) patch.amount_total = totals.amount_total;\n\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Before Update",
+      "modelApiName": "sales_order",
+      "name": "sales_order_before_update",
+      "sourceTs": "import { computeOrderTotals } from \"lib:odoo_pricing\";\n\nconst rec = ctx.record;\nconst prev = ctx.previous;\nconst roles = ctx.user?.roles ?? [];\nconst isManagerOrAdmin = roles.includes(\"admin\") || roles.includes(\"sales_manager\");\n\nif (prev && !isManagerOrAdmin) {\n  const prevState = String(prev.state ?? \"draft\");\n  if (prevState === \"sale\" || prevState === \"done\") {\n    abort(\"LOCKED_ORDER\", \"Salespersons cannot modify confirmed or locked orders.\", [\n      { field: \"state\", code: \"LOCKED_ORDER\", message: \"Confirmed/locked order\" },\n    ]);\n  }\n}\n\nconst globalDisc = new Decimal(String(rec.global_discount_pct ?? \"0\"));\nif (!isManagerOrAdmin && globalDisc.gt(\"15\")) {\n  abort(\"DISCOUNT_LIMIT_EXCEEDED\", \"Salespersons cannot apply a global discount above 15%.\", [\n    { field: \"global_discount_pct\", code: \"DISCOUNT_LIMIT_EXCEEDED\", message: \"Max 15% for salesperson\" },\n  ]);\n}\n\nconst orderId = String(rec.id ?? \"\");\nif (!orderId) return {};\n\nconst lines = db.getLines(\"odoo_sales\", \"sales_order_line\", \"order_id\", orderId, { limit: 200 });\nconst totals = computeOrderTotals(lines, rec.global_discount_pct ?? \"0\");\nreturn {\n  amount_untaxed: totals.amount_untaxed,\n  amount_tax: totals.amount_tax,\n  amount_total: totals.amount_total,\n};\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Confirm Sales Order",
+      "modelApiName": "sales_order",
+      "name": "confirm_sales_order",
+      "sourceTs": "const rec = ctx.record;\nif (!rec || !rec.id) {\n  abort(\"Sales order not found.\");\n}\nconst roles = ctx.user?.roles ?? [];\nconst isManagerOrAdmin = roles.includes(\"admin\") || roles.includes(\"sales_manager\");\nconst globalDisc = new Decimal(String(rec.global_discount_pct ?? \"0\"));\nconst amountTotal = new Decimal(String(rec.amount_total ?? \"0\"));\n\nif (!isManagerOrAdmin && (globalDisc.gt(\"15\") || amountTotal.gt(\"10000\"))) {\n  abort(\n    \"MANAGER_APPROVAL_REQUIRED\",\n    \"Orders exceeding $10,000 or 15% global discount require Sales Manager approval.\",\n  );\n}\n\ndb.update(\"odoo_sales\", \"sales_order\", String(rec.id), {\n  invoice_status: \"to_invoice\",\n});\nui.toast(\"Order confirmed and marked To Invoice.\", \"success\");\nui.refresh();\nreturn { confirmed: true };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Open Discount Wizard",
+      "modelApiName": "sales_order",
+      "name": "open_discount_wizard",
+      "sourceTs": "ui.openWizard(\"apply_discount_wizard\", {\n  global_discount_pct: String(ctx.record?.global_discount_pct ?? \"0.00\"),\n  reason: \"\",\n});\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Apply Discount Wizard Submit",
+      "modelApiName": null,
+      "name": "apply_discount_wizard_submit",
+      "sourceTs": "if (!ctx.recordId) {\n  abort(\"Select a sales order first.\");\n}\nconst pct = new Decimal(String(ctx.wizard.global_discount_pct ?? \"0\"));\nif (pct.lt(\"0\") || pct.gt(\"50\")) {\n  abort(\"INVALID_DISCOUNT\", \"Discount must be between 0% and 50%.\", [\n    { field: \"global_discount_pct\", code: \"INVALID_DISCOUNT\", message: \"Must be 0–50%\" },\n  ]);\n}\nconst roles = ctx.user?.roles ?? [];\nconst isManagerOrAdmin = roles.includes(\"admin\") || roles.includes(\"sales_manager\");\nif (!isManagerOrAdmin && pct.gt(\"15\")) {\n  abort(\"DISCOUNT_LIMIT_EXCEEDED\", \"Salespersons cannot apply a global discount above 15%.\", [\n    { field: \"global_discount_pct\", code: \"DISCOUNT_LIMIT_EXCEEDED\", message: \"Max 15% for salesperson\" },\n  ]);\n}\nconst order = db.get(\"odoo_sales\", \"sales_order\", ctx.recordId);\nif (!order) {\n  abort(\"Sales order not found.\");\n}\nconst reason = String(ctx.wizard.reason ?? \"\").trim();\nconst prevNotes = order.terms_and_notes ? String(order.terms_and_notes) + \"\\n\" : \"\";\ndb.update(\"odoo_sales\", \"sales_order\", ctx.recordId, {\n  global_discount_pct: pct.toFixed(2, \"HALF_UP\"),\n  terms_and_notes: prevNotes + \"[Discount \" + pct.toFixed(2, \"HALF_UP\") + \"%]: \" + reason,\n});\nui.toast(\"Global discount applied.\", \"success\");\nui.refresh();\nreturn { global_discount_pct: pct.toFixed(2, \"HALF_UP\") };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Open Payment Wizard",
+      "modelApiName": "sales_order",
+      "name": "open_payment_wizard",
+      "sourceTs": "const rec = ctx.record ?? {};\nconst total = new Decimal(String(rec.amount_total ?? \"0\"));\nconst paid = new Decimal(String(rec.amount_paid ?? \"0\"));\nconst remaining = total.sub(paid);\nui.openWizard(\"register_payment_wizard\", {\n  payment_amount: remaining.gt(\"0\") ? remaining.toFixed(2, \"HALF_UP\") : \"0.00\",\n  payment_date: date.today(),\n  payment_reference: \"\",\n});\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Register Payment Wizard Submit",
+      "modelApiName": null,
+      "name": "register_payment_wizard_submit",
+      "sourceTs": "if (!ctx.recordId) {\n  abort(\"Select a sales order first.\");\n}\nconst payAmt = new Decimal(String(ctx.wizard.payment_amount ?? \"0\"));\nif (payAmt.lte(\"0\")) {\n  abort(\"INVALID_PAYMENT\", \"Payment amount must be greater than zero.\", [\n    { field: \"payment_amount\", code: \"INVALID_PAYMENT\", message: \"Must be > 0\" },\n  ]);\n}\nconst order = db.get(\"odoo_sales\", \"sales_order\", ctx.recordId);\nif (!order) {\n  abort(\"Sales order not found.\");\n}\nconst currentPaid = new Decimal(String(order.amount_paid ?? \"0\"));\nconst newPaid = currentPaid.add(payAmt);\nconst total = new Decimal(String(order.amount_total ?? \"0\"));\nconst nextStatus = newPaid.gte(total) ? \"invoiced\" : String(order.invoice_status ?? \"to_invoice\");\n\nconst ref = String(ctx.wizard.payment_reference ?? \"\").trim();\nconst payDate = String(ctx.wizard.payment_date ?? date.today());\nconst prevNotes = order.terms_and_notes ? String(order.terms_and_notes) + \"\\n\" : \"\";\nconst noteLine = \"[Payment $\" + payAmt.toFixed(2, \"HALF_UP\") + \" on \" + payDate + (ref ? \" / Ref: \" + ref : \"\") + \"]\";\n\ndb.update(\"odoo_sales\", \"sales_order\", ctx.recordId, {\n  amount_paid: newPaid.toFixed(2, \"HALF_UP\"),\n  invoice_status: nextStatus,\n  terms_and_notes: prevNotes + noteLine,\n});\nui.toast(\"Payment recorded.\", \"success\");\nui.refresh();\nreturn { amount_paid: newPaid.toFixed(2, \"HALF_UP\"), invoice_status: nextStatus };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Duplicate Quotation",
+      "modelApiName": "sales_order",
+      "name": "duplicate_quotation",
+      "sourceTs": "if (!ctx.recordId) {\n  abort(\"Select a sales order to duplicate.\");\n}\nconst source = db.get(\"odoo_sales\", \"sales_order\", ctx.recordId);\nif (!source) {\n  abort(\"Sales order not found.\");\n}\nconst today = date.today();\nconst cloned = db.create(\"odoo_sales\", \"sales_order\", {\n  customer_id: source.customer_id,\n  invoice_address: source.invoice_address ?? \"\",\n  delivery_address: source.delivery_address ?? \"\",\n  order_date: today,\n  validity_date: date.addDays(today, 30),\n  payment_term_id: source.payment_term_id ?? null,\n  due_date: source.due_date ?? null,\n  client_order_ref: source.client_order_ref ?? \"\",\n  salesperson_name: source.salesperson_name ?? \"\",\n  global_discount_pct: String(source.global_discount_pct ?? \"0.00\"),\n  amount_paid: \"0.00\",\n  invoice_status: \"nothing\",\n  terms_and_notes: source.terms_and_notes ?? \"\",\n});\n\nconst lines = db.getLines(\"odoo_sales\", \"sales_order_line\", \"order_id\", ctx.recordId, { limit: 200 });\nfor (const line of lines) {\n  db.create(\"odoo_sales\", \"sales_order_line\", {\n    order_id: String(cloned.id),\n    product_id: line.product_id,\n    description: line.description ?? \"\",\n    product_uom_qty: Number(line.product_uom_qty ?? 1),\n    uom: line.uom ?? \"Units\",\n    price_unit: String(line.price_unit ?? \"0.00\"),\n    discount_pct: String(line.discount_pct ?? \"0.00\"),\n    tax_pct: String(line.tax_pct ?? \"14.00\"),\n    price_subtotal: String(line.price_subtotal ?? \"0.00\"),\n  });\n}\n\n// Trigger totals recalculation on the cloned order\ndb.update(\"odoo_sales\", \"sales_order\", String(cloned.id), {\n  global_discount_pct: String(source.global_discount_pct ?? \"0.00\"),\n});\n\nui.toast(\"Quotation duplicated as \" + String(cloned.order_number ?? \"draft\"), \"success\");\nui.navigate(\"/app/odoo_sales/sales_order/\" + String(cloned.id));\nreturn { clonedId: cloned.id };\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Product Internal Reference",
+      "name": "product_ref_seq",
+      "padding": 4,
+      "prefix": "PROD-",
+      "resetPeriod": "none",
+      "startValue": 1,
+      "step": 1
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Sequence",
+      "name": "sales_order_seq",
+      "padding": 5,
+      "prefix": "S",
+      "resetPeriod": "none",
+      "startValue": 1,
+      "step": 1
+    }
+  ],
+  "wizards": [
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager",
+        "salesperson"
+      ],
+      "description": "Apply a percentage discount across the entire quotation or sales order.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "global_discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2
+          },
+          "label": "Discount (%)",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "reason",
+          "config": {},
+          "label": "Reason",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "name": "apply_discount_wizard",
+      "scriptName": "apply_discount_wizard_submit",
+      "submitLabel": "Apply Discount",
+      "title": "Apply Global Discount"
+    },
+    {
+      "allowedRoles": [
+        "admin",
+        "sales_manager"
+      ],
+      "description": "Record a customer payment against this confirmed sales order.",
+      "enabled": true,
+      "fields": [
+        {
+          "apiName": "payment_amount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Amount",
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "apiName": "payment_date",
+          "config": {},
+          "label": "Payment Date",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "apiName": "payment_reference",
+          "config": {},
+          "label": "Memo / Reference",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "name": "register_payment_wizard",
+      "scriptName": "register_payment_wizard_submit",
+      "submitLabel": "Validate Payment",
+      "title": "Register Payment"
+    }
+  ],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "state",
+      "initialState": "draft",
+      "lockedStates": [
+        "done",
+        "cancel"
+      ],
+      "modelApiName": "sales_order",
+      "transitions": [
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager",
+            "salesperson"
+          ],
+          "fromStates": [
+            "draft"
+          ],
+          "label": "Send by Email",
+          "name": "send_quotation",
+          "toState": "sent",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager",
+            "salesperson"
+          ],
+          "fromStates": [
+            "draft",
+            "sent"
+          ],
+          "label": "Confirm",
+          "name": "confirm_order",
+          "scriptName": "confirm_sales_order",
+          "toState": "sale",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager"
+          ],
+          "fromStates": [
+            "sale"
+          ],
+          "label": "Lock",
+          "name": "lock_order",
+          "toState": "done",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager"
+          ],
+          "fromStates": [
+            "done"
+          ],
+          "label": "Unlock",
+          "name": "unlock_order",
+          "toState": "sale",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager",
+            "salesperson"
+          ],
+          "confirmMessage": "Are you sure you want to cancel this quotation or sales order?",
+          "confirmTitle": "Cancel Order",
+          "fromStates": [
+            "draft",
+            "sent",
+            "sale"
+          ],
+          "label": "Cancel",
+          "name": "cancel_order",
+          "toState": "cancel",
+          "variant": "destructive"
+        },
+        {
+          "allowedRoles": [
+            "admin",
+            "sales_manager",
+            "salesperson"
+          ],
+          "fromStates": [
+            "cancel"
+          ],
+          "label": "Set to Quotation",
+          "name": "reset_to_draft",
+          "toState": "draft",
+          "variant": "secondary"
+        }
+      ]
+    }
+  ]
+}

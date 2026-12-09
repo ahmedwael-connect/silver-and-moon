@@ -253,7 +253,9 @@
     "layout": {
       "tabsLabel": "علامات تبويب النموذج",
       "otherFields": "حقول أخرى"
-    }
+    },
+    "moreActions": "المزيد من الإجراءات",
+    "duplicateRecord": "تكرار السجل"
   },
   "builder": {
     "title": "المُنشئ",
@@ -345,6 +347,8 @@
       "editTitle": "تعديل الحقل",
       "saveField": "حفظ الحقل",
       "typeLabel": "نوع الحقل",
+      "oneToManyRequiresSavedModel": "احفظ النموذج أولاً",
+      "oneToManyNewModelNote": "يمكن إضافة جدول البنود (واحد إلى متعدد) بعد حفظ النموذج وإنشاء نموذج فرعي يحتوي على حقل علاقة يشير إليه.",
       "requiredLabel": "مطلوب",
       "uniqueLabel": "فريد",
       "types": {
@@ -394,6 +398,7 @@
         "setNullRequiredNote": "خيار التعيين كفارغ غير متاح عندما يكون الحقل مطلوبًا.",
         "inverseFieldLabel": "حقل الربط العكسي في النموذج الفرعي",
         "selectInverseField": "اختر حقل الربط العكسي...",
+        "noInverseFieldCandidates": "لا يوجد حقل علاقة (متعدد إلى واحد) في النموذج الفرعي المحدد يشير إلى هذا النموذج بعد.",
         "visibleColumnsLabel": "الأعمدة الظاهرة",
         "sumColumnsLabel": "أعمدة المجموع في التذييل"
       },
@@ -879,7 +884,8 @@
         "visibilityExpr": "تعبير الظهور (اختياري)",
         "confirmTitle": "عنوان التأكيد (اختياري)",
         "confirmMessage": "رسالة التأكيد (اختياري)",
-        "enabled": "الإجراء مفعل"
+        "enabled": "الإجراء مفعل",
+        "formLocation": "موقع الظهور في النموذج"
       },
       "placements": {
         "form": "النموذج",
@@ -901,6 +907,11 @@
         "labelRequired": "التسمية مطلوبة.",
         "nameInvalid": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة وأرقام وشرطات سفلية.",
         "scriptRequired": "يجب اختيار برنامج إجراء."
+      },
+      "formLocations": {
+        "bar": "الشريط الرئيسي",
+        "menu": "قائمة المزيد (...)",
+        "both": "الشريط وقائمة (...)"
       }
     },
     "workflows": {
@@ -1322,6 +1333,29 @@
       "previewSummary": "معاينة مباشرة: {{header}} حقل ترويسة، {{sections}} قسم، {{tabs}} تبويب، {{unplaced}} حقل غير موزع في حقول أخرى.",
       "resetLayout": "إعادة تعيين للافتراضي",
       "saveLayout": "حفظ التخطيط"
+    },
+    "activityTypes": {
+      "title": "أنواع الأنشطة",
+      "description": "إعداد الأنشطة القابلة للجدولة والنصوص البرمجية عند الإكمال لهذا النموذج.",
+      "addButton": "إضافة نوع نشاط",
+      "empty": "لا توجد أنواع أنشطة مُعدة.",
+      "scriptWiredBadge": "مرتبط بنص برمجي",
+      "dueDaysSummary": "الاستحقاق الافتراضي خلال {{days}} يوم",
+      "enabledLabel": "مفعّل",
+      "dialogTitle": "نوع نشاط جديد",
+      "dialogDesc": "إنشاء نوع نشاط مخصص لهذا النموذج.",
+      "labelRequired": "التسمية مطلوبة.",
+      "nameInvalid": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة أو أرقام أو شرطات سفلية.",
+      "noScript": "بدون نص برمجي",
+      "createdToast": "تم إنشاء نوع النشاط.",
+      "deletedToast": "تم حذف نوع النشاط.",
+      "fields": {
+        "label": "التسمية",
+        "name": "الاسم البرمجي",
+        "defaultDueDays": "أيام الاستحقاق الافتراضية",
+        "color": "اللون",
+        "script": "نص برمجي عند الإكمال (اختياري)"
+      }
     }
   },
   "settings": {
@@ -1581,7 +1615,12 @@
           "invalidFormat": "يجب أن يبدأ بحرف لاتيني صغير ويحتوي فقط على a–z و0–9 و_ (بحد أقصى 40 حرفًا).",
           "duplicate": "يوجد دور بهذا الاسم بالفعل."
         }
-      }
+      },
+      "devModeLabel": "وضع المطور",
+      "devModeDescription": "السماح للمستخدمين بهذا الدور بفحص البيانات التقنية والانتقال إلى المنشئ.",
+      "devModeToggle": "السماح بوضع المطور",
+      "devModeEnabledToast": "تم تفعيل وضع المطور للدور {{role}}.",
+      "devModeDisabledToast": "تم إيقاف وضع المطور للدور {{role}}."
     },
     "effectiveAccess": {
       "heading": "الصلاحيات الفعلية",
@@ -2009,7 +2048,10 @@
     "PACKAGE_LICENSE_INVALID": "مفتاح الترخيص غير المتصل غير صالح.",
     "PACKAGE_LICENSE_EXPIRED": "انتهت صلاحية مفتاح الترخيص غير المتصل.",
     "SECRET_NOT_FOUND": "السر الخاص بالتطبيق غير موجود.",
-    "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "إدخال قائمة HTTP المسموح بها غير موجود."
+    "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "إدخال قائمة HTTP المسموح بها غير موجود.",
+    "ACTIVITY_TYPE_NOT_FOUND": "لم يتم العثور على نوع النشاط المطلوب.",
+    "ACTIVITY_NOT_FOUND": "لم يتم العثور على النشاط المطلوب.",
+    "ACTIVITY_ALREADY_CLOSED": "هذا النشاط مغلق بالفعل."
   },
   "records": {
     "archive": "أرشفة",
@@ -2368,5 +2410,43 @@
     "createdToast": "تم حفظ العرض \"{{name}}\"",
     "defaultUpdatedToast": "تم تحديث العرض الافتراضي",
     "deletedToast": "تم حذف العرض المحفوظ"
+  },
+  "devMode": {
+    "enable": "تفعيل وضع المطور",
+    "disable": "إيقاف وضع المطور",
+    "editInBuilder": "تعديل في المنشئ"
+  },
+  "chatter": {
+    "toggleDrawer": "فتح أو إغلاق لوحة المحادثات",
+    "drawerLabel": "سجل المحادثات والأنشطة",
+    "title": "المحادثات والأنشطة",
+    "tabsLabel": "أقسام المحادثات",
+    "tabs": {
+      "log": "السجل والملاحظات",
+      "activities": "الأنشطة",
+      "attachments": "المرفقات"
+    },
+    "notePlaceholder": "اكتب ملاحظة داخلية... استخدم @ للإشارة إلى مستخدم",
+    "postNote": "نشر الملاحظة",
+    "notePostedToast": "تم نشر الملاحظة.",
+    "emptyTimeline": "لا توجد ملاحظات أو سجل تغييرات بعد.",
+    "systemActor": "النظام",
+    "activitiesCount": "{{count}} أنشطة",
+    "scheduleActivity": "جدولة نشاط",
+    "activityFields": {
+      "type": "نوع النشاط",
+      "summary": "الملخص",
+      "dueDate": "تاريخ الاستحقاق",
+      "assignedTo": "مسند إلى",
+      "note": "ملاحظة"
+    },
+    "unassigned": "غير مسند",
+    "emptyActivities": "لا توجد أنشطة مجدولة بعد.",
+    "dueOn": "يستحق في {{date}}",
+    "markDone": "تم الإنجاز",
+    "doneFeedbackPlaceholder": "ملاحظات الإنجاز (اختياري)...",
+    "activityScheduledToast": "تمت جدولة النشاط.",
+    "activityDoneToast": "تم تحديد النشاط كمكتمل.",
+    "activityDeletedToast": "تم حذف النشاط."
   }
 }

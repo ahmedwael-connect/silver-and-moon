@@ -253,7 +253,9 @@
     "layout": {
       "tabsLabel": "Form tabs",
       "otherFields": "Other fields"
-    }
+    },
+    "moreActions": "More actions",
+    "duplicateRecord": "Duplicate Record"
   },
   "builder": {
     "title": "Builder",
@@ -345,6 +347,8 @@
       "editTitle": "Edit field",
       "saveField": "Save field",
       "typeLabel": "Field type",
+      "oneToManyRequiresSavedModel": "Save model first",
+      "oneToManyNewModelNote": "Lines table (one-to-many) can be added after saving the model and creating a child model with a relation pointing back to it.",
       "requiredLabel": "Required",
       "uniqueLabel": "Unique",
       "types": {
@@ -394,6 +398,7 @@
         "setNullRequiredNote": "Set null is unavailable when the field is required.",
         "inverseFieldLabel": "Inverse link field on child model",
         "selectInverseField": "Select inverse field...",
+        "noInverseFieldCandidates": "No many-to-one relation field on the selected child model points back to this model yet.",
         "visibleColumnsLabel": "Visible columns",
         "sumColumnsLabel": "Footer total columns"
       },
@@ -879,7 +884,8 @@
         "visibilityExpr": "Visibility expression (optional)",
         "confirmTitle": "Confirm title (optional)",
         "confirmMessage": "Confirm message (optional)",
-        "enabled": "Action enabled"
+        "enabled": "Action enabled",
+        "formLocation": "Form location"
       },
       "placements": {
         "form": "Form",
@@ -901,6 +907,11 @@
         "labelRequired": "Label is required.",
         "nameInvalid": "API name must be lowercase letters, numbers, or underscores.",
         "scriptRequired": "An action script must be selected."
+      },
+      "formLocations": {
+        "bar": "Main bar",
+        "menu": "Overflow (...) menu",
+        "both": "Both bar and (...) menu"
       }
     },
     "workflows": {
@@ -1322,6 +1333,29 @@
       "previewSummary": "Live preview: {{header}} header field(s), {{sections}} section(s), {{tabs}} tab(s), {{unplaced}} unplaced field(s) in Other fields.",
       "resetLayout": "Reset to default",
       "saveLayout": "Save layout"
+    },
+    "activityTypes": {
+      "title": "Activity types",
+      "description": "Configure schedulable activities and optional completion scripts for this model.",
+      "addButton": "Add activity type",
+      "empty": "No activity types configured.",
+      "scriptWiredBadge": "Script wired",
+      "dueDaysSummary": "Default due in {{days}} day(s)",
+      "enabledLabel": "Enabled",
+      "dialogTitle": "New activity type",
+      "dialogDesc": "Create a custom activity type for this model.",
+      "labelRequired": "Label is required.",
+      "nameInvalid": "API name must be lowercase letters, numbers, or underscores.",
+      "noScript": "No script",
+      "createdToast": "Activity type created.",
+      "deletedToast": "Activity type deleted.",
+      "fields": {
+        "label": "Label",
+        "name": "API name",
+        "defaultDueDays": "Default due days",
+        "color": "Color",
+        "script": "On-done script (optional)"
+      }
     }
   },
   "settings": {
@@ -1581,7 +1615,12 @@
           "invalidFormat": "Must start with a lowercase letter and contain only a–z, 0–9, and _ (max 40 chars).",
           "duplicate": "A role with this name already exists."
         }
-      }
+      },
+      "devModeLabel": "Developer Mode",
+      "devModeDescription": "Allow users with this role to inspect technical metadata and jump to the Builder.",
+      "devModeToggle": "Allow Developer Mode",
+      "devModeEnabledToast": "Developer Mode enabled for {{role}}.",
+      "devModeDisabledToast": "Developer Mode disabled for {{role}}."
     },
     "effectiveAccess": {
       "heading": "Effective access",
@@ -2009,7 +2048,10 @@
     "PACKAGE_LICENSE_INVALID": "The offline license key is invalid.",
     "PACKAGE_LICENSE_EXPIRED": "The offline license key has expired.",
     "SECRET_NOT_FOUND": "App secret not found.",
-    "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "HTTP allowlist entry not found."
+    "HTTP_ALLOWLIST_ENTRY_NOT_FOUND": "HTTP allowlist entry not found.",
+    "ACTIVITY_TYPE_NOT_FOUND": "The requested activity type was not found.",
+    "ACTIVITY_NOT_FOUND": "The requested activity was not found.",
+    "ACTIVITY_ALREADY_CLOSED": "This activity is already closed."
   },
   "records": {
     "archive": "Archive",
@@ -2368,5 +2410,43 @@
     "createdToast": "Saved view \"{{name}}\"",
     "defaultUpdatedToast": "Default view updated",
     "deletedToast": "Saved view deleted"
+  },
+  "devMode": {
+    "enable": "Enable Developer Mode",
+    "disable": "Disable Developer Mode",
+    "editInBuilder": "Edit in Builder"
+  },
+  "chatter": {
+    "toggleDrawer": "Toggle chatter drawer",
+    "drawerLabel": "Record chatter and activities",
+    "title": "Chatter & Activities",
+    "tabsLabel": "Chatter sections",
+    "tabs": {
+      "log": "Log & Notes",
+      "activities": "Activities",
+      "attachments": "Attachments"
+    },
+    "notePlaceholder": "Write an internal note... Use @ to mention someone",
+    "postNote": "Post note",
+    "notePostedToast": "Note posted.",
+    "emptyTimeline": "No notes or history yet.",
+    "systemActor": "System",
+    "activitiesCount": "{{count}} activities",
+    "scheduleActivity": "Schedule activity",
+    "activityFields": {
+      "type": "Activity type",
+      "summary": "Summary",
+      "dueDate": "Due date",
+      "assignedTo": "Assigned to",
+      "note": "Note"
+    },
+    "unassigned": "Unassigned",
+    "emptyActivities": "No activities scheduled yet.",
+    "dueOn": "Due {{date}}",
+    "markDone": "Mark done",
+    "doneFeedbackPlaceholder": "Completion feedback (optional)...",
+    "activityScheduledToast": "Activity scheduled.",
+    "activityDoneToast": "Activity marked as done.",
+    "activityDeletedToast": "Activity deleted."
   }
 }

@@ -1,0 +1,464 @@
+{
+  "actions": [],
+  "dashboards": [],
+  "formatVersion": 1,
+  "manifest": {
+    "apiName": "odoo_contacts",
+    "author": "Silver & Moon",
+    "dependencies": [],
+    "description": "Odoo-grade B2B Contacts & Partners directory with company hierarchies, tags, credit limits, and ratings.",
+    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#4f46e5",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACXUlEQVR42u1bO46DQAxNmSOkoU6Tnia100Sycg9usH2aHCE9FU0aqhxhe5qtkKwcIVXE7khGYgn5wfxgbMkNCTDvDWOPPzObidgTBJojUIRAKwSKEWjNGvM19dt8SoAVoA0CJQh0QKD0D/AZgb4RqECgH9aCr535Pwe+R90bjQ30AoF2CLRHoByBSgSqemrJz9jzMxc+A1/yrGUIdBkA+pFe+NnqHUvfPvOEZ+pmAHhbb/yuxPny4M9SrdmrBeBtvfK7d65m/YuNV+VYCx5LZAu8cllHS5/7J8tCjSk2DV65pZNHwNuqxrYxBX7LfrryXNUYtyZmfgzgmyRsdK7504jAN5dDrMPaH0cIvtbjIO/A7uU2YgLU2L+GbHKKEYNv7hN2fT79dALga00/Wgq8z75OiACFJfkkqssnBL7W/K0okmffuOFriyWDmLyTzMhsArdMRPY0qcKW/+IKvAUSLk89AqeenIK3QML+mevLAyAg73SJHPCUARBQdgZKbP2rAAioOr0B5+JDIeDQVbFJAyIg/VeBYgN4tr35cQS+TphETQJWXJoKhQCFddXO+lgJfT0AX4fIcZOANRcprQUnjoDXqrCunRLgWO8IiCeS/em9BKwYQY+WwJ0RDN4NGt0I9RVrGyFTW2FdYnwrbCIY0i02giFt4bApMR0Oa0uIeE5A/rBGoCMlZlqMpcR0JUU9J+BlUnRwWtxzArKXvYZDCiO2xFhhZGhpzHMC8rcbLIMujkp5XBokpEVGmqSkTU4aJaVVVpqlpV1eDkzIkRk5NCXH5uTgpBydlcPTU5dfzpGAp1rlL1sAAAAASUVORK5CYII=",
+      "kind": "upload",
+      "mimeType": "image/png"
+    },
+    "label": "Contacts",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "apiName": "contact_tag",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Tag Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "color",
+          "config": {
+            "defaultValue": "#6366f1",
+            "widget": "color"
+          },
+          "label": "Color",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Contact Tag",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "color"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "contact",
+      "fields": [
+        {
+          "apiName": "contact_type",
+          "config": {
+            "defaultValue": "company",
+            "options": [
+              {
+                "label": "Company",
+                "value": "company"
+              },
+              {
+                "label": "Individual",
+                "value": "individual"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Contact Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "parent_id",
+          "config": {
+            "widget": "many_to_one"
+          },
+          "label": "Parent Company",
+          "relation": {
+            "kind": "many_to_one",
+            "onDelete": "set_null",
+            "targetAppApiName": "odoo_contacts",
+            "targetModelApiName": "contact"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tag_ids",
+          "config": {
+            "widget": "tags"
+          },
+          "label": "Tags",
+          "relation": {
+            "kind": "many_to_many",
+            "onDelete": "cascade",
+            "targetAppApiName": "odoo_contacts",
+            "targetModelApiName": "contact_tag"
+          },
+          "required": false,
+          "type": "many_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "job_position",
+          "config": {},
+          "label": "Job Position",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "email",
+          "config": {
+            "widget": "email"
+          },
+          "label": "Email",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "phone",
+          "config": {
+            "widget": "phone"
+          },
+          "label": "Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "mobile",
+          "config": {
+            "widget": "phone"
+          },
+          "label": "Mobile",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "website",
+          "config": {
+            "widget": "url"
+          },
+          "label": "Website",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "vat_number",
+          "config": {},
+          "label": "Tax ID / VAT",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "street",
+          "config": {},
+          "label": "Street",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "city",
+          "config": {},
+          "label": "City",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "country",
+          "config": {},
+          "label": "Country",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "zip",
+          "config": {},
+          "label": "ZIP / Postal Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_rank",
+          "config": {
+            "defaultValue": "prospect",
+            "options": [
+              {
+                "label": "Prospect",
+                "value": "prospect"
+              },
+              {
+                "label": "Customer",
+                "value": "customer"
+              },
+              {
+                "label": "VIP",
+                "value": "vip"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Customer Rank",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "rating",
+          "config": {
+            "defaultValue": "3",
+            "options": [
+              {
+                "label": "★",
+                "value": "1"
+              },
+              {
+                "label": "★★",
+                "value": "2"
+              },
+              {
+                "label": "★★★",
+                "value": "3"
+              },
+              {
+                "label": "★★★★",
+                "value": "4"
+              },
+              {
+                "label": "★★★★★",
+                "value": "5"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Rating",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "credit_limit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 18,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Credit Limit",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "internal_notes",
+          "config": {
+            "displayStyle": {
+              "height": "tall",
+              "width": "full"
+            },
+            "widget": "textarea"
+          },
+          "label": "Internal Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "email"
+          ],
+          "isUnique": false,
+          "name": "idx_contact_email"
+        },
+        {
+          "fieldApiNames": [
+            "customer_rank"
+          ],
+          "isUnique": false,
+          "name": "idx_contact_rank"
+        }
+      ],
+      "label": "Contact",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "contact_type",
+          "email",
+          "phone",
+          "city",
+          "customer_rank",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "formLayout": {
+          "headerFields": [
+            "contact_type",
+            "customer_rank",
+            "is_active"
+          ],
+          "sections": [
+            {
+              "collapsed": false,
+              "fields": [
+                "name",
+                "parent_id",
+                "tag_ids",
+                "job_position"
+              ],
+              "id": "partner_identity",
+              "title": "Partner Identity"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "email",
+                "phone",
+                "mobile",
+                "website",
+                "vat_number",
+                "street",
+                "city",
+                "country",
+                "zip"
+              ],
+              "id": "contact_address",
+              "title": "Contact & Address"
+            },
+            {
+              "fields": [
+                "customer_rank",
+                "rating",
+                "credit_limit"
+              ],
+              "id": "sales_credit",
+              "title": "Sales & Credit"
+            },
+            {
+              "fields": [
+                "internal_notes"
+              ],
+              "id": "internal_notes",
+              "title": "Internal Notes"
+            }
+          ]
+        },
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact_tag",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact",
+      "role": "admin"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact_tag",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact",
+      "role": "sales_manager"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact_tag",
+      "role": "salesperson"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact",
+      "role": "salesperson"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact_tag",
+      "role": "contacts_coordinator"
+    },
+    {
+      "canCreate": true,
+      "canDelete": true,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact",
+      "role": "contacts_coordinator"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [],
+  "schedules": [],
+  "scripts": [],
+  "sequences": [],
+  "wizards": [],
+  "workflows": []
+}

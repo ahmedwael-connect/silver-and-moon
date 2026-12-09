@@ -1,8 +1,10 @@
 import {
+  ACTION_FORM_LOCATIONS,
   ACTION_PERMISSIONS,
   ACTION_PLACEMENTS,
   ACTION_VARIANTS,
   type ActionDto,
+  type ActionFormLocation,
   type ActionPermission,
   type ActionPlacement,
   type ActionVariant,
@@ -54,6 +56,7 @@ function emptyActionForm(): ActionFormValues {
     label: "",
     scriptId: "",
     placement: "form",
+    formLocation: "bar",
     variant: "default",
     requiredPermission: "update",
     allowedRolesText: "",
@@ -71,6 +74,7 @@ function actionToFormValues(action: ActionDto): ActionFormValues {
     label: action.label,
     scriptId: action.scriptId,
     placement: action.placement,
+    formLocation: action.formLocation ?? "bar",
     variant: action.variant,
     requiredPermission: action.requiredPermission,
     allowedRolesText: action.allowedRoles.join(", "),
@@ -274,6 +278,32 @@ export function ActionEditorDialog({
                 ))}
               </select>
             </div>
+
+            {values.placement !== "list" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="action-form-location">
+                  {t("builder.actions.fields.formLocation")}
+                </Label>
+                <select
+                  id="action-form-location"
+                  data-testid="action-form-location-select"
+                  value={values.formLocation}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      formLocation: e.target.value as ActionFormLocation,
+                    }))
+                  }
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {ACTION_FORM_LOCATIONS.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {t(`builder.actions.formLocations.${loc}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label htmlFor="action-variant">{t("builder.actions.fields.variant")}</Label>

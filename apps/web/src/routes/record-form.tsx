@@ -18,13 +18,13 @@ import {
   Lock,
   PlusCircle,
   Save,
-  Trash2,
   Undo2,
+  Wrench,
 } from "lucide-react";
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type FieldErrors, type Resolver, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
+import { Link, useBlocker, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ErrorState } from "@/components/state/ErrorState";
 import { ForbiddenPage } from "@/components/state/ForbiddenPage";
@@ -43,6 +43,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { ActionBar } from "@/features/actions/ActionBar";
+import { RecordActionsMenu } from "@/features/actions/RecordActionsMenu";
+import { useDeveloperMode } from "@/features/auth/DeveloperModeContext";
 import { executeUiEffects } from "@/features/actions/effect-runner";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { mergeFieldChangeValues, shouldTriggerFieldChange } from "@/features/records/field-change";
@@ -57,8 +59,7 @@ import {
   recordToFormValues,
 } from "@/features/records/form-schema";
 import { ConflictDialog, DeleteRecordDialog } from "@/features/records/RecordDialogs";
-import { RecordAttachmentsPanel } from "@/features/records/RecordAttachmentsPanel";
-import { RecordHistoryPanel } from "@/features/records/RecordHistoryPanel";
+import { RecordChatterDrawer } from "@/features/records/RecordChatterDrawer";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
@@ -246,8 +247,10 @@ function RecordFormEditor({
 }: RecordFormEditorProps): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
+  const { devMode } = useDeveloperMode();
 
   const isCreateMode = initialRecord === null;
   const saveAndNewRef = useRef(false);
@@ -291,11 +294,17 @@ function RecordFormEditor({
 
   const initialFormValues = useMemo(() => {
     const base = recordToFormValues(model, loadedRecord);
-    if (isCreateMode && model.workflow) {
-      base[model.workflow.fieldApiName] = model.workflow.initialState;
+    if (isCreateMode) {
+      const routeState = location.state as { duplicateFrom?: Record<string, string> } | null;
+      if (routeState?.duplicateFrom && typeof routeState.duplicateFrom === "object") {
+        Object.assign(base, routeState.duplicateFrom);
+      }
+      if (model.workflow) {
+        base[model.workflow.fieldApiName] = model.workflow.initialState;
+      }
     }
     return base;
-  }, [model, loadedRecord, isCreateMode]);
+  }, [model, loadedRecord, isCreateMode, location.state]);
 
   const formSchema = useMemo(
     () =>
@@ -959,40 +968,66 @@ function RecordFormEditor({
               )}
             </>
           )}
-          {canDelete && (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
+          {devMode && (
+            <Button asChild variant="outline" size="sm" data-testid="edit-in-builder-btn">
+              <Link to={`/builder/apps/${appApiName}/models/${model.apiName}`}>
+                <Wrench className="me-1.5 h-4 w-4" aria-hidden="true" />
+                <span>{t("devMode.editInBuilder")}</span>
+              </Link>
+            </Button>
+          )}
+          {!isCreateMode && loadedRecord && (
+            <RecordActionsMenu
+              actions={model.actions}
+              companyCode={companyCode}
+              companyId={companyId}
+              appApiName={appApiName}
+              modelApiName={model.apiName}
+              recordId={loadedRecord.id}
+              formValues={watchedValues}
+              catalogApps={catalogApps}
+              canDuplicate={model.permissions.create}
+              canDelete={canDelete}
+              canRestore={canRestore}
+              isSoftDelete={Boolean(model.softDelete)}
               disabled={isSaving}
-              data-testid={model.softDelete ? "archive-record-btn" : "delete-record-btn"}
-              onClick={() => {
+              isRestoring={restoreMutation.isPending}
+              onDuplicate={() => {
+                const cloned = recordToFormValues(model, loadedRecord);
+                for (const f of model.fields) {
+                  if (f.autoSequence) {
+                    cloned[f.apiName] = "";
+                  }
+                }
+                if (model.workflow) {
+                  cloned[model.workflow.fieldApiName] = model.workflow.initialState;
+                }
+                navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`, {
+                  state: { duplicateFrom: cloned },
+                });
+              }}
+              onDeleteOrArchive={() => {
                 setDeleteError(null);
                 setDeleteDialogOpen(true);
               }}
-            >
-              {model.softDelete ? (
-                <Archive className="me-1.5 h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Trash2 className="me-1.5 h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{model.softDelete ? t("records.archive") : t("form.delete")}</span>
-            </Button>
-          )}
-          {canRestore && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={restoreMutation.isPending}
-              data-testid="restore-record-btn"
-              onClick={() => restoreMutation.mutate()}
-            >
-              <ArchiveRestore className="me-1.5 h-4 w-4" aria-hidden="true" />
-              <span>
-                {restoreMutation.isPending ? t("records.restoring") : t("records.restore")}
-              </span>
-            </Button>
+              onRestore={() => restoreMutation.mutate()}
+              onRefresh={async () => {
+                const fresh = await refetchRecord();
+                if (fresh) {
+                  setLoadedRecord(fresh);
+                  reset(recordToFormValues(model, fresh));
+                }
+                await queryClient.invalidateQueries({
+                  queryKey: ["data", companyCode, appApiName, model.apiName, "list"],
+                });
+              }}
+              onHighlightField={(field, message) => {
+                setHighlightedFields((prev) => ({
+                  ...prev,
+                  [field]: message ?? "",
+                }));
+              }}
+            />
           )}
         </div>
       </div>
@@ -1160,13 +1195,25 @@ function RecordFormEditor({
                     : `${colSpanClass} space-y-1.5`
                 }
               >
-                <Label htmlFor={inputId} className="flex items-center gap-1">
+                <Label
+                  htmlFor={inputId}
+                  className="flex items-center gap-1"
+                  title={devMode ? `${effectiveField.apiName} (${effectiveField.type})` : undefined}
+                >
                   <span>{effectiveField.label}</span>
                   {effectiveField.required && (
                     <>
                       <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
                       <span className="sr-only">{t("form.requiredMarker")}</span>
                     </>
+                  )}
+                  {devMode && (
+                    <code
+                      data-testid={`field-dev-api-${effectiveField.apiName}`}
+                      className="ms-1 rounded bg-muted px-1 py-0.5 font-mono text-[10px] text-muted-foreground"
+                    >
+                      {effectiveField.apiName}
+                    </code>
                   )}
                 </Label>
 
@@ -1344,26 +1391,28 @@ function RecordFormEditor({
 
       {!isCreateMode && loadedRecord && (
         <>
-          <RecordAttachmentsPanel
+          {devMode && (
+            <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
+          )}
+          <RecordChatterDrawer
             companyCode={companyCode}
             companyId={companyId}
             appApiName={appApiName}
             modelApiName={model.apiName}
             recordId={loadedRecord.id}
+            recordUpdatedAt={loadedRecord.updatedAt ?? ""}
+            fields={model.fields}
+            activityTypes={model.activityTypes ?? []}
             canUpdate={model.permissions.update}
             isArchived={isArchived}
             isLocked={isStateLocked}
-          />
-          <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
-          <RecordHistoryPanel
-            companyCode={companyCode}
-            companyId={companyId}
-            appApiName={appApiName}
-            modelApiName={model.apiName}
-            recordId={loadedRecord.id}
-            recordUpdatedAt={loadedRecord.updatedAt}
-            recordArchivedAt={loadedRecord.archivedAt}
-            fields={model.fields}
+            onRecordRefresh={async () => {
+              const fresh = await refetchRecord();
+              if (fresh) {
+                setLoadedRecord(fresh);
+                reset(recordToFormValues(model, fresh));
+              }
+            }}
           />
         </>
       )}

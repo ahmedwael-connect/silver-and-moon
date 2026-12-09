@@ -27,6 +27,11 @@ export const queryKeys = {
     ) => ["data", companyCode, app, model, "history", id, params ?? {}] as const,
     attachments: (companyCode: string, app: string, model: string, id: string) =>
       ["data", companyCode, app, model, "attachments", id] as const,
+    chatter: (companyCode: string, app: string, model: string, id: string) =>
+      ["data", companyCode, app, model, "chatter", id] as const,
+    activities: (companyCode: string, app: string, model: string, id: string) =>
+      ["data", companyCode, app, model, "activities", id] as const,
+    mentionableUsers: (companyCode: string) => ["data", companyCode, "mentionable-users"] as const,
     dashboards: () => ["data", "dashboards"] as const,
     aggregate: (
       companyCode: string,
@@ -62,6 +67,7 @@ export const queryKeys = {
     sequencesAll: () => ["meta", "sequences"] as const,
     sequence: (sequenceId: string) => ["meta", "sequence", sequenceId] as const,
     workflow: (modelId: string) => ["meta", "workflow", modelId] as const,
+    activityTypes: (modelId: string) => ["meta", "activity-types", modelId] as const,
     printTemplates: (modelId: string) => ["meta", "print-templates", modelId] as const,
     schedules: (params?: Record<string, unknown>) => ["meta", "schedules", params ?? {}] as const,
     schedulesAll: () => ["meta", "schedules"] as const,
@@ -81,6 +87,7 @@ export const queryKeys = {
     companyMembers: (companyId: string, params?: Record<string, unknown>) =>
       ["admin", "company-members", companyId, params ?? {}] as const,
     roles: () => ["admin", "roles"] as const,
+    roleCapabilities: () => ["admin", "role-capabilities"] as const,
     changeLog: (params?: Record<string, unknown>) => ["admin", "change-log", params ?? {}] as const,
     changeLogAll: () => ["admin", "change-log"] as const,
     authEvents: (params?: Record<string, unknown>) =>

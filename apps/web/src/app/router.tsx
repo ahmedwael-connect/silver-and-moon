@@ -4,6 +4,7 @@ import { CompanyRouteGuard, DefaultCompanyRedirect, RequireAdmin, RequireAuth } 
 import { ForbiddenPage } from "@/components/state/ForbiddenPage";
 import { NotFoundPage } from "@/components/state/NotFoundPage";
 import { AuthProvider } from "@/features/auth/AuthContext";
+import { DeveloperModeProvider } from "@/features/auth/DeveloperModeContext";
 import { BuilderShell } from "@/features/builder/BuilderShell";
 import { UnsavedChangesProvider } from "@/features/records/UnsavedChangesContext";
 import { SettingsShell } from "@/features/settings/SettingsShell";
@@ -42,7 +43,9 @@ function RootProvidersLayout(): ReactElement {
   return (
     <UnsavedChangesProvider>
       <AuthProvider>
-        <Outlet />
+        <DeveloperModeProvider>
+          <Outlet />
+        </DeveloperModeProvider>
       </AuthProvider>
     </UnsavedChangesProvider>
   );

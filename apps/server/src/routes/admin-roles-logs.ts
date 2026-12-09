@@ -1,5 +1,6 @@
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import type { AuthEventLogger } from "../auth/events.js";
+import { listRoleCapabilities, updateRoleCapabilities } from "../auth/role-capabilities.js";
 import { PermissionService } from "../data/permissions.js";
 import type { DbClient } from "../db/client.js";
 import { listGlobalChangeLogs } from "../metadata/repository.js";
@@ -16,6 +17,20 @@ export async function registerAdminRolesLogsRoutes(
     const roles = await permissions.listRolesSummary();
     return { data: roles };
   });
+
+  app.get("/admin/roles/capabilities", { preHandler: adminPreHandlers }, async () => {
+    const data = await listRoleCapabilities(db);
+    return { data };
+  });
+
+  app.put<{ Params: { role: string } }>(
+    "/admin/roles/:role/capabilities",
+    { preHandler: adminPreHandlers },
+    async (request) => {
+      const updated = await updateRoleCapabilities(db, request.params.role, request.body);
+      return { data: updated };
+    },
+  );
 
   app.put<{ Params: { role: string } }>(
     "/admin/roles/:role/permissions",

@@ -92,6 +92,8 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
   }) => {
     await loginAsAdmin(page);
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/${recordId}`);
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
 
     await expect(page.getByRole("heading", { name: "Attachments" })).toBeVisible();
     await expect(page.getByText("No attachments yet.")).toBeVisible();
@@ -106,6 +108,8 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
     await expect(page.getByText("receipt-e2e.pdf")).toBeVisible();
 
     await page.reload();
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
     await expect(page.getByText("receipt-e2e.pdf")).toBeVisible();
 
     const downloadPromise = page.waitForEvent("download");
@@ -119,6 +123,8 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
   }) => {
     await loginAsAdmin(page);
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/${recordId}`);
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
 
     await expect(page.getByText("receipt-e2e.pdf")).toBeVisible();
     await page.getByRole("button", { name: "Delete receipt-e2e.pdf" }).click();
@@ -128,6 +134,8 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
 
     await expect(page.getByText("No attachments yet.")).toBeVisible();
     await page.reload();
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
     await expect(page.getByText("No attachments yet.")).toBeVisible();
   });
 
@@ -136,6 +144,8 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
   }) => {
     await loginAsAdmin(page);
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/${recordId}`);
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
 
     let postCalls = 0;
     page.on("request", (req) => {
@@ -160,6 +170,8 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
   }) => {
     await loginAsAdmin(page);
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/${recordId}`);
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
 
     const fileInput = page.getByTestId("attachment-file-input");
     await fileInput.setInputFiles({
@@ -173,14 +185,18 @@ test.describe("M7.5f Record Attachments E2E Gate (M51-M54)", () => {
     const ltrAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(ltrAxe.violations).toEqual([]);
 
+    await page.getByTestId("chatter-drawer-close").click();
     await page.getByTestId("language-switcher").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await page.getByTestId("chatter-drawer-toggle").click();
+    await page.getByTestId("chatter-tab-attachments").click();
     await expect(page.getByText("sample.png")).toBeVisible();
 
     const rtlAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(rtlAxe.violations).toEqual([]);
 
     // Switch back to English LTR
+    await page.getByTestId("chatter-drawer-close").click();
     await page.getByTestId("language-switcher").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   });

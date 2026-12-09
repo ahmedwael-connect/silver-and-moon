@@ -17,6 +17,10 @@ export const ACTION_PLACEMENTS = ["form", "list", "both"] as const;
 export type ActionPlacement = (typeof ACTION_PLACEMENTS)[number];
 export const ActionPlacementSchema = z.enum(ACTION_PLACEMENTS);
 
+export const ACTION_FORM_LOCATIONS = ["bar", "menu", "both"] as const;
+export type ActionFormLocation = (typeof ACTION_FORM_LOCATIONS)[number];
+export const ActionFormLocationSchema = z.enum(ACTION_FORM_LOCATIONS);
+
 export const ACTION_VARIANTS = ["default", "secondary", "destructive"] as const;
 export type ActionVariant = (typeof ACTION_VARIANTS)[number];
 export const ActionVariantSchema = z.enum(ACTION_VARIANTS);
@@ -87,6 +91,7 @@ export const ActionDtoSchema = z.object({
   name: ApiNameSchema,
   label: z.string().min(1),
   placement: ActionPlacementSchema,
+  formLocation: ActionFormLocationSchema.optional(),
   variant: ActionVariantSchema,
   requiredPermission: ActionPermissionSchema,
   allowedRoles: z.array(z.string()),
@@ -109,6 +114,7 @@ export const CatalogActionSchema = z.object({
   name: ApiNameSchema,
   label: z.string().min(1),
   placement: ActionPlacementSchema,
+  formLocation: ActionFormLocationSchema.optional(),
   variant: ActionVariantSchema,
   visibilityExpr: z.string().nullable(),
   confirmTitle: z.string().nullable(),
@@ -125,6 +131,7 @@ export const CreateActionInputSchema = z.object({
   name: ApiNameSchema,
   label: z.string().trim().min(1).max(120),
   placement: ActionPlacementSchema.default("form"),
+  formLocation: ActionFormLocationSchema.default("bar"),
   variant: ActionVariantSchema.default("default"),
   requiredPermission: ActionPermissionSchema.default("update"),
   allowedRoles: z.array(z.string().trim().min(1)).default([]),
@@ -142,6 +149,7 @@ export const UpdateActionInputSchema = z.object({
   scriptId: z.string().min(1).optional(),
   label: z.string().trim().min(1).max(120).optional(),
   placement: ActionPlacementSchema.optional(),
+  formLocation: ActionFormLocationSchema.optional(),
   variant: ActionVariantSchema.optional(),
   requiredPermission: ActionPermissionSchema.optional(),
   allowedRoles: z.array(z.string().trim().min(1)).optional(),

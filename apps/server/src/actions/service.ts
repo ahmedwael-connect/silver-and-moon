@@ -1,5 +1,6 @@
 import {
   type ActionDto,
+  type ActionFormLocation,
   type ActionPermission,
   type ActionPlacement,
   type ActionVariant,
@@ -53,6 +54,7 @@ function toActionDto(row: {
   name: string;
   label: string;
   placement: ActionPlacement;
+  form_location: ActionFormLocation;
   variant: ActionVariant;
   required_permission: ActionPermission;
   allowed_roles: string[];
@@ -76,6 +78,7 @@ function toActionDto(row: {
     name: row.name,
     label: row.label,
     placement: row.placement,
+    formLocation: row.form_location ?? "bar",
     variant: row.variant,
     requiredPermission: row.required_permission,
     allowedRoles: Array.isArray(row.allowed_roles) ? row.allowed_roles : [],
@@ -258,6 +261,7 @@ export class ActionService {
           name: input.name,
           label: input.label,
           placement: input.placement,
+          form_location: input.formLocation,
           variant: input.variant,
           required_permission: input.requiredPermission,
           allowed_roles: JSON.stringify(input.allowedRoles) as unknown as string[],
@@ -317,6 +321,7 @@ export class ActionService {
         ...(input.scriptId !== undefined ? { script_id: input.scriptId } : {}),
         ...(input.label !== undefined ? { label: input.label } : {}),
         ...(input.placement !== undefined ? { placement: input.placement } : {}),
+        ...(input.formLocation !== undefined ? { form_location: input.formLocation } : {}),
         ...(input.variant !== undefined ? { variant: input.variant } : {}),
         ...(input.requiredPermission !== undefined
           ? { required_permission: input.requiredPermission }

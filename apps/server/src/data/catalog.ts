@@ -1,20 +1,22 @@
 import { createHash } from "node:crypto";
-import type {
-  ActionPermission,
-  AuthUser,
-  CatalogAction,
-  CatalogApp,
-  CatalogField,
-  CatalogFormLayout,
-  CatalogModel,
-  CatalogPermissions,
-  CatalogPrintTemplate,
-  CatalogResponse,
-  CatalogUiRule,
-  CatalogWizard,
-  CatalogWorkflow,
-  CatalogWorkflowTransition,
-  WorkflowTransition,
+import {
+  type ActionPermission,
+  type AuthUser,
+  type CatalogAction,
+  type CatalogActivityType,
+  type CatalogApp,
+  type CatalogField,
+  type CatalogFormLayout,
+  type CatalogModel,
+  type CatalogPermissions,
+  type CatalogPrintTemplate,
+  type CatalogResponse,
+  type CatalogUiRule,
+  type CatalogWizard,
+  type CatalogWorkflow,
+  type CatalogWorkflowTransition,
+  DEFAULT_ACTIVITY_TYPES,
+  type WorkflowTransition,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
@@ -117,6 +119,7 @@ export class CatalogService {
               'name', a.name,
               'label', a.label,
               'placement', a.placement,
+              'formLocation', a.form_location,
               'variant', a.variant,
               'requiredPermission', a.required_permission,
               'allowedRoles', a.allowed_roles,
@@ -131,6 +134,27 @@ export class CatalogService {
           where a.model_id = _sys_models.id
             and a.enabled = true
         ), '[]'::json)`.as("actions"),
+        sql<CatalogActivityType[]>`coalesce((
+          select json_agg(
+            json_build_object(
+              'id', at.id,
+              'name', at.name,
+              'label', at.label,
+              'icon', at.icon,
+              'color', at.color,
+              'defaultDueDays', at.default_due_days,
+              'hasScript', (at.script_id is not null),
+              'position', at.position
+            )
+            order by at.position asc, at.name asc
+          )
+          from _sys_activity_types at
+          where at.model_id = _sys_models.id
+            and at.enabled = true
+        ), '[]'::json)`.as("activity_types"),
+        sql<boolean>`exists(
+          select 1 from _sys_activity_types at_any where at_any.model_id = _sys_models.id
+        )`.as("has_custom_activity_types"),
         sql<Array<string[] | null>>`coalesce((
           select json_agg(s.watch_fields)
           from _sys_scripts s
@@ -389,12 +413,28 @@ export class CatalogService {
           name: a.name,
           label: a.label,
           placement: a.placement,
+          formLocation: a.formLocation ?? "bar",
           variant: a.variant,
           visibilityExpr: a.visibilityExpr,
           confirmTitle: a.confirmTitle,
           confirmMessage: a.confirmMessage,
           position: a.position,
         }));
+
+      const activityTypes: CatalogActivityType[] = m.has_custom_activity_types
+        ? Array.isArray(m.activity_types)
+          ? m.activity_types
+          : []
+        : DEFAULT_ACTIVITY_TYPES.map((def) => ({
+            id: `default:${def.name}`,
+            name: def.name,
+            label: def.label,
+            icon: def.icon,
+            color: def.color,
+            defaultDueDays: def.defaultDueDays,
+            hasScript: false,
+            position: def.position,
+          }));
 
       const rawWatchLists = Array.isArray(m.field_change_watch_lists)
         ? m.field_change_watch_lists
@@ -456,6 +496,7 @@ export class CatalogService {
         fields: fieldsByModel.get(m.id) ?? [],
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],
         actions: permittedActions,
+        activityTypes,
         fieldChangeFields,
         hasOnLoadScript: Boolean(m.has_on_load_script),
         workflow: catalogWorkflow,

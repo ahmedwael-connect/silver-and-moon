@@ -254,6 +254,7 @@ test.describe("M12 Relations E2E Gate (M99–M102)", () => {
 
     // Delete parent order via form delete button and verify order_line list is empty
     await page.goto(`/c/MAIN/apps/${appApiName}/order/${createdOrderId}`);
+    await page.getByTestId("record-more-actions-btn").click();
     await page.getByTestId("delete-record-btn").click();
     await page.getByTestId("delete-confirm-btn").click();
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApiName}/order$`));

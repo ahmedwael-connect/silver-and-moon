@@ -908,6 +908,7 @@ export async function applyAppPackage(
             script_id: scriptId,
             label: a.label,
             placement: a.placement,
+            form_location: a.formLocation ?? "bar",
             variant: a.variant,
             required_permission: a.requiredPermission,
             allowed_roles: sql`${JSON.stringify(a.allowedRoles)}::jsonb`,
@@ -934,6 +935,7 @@ export async function applyAppPackage(
             name: a.name,
             label: a.label,
             placement: a.placement,
+            form_location: a.formLocation ?? "bar",
             variant: a.variant,
             required_permission: a.requiredPermission,
             allowed_roles: sql`${JSON.stringify(a.allowedRoles)}::jsonb`,
@@ -946,6 +948,58 @@ export async function applyAppPackage(
             revision: 1,
             created_by: actorId,
             updated_by: actorId,
+          })
+          .execute();
+      }
+    }
+
+    // 6b. Activity Types
+    for (const at of pkg.activityTypes ?? []) {
+      const modelId = modelApiToId.get(at.modelApiName);
+      if (!modelId) continue;
+      const scriptId = at.scriptName ? (scriptNameToId.get(at.scriptName) ?? null) : null;
+
+      const existingAt = await trx
+        .selectFrom("_sys_activity_types")
+        .select("id")
+        .where("model_id", "=", modelId)
+        .where("name", "=", at.name)
+        .executeTakeFirst();
+
+      if (existingAt) {
+        await trx
+          .updateTable("_sys_activity_types")
+          .set({
+            label: at.label,
+            icon: at.icon,
+            color: at.color,
+            default_due_days: at.defaultDueDays,
+            script_id: scriptId,
+            is_default: at.isDefault,
+            enabled: at.enabled,
+            position: at.position,
+            package_managed: markManaged,
+            updated_at: new Date(),
+          })
+          .where("id", "=", existingAt.id)
+          .execute();
+      } else {
+        await trx
+          .insertInto("_sys_activity_types")
+          .values({
+            id: generateId(),
+            app_id: appId,
+            model_id: modelId,
+            name: at.name,
+            label: at.label,
+            icon: at.icon,
+            color: at.color,
+            default_due_days: at.defaultDueDays,
+            script_id: scriptId,
+            is_default: at.isDefault,
+            enabled: at.enabled,
+            position: at.position,
+            package_managed: markManaged,
           })
           .execute();
       }

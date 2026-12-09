@@ -48,6 +48,7 @@ export interface FieldEditorDialogProps {
   existingApiNames: string[];
   overviewApps: OverviewAppDto[];
   appId?: string;
+  currentModelId?: string;
   hideDefaultsAndSequences?: boolean;
   onSave: (field: DraftField) => void;
 }
@@ -63,6 +64,7 @@ export function FieldEditorDialog({
   existingApiNames,
   overviewApps,
   appId,
+  currentModelId,
   hideDefaultsAndSequences = false,
   onSave,
 }: FieldEditorDialogProps): ReactElement {
@@ -98,10 +100,14 @@ export function FieldEditorDialog({
 
   const allowedTypes = useMemo(() => {
     if (!isExistingPersistedField || !originalField) {
-      return new Set<FieldType>(FIELD_TYPES);
+      const next = new Set<FieldType>(FIELD_TYPES);
+      if (!currentModelId) {
+        next.delete("one_to_many");
+      }
+      return next;
     }
     return new Set<FieldType>(getAllowedConversionTargets(originalField.type));
-  }, [isExistingPersistedField, originalField]);
+  }, [isExistingPersistedField, originalField, currentModelId]);
 
   const lockedSelectValues = useMemo(() => {
     if (!isExistingPersistedField || !originalField || originalField.type !== "select") {
@@ -265,9 +271,11 @@ export function FieldEditorDialog({
               {FIELD_TYPES.map((ft) => {
                 const enabled = allowedTypes.has(ft);
                 const label =
-                  !enabled && originalField
+                  !enabled && isExistingPersistedField && originalField
                     ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.conversionUnsupported", { from: t(`builder.fieldEditor.types.${originalField.type}`) })}`
-                    : t(`builder.fieldEditor.types.${ft}`);
+                    : !enabled && !currentModelId && ft === "one_to_many"
+                      ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.oneToManyRequiresSavedModel")}`
+                      : t(`builder.fieldEditor.types.${ft}`);
                 return (
                   <option key={ft} value={ft} disabled={!enabled}>
                     {label}
@@ -280,6 +288,11 @@ export function FieldEditorDialog({
                 ? t("builder.fieldEditor.typeConversionNote")
                 : t(`builder.fieldEditor.hints.${draft.type}`)}
             </p>
+            {!isExistingPersistedField && !currentModelId && (
+              <p className="text-xs text-muted-foreground" data-testid="o2m-new-model-note">
+                {t("builder.fieldEditor.oneToManyNewModelNote")}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-6">
@@ -322,6 +335,7 @@ export function FieldEditorDialog({
             field={draft}
             modelScope={modelScope}
             overviewApps={overviewApps}
+            currentModelId={currentModelId}
             errors={visibleErrors}
             lockedSelectValues={lockedSelectValues}
             onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}

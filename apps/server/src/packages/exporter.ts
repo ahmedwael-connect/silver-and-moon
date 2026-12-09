@@ -11,6 +11,7 @@ import {
   type RelationKind,
   SMAPP_FORMAT_VERSION,
   type SmappAction,
+  type SmappActivityType,
   type SmappDashboard,
   type SmappDependency,
   type SmappField,
@@ -433,6 +434,7 @@ export async function exportAppPackage(
       "name",
       "label",
       "placement",
+      "form_location",
       "variant",
       "required_permission",
       "allowed_roles",
@@ -458,6 +460,7 @@ export async function exportAppPackage(
       name: a.name,
       label: a.label,
       placement: a.placement,
+      formLocation: a.form_location ?? "bar",
       variant: a.variant,
       requiredPermission: a.required_permission,
       allowedRoles: a.allowed_roles ?? [],
@@ -466,6 +469,45 @@ export async function exportAppPackage(
       confirmMessage: a.confirm_message,
       position: a.position,
       enabled: a.enabled,
+    });
+  }
+
+  // Activity Types
+  const activityTypeRows = await db
+    .selectFrom("_sys_activity_types")
+    .select([
+      "model_id",
+      "name",
+      "label",
+      "icon",
+      "color",
+      "default_due_days",
+      "script_id",
+      "is_default",
+      "enabled",
+      "position",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("position", "asc")
+    .orderBy("name", "asc")
+    .execute();
+
+  const activityTypes: SmappActivityType[] = [];
+  for (const at of activityTypeRows) {
+    const modelApiName = modelIdToApiName.get(at.model_id);
+    if (!modelApiName) continue;
+    const scriptName = at.script_id ? (scriptIdToName.get(at.script_id) ?? null) : null;
+    activityTypes.push({
+      modelApiName,
+      name: at.name,
+      label: at.label,
+      icon: at.icon,
+      color: at.color,
+      defaultDueDays: at.default_due_days,
+      scriptName,
+      isDefault: at.is_default,
+      enabled: at.enabled,
+      position: at.position,
     });
   }
 
@@ -629,6 +671,7 @@ export async function exportAppPackage(
     rules,
     scripts,
     actions,
+    activityTypes,
     wizards,
     printTemplates,
     dashboards,

@@ -25,11 +25,17 @@ export function mapBuilderError(error: unknown, t: TFunction): MappedBuilderErro
         };
       case "FIELD_NAME_TAKEN":
       case "RESERVED_FIELD_NAME":
-      case "INVALID_FIELD_CONFIG":
         return {
           step: "fields",
           field: "apiName",
           message: t(`errors.${error.code}`),
+          action: "none",
+        };
+      case "INVALID_FIELD_CONFIG":
+        return {
+          step: "fields",
+          field: "apiName",
+          message: error.message.trim() ? error.message : t("errors.INVALID_FIELD_CONFIG"),
           action: "none",
         };
       case "RELATION_TARGET_NOT_FOUND":

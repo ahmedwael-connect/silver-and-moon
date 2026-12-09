@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CatalogActionSchema } from "./actions.js";
+import { CatalogActivityTypeSchema } from "./chatter.js";
 import {
   AppIconConfigSchema,
   FieldTypeSchema,
@@ -79,6 +80,7 @@ export const CatalogModelSchema = z.object({
   fields: z.array(CatalogFieldSchema),
   uiRules: z.array(CatalogUiRuleSchema).optional(),
   actions: z.array(CatalogActionSchema).optional(),
+  activityTypes: z.array(CatalogActivityTypeSchema).optional(),
   fieldChangeFields: z.array(z.string()).optional(),
   hasOnLoadScript: z.boolean().optional(),
   workflow: CatalogWorkflowSchema.nullable().optional(),

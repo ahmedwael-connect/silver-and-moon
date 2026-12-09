@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ActionPermissionSchema, ActionPlacementSchema, ActionVariantSchema } from "./actions.js";
+import {
+  ActionFormLocationSchema,
+  ActionPermissionSchema,
+  ActionPlacementSchema,
+  ActionVariantSchema,
+} from "./actions.js";
 import { DashboardWidgetSchema } from "./analytics.js";
 import { RoleNameSchema } from "./data.js";
 import { validateCronExpression } from "./jobs.js";
@@ -256,6 +261,7 @@ export const SmappActionSchema = z.object({
   name: ApiNameSchema,
   label: z.string().trim().min(1).max(120),
   placement: ActionPlacementSchema.default("form"),
+  formLocation: ActionFormLocationSchema.optional(),
   variant: ActionVariantSchema.default("default"),
   requiredPermission: ActionPermissionSchema.default("update"),
   allowedRoles: z.array(z.string()).default([]),
@@ -343,6 +349,20 @@ export type SmappSignature = z.infer<typeof SmappSignatureSchema>;
 export const SmappSignatureMetadataSchema = SmappSignatureSchema;
 export type SmappSignatureMetadata = SmappSignature;
 
+export const SmappActivityTypeSchema = z.object({
+  modelApiName: ApiNameSchema,
+  name: ApiNameSchema,
+  label: z.string().trim().min(1).max(120),
+  icon: z.string().trim().min(1).max(60).default("check-square"),
+  color: z.string().trim().min(1).max(32).default("slate"),
+  defaultDueDays: z.number().int().min(0).max(3650).default(1),
+  scriptName: ApiNameSchema.nullable().optional(),
+  isDefault: z.boolean().default(false),
+  enabled: z.boolean().default(true),
+  position: z.number().int().default(0),
+});
+export type SmappActivityType = z.infer<typeof SmappActivityTypeSchema>;
+
 export const SmappPackageSchema = z.object({
   formatVersion: z.literal(SMAPP_FORMAT_VERSION),
   manifest: SmappManifestSchema,
@@ -352,6 +372,7 @@ export const SmappPackageSchema = z.object({
   rules: z.array(SmappRuleSchema).default([]),
   scripts: z.array(SmappScriptSchema).default([]),
   actions: z.array(SmappActionSchema).default([]),
+  activityTypes: z.array(SmappActivityTypeSchema).optional(),
   wizards: z.array(SmappWizardSchema).default([]),
   printTemplates: z.array(SmappPrintTemplateSchema).default([]),
   dashboards: z.array(SmappDashboardSchema).default([]),

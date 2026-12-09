@@ -93,6 +93,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/new`);
     await page.getByTestId("widget-subject").fill(`M35 Ticket ${Date.now()}`);
     await page.getByTestId("save-record-btn").click();
+    await page.getByTestId("record-more-actions-btn").click();
     await expect(page.getByTestId("archive-record-btn")).toBeVisible();
     await expect(page.getByTestId("delete-record-btn")).toHaveCount(0);
   });
@@ -109,14 +110,14 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.getByTestId("widget-subject").fill(initialSubject);
     await page.getByTestId("widget-priority").fill("low");
     await page.getByTestId("save-record-btn").click();
-    await expect(page.getByTestId("record-history-panel")).toBeVisible();
+    await expect(page.getByTestId("chatter-drawer-toggle")).toBeVisible();
 
     await page.getByTestId("widget-subject").fill(updatedSubject);
     await page.getByTestId("widget-priority").fill("high");
     await page.getByTestId("save-record-btn").click();
     await expect(page.getByTestId("save-record-btn")).toBeDisabled();
 
-    await page.getByTestId("record-history-toggle").click();
+    await page.getByTestId("chatter-drawer-toggle").click();
     await expect(page.getByTestId("record-history-list")).toBeVisible();
     await expect(page.getByTestId("history-entry-update")).toHaveCount(1);
     await expect(page.getByTestId("history-entry-create")).toHaveCount(1);
@@ -137,6 +138,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/new`);
     await page.getByTestId("widget-subject").fill(subject);
     await page.getByTestId("save-record-btn").click();
+    await page.getByTestId("record-more-actions-btn").click();
     await expect(page.getByTestId("archive-record-btn")).toBeVisible();
 
     await page.getByTestId("archive-record-btn").click();
@@ -159,9 +161,11 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await expect(page.getByTestId("widget-subject")).toBeDisabled();
     await expect(page.getByTestId("save-record-btn")).toHaveCount(0);
 
+    await page.getByTestId("record-more-actions-btn").click();
     await page.getByTestId("restore-record-btn").click();
     await expect(page.getByTestId("archived-record-banner")).toHaveCount(0);
     await expect(page.getByTestId("widget-subject")).toBeEnabled();
+    await page.getByTestId("record-more-actions-btn").click();
     await expect(page.getByTestId("archive-record-btn")).toBeVisible();
   });
 
@@ -174,6 +178,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/new`);
     await page.getByTestId("widget-subject").fill(subject);
     await page.getByTestId("save-record-btn").click();
+    await page.getByTestId("record-more-actions-btn").click();
     await expect(page.getByTestId("archive-record-btn")).toBeVisible();
 
     // Archive it so we can audit the archived banner + history panel
@@ -191,7 +196,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     // Open archived record form & expand history
     await page.locator('[data-testid="record-row"]', { hasText: subject }).click();
     await expect(page.getByTestId("archived-record-banner")).toBeVisible();
-    await page.getByTestId("record-history-toggle").click();
+    await page.getByTestId("chatter-drawer-toggle").click();
     await expect(page.getByTestId("record-history-list")).toBeVisible();
 
     const enFormScan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -204,7 +209,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByTestId("archived-record-banner")).toBeVisible();
-    await page.getByTestId("record-history-toggle").click();
+    await page.getByTestId("chatter-drawer-toggle").click();
     await expect(page.getByTestId("record-history-list")).toBeVisible();
 
     const arFormScan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

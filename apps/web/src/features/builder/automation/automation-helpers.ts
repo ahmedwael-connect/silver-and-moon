@@ -1,4 +1,5 @@
 import {
+  type ActionFormLocation,
   type ActionPermission,
   type ActionPlacement,
   type ActionVariant,
@@ -179,6 +180,7 @@ export interface ActionFormValues {
   label: string;
   scriptId: string;
   placement: ActionPlacement;
+  formLocation?: ActionFormLocation;
   variant: ActionVariant;
   requiredPermission: ActionPermission;
   allowedRolesText: string;
@@ -205,6 +207,7 @@ export function buildActionPayload(
     name: values.name.trim(),
     label: values.label.trim(),
     placement: values.placement,
+    formLocation: values.formLocation ?? "bar",
     variant: values.variant,
     requiredPermission: values.requiredPermission,
     allowedRoles: parseRolesInput(values.allowedRolesText),
@@ -230,6 +233,7 @@ export function buildUpdateActionPayload(
     scriptId: values.scriptId,
     label: values.label.trim(),
     placement: values.placement,
+    formLocation: values.formLocation ?? "bar",
     variant: values.variant,
     requiredPermission: values.requiredPermission,
     allowedRoles: parseRolesInput(values.allowedRolesText),

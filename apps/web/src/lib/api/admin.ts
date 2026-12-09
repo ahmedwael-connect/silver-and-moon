@@ -29,6 +29,8 @@ import {
   type ReplaceRolePermissionsInput,
   type ReplaceRolePermissionsResponse,
   ReplaceRolePermissionsResponseSchema,
+  type RoleCapabilitiesDto,
+  RoleCapabilitiesDtoSchema,
   type SetUserCompaniesInput,
   type StepClass,
   type UpdateCompanyInput,
@@ -230,6 +232,34 @@ export async function replaceRolePermissions(
       schema: ReplaceRolePermissionsResponseSchema,
     },
   );
+}
+
+const RoleCapabilitiesListResponseSchema = z.object({
+  data: z.array(RoleCapabilitiesDtoSchema),
+});
+
+const RoleCapabilitiesUpdateResponseSchema = z.object({
+  data: RoleCapabilitiesDtoSchema,
+});
+
+export async function listRoleCapabilities(signal?: AbortSignal): Promise<RoleCapabilitiesDto[]> {
+  const res = await apiRequest("/admin/roles/capabilities", {
+    schema: RoleCapabilitiesListResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+  return res.data;
+}
+
+export async function updateRoleCapabilities(
+  role: string,
+  canUseDevMode: boolean,
+): Promise<RoleCapabilitiesDto> {
+  const res = await apiRequest(`/admin/roles/${encodeURIComponent(role)}/capabilities`, {
+    method: "PUT",
+    body: { canUseDevMode },
+    schema: RoleCapabilitiesUpdateResponseSchema,
+  });
+  return res.data;
 }
 
 export interface ListGlobalChangeLogParams {

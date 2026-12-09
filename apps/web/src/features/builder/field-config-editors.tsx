@@ -26,6 +26,7 @@ export interface FieldConfigEditorProps {
   field: DraftField;
   modelScope: ModelScope;
   overviewApps: OverviewAppDto[];
+  currentModelId?: string;
   errors: Record<string, string>;
   onChange: (patch: Partial<DraftField>) => void;
   lockedSelectValues?: Set<string>;
@@ -330,6 +331,7 @@ function OneToManyConfigEditor({
   field,
   modelScope,
   overviewApps,
+  currentModelId,
   errors,
   onChange,
 }: FieldConfigEditorProps): ReactElement {
@@ -343,7 +345,12 @@ function OneToManyConfigEditor({
   });
 
   const targetFields = targetModelQuery.data?.fields ?? [];
-  const inverseCandidates = targetFields.filter((f) => f.type === "many_to_one");
+  const inverseCandidates = targetFields.filter(
+    (f) =>
+      f.type === "many_to_one" &&
+      (!currentModelId ||
+        (f.config as { targetModelId?: string }).targetModelId === currentModelId),
+  );
   const eligibleColumns = targetFields.filter(
     (f) => f.id !== field.inverseFieldId && f.type !== "one_to_many" && f.type !== "many_to_many",
   );
@@ -422,6 +429,14 @@ function OneToManyConfigEditor({
         {errors.inverseFieldId && (
           <p role="alert" className="text-xs text-destructive">
             {errors.inverseFieldId}
+          </p>
+        )}
+        {field.targetModelId && !targetModelQuery.isLoading && inverseCandidates.length === 0 && (
+          <p
+            className="text-xs text-amber-700 dark:text-amber-400"
+            data-testid="o2m-no-inverse-candidates"
+          >
+            {t("builder.fieldEditor.relation.noInverseFieldCandidates")}
           </p>
         )}
       </div>

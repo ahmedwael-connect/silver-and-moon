@@ -2503,3 +2503,18 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run test/m19.docs-site.gate.test.ts` (`3` passed in `1` file).
   - `pnpm --filter @erp/shared test` (`1` test in `1` file), `pnpm --filter web test` (`162` tests in `38` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`664` tests in `88` files).
 - **Deferred:** None.
+
+## M20 — Developer Mode, Clean `...` Action Menu & Right-Edge Collapsible Chatter + Activities (2026-12-09)
+
+- **Built:**
+  - **Shared Contracts (`packages/shared/src/`):** Added `ACTION_FORM_LOCATIONS` (`bar` | `menu` | `both`) & `ActionFormLocationSchema` in `actions.ts`; created `chatter.ts` (exported from `index.ts`) with `DEFAULT_ACTIVITY_TYPES`, chatter timeline/note/`@mention`, activity type, record activity, mentionable user, and role capability schemas/DTOs; updated `catalog.ts`, `packages.ts` (`SmappActivityTypeSchema`, `activityTypes`, `SmappActionSchema.formLocation`), and `errors.ts` (`ACTIVITY_TYPE_NOT_FOUND`, `ACTIVITY_NOT_FOUND`, `ACTIVITY_ALREADY_CLOSED`).
+  - **Migration `029_dev_mode_chatter_activities.ts`:** Created `_sys_role_capabilities`, `_sys_chatter_messages`, `_sys_activity_types`, `_sys_record_activities`, and `_sys_actions.form_location` with explicit `REVOKE ALL PRIVILEGES` from `sm_app_user`; registered in `migrate.ts` and `client.ts`.
+  - **Server (`apps/server/src/`):** Added `role-capabilities.ts`, `canUseDevMode` on `GET /auth/me`, `GET/PUT /admin/roles/capabilities`, `ChatterService` + `routes/chatter.ts` (`/data/mentionable-users`, `/data/:app/:model/:id/chatter*`, `/data/:app/:model/:id/activities*`, `/meta/models/:modelId/activity-types*`, atomic QuickJS script execution on activity Done, `@mention` in-app notifications), `actions/service.ts`, `data/catalog.ts`, and `.smapp` export/plan/apply round-trip.
+  - **Frontend (`apps/web/src/`):** Added `DeveloperModeContext.tsx`, `lib/api/chatter.ts`, user-menu Dev Mode toggle (`AppShell.tsx`), per-role Dev Mode capability toggle (`settings-roles.tsx`), `RecordActionsMenu.tsx`, `RecordChatterDrawer.tsx` + `chatter-mentions.ts`, `ActionEditorDialog.tsx` `formLocation` selector, `ModelActivityTypesCard.tsx` on `builder-model-detail.tsx`, updated `record-form.tsx` (main bar + `...` menu + Dev Mode-gated `SystemInfoPanel`/API badges/`Edit in Builder` + right-edge collapsible Chatter Drawer), and 100% EN/AR i18n parity.
+  - **Tests & Registry:** Updated `scripts/verify-gate.mjs` (`D: 1..128`, `V: 1..154`, `M: 1..116` → `887` scenarios); added `apps/server/test/m20.devmode-chatter-actions.gate.test.ts` (`D121`–`D128`), `apps/web/src/test/m20.gate.test.tsx` (`V151`–`V154`), `apps/web/e2e/m20.devmode-chatter-actions.spec.ts` (`M113`–`M116`); updated impacted E2E specs (`m4-3`, `m7.5b`, `m7.5c`, `m7.5f`, `m12`).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`887/887` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file), `TZ=Pacific/Auckland pnpm --filter web test` (`166` passed in `39` files), `pnpm --filter @erp/server exec vitest run --maxWorkers=2` (`672` passed in `89` files).
+  - Fresh-Postgres `e2e/m20.devmode-chatter-actions.spec.ts --repeat-each=2 --workers=1 --fail-on-flaky-tests` (`8 passed (33.5s)`, `0` flaky).
+  - Fresh-Postgres full Playwright E2E suite `--workers=2 --fail-on-flaky-tests` (`247 passed (8.6m)`, `0` flaky).
+- **Deferred:** None.

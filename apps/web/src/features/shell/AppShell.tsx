@@ -1,5 +1,6 @@
 import {
   Blocks,
+  Bug,
   KeyRound,
   LayoutDashboard,
   LayoutGrid,
@@ -23,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useDeveloperMode } from "@/features/auth/DeveloperModeContext";
 import { ChangePasswordDialog } from "@/features/auth/ChangePasswordDialog";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
@@ -36,6 +38,7 @@ import { cn } from "@/lib/utils";
 export function AppShell(): ReactElement {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const { canUseDevMode, devMode, toggleDevMode } = useDeveloperMode();
   const { company } = useCompany();
   const { app: activeAppApiName } = useParams();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -174,6 +177,17 @@ export function AppShell(): ReactElement {
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 <span>{t("auth.changePassword")}</span>
               </DropdownMenuItem>
+              {canUseDevMode && (
+                <DropdownMenuItem
+                  data-testid="user-menu-dev-mode-toggle"
+                  onSelect={() => {
+                    toggleDevMode();
+                  }}
+                >
+                  <Bug className="h-4 w-4" aria-hidden="true" />
+                  <span>{devMode ? t("devMode.disable") : t("devMode.enable")}</span>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => {

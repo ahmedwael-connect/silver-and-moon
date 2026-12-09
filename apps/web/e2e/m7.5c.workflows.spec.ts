@@ -190,7 +190,7 @@ test.describe("M7.5c Status Workflows E2E Gate (M39-M42)", () => {
     await expect(page.getByTestId("delete-record-btn")).toHaveCount(0);
 
     // Check history entry was logged for transition
-    await page.getByTestId("record-history-toggle").click();
+    await page.getByTestId("chatter-drawer-toggle").click();
     await expect(page.getByTestId("record-history-list")).toBeVisible();
     await expect(page.getByTestId("history-diff-status").first()).toContainText("Approved");
   });

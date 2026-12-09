@@ -34,6 +34,8 @@ import { AttachmentError } from "./attachments/errors.js";
 import type { MalwareScanner } from "./attachments/scanner.js";
 import { AttachmentService } from "./attachments/service.js";
 import { type AttachmentStorage, createAttachmentStorage } from "./attachments/storage.js";
+import { ChatterError } from "./chatter/errors.js";
+import { registerChatterRoutes } from "./routes/chatter.js";
 import { DataError } from "./data/errors.js";
 import { ModelRuntimeCache } from "./data/runtime.js";
 import type { DbClient } from "./db/client.js";
@@ -203,6 +205,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | ScriptError
         | RuleError
         | ActionError
+        | ChatterError
         | WizardError
         | WorkflowError
         | JobError
@@ -319,6 +322,16 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         return reply.status(error.statusCode).send(body);
       }
       if (error instanceof ActionError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+            ...(error.details !== undefined ? { details: error.details } : {}),
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof ChatterError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -478,6 +491,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     throttleService,
     eventLogger,
     companyService,
+    db: options.db,
     cookieSecure,
   });
   await registerAdminCompanyRoutes(app, adminPreHandlers, companyService, eventLogger);
@@ -554,6 +568,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
 
   await registerDataRoutes(app, options.db, authedCsrfPreHandlers, {
+    runtimeCache,
+    ...(options.dataDb ? { dataDb: options.dataDb } : {}),
+    secretsService,
+    ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
+  });
+  await registerChatterRoutes(app, options.db, authedCsrfPreHandlers, adminPreHandlers, {
     runtimeCache,
     ...(options.dataDb ? { dataDb: options.dataDb } : {}),
     secretsService,
