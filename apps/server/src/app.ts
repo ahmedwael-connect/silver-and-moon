@@ -46,6 +46,7 @@ import type { DbClient } from "./db/client.js";
 import { MetadataError } from "./metadata/errors.js";
 import { PackageError } from "./packages/errors.js";
 import { registerPackageRoutes } from "./routes/packages.js";
+import { registerCompatRoutes } from "./routes/compat.js";
 import { RuleError } from "./rules/errors.js";
 import { ScriptError } from "./scripting/errors.js";
 import { SequenceError } from "./sequences/errors.js";
@@ -649,6 +650,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     authedCsrfPreHandlers,
   );
   await registerPackageRoutes(app, options.db, adminPreHandlers, runtimeCache);
+  await registerCompatRoutes(app, options.db, adminPreHandlers);
   app.addHook("onClose", async () => {
     await pdfRenderer.close();
   });

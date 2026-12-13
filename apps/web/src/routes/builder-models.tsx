@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppIconStudio } from "@/features/builder/AppIconStudio";
+import { AppCompatibilityCard } from "@/features/builder/AppCompatibilityCard";
 import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
 import { AppMenuTreeEditor } from "@/features/builder/AppMenuTreeEditor";
 import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
@@ -249,6 +250,8 @@ export function BuilderModelsPage(): ReactElement {
       <SettingsSchemaCard appId={currentApp.id} />
 
       <AppIntegrationsCard appId={currentApp.id} />
+
+      <AppCompatibilityCard appId={currentApp.id} />
 
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent data-testid="rename-app-dialog">

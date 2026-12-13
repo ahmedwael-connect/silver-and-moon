@@ -1,15 +1,17 @@
+import { z } from "zod";
 import {
   type DesiredFieldSpec,
   type DesiredModelSpec,
   getNextCronRun,
   type ModelSettings,
   type PackageApplyInput,
-  PackageApplyInputSchema,
   type PackageApplyResponse,
   type PackageInstallRecord,
   type SettingOption,
   type SmappField,
+  SmappLicenseTokenSchema,
   type SmappMenuNode,
+  type SmappPackage,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { TrustedPublicKey } from "../config.js";
@@ -34,7 +36,16 @@ import { compileScriptSource } from "../scripting/compiler.js";
 import { PACKAGE_ERROR_HTTP_STATUS, PackageError, type PackageErrorCode } from "./errors.js";
 import { upsertAppLicense } from "./licenses.js";
 import { SEALED_SOURCE_PLACEHOLDER } from "./locks.js";
+import { migrateSmappPackage } from "./migrator.js";
 import { planAppPackage } from "./planner.js";
+
+const RawApplyEnvelopeSchema = z.object({
+  package: z.unknown(),
+  allowDowngrade: z.boolean().default(false),
+  confirmWarnings: z.boolean().default(false),
+  applyPermissions: z.boolean().default(false),
+  licenseToken: SmappLicenseTokenSchema.optional(),
+});
 
 const DDL_ADVISORY_LOCK_KEY = 7357001;
 
@@ -108,28 +119,37 @@ export async function applyAppPackage(
   rawInput: PackageApplyInput,
   options?: ApplyPackageOptions,
 ): Promise<PackageApplyResponse> {
-  const parsed = PackageApplyInputSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    throw new PackageError("PACKAGE_INVALID", parsed.error.issues.map((i) => i.message).join("; "));
+  const envelope = RawApplyEnvelopeSchema.safeParse(rawInput);
+  if (!envelope.success) {
+    throw new PackageError(
+      "PACKAGE_INVALID",
+      envelope.error.issues.map((i) => i.message).join("; "),
+    );
   }
   const {
-    package: pkg,
+    package: rawPkg,
     allowDowngrade,
     confirmWarnings,
     applyPermissions,
     licenseToken,
-  } = parsed.data;
+  } = envelope.data;
   const actorId = options?.actorId ?? null;
 
   const result = await db.transaction().execute(async (trx) => {
     await sql`SELECT pg_advisory_xact_lock(${DDL_ADVISORY_LOCK_KEY})`.execute(trx);
 
-    // Re-plan inside transaction to prevent TOCTOU drift
+    // Re-plan inside transaction to prevent TOCTOU drift (verifies raw signature + migrates)
     const plan = await planAppPackage(
       trx,
-      { package: pkg, allowDowngrade, ...(licenseToken ? { licenseToken } : {}) },
+      {
+        package: rawPkg as SmappPackage,
+        allowDowngrade,
+        ...(licenseToken ? { licenseToken } : {}),
+      },
       { ...(options?.trustedPublicKeys ? { trustedPublicKeys: options.trustedPublicKeys } : {}) },
     );
+
+    const { package: pkg, compatibility } = migrateSmappPackage(rawPkg);
 
     if (plan.blockers.length > 0) {
       const first = plan.blockers[0];
@@ -167,6 +187,9 @@ export async function applyAppPackage(
           publisher_key_id: plan.keyId,
           publisher_name: plan.publisher,
           requires_license: plan.requiresLicense,
+          sdk_version: compatibility.effectiveSdkVersion,
+          source_format_version: compatibility.sourceFormatVersion,
+          compat_migrations_json: sql`${JSON.stringify(compatibility.appliedMigrations)}::jsonb`,
         })
         .where("id", "=", appId)
         .execute();
@@ -192,6 +215,9 @@ export async function applyAppPackage(
           publisher_key_id: plan.keyId,
           publisher_name: plan.publisher,
           requires_license: plan.requiresLicense,
+          sdk_version: compatibility.effectiveSdkVersion,
+          source_format_version: compatibility.sourceFormatVersion,
+          compat_migrations_json: sql`${JSON.stringify(compatibility.appliedMigrations)}::jsonb`,
         })
         .where("id", "=", appId)
         .execute();
@@ -747,6 +773,7 @@ export async function applyAppPackage(
             sealed: isSealed,
             package_managed: markManaged,
             enabled: sc.enabled,
+            sdk_version: sc.sdkVersion ?? null,
             revision: existingScript.revision + 1,
             updated_by: actorId,
             updated_at: new Date(),
@@ -772,6 +799,7 @@ export async function applyAppPackage(
             sealed: isSealed,
             package_managed: markManaged,
             enabled: sc.enabled,
+            sdk_version: sc.sdkVersion ?? null,
             revision: 1,
             created_by: actorId,
             updated_by: actorId,

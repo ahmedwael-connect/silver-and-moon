@@ -1,11 +1,15 @@
-import type {
-  AuthUser,
-  DataRecord,
-  ErrorDetail,
-  ScriptLogItem,
-  ScriptRunStatus,
-  ScriptTrigger,
+import {
+  type AuthUser,
+  type DataRecord,
+  type ErrorDetail,
+  LATEST_SDK_VERSION,
+  PLATFORM_VERSION,
+  type ScriptLogItem,
+  type ScriptRunStatus,
+  type ScriptTrigger,
+  type SdkVersion,
 } from "@erp/shared";
+import { recordCompatNotices } from "../compat/service.js";
 import type { RelationActorContext } from "../data/relations.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { PermissionService } from "../data/permissions.js";
@@ -121,6 +125,7 @@ interface LoadedHookScript {
   revision: number;
   trigger: ScriptTrigger;
   compiled_js: string;
+  sdk_version: SdkVersion | null;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -160,7 +165,11 @@ function validateAndMergeHookResult(
   if (!isPlainObject(hookResult)) {
     return currentBody;
   }
-  for (const key of Object.keys(hookResult)) {
+  const effectivePatch =
+    isPlainObject(hookResult.patch) && Object.keys(hookResult).length === 1
+      ? hookResult.patch
+      : hookResult;
+  for (const key of Object.keys(effectivePatch)) {
     if (BLOCKED_SYSTEM_FIELDS.has(key)) {
       throw new ScriptError(
         "INVALID_INPUT",
@@ -170,7 +179,7 @@ function validateAndMergeHookResult(
     }
   }
   const base = isPlainObject(currentBody) ? currentBody : {};
-  return { ...base, ...hookResult };
+  return { ...base, ...effectivePatch };
 }
 
 export class ScriptDispatcher {
@@ -242,7 +251,7 @@ export class ScriptDispatcher {
   ): Promise<LoadedHookScript[]> {
     return executor
       .selectFrom("_sys_scripts")
-      .select(["id", "name", "revision", "trigger", "compiled_js"])
+      .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version"])
       .where("model_id", "=", modelId)
       .where("enabled", "=", true)
       .where("trigger", "=", trigger)
@@ -300,6 +309,12 @@ export class ScriptDispatcher {
       onHookResult,
     } = params;
     const permissions = new PermissionService(trx);
+    const appRow = await trx
+      .selectFrom("_sys_apps")
+      .select(["sdk_version"])
+      .where("id", "=", appId)
+      .executeTakeFirst();
+    const appSdkVersion: SdkVersion = appRow?.sdk_version ?? LATEST_SDK_VERSION;
 
     for (let i = 0; i < scripts.length; i += 1) {
       const script = scripts[i];
@@ -340,9 +355,23 @@ export class ScriptDispatcher {
       const runRes = await runSandboxedScript({
         compiledJs: script.compiled_js,
         ctx: buildCtx(i),
+        sdkVersion: script.sdk_version ?? appSdkVersion,
+        platformVersion: PLATFORM_VERSION,
         ...(this.timeoutMs !== undefined ? { timeoutMs: this.timeoutMs } : {}),
         hostHandlers,
       });
+
+      if (runRes.compatNotices && runRes.compatNotices.length > 0) {
+        try {
+          await recordCompatNotices(this.db, {
+            appId,
+            scriptId: script.id,
+            notices: runRes.compatNotices,
+          });
+        } catch (err) {
+          this.logError?.(err);
+        }
+      }
 
       const secretList = Array.from(retrievedSecrets);
       const cleanLogs = scrubScriptLogs(runRes.logs, secretList);

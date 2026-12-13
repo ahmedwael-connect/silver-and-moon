@@ -9,7 +9,8 @@ import {
   PrintOrientationSchema,
   PrintPaperSizeSchema,
   type RelationKind,
-  SMAPP_FORMAT_VERSION,
+  PLATFORM_VERSION,
+  SMAPP_LATEST_FORMAT_VERSION,
   type SmappAction,
   type SmappActivityType,
   type SmappDashboard,
@@ -78,7 +79,7 @@ export async function exportAppPackage(
 
   const app = await db
     .selectFrom("_sys_apps")
-    .select(["id", "api_name", "label", "version", "icon_config", "is_locked"])
+    .select(["id", "api_name", "label", "version", "icon_config", "is_locked", "sdk_version"])
     .where("id", "=", appId)
     .executeTakeFirst();
 
@@ -335,7 +336,17 @@ export async function exportAppPackage(
   // Scripts
   const scriptRows = await db
     .selectFrom("_sys_scripts")
-    .select(["id", "model_id", "name", "label", "trigger", "watch_fields", "source_ts", "enabled"])
+    .select([
+      "id",
+      "model_id",
+      "name",
+      "label",
+      "trigger",
+      "watch_fields",
+      "source_ts",
+      "sdk_version",
+      "enabled",
+    ])
     .where("app_id", "=", appId)
     .orderBy("name", "asc")
     .execute();
@@ -352,6 +363,7 @@ export async function exportAppPackage(
     modelApiName: sc.model_id ? (modelIdToApiName.get(sc.model_id) ?? null) : null,
     watchFields: sc.watch_fields ?? null,
     sourceTs: sc.source_ts,
+    ...(sc.sdk_version ? { sdkVersion: sc.sdk_version } : {}),
     enabled: sc.enabled,
   }));
 
@@ -747,11 +759,13 @@ export async function exportAppPackage(
   const iconConfig = parseStoredIconConfig(app.icon_config);
 
   const pkg: SmappPackage = SmappPackageSchema.parse({
-    formatVersion: SMAPP_FORMAT_VERSION,
+    formatVersion: SMAPP_LATEST_FORMAT_VERSION,
     manifest: {
       apiName: app.api_name,
       label: app.label,
       version: input.version,
+      sdkVersion: app.sdk_version,
+      minPlatformVersion: PLATFORM_VERSION,
       ...(input.description ? { description: input.description } : {}),
       ...(input.author ? { author: input.author } : {}),
       ...(iconConfig !== null ? { iconConfig } : {}),

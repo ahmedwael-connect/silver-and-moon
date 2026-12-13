@@ -3,7 +3,6 @@ import {
   type SmappLicenseToken,
   SmappLicenseTokenSchema,
   type SmappPackage,
-  SmappPackageSchema,
 } from "@erp/shared";
 import {
   AlertTriangle,
@@ -140,13 +139,19 @@ export function PackageImportCard({
     try {
       const text = await file.text();
       const raw: unknown = JSON.parse(text);
-      const validated = SmappPackageSchema.safeParse(raw);
-      if (!validated.success) {
+      if (
+        typeof raw !== "object" ||
+        raw === null ||
+        Array.isArray(raw) ||
+        !("formatVersion" in raw) ||
+        !("manifest" in raw)
+      ) {
         setErrorMsg(t("builder.packages.import.invalidFile"));
         return;
       }
-      setParsedPkg(validated.data);
-      await runPlan(validated.data, false, undefined);
+      const candidate = raw as SmappPackage;
+      setParsedPkg(candidate);
+      await runPlan(candidate, false, undefined);
     } catch {
       setErrorMsg(t("builder.packages.import.invalidJson"));
     }
@@ -308,6 +313,26 @@ export function PackageImportCard({
               <p className="text-xs text-muted-foreground">
                 {t("builder.packages.import.publisherLabel", { publisher: plan.publisher })}
               </p>
+            )}
+
+            {plan.compatibility && plan.compatibility.appliedMigrations.length > 0 && (
+              <div
+                data-testid="compat-migration-banner"
+                className="space-y-1.5 rounded-md border border-sky-500/40 bg-sky-500/5 p-3"
+              >
+                <p className="text-xs font-semibold text-sky-800 dark:text-sky-200">
+                  {t("builder.packages.import.compatBanner.title", {
+                    from: plan.compatibility.sourceFormatVersion,
+                    to: plan.compatibility.targetFormatVersion,
+                    sdk: plan.compatibility.effectiveSdkVersion,
+                  })}
+                </p>
+                <ul className="space-y-1 text-xs text-muted-foreground">
+                  {plan.compatibility.appliedMigrations.map((step, idx) => (
+                    <li key={`${step.id}-${idx}`}>{step.description}</li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {plan.requiresLicense && (

@@ -1,15 +1,17 @@
-import type {
-  AuthUser,
-  CreateScriptInput,
-  DryRunScriptInput,
-  DryRunScriptResult,
-  ScriptDto,
-  ScriptLogEntryDto,
-  ScriptLogItem,
-  ScriptRunStatus,
-  ScriptTrigger,
-  ScriptVersionDto,
-  UpdateScriptInput,
+import {
+  type AuthUser,
+  type CreateScriptInput,
+  type DryRunScriptInput,
+  type DryRunScriptResult,
+  LATEST_SDK_VERSION,
+  PLATFORM_VERSION,
+  type ScriptDto,
+  type ScriptLogEntryDto,
+  type ScriptLogItem,
+  type ScriptRunStatus,
+  type ScriptTrigger,
+  type ScriptVersionDto,
+  type UpdateScriptInput,
 } from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
@@ -603,8 +605,17 @@ export class ScriptService {
           })
         : script.compiled_js;
 
+    const appRow = await this.db
+      .selectFrom("_sys_apps")
+      .select(["sdk_version"])
+      .where("id", "=", script.app_id)
+      .executeTakeFirst();
+    const effectiveSdkVersion = script.sdk_version ?? appRow?.sdk_version ?? LATEST_SDK_VERSION;
+
     const runResult = await runSandboxedScript({
       compiledJs,
+      sdkVersion: effectiveSdkVersion,
+      platformVersion: PLATFORM_VERSION,
       ...(input.nowIso !== undefined ? { nowIso: input.nowIso } : {}),
       ctx: {
         trigger: script.trigger,

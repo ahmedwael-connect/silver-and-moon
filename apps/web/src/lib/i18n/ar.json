@@ -1255,6 +1255,9 @@
         "appliedToast": "تم تطبيق {{app}} الإصدار {{version}}.",
         "lockedPaidApp": "تطبيق مدفوع مقفل",
         "publisherLabel": "الناشر: {{publisher}}",
+        "compatBanner": {
+          "title": "التوافق والترحيل التلقائي: تمت ترقية الحزمة من الإصدار {{from}} إلى {{to}} (حزمة SDK {{sdk}})"
+        },
         "licenseTokenLabel": "رمز الترخيص غير المتصل (JSON)",
         "licenseTokenPlaceholder": "الصق JSON رمز الترخيص الموقّع...",
         "invalidLicenseJson": "صيغة JSON لرمز الترخيص غير صالحة.",
@@ -1361,6 +1364,29 @@
       "previewSummary": "معاينة مباشرة: {{header}} حقل ترويسة، {{sections}} قسم، {{tabs}} تبويب، {{unplaced}} حقل غير موزع في حقول أخرى.",
       "resetLayout": "إعادة تعيين للافتراضي",
       "saveLayout": "حفظ التخطيط"
+    },
+    "compatibility": {
+      "title": "توافق الإصدارات",
+      "description": "إصدار SDK المثبت للبرمجة النصية، وترحيلات الحزمة، وإشعارات الإيقاف أثناء التشغيل.",
+      "loading": "جارٍ تحميل تقرير التوافق...",
+      "sdkVersionLabel": "إصدار SDK المثبت",
+      "platformVersionLabel": "إصدار المنصة",
+      "sourceFormatLabel": "تنسيق الحزمة المصدر",
+      "formatValue": "v{{version}}",
+      "upgradeSdk": "ترقية SDK إلى {{version}}",
+      "upgradedToast": "تم تحديث إصدار SDK للتطبيق إلى {{sdkVersion}}",
+      "clearNotices": "مسح الإشعارات",
+      "noticesClearedToast": "تم مسح إشعارات التوافق",
+      "appliedMigrationsHeading": "ترحيلات الحزمة المطبقة",
+      "noticesHeading": "إشعارات التوافق والإيقاف أثناء التشغيل",
+      "noNotices": "لا توجد إشعارات توافق أو إيقاف مسجلة.",
+      "hitCount": "{{count}} مرة",
+      "scriptLabel": "البرنامج النصي: {{name}}",
+      "status": {
+        "native": "أصلي v2.0",
+        "compat_shim": "طبقة توافق",
+        "deprecation_hints": "تنبيهات إيقاف"
+      }
     },
     "activityTypes": {
       "title": "أنواع الأنشطة",
@@ -2086,7 +2112,10 @@
     "SETTING_KEY_DUPLICATE": "يوجد إعداد بهذا المفتاح بالفعل في هذا النطاق.",
     "SETTING_VALUE_INVALID": "قيمة الإعداد المقدمة غير صالحة لنوع الحقل.",
     "RELATION_DOMAIN_VIOLATION": "سجل واحد أو أكثر من السجلات المختارة لا يطابق نطاق العلاقة المحدد.",
-    "RELATION_UNLINK_NOT_NULLABLE": "لا يمكن فك ارتباط هذا السجل لأن حقل الربط مطلوب. احذفه بدلاً من ذلك."
+    "RELATION_UNLINK_NOT_NULLABLE": "لا يمكن فك ارتباط هذا السجل لأن حقل الربط مطلوب. احذفه بدلاً من ذلك.",
+    "PLATFORM_VERSION_TOO_OLD": "تتطلب هذه الحزمة إصدارًا أحدث من منصة Silver & Moon.",
+    "UNSUPPORTED_FORMAT_VERSION": "تستخدم هذه الحزمة إصدار تنسيق .smapp غير مدعوم.",
+    "UNSUPPORTED_SDK_VERSION": "إصدار SDK المطلوب غير مدعوم."
   },
   "records": {
     "archive": "أرشفة",

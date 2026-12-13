@@ -436,6 +436,9 @@ export function generateScriptTypeDefinitions(
   lines.push(`  previous: ${targetRecordType} | null;`);
   lines.push("  user: { id: string; roles: string[] } | null;");
   lines.push("  companyId: string | null;");
+  lines.push(
+    "  readonly runtime: { readonly sdkVersion: '1.0' | '1.5' | '2.0'; readonly platformVersion: string };",
+  );
   lines.push(changedFieldLine);
   lines.push("}");
   lines.push("");

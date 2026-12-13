@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
+import type { SdkVersion } from "@erp/shared";
 import type { SandboxWorkerData, SandboxWorkerResult } from "./worker.js";
 
 export const DEFAULT_SCRIPT_TIMEOUT_MS = 500;
@@ -19,6 +20,8 @@ export interface RunSandboxedScriptOptions {
   memoryLimitBytes?: number;
   maxStackSizeBytes?: number;
   hostHandlers?: Record<string, HostBridgeHandler>;
+  sdkVersion?: SdkVersion;
+  platformVersion?: string;
 }
 
 function resolveWorkerSpec(): { url: URL; execArgv: string[] } {
@@ -64,6 +67,8 @@ export async function runSandboxedScript(
     memoryLimitBytes,
     maxStackSizeBytes,
     sab,
+    ...(options.sdkVersion !== undefined ? { sdkVersion: options.sdkVersion } : {}),
+    ...(options.platformVersion !== undefined ? { platformVersion: options.platformVersion } : {}),
   };
 
   return new Promise<SandboxWorkerResult>((resolve) => {

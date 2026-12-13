@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
 import {
   canonicalizeSmappJson,
   compareSemver,
@@ -8,12 +9,12 @@ import {
   type PackageIssue,
   type PackageModelPlanSummary,
   type PackagePlanInput,
-  PackagePlanInputSchema,
   type PackagePlanResponse,
   SEMVER_PATTERN,
   type SemverComparison,
   type SmappField,
   SmappLicenseTokenSchema,
+  type SmappPackage,
 } from "@erp/shared";
 import type { TrustedPublicKey } from "../config.js";
 import { planModelChange } from "../metadata/rebuild/planner.js";
@@ -21,6 +22,13 @@ import { type DbExecutor, getModelWithFields } from "../metadata/repository.js";
 import { getTrustedPublicKeys, verifySmappPackageSignature } from "./crypto.js";
 import { PackageError } from "./errors.js";
 import { evaluateLicenseToken } from "./licenses.js";
+import { assertPackageVersionCompatible, migrateSmappPackage } from "./migrator.js";
+
+const RawPlanEnvelopeSchema = z.object({
+  package: z.unknown(),
+  allowDowngrade: z.boolean().default(false),
+  licenseToken: SmappLicenseTokenSchema.optional(),
+});
 
 function isRelationFieldType(type: string): boolean {
   return type === "many_to_one" || type === "one_to_many" || type === "many_to_many";
@@ -85,21 +93,30 @@ export async function planAppPackage(
   rawInput: PackagePlanInput,
   options?: { trustedPublicKeys?: TrustedPublicKey[] },
 ): Promise<PackagePlanResponse> {
-  const parsed = PackagePlanInputSchema.safeParse(rawInput);
-  if (!parsed.success) {
-    throw new PackageError("PACKAGE_INVALID", parsed.error.issues.map((i) => i.message).join("; "));
+  const envelope = RawPlanEnvelopeSchema.safeParse(rawInput);
+  if (!envelope.success) {
+    throw new PackageError(
+      "PACKAGE_INVALID",
+      envelope.error.issues.map((i) => i.message).join("; "),
+    );
   }
-  const { package: pkg, allowDowngrade, licenseToken } = parsed.data;
+  const { package: rawPkg, allowDowngrade, licenseToken } = envelope.data;
 
-  const canonical = canonicalizeSmappJson(pkg);
+  assertPackageVersionCompatible(rawPkg);
+
+  const canonical = canonicalizeSmappJson(rawPkg);
   const checksumSha256 = createHash("sha256").update(canonical, "utf8").digest("hex");
 
   const blockers: PackageIssue[] = [];
   const warnings: PackageIssue[] = [];
 
-  // 0. Verify Ed25519 signature (if present)
+  // 0. Verify Ed25519 signature against the RAW incoming package BEFORE manifest migration
   const trustedKeys = getTrustedPublicKeys(options?.trustedPublicKeys);
-  const sigResult = verifySmappPackageSignature(pkg, trustedKeys);
+  const sigResult = verifySmappPackageSignature(rawPkg as SmappPackage, trustedKeys);
+
+  // Run deterministic v1 -> v2 manifest migration (does not mutate user script source)
+  const { package: pkg, compatibility } = migrateSmappPackage(rawPkg);
+
   if (sigResult.status === "invalid" || sigResult.status === "untrusted_key") {
     blockers.push({
       code: sigResult.errorCode ?? "PACKAGE_SIGNATURE_INVALID",
@@ -585,5 +602,6 @@ export async function planAppPackage(
       permissions: pkg.permissions?.length ?? 0,
     },
     hasPermissions: (pkg.permissions?.length ?? 0) > 0,
+    compatibility,
   };
 }

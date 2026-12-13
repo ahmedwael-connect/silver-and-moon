@@ -7,12 +7,16 @@ import {
   type DynamicFieldOverride,
   type FilterNode,
   FilterNodeSchema,
+  LATEST_SDK_VERSION,
+  PLATFORM_VERSION,
   type ScriptFieldError,
   type ScriptLogItem,
   type ScriptRunStatus,
+  type SdkVersion,
   type UiEffect,
 } from "@erp/shared";
 import { getQuickJS } from "quickjs-emscripten";
+import type { SandboxCompatNotice } from "../compat/service.js";
 import { formatAndRedactLogArgs, MAX_LOG_ENTRIES } from "./redact.js";
 import { SANDBOX_DECIMAL_JS } from "./sandbox-decimal.js";
 
@@ -41,6 +45,8 @@ export interface SandboxWorkerData {
   memoryLimitBytes: number;
   maxStackSizeBytes: number;
   sab: SharedArrayBuffer | null;
+  sdkVersion?: SdkVersion;
+  platformVersion?: string;
 }
 
 export interface SandboxWorkerResult {
@@ -54,6 +60,7 @@ export interface SandboxWorkerResult {
   fieldErrors?: ScriptFieldError[];
   uiEffects?: UiEffect[];
   fieldOverrides?: Record<string, DynamicFieldOverride>;
+  compatNotices?: SandboxCompatNotice[];
 }
 
 const ABORT_PREFIX = "__SM_ABORT__:";
@@ -125,6 +132,20 @@ async function run(): Promise<void> {
   const logs: ScriptLogItem[] = [];
   const uiEffects: UiEffect[] = [];
   const MAX_UI_EFFECTS = 20;
+  const effectiveSdkVersion: SdkVersion = data.sdkVersion ?? LATEST_SDK_VERSION;
+  const effectivePlatformVersion: string = data.platformVersion ?? PLATFORM_VERSION;
+  const isLegacySdk = effectiveSdkVersion !== "2.0";
+  const compatNotices: SandboxCompatNotice[] = [];
+  const seenNoticeCodes = new Set<string>();
+  const recordCompatNotice = (
+    code: string,
+    message: string,
+    severity: "info" | "warning" = "warning",
+  ): void => {
+    if (seenNoticeCodes.has(code)) return;
+    seenNoticeCodes.add(code);
+    compatNotices.push({ code, message, severity });
+  };
 
   const QuickJS = await getQuickJS();
   const runtime = QuickJS.newRuntime();
@@ -205,10 +226,23 @@ async function run(): Promise<void> {
       return vm.newString(text);
     });
 
+    const emitCompatNoticeFn = vm.newFunction(
+      "__emitCompatNotice",
+      (codeH, messageH, severityH) => {
+        const code = String(vm.dump(codeH) ?? "");
+        const message = String(vm.dump(messageH) ?? "");
+        const sevRaw = String(vm.dump(severityH) ?? "warning");
+        const severity = sevRaw === "info" ? "info" : "warning";
+        if (code && message) {
+          recordCompatNotice(code, message, severity);
+        }
+      },
+    );
+
     // 5. Build frozen synchronous db SDK inside QuickJS backed by __hostCall
     const dbBuilderRes = vm.evalCode(
       `
-      (function(__hostCall) {
+      (function(__hostCall, isLegacySdk, __emitCompatNotice) {
         "use strict";
         function callHost(method, args) {
           try {
@@ -238,7 +272,7 @@ async function run(): Promise<void> {
             throw err;
           }
         }
-        return Object.freeze({
+        var dbApi = {
           get: function(app, model, id) {
             return callHost("db.get", { app: app, model: model, id: id });
           },
@@ -300,7 +334,18 @@ async function run(): Promise<void> {
           _settingsGet: function(key, modelSlug) {
             return callHost("settings.get", { key: key, modelSlug: modelSlug });
           }
-        });
+        };
+        if (isLegacySdk) {
+          dbApi.find = function(app, model, options) {
+            __emitCompatNotice(
+              "SHIM_DB_FIND",
+              "db.find() is deprecated in SDK 2.0; use db.query() instead",
+              "warning"
+            );
+            return callHost("db.query", { app: app, model: model, options: options || {} });
+          };
+        }
+        return Object.freeze(dbApi);
       })
       `,
       "db-sdk.js",
@@ -310,7 +355,12 @@ async function run(): Promise<void> {
       dbBuilderRes.error.dispose();
       throw new Error(`Failed to initialize db SDK: ${JSON.stringify(errDump)}`);
     }
-    const dbCallRes = vm.callFunction(dbBuilderRes.value, vm.undefined, [hostCallFn]);
+    const dbCallRes = vm.callFunction(dbBuilderRes.value, vm.undefined, [
+      hostCallFn,
+      isLegacySdk ? vm.true : vm.false,
+      emitCompatNoticeFn,
+    ]);
+    emitCompatNoticeFn.dispose();
     dbBuilderRes.value.dispose();
     if (dbCallRes.error) {
       const errDump = vm.dump(dbCallRes.error);
@@ -534,8 +584,8 @@ async function run(): Promise<void> {
       freezeUiRes.error.dispose();
     }
 
-    // 6. Build ctx inside QuickJS from JSON + deterministic now()
-    const ctxExpr = `(function() { var c = ${data.ctxJson}; c.now = function() { return ${JSON.stringify(data.nowIso)}; }; return c; })()`;
+    // 6. Build ctx inside QuickJS from JSON + deterministic now() + frozen runtime
+    const ctxExpr = `(function() { var c = ${data.ctxJson}; c.now = function() { return ${JSON.stringify(data.nowIso)}; }; c.runtime = Object.freeze({ sdkVersion: ${JSON.stringify(effectiveSdkVersion)}, platformVersion: ${JSON.stringify(effectivePlatformVersion)} }); return c; })()`;
     const ctxRes = vm.evalCode(ctxExpr, "ctx.js");
     if (ctxRes.error) {
       const errDump = vm.dump(ctxRes.error);
@@ -1385,6 +1435,21 @@ async function run(): Promise<void> {
       jsonRes.value.dispose();
       if (typeof jsonStr === "string") {
         parsedResult = JSON.parse(jsonStr) as unknown;
+        if (
+          isLegacySdk &&
+          (triggerName === "before_create" || triggerName === "before_update") &&
+          parsedResult !== null &&
+          typeof parsedResult === "object" &&
+          !Array.isArray(parsedResult) &&
+          !Object.prototype.hasOwnProperty.call(parsedResult, "patch")
+        ) {
+          parsedResult = { patch: parsedResult };
+          recordCompatNotice(
+            "SHIM_PLAIN_HOOK_RETURN",
+            "Returning a plain object from before_create/before_update is deprecated in SDK 2.0; return { patch } instead",
+            "warning",
+          );
+        }
       }
     }
 
@@ -1399,6 +1464,7 @@ async function run(): Promise<void> {
         errorMessage: null,
         uiEffects,
         ...(Object.keys(fieldOverrides).length > 0 ? { fieldOverrides } : {}),
+        ...(compatNotices.length > 0 ? { compatNotices } : {}),
       } satisfies SandboxWorkerResult,
     });
   } finally {

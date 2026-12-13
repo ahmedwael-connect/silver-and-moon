@@ -2567,3 +2567,17 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`696` passed in `92` files)
   - `pnpm --filter web exec playwright test e2e/m23.fluent-orm.spec.ts --repeat-each=2 --workers=1` (`8` passed)
 - **Deferred:** None.
+
+## M24 — Zero-Rewrite Version Compatibility Engine — 2026-12-13
+
+**Built:**
+
+- **Migration `031_version_compatibility.ts`:** Added `sdk_version`, `source_format_version`, and `compat_migrations_json` to `_sys_apps`, `sdk_version` to `_sys_scripts`, and `_sys_compat_notices` with unique index `(app_id, COALESCE(script_id, ''), code)` and `REVOKE ALL PRIVILEGES` from `sm_app_user`.
+- **Shared Contracts (`packages/shared/src/compat.ts`, `packages.ts`, `errors.ts`):** Bumped `PLATFORM_VERSION` to `"2.0.0"`, added `SUPPORTED_SDK_VERSIONS` (`["1.0", "1.5", "2.0"]`), `SMAPP_SUPPORTED_FORMAT_VERSIONS` (`[1, 2]`), `ManifestMigrationStepSchema`, `PackageCompatibilitySummarySchema`, `CompatNoticeDtoSchema`, `AppCompatibilityReportSchema`, `UpdateAppCompatibilityInputSchema`, `PLATFORM_VERSION_TOO_OLD`, `UNSUPPORTED_FORMAT_VERSION`, and `UNSUPPORTED_SDK_VERSION`.
+- **Server Package & Runtime Compatibility (`apps/server/src/packages/migrator.ts`, `planner.ts`, `applier.ts`, `exporter.ts`, `scripting/*`, `compat/service.ts`, `routes/compat.ts`):**
+  - Verifies `minPlatformVersion` (`422 PLATFORM_VERSION_TOO_OLD`) and `formatVersion > 2` (`422 UNSUPPORTED_FORMAT_VERSION`) while preserving `400 PACKAGE_INVALID` for malformed manifests.
+  - Runs `verifySmappPackageSignature` on the raw incoming package **before** deterministic `v1 -> v2` manifest migration.
+  - Exports `formatVersion: 2` with `manifest.sdkVersion`, `manifest.minPlatformVersion`, and per-script `sdkVersion`.
+  - Exposes frozen `ctx.runtime = { sdkVersion, platformVersion }` in QuickJS (`worker.ts` & `typegen.ts`), loads `"1.0"`/`"1.5"` shims (`db.find` alias and plain-object hook return auto-wrapping with non-blocking `_sys_compat_notices` telemetry), and exposes `GET/PATCH /meta/apps/:appId/compatibility`.
+- **Frontend UI (`apps/web/src/lib/api/compat.ts`, `PackageImportCard.tsx`, `AppCompatibilityCard.tsx`, `builder-models.tsx`, `en.json`, `ar.json`):** Added **Compatibility & Auto-Migration** banner in Package Plan preview, `AppCompatibilityCard` in Builder with status badge, applied migrations, runtime notices, Clear Notices, and Upgrade SDK to `2.0` actions, with 100% EN/AR i18n parity and logical Tailwind utilities.
+- **Gate Tests & Registry:** Registered `D153`–`D160`, `V167`–`V170`, `M129`–`M132` (`951/951` scenarios) in `scripts/verify-gate.mjs`, `apps/server/test/m24.version-compat.gate.test.ts`, `apps/web/src/test/m24.gate.test.tsx`, and `apps/web/e2e/m24.version-compat.spec.ts`.

@@ -33,6 +33,7 @@ import { savedViewsMigration } from "./migrations/027_saved_views.js";
 import { scriptingV2AndSecretsMigration } from "./migrations/028_scripting_v2_and_secrets.js";
 import { devModeChatterActivitiesMigration } from "./migrations/029_dev_mode_chatter_activities.js";
 import { appMenusAndSettingsMigration } from "./migrations/030_app_menus_and_settings.js";
+import { versionCompatibilityMigration } from "./migrations/031_version_compatibility.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -65,6 +66,7 @@ const migrations: Record<string, Migration> = {
   "028_scripting_v2_and_secrets": scriptingV2AndSecretsMigration,
   "029_dev_mode_chatter_activities": devModeChatterActivitiesMigration,
   "030_app_menus_and_settings": appMenusAndSettingsMigration,
+  "031_version_compatibility": versionCompatibilityMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

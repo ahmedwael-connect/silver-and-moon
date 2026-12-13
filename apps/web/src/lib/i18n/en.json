@@ -1255,6 +1255,9 @@
         "appliedToast": "Applied {{app}} v{{version}}.",
         "lockedPaidApp": "Locked Paid App",
         "publisherLabel": "Publisher: {{publisher}}",
+        "compatBanner": {
+          "title": "Compatibility & Auto-Migration: Upgraded v{{from}} manifest to v{{to}} (SDK {{sdk}})"
+        },
         "licenseTokenLabel": "Offline license token (JSON)",
         "licenseTokenPlaceholder": "Paste signed offline license JSON...",
         "invalidLicenseJson": "Invalid offline license token JSON.",
@@ -1361,6 +1364,29 @@
       "previewSummary": "Live preview: {{header}} header field(s), {{sections}} section(s), {{tabs}} tab(s), {{unplaced}} unplaced field(s) in Other fields.",
       "resetLayout": "Reset to default",
       "saveLayout": "Save layout"
+    },
+    "compatibility": {
+      "title": "Version Compatibility",
+      "description": "Pinned Scripting SDK version, manifest migrations, and runtime deprecation notices.",
+      "loading": "Loading compatibility report...",
+      "sdkVersionLabel": "Pinned SDK Version",
+      "platformVersionLabel": "Platform Version",
+      "sourceFormatLabel": "Source Package Format",
+      "formatValue": "v{{version}}",
+      "upgradeSdk": "Upgrade SDK to {{version}}",
+      "upgradedToast": "App SDK version updated to {{sdkVersion}}",
+      "clearNotices": "Clear Notices",
+      "noticesClearedToast": "Compatibility notices cleared",
+      "appliedMigrationsHeading": "Applied Manifest Migrations",
+      "noticesHeading": "Runtime Deprecation & Shim Notices",
+      "noNotices": "No deprecation or compatibility notices recorded.",
+      "hitCount": "{{count}} hit(s)",
+      "scriptLabel": "Script: {{name}}",
+      "status": {
+        "native": "Native v2.0",
+        "compat_shim": "Compat Shim",
+        "deprecation_hints": "Deprecation Hints"
+      }
     },
     "activityTypes": {
       "title": "Activity types",
@@ -2086,7 +2112,10 @@
     "SETTING_KEY_DUPLICATE": "A setting with this key already exists for this scope.",
     "SETTING_VALUE_INVALID": "The provided setting value is invalid for its field type.",
     "RELATION_DOMAIN_VIOLATION": "One or more selected records do not match the configured relation domain.",
-    "RELATION_UNLINK_NOT_NULLABLE": "Cannot unlink this record because the link field is required. Delete it instead."
+    "RELATION_UNLINK_NOT_NULLABLE": "Cannot unlink this record because the link field is required. Delete it instead.",
+    "PLATFORM_VERSION_TOO_OLD": "This package requires a newer Silver & Moon platform version.",
+    "UNSUPPORTED_FORMAT_VERSION": "This package uses an unsupported .smapp format version.",
+    "UNSUPPORTED_SDK_VERSION": "The requested SDK version is not supported."
   },
   "records": {
     "archive": "Archive",

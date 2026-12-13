@@ -7,6 +7,7 @@ import {
   ActionPlacementSchema,
   ActionVariantSchema,
 } from "./actions.js";
+import { PackageCompatibilitySummarySchema, SdkVersionSchema } from "./compat.js";
 import { DashboardWidgetSchema } from "./analytics.js";
 import { FilterNodeSchema, RoleNameSchema } from "./data.js";
 import { validateCronExpression } from "./jobs.js";
@@ -97,6 +98,8 @@ export const SmappManifestSchema = z.object({
   apiName: ApiNameSchema,
   label: z.string().trim().min(1).max(120),
   version: SemverSchema,
+  sdkVersion: SdkVersionSchema.optional(),
+  minPlatformVersion: SemverSchema.optional(),
   description: z.string().trim().max(1000).optional(),
   author: z.string().trim().max(120).optional(),
   iconConfig: AppIconConfigSchema.nullable().optional(),
@@ -240,6 +243,7 @@ export const SmappScriptSchema = z
     sealed: z.boolean().optional(),
     sourceTs: z.string().optional(),
     compiledJs: z.string().optional(),
+    sdkVersion: SdkVersionSchema.optional(),
     enabled: z.boolean().default(true),
   })
   .superRefine((val, ctx) => {
@@ -398,7 +402,7 @@ export const SmappSettingDefinitionSchema = z.object({
 export type SmappSettingDefinition = z.infer<typeof SmappSettingDefinitionSchema>;
 
 export const SmappPackageSchema = z.object({
-  formatVersion: z.literal(SMAPP_FORMAT_VERSION),
+  formatVersion: z.union([z.literal(1), z.literal(2)]),
   manifest: SmappManifestSchema,
   models: z.array(SmappModelSchema).default([]),
   sequences: z.array(SmappSequenceSchema).default([]),
@@ -601,6 +605,7 @@ export const PackagePlanResponseSchema = z.object({
   modelPlans: z.array(PackageModelPlanSummarySchema),
   itemCounts: PackageItemCountsSchema,
   hasPermissions: z.boolean(),
+  compatibility: PackageCompatibilitySummarySchema.optional(),
 });
 export type PackagePlanResponse = z.infer<typeof PackagePlanResponseSchema>;
 export const PackagePlanResultSchema = PackagePlanResponseSchema;

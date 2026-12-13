@@ -6,10 +6,12 @@ import type {
   ApiKeyScope,
   AppIconConfig,
   AppMenuKind,
+  CompatNoticeSeverity,
   DashboardWidget,
   FieldType,
   JobKind,
   JobStatus,
+  ManifestMigrationStep,
   ModelScope,
   ModelSettings,
   NotificationVariant,
@@ -21,6 +23,7 @@ import type {
   ScriptLogItem,
   ScriptRunStatus,
   ScriptTrigger,
+  SdkVersion,
   SequenceResetPeriod,
   SettingFieldType,
   SettingOption,
@@ -48,6 +51,9 @@ export interface SysAppsTable {
   publisher_key_id: Generated<string | null>;
   publisher_name: Generated<string | null>;
   requires_license: Generated<boolean>;
+  sdk_version: Generated<SdkVersion>;
+  source_format_version: Generated<number>;
+  compat_migrations_json: Generated<ManifestMigrationStep[]>;
   created_at: Generated<Date>;
 }
 
@@ -195,6 +201,7 @@ export interface SysScriptsTable {
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
+  sdk_version: SdkVersion | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: Generated<Date>;
@@ -244,6 +251,7 @@ export interface SysRulesTable {
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
+  sdk_version: SdkVersion | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: Generated<Date>;
@@ -269,6 +277,7 @@ export interface SysActionsTable {
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
+  sdk_version: SdkVersion | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: Generated<Date>;
@@ -288,6 +297,7 @@ export interface SysWizardsTable {
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
+  sdk_version: SdkVersion | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: Generated<Date>;
@@ -308,6 +318,7 @@ export interface SysSequencesTable {
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
+  sdk_version: SdkVersion | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: Generated<Date>;
@@ -353,6 +364,7 @@ export interface SysWorkflowsTable {
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;
+  sdk_version: SdkVersion | null;
   created_by: string | null;
   updated_by: string | null;
   created_at: Generated<Date>;
@@ -675,6 +687,17 @@ export interface SysSettingValuesTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysCompatNoticesTable {
+  id: Generated<string>;
+  app_id: string;
+  script_id: string | null;
+  code: string;
+  message: string;
+  severity: Generated<CompatNoticeSeverity>;
+  hit_count: Generated<number>;
+  last_seen_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -723,6 +746,7 @@ export interface Database {
   _sys_app_menus: SysAppMenusTable;
   _sys_setting_definitions: SysSettingDefinitionsTable;
   _sys_setting_values: SysSettingValuesTable;
+  _sys_compat_notices: SysCompatNoticesTable;
 }
 
 export type DbClient = Kysely<Database>;
