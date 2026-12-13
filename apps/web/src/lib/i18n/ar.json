@@ -733,7 +733,20 @@
         "stay": "البقاء",
         "discard": "تجاهل التغييرات",
         "sealedNotice": "هذا البرنامج النصي مختوم من الناشر. شيفرته المصدرية محمية وللقراءة فقط.",
-        "lockedNotice": "هذا البرنامج النصي مُدار من قِبل تطبيق مقفل ولا يمكن تعديله أو حذفه."
+        "lockedNotice": "هذا البرنامج النصي مُدار من قِبل تطبيق مقفل ولا يمكن تعديله أو حذفه.",
+        "snippets": {
+          "label": "إدراج مقتطف ORM",
+          "placeholder": "إدراج مقتطف env...",
+          "insertButton": "إدراج",
+          "insertedToast": "تم إدراج مقتطف {{label}}.",
+          "query": "استعلام السجلات (env.where)",
+          "include": "تحميل العلاقات (include)",
+          "create": "إنشاء سجل (create)",
+          "upsert": "إدراج أو تحديث (upsert)",
+          "logNote": "تسجيل ملاحظة محادثة (logNote)",
+          "scheduleActivity": "جدولة نشاط (scheduleActivity)",
+          "transition": "انتقال سير العمل (transition)"
+        }
       },
       "tabs": {
         "test": "منفذ الاختبار",

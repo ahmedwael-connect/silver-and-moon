@@ -733,7 +733,20 @@
         "stay": "Stay",
         "discard": "Discard changes",
         "sealedNotice": "This script is sealed by the publisher. Its source code is protected and read-only.",
-        "lockedNotice": "This script is vendor-managed by a locked app and cannot be modified or deleted."
+        "lockedNotice": "This script is vendor-managed by a locked app and cannot be modified or deleted.",
+        "snippets": {
+          "label": "Insert ORM snippet",
+          "placeholder": "Insert env snippet...",
+          "insertButton": "Insert",
+          "insertedToast": "Inserted {{label}} snippet.",
+          "query": "Query records (env.where)",
+          "include": "Load with relations (include)",
+          "create": "Create record (create)",
+          "upsert": "Upsert record (upsert)",
+          "logNote": "Log chatter note (logNote)",
+          "scheduleActivity": "Schedule activity (scheduleActivity)",
+          "transition": "Workflow transition (transition)"
+        }
       },
       "tabs": {
         "test": "Test Runner",

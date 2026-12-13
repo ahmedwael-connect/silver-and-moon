@@ -28,9 +28,17 @@ export async function withCompanyDbContext<T>(
   const companySetting = companyId ?? "";
 
   if (db.isTransaction) {
+    const prevRoleRes = await sql<{ r: string }>`SELECT current_user AS r`.execute(db);
+    const prevRole = prevRoleRes.rows[0]?.r;
     await sql`SET LOCAL ROLE "sm_app_user"`.execute(db);
     await sql`SELECT set_config('app.current_company_id', ${companySetting}, true)`.execute(db);
-    return fn(db);
+    try {
+      return await fn(db);
+    } finally {
+      if (prevRole && prevRole !== "sm_app_user") {
+        await sql`RESET ROLE`.execute(db);
+      }
+    }
   }
 
   const targetDb = dataDb ?? db;

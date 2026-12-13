@@ -312,6 +312,114 @@ export function generateScriptTypeDefinitions(
   lines.push("};");
   lines.push("");
 
+  // Fluent ORM SDK v3 (env.<app>.<model>)
+  lines.push("interface OrmOperatorMap<V = unknown> {");
+  lines.push("  eq?: V;");
+  lines.push("  neq?: V;");
+  lines.push("  gt?: V;");
+  lines.push("  gte?: V;");
+  lines.push("  lt?: V;");
+  lines.push("  lte?: V;");
+  lines.push("  in?: V[];");
+  lines.push("  notIn?: V[];");
+  lines.push("  contains?: string;");
+  lines.push("  startsWith?: string;");
+  lines.push("  isNull?: boolean;");
+  lines.push("}");
+  lines.push("");
+  lines.push("type OrmWhereFilter<TModel> = {");
+  lines.push("  [K in keyof TModel]?: TModel[K] | OrmOperatorMap<TModel[K]>;");
+  lines.push("} & Record<string, unknown>;");
+  lines.push("");
+  lines.push("interface OrmScheduleActivityInput {");
+  lines.push("  type: string;");
+  lines.push("  summary: string;");
+  lines.push("  note?: string;");
+  lines.push("  dueDays?: number;");
+  lines.push("  dueDate?: string;");
+  lines.push("  assignedTo?: string;");
+  lines.push("}");
+  lines.push("");
+  lines.push("interface OrmQueryBuilder<TModel = Record<string, unknown>> {");
+  lines.push("  where(filter: OrmWhereFilter<TModel>): OrmQueryBuilder<TModel>;");
+  lines.push("  orWhere(filter: OrmWhereFilter<TModel>): OrmQueryBuilder<TModel>;");
+  lines.push(
+    "  include(...fields: Array<(keyof TModel & string) | (string & {})>): OrmQueryBuilder<TModel>;",
+  );
+  lines.push(
+    "  orderBy(field: (keyof TModel & string) | (string & {}), dir?: 'asc' | 'desc'): OrmQueryBuilder<TModel>;",
+  );
+  lines.push("  limit(n: number): OrmQueryBuilder<TModel>;");
+  lines.push("  offset(n: number): OrmQueryBuilder<TModel>;");
+  lines.push(
+    "  select(...fields: Array<(keyof TModel & string) | (string & {})>): OrmQueryBuilder<TModel>;",
+  );
+  lines.push("  all(): TModel[];");
+  lines.push("  first(): TModel | null;");
+  lines.push("  find(id: string): TModel | null;");
+  lines.push("  findMany(ids: string[]): TModel[];");
+  lines.push("  count(): number;");
+  lines.push("  exists(): boolean;");
+  lines.push("  sum(field: (keyof TModel & string) | (string & {})): string | number | null;");
+  lines.push("  avg(field: (keyof TModel & string) | (string & {})): string | number | null;");
+  lines.push("  min(field: (keyof TModel & string) | (string & {})): string | number | null;");
+  lines.push("  max(field: (keyof TModel & string) | (string & {})): string | number | null;");
+  lines.push("  updateWhere(patch: Partial<TModel>): TModel[];");
+  lines.push("}");
+  lines.push("");
+  lines.push(
+    "interface OrmModelHandle<TModel = Record<string, unknown>> extends OrmQueryBuilder<TModel> {",
+  );
+  lines.push("  create(data: Partial<TModel>): TModel;");
+  lines.push("  update(id: string, data: Partial<TModel>): TModel;");
+  lines.push("  delete(id: string): void;");
+  lines.push("  upsert(match: Partial<TModel>, data: Partial<TModel>): TModel;");
+  lines.push("  logNote(id: string, body: string): Record<string, unknown>;");
+  lines.push(
+    "  scheduleActivity(id: string, input: OrmScheduleActivityInput): Record<string, unknown>;",
+  );
+  lines.push("  transition(id: string, transitionName: string): TModel;");
+  lines.push("}");
+  lines.push("");
+
+  const appInterfaceByApiName = new Map<string, string>();
+  let currentAppInterface: string | null = null;
+  for (const app of sortedApps) {
+    const appIfaceName = `EnvApp_${app.apiName.replace(/[^A-Za-z0-9_$]/g, "_")}`;
+    appInterfaceByApiName.set(app.apiName, appIfaceName);
+    if (targetContext?.appId && app.id === targetContext.appId) {
+      currentAppInterface = appIfaceName;
+    }
+    lines.push(`interface ${appIfaceName} {`);
+    const sortedModels = [...app.models].sort((a, b) => a.apiName.localeCompare(b.apiName));
+    for (const model of sortedModels) {
+      const modelIface =
+        modelInterfaceByAppModel.get(`${app.apiName}.${model.apiName}`) ??
+        "Record<string, unknown>";
+      lines.push(`  ${quotePropKey(model.apiName)}: OrmModelHandle<${modelIface}>;`);
+    }
+    lines.push("}");
+    lines.push("");
+  }
+
+  if (currentAppInterface) {
+    lines.push(`type EnvCurrentApi = ${currentAppInterface};`);
+  } else {
+    lines.push("type EnvCurrentApi = Record<string, OrmModelHandle<Record<string, unknown>>>;");
+  }
+  lines.push("");
+  lines.push("interface EnvApi {");
+  lines.push("  current: EnvCurrentApi;");
+  lines.push("  model<K extends keyof EnvCurrentApi>(modelApiName: K): EnvCurrentApi[K];");
+  lines.push("  model(modelApiName: string): OrmModelHandle<Record<string, unknown>>;");
+  for (const [appApiName, appIfaceName] of appInterfaceByApiName.entries()) {
+    lines.push(`  ${quotePropKey(appApiName)}: ${appIfaceName};`);
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("declare const env: EnvApi;");
+  lines.push("");
+
   const triggerType = targetContext?.trigger
     ? JSON.stringify(targetContext.trigger)
     : "'before_create' | 'after_create' | 'before_update' | 'after_update' | 'before_delete' | 'after_delete' | 'field_change' | 'action' | 'scheduled' | 'library' | 'on_load'";

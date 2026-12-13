@@ -959,3 +959,132 @@ export async function queryRelationOptions(params: {
     hasMore: offset + items.length < total,
   };
 }
+
+export async function hydrateOrmIncludes(params: {
+  trx: DbExecutor;
+  cache: ModelRuntimeCache;
+  runtime: ModelRuntime;
+  records: DataRecord[];
+  nonPhysicalIncludes: readonly RuntimeField[];
+  companyId: string | null;
+  isSingleGet: boolean;
+}): Promise<void> {
+  const { trx, cache, runtime, records, nonPhysicalIncludes, companyId, isSingleGet } = params;
+  if (records.length === 0 || nonPhysicalIncludes.length === 0) {
+    return;
+  }
+  const parentIds = records.map((r) => r.id);
+
+  for (const field of nonPhysicalIncludes) {
+    if (!field.relation) continue;
+
+    if (field.type === "one_to_many" && field.relation.inverseFieldId) {
+      if (isSingleGet) continue;
+
+      const childRuntime = await cache.getById(trx, field.relation.targetModelId);
+      if (!childRuntime) continue;
+      if (childRuntime.scope === "company" && !companyId) {
+        throw new DataError(
+          "NO_COMPANY_ACCESS",
+          "An active company membership is required to access this model",
+        );
+      }
+      const inverseField = childRuntime.fieldsById.get(field.relation.inverseFieldId);
+      if (!inverseField || !isPhysicalField(inverseField)) continue;
+
+      let condSql = `"${inverseField.physicalColumn}" = ANY($1::uuid[])`;
+      const condParams: unknown[] = [parentIds];
+      if (childRuntime.softDelete) {
+        condParams.push(childRuntime.modelId);
+        condSql += ` AND NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${condParams.length} AND _ra."record_id" = "id")`;
+      }
+      const scoped = applyCompanyScope(childRuntime, companyId, {
+        sql: condSql,
+        params: condParams,
+      });
+      const res = await trx.executeQuery<Record<string, unknown>>(
+        CompiledQuery.raw(
+          `SELECT ${selectColumnsSql(childRuntime)} FROM ${tableRefSql(childRuntime)} WHERE ${scoped.sql} ORDER BY "created_at" ASC, "id" ASC`,
+          scoped.params,
+        ),
+      );
+      const grouped = new Map<string, DataRecord[]>();
+      for (const row of res.rows) {
+        const parentId = row[inverseField.physicalColumn];
+        if (typeof parentId !== "string") continue;
+        const bucket = grouped.get(parentId) ?? [];
+        if (bucket.length < MAX_HYDRATED_CHILDREN) {
+          bucket.push(serializeRow(row, childRuntime));
+          grouped.set(parentId, bucket);
+        }
+      }
+      for (const rec of records) {
+        rec[field.apiName] = grouped.get(rec.id) ?? [];
+      }
+    } else if (field.type === "many_to_many") {
+      const targetRuntime = await cache.getById(trx, field.relation.targetModelId);
+      if (!targetRuntime) continue;
+      if (targetRuntime.scope === "company" && !companyId) {
+        throw new DataError(
+          "NO_COMPANY_ACCESS",
+          "An active company membership is required to access this model",
+        );
+      }
+      const junctionRef = `"${runtime.physicalSchema}"."${physicalJunctionTableName(field.id)}"`;
+      const targetRef = tableRefSql(targetRuntime);
+      const targetCols = [
+        `t."id"`,
+        targetRuntime.scope === "company" ? `t."company_id"` : null,
+        `t."created_at"`,
+        `t."updated_at"`,
+        `t."created_by"`,
+        `t."updated_by"`,
+        ...targetRuntime.fields
+          .filter((f) => isPhysicalField(f))
+          .map((f) =>
+            f.type === "number" || f.type === "date"
+              ? `t."${f.physicalColumn}"::text AS "${f.physicalColumn}"`
+              : `t."${f.physicalColumn}"`,
+          ),
+      ]
+        .filter((c): c is string => c !== null)
+        .join(", ");
+
+      const paramsList: unknown[] = [parentIds];
+      const whereParts = [`j."source_id" = ANY($1::uuid[])`];
+      if (runtime.scope === "company" && companyId) {
+        paramsList.push(companyId);
+        whereParts.push(`j."company_id" = $${paramsList.length}`);
+      }
+      if (targetRuntime.scope === "company" && companyId) {
+        paramsList.push(companyId);
+        whereParts.push(`t."company_id" = $${paramsList.length}`);
+      }
+      if (targetRuntime.softDelete) {
+        paramsList.push(targetRuntime.modelId);
+        whereParts.push(
+          `NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${paramsList.length} AND _ra."record_id" = t."id")`,
+        );
+      }
+      const res = await trx.executeQuery<Record<string, unknown>>(
+        CompiledQuery.raw(
+          `SELECT j."source_id" AS "_sm_source_id", ${targetCols} FROM ${junctionRef} j INNER JOIN ${targetRef} t ON t."id" = j."target_id" WHERE ${whereParts.join(" AND ")} ORDER BY t."id" ASC`,
+          paramsList,
+        ),
+      );
+      const grouped = new Map<string, DataRecord[]>();
+      for (const row of res.rows) {
+        const sourceId = row._sm_source_id;
+        if (typeof sourceId !== "string") continue;
+        const bucket = grouped.get(sourceId) ?? [];
+        if (bucket.length < MAX_HYDRATED_CHILDREN) {
+          bucket.push(serializeRow(row, targetRuntime));
+          grouped.set(sourceId, bucket);
+        }
+      }
+      for (const rec of records) {
+        rec[field.apiName] = grouped.get(rec.id) ?? [];
+      }
+    }
+  }
+}

@@ -2550,3 +2550,20 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`688` passed in `91` files).
   - `pnpm --filter web exec playwright test e2e/m22.dynamic-relations.spec.ts --repeat-each=2 --workers=1` (`8 passed (34.9s)`).
 - **Deferred:** None.
+
+## M23 — Fluent ORM SDK v3 (`env.<app>.<model>`) (2026-12-13)
+
+- **Built:**
+  - **Shared Contracts (`packages/shared/src/scripting.ts`):** Exported `ORM_MAX_INCLUDE_FIELDS = 5`, `ORM_OPERATORS`, `OrmOperator`, `OrmOperatorMap`, `OrmWhereFilter`, and `OrmScheduleActivityInput`.
+  - **QuickJS Sandbox & Compiler (`apps/server/src/scripting/{compiler,worker}.ts`):** Added `env` argument to `__sm_script_entry` and injected frozen `env` Proxy + immutable `OrmQueryBuilder` + `OrmModelHandle` (`env.<app>.<model>`, `env.current.<model>`, `env.model(name)`) with shorthand filter compiler (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `contains`, `startsWith`, `isNull`, `Decimal`-safe), `.where()`, `.orWhere()`, `.include()`, `.orderBy()`, `.limit()`, `.offset()`, `.select()`, `.all()`, `.first()`, `.find()`, `.findMany()`, `.count()`, `.exists()`, `.sum()`, `.avg()`, `.min()`, `.max()`, `.updateWhere()`, `.create()`, `.update()`, `.delete()`, `.upsert()`, `.logNote()`, `.scheduleActivity()`, `.transition()`, while keeping `db.*` 100% backward compatible.
+  - **Server Host Bridge, Relations & Typegen (`apps/server/src/`):** Added `hydrateOrmIncludes` in `data/relations.ts` (zero N+1 batched M2O/O2M/M2M hydration capped at `ORM_MAX_INCLUDE_FIELDS = 5` and `MAX_HYDRATED_CHILDREN = 200` with target `read` permission, company scope, and RLS), `WorkflowExecutor.executeTransitionInTrx` in `workflows/executor.ts`, `RESET ROLE` restoration for nested `withCompanyDbContext` inside outer owner transactions in `db/rls.ts`, `orm.{upsert,logNote,scheduleActivity,transition}` handlers in `scripting/sdk-handlers.ts`, and `declare const env: EnvApi;` with per-app/per-model `OrmModelHandle<Model_*>` and `EnvCurrentApi` in `scripting/typegen.ts`.
+  - **Frontend Script Editor (`apps/web/src/`):** Added `ORM_SNIPPET_KINDS`, `buildOrmSnippet`, and `appendSnippetToSource` in `features/builder/scripts/script-editor-helpers.ts`, quick-insert `env` snippet selector & Insert button in `routes/builder-script-editor.tsx`, and 100% EN/AR i18n parity (`builder.scripts.editor.snippets.*` in `en.json` and `ar.json`).
+  - **Gate Tests & Registry:** Updated `scripts/verify-gate.mjs` (`D: 1..152`, `V: 1..166`, `M: 1..128` → `935` scenarios); added `apps/server/test/m23.fluent-orm.gate.test.ts` (`D145`–`D152`), `apps/web/src/test/m23.gate.test.tsx` (`V163`–`V166`), and `apps/web/e2e/m23.fluent-orm.spec.ts` (`M125`–`M128` + EN LTR / AR RTL `@axe-core/playwright` WCAG AA).
+- **Verified:**
+  - `pnpm format && pnpm format:check`
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`935/935` scenarios, `0` violations)
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file)
+  - `TZ=Pacific/Auckland pnpm --filter web test` (`178` passed in `42` files)
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`696` passed in `92` files)
+  - `pnpm --filter web exec playwright test e2e/m23.fluent-orm.spec.ts --repeat-each=2 --workers=1` (`8` passed)
+- **Deferred:** None.

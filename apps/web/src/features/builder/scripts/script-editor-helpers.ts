@@ -136,3 +136,48 @@ export const MONACO_TS_DIAGNOSTICS_OPTIONS = {
   // Scripts are wrapped inside __sm_script_entry(...) at compile time.
   diagnosticCodesToIgnore: [1108],
 } as const;
+
+export const ORM_SNIPPET_KINDS = [
+  "query",
+  "include",
+  "create",
+  "upsert",
+  "logNote",
+  "scheduleActivity",
+  "transition",
+] as const;
+
+export type OrmSnippetKind = (typeof ORM_SNIPPET_KINDS)[number];
+
+export function buildOrmSnippet(
+  kind: OrmSnippetKind,
+  appApiName: string,
+  modelApiName?: string,
+): string {
+  const app = appApiName || "my_app";
+  const model = modelApiName || "my_model";
+  const target = `env.${app}.${model}`;
+  const currentTarget = `env.current.${model}`;
+
+  switch (kind) {
+    case "query":
+      return `const rows = ${target}.where({ /* status: "open" */ }).orderBy("created_at", "desc").limit(20).all();`;
+    case "include":
+      return `const item = ${target}.include("/* relation_field */").find(ctx.record.id);`;
+    case "create":
+      return `const created = ${target}.create({ /* name: "New item" */ });`;
+    case "upsert":
+      return `const upserted = ${target}.upsert({ /* code: "KEY-01" */ }, { /* name: "Updated" */ });`;
+    case "logNote":
+      return `${currentTarget}.logNote(ctx.record.id, "Automated note");`;
+    case "scheduleActivity":
+      return `${currentTarget}.scheduleActivity(ctx.record.id, { type: "todo", summary: "Follow up", dueDays: 2 });`;
+    case "transition":
+      return `${currentTarget}.transition(ctx.record.id, "confirm");`;
+  }
+}
+
+export function appendSnippetToSource(sourceTs: string, snippet: string): string {
+  const trimmed = sourceTs.trimEnd();
+  return trimmed.length === 0 ? snippet : `${trimmed}\n${snippet}`;
+}

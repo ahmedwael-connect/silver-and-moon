@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { UiEffectSchema } from "./actions.js";
-import { FilterNodeSchema } from "./data.js";
+import { type FilterNode, FilterNodeSchema } from "./data.js";
 import { ApiNameSchema } from "./metadata.js";
 
 export const SCRIPT_TRIGGERS = [
@@ -243,3 +243,46 @@ export const AddAppHttpAllowlistInputSchema = z.object({
   description: z.string().trim().max(240).nullable().optional(),
 });
 export type AddAppHttpAllowlistInput = z.infer<typeof AddAppHttpAllowlistInputSchema>;
+
+export const ORM_MAX_INCLUDE_FIELDS = 5;
+
+export const ORM_OPERATORS = [
+  "eq",
+  "neq",
+  "gt",
+  "gte",
+  "lt",
+  "lte",
+  "in",
+  "notIn",
+  "contains",
+  "startsWith",
+  "isNull",
+] as const;
+
+export type OrmOperator = (typeof ORM_OPERATORS)[number];
+
+export interface OrmOperatorMap {
+  eq?: unknown;
+  neq?: unknown;
+  gt?: unknown;
+  gte?: unknown;
+  lt?: unknown;
+  lte?: unknown;
+  in?: unknown[];
+  notIn?: unknown[];
+  contains?: string;
+  startsWith?: string;
+  isNull?: boolean;
+}
+
+export type OrmWhereFilter = FilterNode | Record<string, unknown>;
+
+export interface OrmScheduleActivityInput {
+  type: string;
+  summary: string;
+  note?: string;
+  dueDays?: number;
+  dueDate?: string;
+  assignedTo?: string;
+}

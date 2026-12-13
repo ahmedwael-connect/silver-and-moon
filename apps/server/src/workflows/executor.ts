@@ -15,6 +15,7 @@ import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import { assertValidUuid, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
+import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
 import {
   DEFAULT_MAX_DB_CALLS,
@@ -111,6 +112,27 @@ export class WorkflowExecutor {
   async executeTransition(
     params: ExecuteWorkflowTransitionParams,
   ): Promise<WorkflowTransitionExecuteResponse> {
+    const budget: HookBudget = {
+      hookCount: 0,
+      logs: [],
+    };
+
+    try {
+      return await this.db
+        .transaction()
+        .execute((trx) => this.executeTransitionInTrx(trx, params, budget, 0));
+    } finally {
+      await this.flushLogs(budget.logs);
+    }
+  }
+
+  async executeTransitionInTrx(
+    trx: DbExecutor,
+    params: ExecuteWorkflowTransitionParams,
+    budget: HookBudget,
+    depth = 0,
+    options?: { skipConfirm?: boolean; dispatcher?: ScriptDispatcher },
+  ): Promise<WorkflowTransitionExecuteResponse> {
     const {
       appApiName,
       modelApiName,
@@ -125,13 +147,13 @@ export class WorkflowExecutor {
 
     assertValidUuid(recordId);
 
-    const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
+    const runtime = await this.cache.resolveByApiName(trx, appApiName, modelApiName);
     if (!runtime) {
       throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
     }
 
-    const outerPermissions = new PermissionService(this.db);
-    await outerPermissions.assertPermission(actor, runtime.modelId, "update");
+    const trxPermissions = new PermissionService(trx);
+    await trxPermissions.assertPermission(actor, runtime.modelId, "update");
 
     if (runtime.scope === "company" && !companyId) {
       throw new DataError(
@@ -179,192 +201,194 @@ export class WorkflowExecutor {
       );
     }
 
-    const budget: HookBudget = {
-      hookCount: 0,
-      logs: [],
-    };
+    const recordService = new RecordService(trx, this.cache, this.logError);
+    const beforeRecord = await recordService.lockRecordForWorkflow(
+      trx,
+      runtime,
+      recordId,
+      companyId,
+      ifMatch,
+    );
 
-    try {
-      return await this.db.transaction().execute(async (trx) => {
-        const recordService = new RecordService(trx, this.cache, this.logError);
-        const beforeRecord = await recordService.lockRecordForWorkflow(
-          trx,
-          runtime,
-          recordId,
-          companyId,
-          ifMatch,
-        );
-
-        const currentState = String(beforeRecord[workflow.fieldApiName] ?? "");
-        if (!transition.fromStates.includes(currentState)) {
-          throw new WorkflowError(
-            "INVALID_WORKFLOW_TRANSITION",
-            `Transition "${transitionName}" is not allowed from state "${currentState}"`,
-            409,
-          );
-        }
-
-        if (transition.guardExpr) {
-          const ast = parseExpression(transition.guardExpr);
-          const guardResult = evaluateExpression(ast, beforeRecord);
-          if (guardResult !== true) {
-            throw new WorkflowError(
-              "WORKFLOW_GUARD_FAILED",
-              `Transition "${transitionName}" guard condition failed`,
-              409,
-            );
-          }
-        }
-
-        if (transition.confirmTitle && transition.confirmMessage && !input.confirmed) {
-          return {
-            record: beforeRecord,
-            uiEffects: [
-              {
-                type: "confirm",
-                title: transition.confirmTitle,
-                message: transition.confirmMessage,
-              },
-            ],
-          };
-        }
-
-        let uiEffects: UiEffect[] = [];
-
-        if (transition.scriptId) {
-          const script = await trx
-            .selectFrom("_sys_scripts")
-            .select(["id", "name", "revision", "trigger", "compiled_js"])
-            .where("id", "=", transition.scriptId)
-            .executeTakeFirst();
-
-          if (!script) {
-            throw new WorkflowError(
-              "SCRIPT_NOT_FOUND",
-              `Script "${transition.scriptId}" not found`,
-              404,
-            );
-          }
-
-          const retrievedSecrets = new Set<string>();
-          const trxPermissions = new PermissionService(trx);
-          const hostHandlers = createSdkHostHandlers({
-            trx,
-            cache: this.cache,
-            permissions: trxPermissions,
-            dispatcher: this.dispatcher,
-            actor,
-            companyId,
-            correlationId,
-            depth: 0,
-            budget,
-            maxDbCalls: DEFAULT_MAX_DB_CALLS,
-            appId: runtime.appId,
-            trigger: "action",
-            dryRun: false,
-            ...(this.secretsService ? { secretsService: this.secretsService } : {}),
-            ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
-            onSecretRetrieved: (val) => retrievedSecrets.add(val),
-            ...(this.logError ? { logError: this.logError } : {}),
-          });
-
-          const runRes = await runSandboxedScript({
-            compiledJs: script.compiled_js,
-            ctx: {
-              app: appApiName,
-              model: modelApiName,
-              trigger: "action",
-              action: transition.name,
-              record: beforeRecord,
-              confirmed: Boolean(input.confirmed),
-              payload: {},
-              user: {
-                id: actor.id,
-                roles: actor.roles,
-              },
-              companyId,
-            },
-            hostHandlers,
-          });
-
-          const secretList = Array.from(retrievedSecrets);
-          const cleanLogs = scrubScriptLogs(runRes.logs, secretList);
-          const cleanErrorMessage =
-            runRes.errorMessage !== null ? scrubSecrets(runRes.errorMessage, secretList) : null;
-
-          budget.logs.push({
-            scriptId: script.id,
-            scriptName: script.name,
-            revision: script.revision,
-            trigger: script.trigger,
-            status: runRes.status,
-            durationMs: runRes.durationMs,
-            userId: actor.id,
-            companyId,
-            correlationId,
-            errorCode: runRes.errorCode,
-            errorMessage: cleanErrorMessage,
-            logs: cleanLogs,
-          });
-
-          if (runRes.status !== "ok") {
-            const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
-            const message = runRes.errorMessage ?? "Workflow transition script failed";
-            const statusCode = resolveTransitionScriptStatusCode(code, runRes.errorStatusCode);
-            const details: ErrorDetail[] | undefined = runRes.fieldErrors;
-            throw new ScriptError(code, message, statusCode, details);
-          }
-
-          uiEffects = runRes.uiEffects ?? [];
-        }
-
-        await recordService.applyWorkflowStateUpdate(
-          trx,
-          runtime,
-          recordId,
-          wfField,
-          transition.toState,
-          actor.id,
-          companyId,
-          beforeRecord,
-        );
-
-        const trxPermissions = new PermissionService(trx);
-        const queries = new QueryService(trx, this.cache, this.logError);
-        const finalRecord: DataRecord = await queries.getRecord(
-          appApiName,
-          modelApiName,
-          recordId,
-          {},
-          (targetModelId) => trxPermissions.assertPermission(actor, targetModelId, "read"),
-          runtime,
-          companyId,
-        );
-
-        await enqueueMatchingWebhooks(trx, {
-          appId: runtime.appId,
-          modelId: runtime.modelId,
-          appApiName,
-          modelApiName,
-          event: "workflow.transitioned",
-          recordId,
-          companyId: runtime.scope === "company" ? companyId : null,
-          record: finalRecord,
-          previous: beforeRecord,
-          transition: {
-            name: transitionName,
-            from: currentState,
-            to: transition.toState,
-          },
-        });
-
-        return {
-          record: finalRecord,
-          uiEffects,
-        };
-      });
-    } finally {
-      await this.flushLogs(budget.logs);
+    const currentState = String(beforeRecord[workflow.fieldApiName] ?? "");
+    if (!transition.fromStates.includes(currentState)) {
+      throw new WorkflowError(
+        "INVALID_WORKFLOW_TRANSITION",
+        `Transition "${transitionName}" is not allowed from state "${currentState}"`,
+        409,
+      );
     }
+
+    if (transition.guardExpr) {
+      const ast = parseExpression(transition.guardExpr);
+      const guardResult = evaluateExpression(ast, beforeRecord);
+      if (guardResult !== true) {
+        throw new WorkflowError(
+          "WORKFLOW_GUARD_FAILED",
+          `Transition "${transitionName}" guard condition failed`,
+          409,
+        );
+      }
+    }
+
+    if (
+      !options?.skipConfirm &&
+      transition.confirmTitle &&
+      transition.confirmMessage &&
+      !input.confirmed
+    ) {
+      return {
+        record: beforeRecord,
+        uiEffects: [
+          {
+            type: "confirm",
+            title: transition.confirmTitle,
+            message: transition.confirmMessage,
+          },
+        ],
+      };
+    }
+
+    let uiEffects: UiEffect[] = [];
+    const activeDispatcher = options?.dispatcher ?? this.dispatcher;
+
+    if (transition.scriptId) {
+      budget.hookCount += 1;
+      if (budget.hookCount > 20) {
+        throw new ScriptError(
+          "SCRIPT_HOOK_BUDGET_EXCEEDED",
+          "Request exceeded maximum of 20 script hooks",
+          400,
+        );
+      }
+
+      const script = await trx
+        .selectFrom("_sys_scripts")
+        .select(["id", "name", "revision", "trigger", "compiled_js"])
+        .where("id", "=", transition.scriptId)
+        .executeTakeFirst();
+
+      if (!script) {
+        throw new WorkflowError(
+          "SCRIPT_NOT_FOUND",
+          `Script "${transition.scriptId}" not found`,
+          404,
+        );
+      }
+
+      const retrievedSecrets = new Set<string>();
+      const hostHandlers = createSdkHostHandlers({
+        trx,
+        cache: this.cache,
+        permissions: trxPermissions,
+        dispatcher: activeDispatcher,
+        actor,
+        companyId,
+        correlationId,
+        depth: depth + 1,
+        budget,
+        maxDbCalls: DEFAULT_MAX_DB_CALLS,
+        appId: runtime.appId,
+        trigger: "action",
+        dryRun: false,
+        ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+        ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+        onSecretRetrieved: (val) => retrievedSecrets.add(val),
+        ...(this.logError ? { logError: this.logError } : {}),
+      });
+
+      const runRes = await runSandboxedScript({
+        compiledJs: script.compiled_js,
+        ctx: {
+          app: appApiName,
+          model: modelApiName,
+          trigger: "action",
+          action: transition.name,
+          record: beforeRecord,
+          confirmed: Boolean(input.confirmed),
+          payload: {},
+          user: {
+            id: actor.id,
+            roles: actor.roles,
+          },
+          companyId,
+        },
+        hostHandlers,
+      });
+
+      const secretList = Array.from(retrievedSecrets);
+      const cleanLogs = scrubScriptLogs(runRes.logs, secretList);
+      const cleanErrorMessage =
+        runRes.errorMessage !== null ? scrubSecrets(runRes.errorMessage, secretList) : null;
+
+      budget.logs.push({
+        scriptId: script.id,
+        scriptName: script.name,
+        revision: script.revision,
+        trigger: script.trigger,
+        status: runRes.status,
+        durationMs: runRes.durationMs,
+        userId: actor.id,
+        companyId,
+        correlationId,
+        errorCode: runRes.errorCode,
+        errorMessage: cleanErrorMessage,
+        logs: cleanLogs,
+      });
+
+      if (runRes.status !== "ok") {
+        const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
+        const message = runRes.errorMessage ?? "Workflow transition script failed";
+        const statusCode = resolveTransitionScriptStatusCode(code, runRes.errorStatusCode);
+        const details: ErrorDetail[] | undefined = runRes.fieldErrors;
+        throw new ScriptError(code, message, statusCode, details);
+      }
+
+      uiEffects = runRes.uiEffects ?? [];
+    }
+
+    await recordService.applyWorkflowStateUpdate(
+      trx,
+      runtime,
+      recordId,
+      wfField,
+      transition.toState,
+      actor.id,
+      companyId,
+      beforeRecord,
+    );
+
+    const queries = new QueryService(trx, this.cache, this.logError);
+    const finalRecord: DataRecord = await queries.getRecord(
+      appApiName,
+      modelApiName,
+      recordId,
+      {},
+      (targetModelId) => trxPermissions.assertPermission(actor, targetModelId, "read"),
+      runtime,
+      companyId,
+    );
+
+    await enqueueMatchingWebhooks(trx, {
+      appId: runtime.appId,
+      modelId: runtime.modelId,
+      appApiName,
+      modelApiName,
+      event: "workflow.transitioned",
+      recordId,
+      companyId: runtime.scope === "company" ? companyId : null,
+      record: finalRecord,
+      previous: beforeRecord,
+      transition: {
+        name: transitionName,
+        from: currentState,
+        to: transition.toState,
+      },
+    });
+
+    return {
+      record: finalRecord,
+      uiEffects,
+    };
   }
 }

@@ -5,12 +5,16 @@ import type {
   ListDataResponse,
   ScriptTrigger,
 } from "@erp/shared";
+import { ORM_MAX_INCLUDE_FIELDS, calendarAddDays, calendarTodayUtc } from "@erp/shared";
 import type { Kysely } from "kysely";
+import { ChatterError } from "../chatter/errors.js";
+import { ChatterService } from "../chatter/service.js";
 import { AggregateService } from "../data/aggregate.js";
 import { DataError } from "../data/errors.js";
 import type { DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
-import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
+import { hydrateOrmIncludes } from "../data/relations.js";
+import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "../data/runtime.js";
 import type { Database, DbClient } from "../db/client.js";
 import { assertSafeWebhookUrl } from "../integrations/ssrf.js";
 import { JobService } from "../jobs/service.js";
@@ -18,6 +22,7 @@ import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueEmailJob, sendInAppNotification } from "../notifications/service.js";
 import { SequenceService } from "../sequences/service.js";
 import { AppSettingsService } from "../settings/service.js";
+import { WorkflowExecutor } from "../workflows/executor.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
 import type { HostBridgeHandler } from "./runner.js";
@@ -217,6 +222,33 @@ export function createSdkHostHandlers(
   const aggregateService = new AggregateService(trx as DbClient);
   let dbCallCount = 0;
   let httpCallCount = 0;
+  let cachedCurrentAppApiName: string | null = null;
+
+  async function resolveAppApiName(rawApp: string): Promise<string> {
+    if (rawApp !== "__current__") {
+      return rawApp;
+    }
+    if (cachedCurrentAppApiName !== null) {
+      return cachedCurrentAppApiName;
+    }
+    if (!appId) {
+      throw new ScriptError(
+        "INVALID_INPUT",
+        "env.current / env.model() requires an app context",
+        400,
+      );
+    }
+    const row = await trx
+      .selectFrom("_sys_apps")
+      .select("api_name")
+      .where("id", "=", appId)
+      .executeTakeFirst();
+    if (!row) {
+      throw new DataError("MODEL_NOT_FOUND", `App "${appId}" not found`);
+    }
+    cachedCurrentAppApiName = row.api_name;
+    return row.api_name;
+  }
 
   function recordDbCall(): void {
     dbCallCount += 1;
@@ -234,9 +266,10 @@ export function createSdkHostHandlers(
     modelApiName: string,
     action: DataAction,
   ): Promise<ModelRuntime> {
-    const runtime = await cache.resolveByApiName(trx, appApiName, modelApiName);
+    const effectiveApp = await resolveAppApiName(appApiName);
+    const runtime = await cache.resolveByApiName(trx, effectiveApp, modelApiName);
     if (!runtime) {
-      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+      throw new DataError("MODEL_NOT_FOUND", `Model "${effectiveApp}.${modelApiName}" not found`);
     }
     await permissions.assertPermission(actor, runtime.modelId, action);
     if (runtime.scope === "company" && !companyId) {
@@ -246,6 +279,90 @@ export function createSdkHostHandlers(
       );
     }
     return runtime;
+  }
+
+  function parseIncludeFields(runtime: ModelRuntime, rawInclude: unknown): RuntimeField[] {
+    if (rawInclude === undefined || rawInclude === null) {
+      return [];
+    }
+    if (!Array.isArray(rawInclude)) {
+      throw new ScriptError(
+        "INVALID_INPUT",
+        "include must be an array of relation field names",
+        400,
+      );
+    }
+    const uniqueNames: string[] = [];
+    const seen = new Set<string>();
+    for (const item of rawInclude) {
+      const name = asNonEmptyString(item, "include[]");
+      if (!seen.has(name)) {
+        seen.add(name);
+        uniqueNames.push(name);
+      }
+    }
+    if (uniqueNames.length > ORM_MAX_INCLUDE_FIELDS) {
+      throw new ScriptError(
+        "INVALID_INPUT",
+        `include accepts at most ${ORM_MAX_INCLUDE_FIELDS} relation fields`,
+        400,
+      );
+    }
+    const resolved: RuntimeField[] = [];
+    for (const name of uniqueNames) {
+      const field = runtime.fieldsByApiName.get(name);
+      if (
+        !field ||
+        !field.relation ||
+        (field.type !== "many_to_one" &&
+          field.type !== "one_to_many" &&
+          field.type !== "many_to_many")
+      ) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `Field "${name}" is not a relation field on "${runtime.modelApiName}"`,
+          400,
+        );
+      }
+      resolved.push(field);
+    }
+    return resolved;
+  }
+
+  async function authorizeAndSplitIncludes(
+    runtime: ModelRuntime,
+    rawInclude: unknown,
+  ): Promise<{ m2oNames: string[]; nonPhysicalIncludes: RuntimeField[] }> {
+    const includeFields = parseIncludeFields(runtime, rawInclude);
+    const m2oNames: string[] = [];
+    const nonPhysicalIncludes: RuntimeField[] = [];
+    for (const field of includeFields) {
+      if (!field.relation) continue;
+      await permissions.assertPermission(actor, field.relation.targetModelId, "read");
+      if (field.type === "many_to_one") {
+        m2oNames.push(field.apiName);
+      } else {
+        nonPhysicalIncludes.push(field);
+      }
+    }
+    return { m2oNames, nonPhysicalIncludes };
+  }
+
+  async function hydrateIncludedRelations(
+    runtime: ModelRuntime,
+    records: DataRecord[],
+    nonPhysicalIncludes: readonly RuntimeField[],
+    isSingleGet: boolean,
+  ): Promise<void> {
+    return hydrateOrmIncludes({
+      trx,
+      cache,
+      runtime,
+      records,
+      nonPhysicalIncludes,
+      companyId,
+      isSingleGet,
+    });
   }
 
   const assertExpandRead = (targetModelId: string): Promise<void> =>
@@ -259,7 +376,21 @@ export function createSdkHostHandlers(
       const model = asNonEmptyString(args.model, "model");
       const id = asNonEmptyString(args.id, "id");
       const runtime = await resolveAndAuthorize(app, model, "read");
-      return queries.getRecord(app, model, id, {}, assertExpandRead, runtime, companyId);
+      const { m2oNames, nonPhysicalIncludes } = await authorizeAndSplitIncludes(
+        runtime,
+        args.include,
+      );
+      const record = await queries.getRecord(
+        runtime.appApiName,
+        model,
+        id,
+        m2oNames.length > 0 ? { expand: m2oNames.join(",") } : {},
+        assertExpandRead,
+        runtime,
+        companyId,
+      );
+      await hydrateIncludedRelations(runtime, [record], nonPhysicalIncludes, true);
+      return record;
     },
 
     "db.getMany": async (rawArgs: unknown): Promise<DataRecord[]> => {
@@ -279,20 +410,26 @@ export function createSdkHostHandlers(
       }
       const uniqueIds = Array.from(new Set(args.ids.map((v) => asNonEmptyString(v, "ids[]"))));
       const runtime = await resolveAndAuthorize(app, model, "read");
+      const { m2oNames, nonPhysicalIncludes } = await authorizeAndSplitIncludes(
+        runtime,
+        args.include,
+      );
       if (uniqueIds.length === 0) {
         return [];
       }
       const res = await queries.listRecords(
-        app,
+        runtime.appApiName,
         model,
         {
           filter: JSON.stringify({ field: "id", op: "in", value: uniqueIds }),
           limit: uniqueIds.length,
+          ...(m2oNames.length > 0 ? { expand: m2oNames.join(",") } : {}),
         },
         assertExpandRead,
         runtime,
         companyId,
       );
+      await hydrateIncludedRelations(runtime, res.data, nonPhysicalIncludes, false);
       return res.data;
     },
 
@@ -302,8 +439,29 @@ export function createSdkHostHandlers(
       const app = asNonEmptyString(args.app, "app");
       const model = asNonEmptyString(args.model, "model");
       const runtime = await resolveAndAuthorize(app, model, "read");
+      const rawInclude =
+        args.include ??
+        (typeof args.options === "object" && args.options !== null
+          ? (args.options as Record<string, unknown>).include
+          : undefined);
+      const { m2oNames, nonPhysicalIncludes } = await authorizeAndSplitIncludes(
+        runtime,
+        rawInclude,
+      );
       const query = normalizeListQuery(args.options);
-      return queries.listRecords(app, model, query, assertExpandRead, runtime, companyId);
+      if (m2oNames.length > 0) {
+        query.expand = m2oNames.join(",");
+      }
+      const res = await queries.listRecords(
+        runtime.appApiName,
+        model,
+        query,
+        assertExpandRead,
+        runtime,
+        companyId,
+      );
+      await hydrateIncludedRelations(runtime, res.data, nonPhysicalIncludes, false);
+      return res;
     },
 
     "db.create": async (rawArgs: unknown): Promise<DataRecord> => {
@@ -312,10 +470,10 @@ export function createSdkHostHandlers(
       const args = asRecordObject(rawArgs);
       const app = asNonEmptyString(args.app, "app");
       const model = asNonEmptyString(args.model, "model");
-      await resolveAndAuthorize(app, model, "create");
+      const runtime = await resolveAndAuthorize(app, model, "create");
       return dispatcher.createRecordWithHooks({
         trx,
-        appApiName: app,
+        appApiName: runtime.appApiName,
         modelApiName: model,
         body: args.data,
         actor,
@@ -333,10 +491,10 @@ export function createSdkHostHandlers(
       const app = asNonEmptyString(args.app, "app");
       const model = asNonEmptyString(args.model, "model");
       const id = asNonEmptyString(args.id, "id");
-      await resolveAndAuthorize(app, model, "update");
+      const runtime = await resolveAndAuthorize(app, model, "update");
       return dispatcher.updateRecordWithHooks({
         trx,
-        appApiName: app,
+        appApiName: runtime.appApiName,
         modelApiName: model,
         id,
         body: args.data,
@@ -356,10 +514,10 @@ export function createSdkHostHandlers(
       const app = asNonEmptyString(args.app, "app");
       const model = asNonEmptyString(args.model, "model");
       const id = asNonEmptyString(args.id, "id");
-      await resolveAndAuthorize(app, model, "delete");
+      const runtime = await resolveAndAuthorize(app, model, "delete");
       await dispatcher.deleteRecordWithHooks({
         trx,
-        appApiName: app,
+        appApiName: runtime.appApiName,
         modelApiName: model,
         id,
         actor,
@@ -383,7 +541,7 @@ export function createSdkHostHandlers(
         query.filter = typeof args.filter === "string" ? args.filter : JSON.stringify(args.filter);
       }
       const res = await queries.listRecords(
-        app,
+        runtime.appApiName,
         model,
         query,
         assertExpandRead,
@@ -418,14 +576,14 @@ export function createSdkHostHandlers(
           400,
         );
       }
-      await resolveAndAuthorize(app, model, "update");
+      const runtime = await resolveAndAuthorize(app, model, "update");
       const results: DataRecord[] = [];
       for (const item of args.updates) {
         const entry = asRecordObject(item);
         const id = asNonEmptyString(entry.id, "updates[].id");
         const updated = await dispatcher.updateRecordWithHooks({
           trx,
-          appApiName: app,
+          appApiName: runtime.appApiName,
           modelApiName: model,
           id,
           body: entry.data,
@@ -465,7 +623,7 @@ export function createSdkHostHandlers(
         filter: mergedFilter,
       });
       const res = await queries.listRecords(
-        app,
+        runtime.appApiName,
         model,
         query,
         assertExpandRead,
@@ -473,6 +631,172 @@ export function createSdkHostHandlers(
         companyId,
       );
       return res.data;
+    },
+
+    "orm.upsert": async (rawArgs: unknown): Promise<DataRecord> => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const match = asRecordObject(args.match);
+      const data = asRecordObject(args.data);
+      const matchEntries = Object.entries(match);
+      if (matchEntries.length === 0) {
+        throw new ScriptError("INVALID_INPUT", "upsert() requires at least one match field", 400);
+      }
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const clauses = matchEntries.map(([field, value]) =>
+        value === null ? { field, op: "isnull", value: true } : { field, op: "eq", value },
+      );
+      const filterNode = clauses.length === 1 ? clauses[0] : { and: clauses };
+      const found = await queries.listRecords(
+        runtime.appApiName,
+        model,
+        { filter: JSON.stringify(filterNode), limit: 2 },
+        assertExpandRead,
+        runtime,
+        companyId,
+      );
+      if (found.data.length > 1) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `upsert() match criteria matched ${found.data.length} records; expected at most 1`,
+          409,
+        );
+      }
+      const existing = found.data[0];
+      if (existing) {
+        await permissions.assertPermission(actor, runtime.modelId, "update");
+        return dispatcher.updateRecordWithHooks({
+          trx,
+          appApiName: runtime.appApiName,
+          modelApiName: model,
+          id: existing.id,
+          body: data,
+          actor,
+          companyId,
+          ifMatch: null,
+          correlationId,
+          depth: depth + 1,
+          budget,
+        });
+      }
+      await permissions.assertPermission(actor, runtime.modelId, "create");
+      return dispatcher.createRecordWithHooks({
+        trx,
+        appApiName: runtime.appApiName,
+        modelApiName: model,
+        body: { ...match, ...data },
+        actor,
+        companyId,
+        correlationId,
+        depth: depth + 1,
+        budget,
+      });
+    },
+
+    "orm.logNote": async (rawArgs: unknown) => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const id = asNonEmptyString(args.id, "id");
+      const body = asNonEmptyString(args.body, "body");
+      const effectiveApp = await resolveAppApiName(app);
+      const chatter = new ChatterService({
+        db: trx as DbClient,
+        cache,
+        ...(logError ? { logError } : {}),
+      });
+      return chatter.createChatterNote(effectiveApp, model, id, { body }, actor, companyId);
+    },
+
+    "orm.scheduleActivity": async (rawArgs: unknown) => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const id = asNonEmptyString(args.id, "id");
+      const inputObj = asRecordObject(args.input);
+      const type = asNonEmptyString(inputObj.type, "type");
+      const summary = asNonEmptyString(inputObj.summary, "summary");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const chatter = new ChatterService({
+        db: trx as DbClient,
+        cache,
+        ...(logError ? { logError } : {}),
+      });
+      const types = await chatter.listActivityTypes(runtime.modelId);
+      const matchedType = types.find(
+        (t) => t.enabled && (t.name === type || t.id === type || t.id === `default:${type}`),
+      );
+      if (!matchedType) {
+        throw new ChatterError("ACTIVITY_TYPE_NOT_FOUND", `Activity type "${type}" not found`, 404);
+      }
+      const dueDate =
+        typeof inputObj.dueDate === "string" && inputObj.dueDate.length > 0
+          ? inputObj.dueDate
+          : calendarAddDays(
+              calendarTodayUtc(),
+              typeof inputObj.dueDays === "number" && Number.isFinite(inputObj.dueDays)
+                ? Math.trunc(inputObj.dueDays)
+                : matchedType.defaultDueDays,
+            );
+      return chatter.createRecordActivity(
+        runtime.appApiName,
+        model,
+        id,
+        {
+          activityTypeId: matchedType.id,
+          summary,
+          ...(typeof inputObj.note === "string" ? { note: inputObj.note } : {}),
+          dueDate,
+          ...(typeof inputObj.assignedTo === "string" && inputObj.assignedTo.length > 0
+            ? { assignedTo: inputObj.assignedTo }
+            : {}),
+        },
+        actor,
+        companyId,
+      );
+    },
+
+    "orm.transition": async (rawArgs: unknown): Promise<DataRecord> => {
+      assertWritable();
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const app = asNonEmptyString(args.app, "app");
+      const model = asNonEmptyString(args.model, "model");
+      const id = asNonEmptyString(args.id, "id");
+      const transitionName = asNonEmptyString(args.transitionName, "transitionName");
+      const effectiveApp = await resolveAppApiName(app);
+      const workflowExecutor = new WorkflowExecutor(
+        trx as DbClient,
+        cache,
+        logError,
+        secretsService,
+        httpFetchTransport,
+      );
+      const res = await workflowExecutor.executeTransitionInTrx(
+        trx,
+        {
+          appApiName: effectiveApp,
+          modelApiName: model,
+          recordId: id,
+          transitionName,
+          input: { confirmed: true },
+          actor,
+          companyId,
+          ifMatch: null,
+          correlationId,
+        },
+        budget,
+        depth,
+        { skipConfirm: true, dispatcher },
+      );
+      return res.record;
     },
 
     "seq.next": async (rawArgs) => {

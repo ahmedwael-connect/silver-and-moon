@@ -29,7 +29,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  appendSnippetToSource,
+  buildOrmSnippet,
   isScriptDirty,
+  ORM_SNIPPET_KINDS,
+  type OrmSnippetKind,
   parseWatchFieldsInput,
 } from "@/features/builder/scripts/script-editor-helpers";
 import { ScriptLogsPanel } from "@/features/builder/scripts/ScriptLogsPanel";
@@ -97,6 +101,7 @@ export function BuilderScriptEditorPage(): ReactElement {
   const [saveError, setSaveError] = useState<{ code: string; message: string } | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [selectedSnippet, setSelectedSnippet] = useState<"" | OrmSnippetKind>("");
   const [activeTab, setActiveTab] = useState<EditorTab>("test");
 
   useEffect(() => {
@@ -382,8 +387,50 @@ export function BuilderScriptEditorPage(): ReactElement {
       )}
 
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
           <CardTitle className="text-base">{t("builder.scripts.editor.sourceHeading")}</CardTitle>
+          {!isLockedScript && (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label={t("builder.scripts.editor.snippets.label")}
+                data-testid="orm-snippet-select"
+                value={selectedSnippet}
+                onChange={(e) => setSelectedSnippet(e.target.value as "" | OrmSnippetKind)}
+                className="flex h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="">{t("builder.scripts.editor.snippets.placeholder")}</option>
+                {ORM_SNIPPET_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(`builder.scripts.editor.snippets.${kind}`)}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="orm-snippet-insert-btn"
+                disabled={!selectedSnippet}
+                onClick={() => {
+                  if (!selectedSnippet) return;
+                  const snippet = buildOrmSnippet(
+                    selectedSnippet,
+                    appInfo?.apiName ?? "app",
+                    modelInfo?.apiName,
+                  );
+                  setSourceTs((prev) => appendSnippetToSource(prev, snippet));
+                  toast.info(
+                    t("builder.scripts.editor.snippets.insertedToast", {
+                      label: t(`builder.scripts.editor.snippets.${selectedSnippet}`),
+                    }),
+                  );
+                  setSelectedSnippet("");
+                }}
+              >
+                {t("builder.scripts.editor.snippets.insertButton")}
+              </Button>
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           <Suspense

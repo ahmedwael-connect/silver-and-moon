@@ -811,8 +811,409 @@ async function run(): Promise<void> {
     const settingsObj = vm.getProp(privSdkCallRes.value, "settings");
     privSdkCallRes.value.dispose();
 
+    // 5e. Build frozen env Fluent ORM SDK v3 inside QuickJS
+    const envBuilderRes = vm.evalCode(
+      `
+      (function(__hostCall) {
+        "use strict";
+        function callHost(method, args) {
+          try {
+            var raw = __hostCall(method, JSON.stringify(args));
+            return JSON.parse(raw);
+          } catch (err) {
+            var msg = err && typeof err.message === "string" ? err.message : String(err);
+            var prefix = "${HOST_ERR_PREFIX}";
+            var idx = msg.indexOf(prefix);
+            if (idx !== -1) {
+              var jsonStr = msg.slice(idx + prefix.length);
+              var e = new Error(prefix + jsonStr);
+              try {
+                var parsed = JSON.parse(jsonStr);
+                if (parsed && typeof parsed.code === "string") e.code = parsed.code;
+                if (parsed && typeof parsed.statusCode === "number") e.statusCode = parsed.statusCode;
+                if (parsed && Array.isArray(parsed.details)) e.details = parsed.details;
+              } catch (_) {}
+              throw e;
+            }
+            throw err;
+          }
+        }
+
+        var OP_MAP = {
+          eq: "eq",
+          neq: "ne",
+          gt: "gt",
+          gte: "gte",
+          lt: "lt",
+          lte: "lte",
+          in: "in",
+          notIn: "nin",
+          contains: "contains",
+          startsWith: "startswith",
+          isNull: "isnull"
+        };
+
+        function normalizeScalar(v) {
+          if (typeof Decimal !== "undefined" && v instanceof Decimal) {
+            return v.toString();
+          }
+          return v;
+        }
+
+        function compileFilter(input) {
+          if (input === undefined || input === null) {
+            return null;
+          }
+          if (typeof input !== "object" || Array.isArray(input)) {
+            throw new Error("ORM where() expects a filter object");
+          }
+          if (
+            Object.prototype.hasOwnProperty.call(input, "and") ||
+            Object.prototype.hasOwnProperty.call(input, "or") ||
+            Object.prototype.hasOwnProperty.call(input, "not") ||
+            (Object.prototype.hasOwnProperty.call(input, "field") &&
+              Object.prototype.hasOwnProperty.call(input, "op"))
+          ) {
+            return input;
+          }
+          var clauses = [];
+          var keys = Object.keys(input);
+          for (var i = 0; i < keys.length; i += 1) {
+            var field = keys[i];
+            var val = input[field];
+            if (val === undefined) {
+              continue;
+            }
+            if (val === null) {
+              clauses.push({ field: field, op: "isnull", value: true });
+              continue;
+            }
+            if (
+              typeof val === "object" &&
+              !Array.isArray(val) &&
+              !(typeof Decimal !== "undefined" && val instanceof Decimal)
+            ) {
+              var opKeys = Object.keys(val);
+              if (opKeys.length === 0) {
+                throw new Error("Empty operator object for field '" + field + "'");
+              }
+              for (var j = 0; j < opKeys.length; j += 1) {
+                var opKey = opKeys[j];
+                var opVal = val[opKey];
+                if (!Object.prototype.hasOwnProperty.call(OP_MAP, opKey)) {
+                  throw new Error("Unsupported ORM filter operator '" + opKey + "'");
+                }
+                if (opKey === "isNull") {
+                  clauses.push({ field: field, op: "isnull", value: Boolean(opVal) });
+                } else if (opKey === "eq" && opVal === null) {
+                  clauses.push({ field: field, op: "isnull", value: true });
+                } else if (opKey === "neq" && opVal === null) {
+                  clauses.push({ field: field, op: "isnull", value: false });
+                } else if (Array.isArray(opVal)) {
+                  clauses.push({
+                    field: field,
+                    op: OP_MAP[opKey],
+                    value: opVal.map(normalizeScalar)
+                  });
+                } else {
+                  clauses.push({
+                    field: field,
+                    op: OP_MAP[opKey],
+                    value: normalizeScalar(opVal)
+                  });
+                }
+              }
+              continue;
+            }
+            clauses.push({ field: field, op: "eq", value: normalizeScalar(val) });
+          }
+          if (clauses.length === 0) {
+            return null;
+          }
+          return clauses.length === 1 ? clauses[0] : { and: clauses };
+        }
+
+        function cloneState(s) {
+          return {
+            andFilters: s.andFilters.slice(),
+            orFilters: s.orFilters.slice(),
+            includes: s.includes.slice(),
+            sort: s.sort.slice(),
+            limitVal: s.limitVal,
+            offsetVal: s.offsetVal,
+            selectedFields: s.selectedFields ? s.selectedFields.slice() : undefined
+          };
+        }
+
+        function OrmQueryBuilder(app, model, state) {
+          this._app = app;
+          this._model = model;
+          this._state = state || {
+            andFilters: [],
+            orFilters: [],
+            includes: [],
+            sort: [],
+            limitVal: undefined,
+            offsetVal: undefined,
+            selectedFields: undefined
+          };
+        }
+
+        OrmQueryBuilder.prototype._buildFilter = function() {
+          var andNode = null;
+          if (this._state.andFilters.length === 1) {
+            andNode = this._state.andFilters[0];
+          } else if (this._state.andFilters.length > 1) {
+            andNode = { and: this._state.andFilters };
+          }
+          if (this._state.orFilters.length === 0) {
+            return andNode;
+          }
+          var branches = andNode ? [andNode].concat(this._state.orFilters) : this._state.orFilters;
+          return branches.length === 1 ? branches[0] : { or: branches };
+        };
+
+        OrmQueryBuilder.prototype.where = function(filter) {
+          var next = cloneState(this._state);
+          var compiled = compileFilter(filter);
+          if (compiled) next.andFilters.push(compiled);
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.orWhere = function(filter) {
+          var next = cloneState(this._state);
+          var compiled = compileFilter(filter);
+          if (compiled) next.orFilters.push(compiled);
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.include = function() {
+          var next = cloneState(this._state);
+          for (var i = 0; i < arguments.length; i += 1) {
+            var arg = arguments[i];
+            if (Array.isArray(arg)) {
+              for (var j = 0; j < arg.length; j += 1) {
+                next.includes.push(arg[j]);
+              }
+            } else if (arg !== undefined && arg !== null) {
+              next.includes.push(arg);
+            }
+          }
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.orderBy = function(field, dir) {
+          var next = cloneState(this._state);
+          var d = dir === "desc" ? "desc" : "asc";
+          next.sort.push(d === "desc" ? "-" + field : field);
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.limit = function(n) {
+          var next = cloneState(this._state);
+          next.limitVal = n;
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.offset = function(n) {
+          var next = cloneState(this._state);
+          next.offsetVal = n;
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.select = function() {
+          var next = cloneState(this._state);
+          var fields = [];
+          for (var i = 0; i < arguments.length; i += 1) {
+            var arg = arguments[i];
+            if (Array.isArray(arg)) {
+              for (var j = 0; j < arg.length; j += 1) fields.push(arg[j]);
+            } else if (arg !== undefined && arg !== null) {
+              fields.push(arg);
+            }
+          }
+          next.selectedFields = fields;
+          return new OrmQueryBuilder(this._app, this._model, next);
+        };
+
+        OrmQueryBuilder.prototype.all = function() {
+          var opts = {};
+          var filter = this._buildFilter();
+          if (filter) opts.filter = filter;
+          if (this._state.sort.length > 0) opts.sort = this._state.sort;
+          if (this._state.limitVal !== undefined) opts.limit = this._state.limitVal;
+          if (this._state.offsetVal !== undefined) opts.offset = this._state.offsetVal;
+          if (this._state.selectedFields && this._state.selectedFields.length > 0) {
+            opts.fields = this._state.selectedFields;
+          }
+          var args = { app: this._app, model: this._model, options: opts };
+          if (this._state.includes.length > 0) {
+            args.include = this._state.includes;
+          }
+          var res = callHost("db.query", args);
+          return res && Array.isArray(res.data) ? res.data : [];
+        };
+
+        OrmQueryBuilder.prototype.first = function() {
+          var rows = this.limit(1).all();
+          return rows.length > 0 ? rows[0] : null;
+        };
+
+        OrmQueryBuilder.prototype.find = function(id) {
+          var args = { app: this._app, model: this._model, id: id };
+          if (this._state.includes.length > 0) {
+            args.include = this._state.includes;
+          }
+          try {
+            return callHost("db.get", args);
+          } catch (err) {
+            if (err && err.code === "RECORD_NOT_FOUND") {
+              return null;
+            }
+            throw err;
+          }
+        };
+
+        OrmQueryBuilder.prototype.findMany = function(ids) {
+          var args = { app: this._app, model: this._model, ids: ids };
+          if (this._state.includes.length > 0) {
+            args.include = this._state.includes;
+          }
+          return callHost("db.getMany", args);
+        };
+
+        OrmQueryBuilder.prototype.count = function() {
+          return callHost("db.count", {
+            app: this._app,
+            model: this._model,
+            filter: this._buildFilter()
+          });
+        };
+
+        OrmQueryBuilder.prototype.exists = function() {
+          return this.limit(1).select("id").all().length > 0;
+        };
+
+        function runScalarAgg(builder, fn, field) {
+          var opts = {
+            metrics: [{ fn: fn, field: field, alias: "val" }]
+          };
+          var filter = builder._buildFilter();
+          if (filter) opts.filter = filter;
+          var res = callHost("db.aggregate", {
+            app: builder._app,
+            model: builder._model,
+            options: opts
+          });
+          if (!res || !Array.isArray(res.rows) || res.rows.length === 0) {
+            return null;
+          }
+          var val = res.rows[0].val;
+          return val === undefined ? null : val;
+        }
+
+        OrmQueryBuilder.prototype.sum = function(field) {
+          return runScalarAgg(this, "sum", field);
+        };
+
+        OrmQueryBuilder.prototype.avg = function(field) {
+          return runScalarAgg(this, "avg", field);
+        };
+
+        OrmQueryBuilder.prototype.min = function(field) {
+          return runScalarAgg(this, "min", field);
+        };
+
+        OrmQueryBuilder.prototype.max = function(field) {
+          return runScalarAgg(this, "max", field);
+        };
+
+        OrmQueryBuilder.prototype.updateWhere = function(patch) {
+          var rows = this.select("id").all();
+          if (rows.length === 0) {
+            return [];
+          }
+          var updates = [];
+          for (var i = 0; i < rows.length; i += 1) {
+            updates.push({ id: rows[i].id, data: patch });
+          }
+          return callHost("db.bulkUpdate", {
+            app: this._app,
+            model: this._model,
+            updates: updates
+          });
+        };
+
+        function createModelHandle(app, model) {
+          var handle = new OrmQueryBuilder(app, model);
+          handle.create = function(data) {
+            return callHost("db.create", { app: app, model: model, data: data });
+          };
+          handle.update = function(id, data) {
+            return callHost("db.update", { app: app, model: model, id: id, data: data });
+          };
+          handle.delete = function(id) {
+            return callHost("db.delete", { app: app, model: model, id: id });
+          };
+          handle.upsert = function(match, data) {
+            return callHost("orm.upsert", { app: app, model: model, match: match, data: data });
+          };
+          handle.logNote = function(id, body) {
+            return callHost("orm.logNote", { app: app, model: model, id: id, body: body });
+          };
+          handle.scheduleActivity = function(id, input) {
+            return callHost("orm.scheduleActivity", { app: app, model: model, id: id, input: input });
+          };
+          handle.transition = function(id, transitionName) {
+            return callHost("orm.transition", { app: app, model: model, id: id, transitionName: transitionName });
+          };
+          return Object.freeze(handle);
+        }
+
+        function createAppProxy(appName) {
+          return new Proxy({}, {
+            get: function(_target, prop) {
+              if (typeof prop !== "string" || prop === "then") return undefined;
+              return createModelHandle(appName, prop);
+            }
+          });
+        }
+
+        var currentProxy = createAppProxy("__current__");
+        return new Proxy({
+          current: currentProxy,
+          model: function(modelApiName) {
+            return createModelHandle("__current__", modelApiName);
+          }
+        }, {
+          get: function(target, prop) {
+            if (typeof prop !== "string" || prop === "then") return undefined;
+            if (Object.prototype.hasOwnProperty.call(target, prop)) {
+              return target[prop];
+            }
+            return createAppProxy(prop);
+          }
+        });
+      })
+      `,
+      "env-sdk.js",
+    );
+    if (envBuilderRes.error) {
+      const errDump = vm.dump(envBuilderRes.error);
+      envBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize env SDK: ${JSON.stringify(errDump)}`);
+    }
+    const envCallRes = vm.callFunction(envBuilderRes.value, vm.undefined, [hostCallFn]);
+    envBuilderRes.value.dispose();
+    if (envCallRes.error) {
+      const errDump = vm.dump(envCallRes.error);
+      envCallRes.error.dispose();
+      throw new Error(`Failed to construct env SDK: ${JSON.stringify(errDump)}`);
+    }
+    const envObj = envCallRes.value;
+
     // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, env, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -850,6 +1251,7 @@ async function run(): Promise<void> {
       secretsObj,
       httpObj,
       settingsObj,
+      envObj,
       hostCallFn,
     ]);
 
@@ -867,6 +1269,7 @@ async function run(): Promise<void> {
     secretsObj.dispose();
     httpObj.dispose();
     settingsObj.dispose();
+    envObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;
