@@ -1,4 +1,9 @@
-import type { CatalogField, DynamicFieldOverride } from "@erp/shared";
+import {
+  type CatalogField,
+  type DynamicFieldOverride,
+  type FilterNode,
+  FilterNodeSchema,
+} from "@erp/shared";
 
 /**
  * Purely merges incoming dynamic field overrides (e.g. from `on_load` or `field_change`)
@@ -29,12 +34,41 @@ export function applyDynamicOverrideToField(
   if (!override) {
     return field;
   }
-  const nextConfig =
-    override.options !== undefined ? { ...field.config, options: override.options } : field.config;
+  const nextConfig: Record<string, unknown> = { ...field.config };
+  if (override.options !== undefined) {
+    nextConfig.options = override.options;
+  }
+  if (override.domain !== undefined) {
+    nextConfig.dynamicDomain = override.domain;
+  }
   return {
     ...field,
     label: override.label ?? field.label,
     required: override.required ?? field.required,
     config: nextConfig,
   };
+}
+
+/**
+ * Reads a dynamic `FilterNode` domain attached to a field config via `applyDynamicOverrideToField`.
+ */
+export function getDynamicDomainFromField(field: CatalogField): FilterNode | null {
+  const raw = field.config.dynamicDomain;
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  const parsed = FilterNodeSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Reads a static `FilterNode` domain configured on a relation field.
+ */
+export function getStaticDomainFromField(field: CatalogField): FilterNode | null {
+  const raw = field.config.domain;
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  const parsed = FilterNodeSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }

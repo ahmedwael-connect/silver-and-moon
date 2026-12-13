@@ -151,6 +151,7 @@ export function generateScriptTypeDefinitions(
     "  setOptions(field: string, options: Array<{ value: string; label: string }>): void;",
     "  setDomain(field: string, filter: Record<string, unknown> | null): void;",
     "  setFieldProps(field: string, props: { hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): void;",
+    "  setFieldOverride(field: string, override: { options?: Array<{ value: string; label: string }>; domain?: Record<string, unknown> | null; hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): void;",
     "};",
     "",
     "declare const date: {",

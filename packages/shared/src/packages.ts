@@ -8,7 +8,7 @@ import {
   ActionVariantSchema,
 } from "./actions.js";
 import { DashboardWidgetSchema } from "./analytics.js";
-import { RoleNameSchema } from "./data.js";
+import { FilterNodeSchema, RoleNameSchema } from "./data.js";
 import { validateCronExpression } from "./jobs.js";
 import {
   ApiNameSchema,
@@ -113,6 +113,10 @@ export const SmappFieldRelationSchema = z.object({
   inverseFieldApiName: ApiNameSchema.optional(),
   columns: z.array(ApiNameSchema).optional(),
   sumColumns: z.array(ApiNameSchema).optional(),
+  domain: FilterNodeSchema.nullable().optional(),
+  allowLinkExisting: z.boolean().optional(),
+  allowCreateNew: z.boolean().optional(),
+  allowReassign: z.boolean().optional(),
 });
 export type SmappFieldRelation = z.infer<typeof SmappFieldRelationSchema>;
 

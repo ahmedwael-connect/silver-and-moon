@@ -6,6 +6,9 @@ import {
   ListDataResponseSchema,
   type RecordHistoryListResponse,
   RecordHistoryListResponseSchema,
+  type RelationOptionsRequest,
+  type RelationOptionsResponse,
+  RelationOptionsResponseSchema,
   type SingleDataResponse,
 } from "@erp/shared";
 import { z } from "zod";
@@ -206,6 +209,28 @@ export async function fetchRecordHistory(
   return apiRequest<RecordHistoryListResponse>(path, {
     companyId: params.companyId,
     schema: RecordHistoryListResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export interface FetchRelationOptionsParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  fieldApiName: string;
+  body?: RelationOptionsRequest;
+}
+
+export async function fetchRelationOptions(
+  params: FetchRelationOptionsParams,
+  signal?: AbortSignal,
+): Promise<RelationOptionsResponse> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/relation-options/${encodeURIComponent(params.fieldApiName)}`;
+  return apiRequest<RelationOptionsResponse>(path, {
+    method: "POST",
+    companyId: params.companyId,
+    body: params.body ?? {},
+    schema: RelationOptionsResponseSchema,
     ...(signal ? { signal } : {}),
   });
 }

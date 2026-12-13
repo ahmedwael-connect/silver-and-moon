@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UiEffectSchema } from "./actions.js";
+import { FilterNodeSchema } from "./data.js";
 import { ApiNameSchema } from "./metadata.js";
 
 export const SCRIPT_TRIGGERS = [
@@ -181,7 +182,7 @@ export type DynamicSelectOption = z.infer<typeof DynamicSelectOptionSchema>;
 
 export const DynamicFieldOverrideSchema = z.object({
   options: z.array(DynamicSelectOptionSchema).optional(),
-  domain: z.record(z.string(), z.unknown()).nullable().optional(),
+  domain: FilterNodeSchema.nullable().optional(),
   hidden: z.boolean().optional(),
   readOnly: z.boolean().optional(),
   required: z.boolean().optional(),

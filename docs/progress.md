@@ -2534,3 +2534,19 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`680` passed in `90` files).
   - `pnpm --filter web exec playwright test e2e/m21.menus-settings.spec.ts --repeat-each=2 --workers=1` (`8 passed (33.0s)`).
 - **Deferred:** None.
+
+## M22 — Dynamic Relations (O2M Record Picker & Domain Filters) (2026-12-10)
+
+- **Built:**
+  - **Shared Contracts (`packages/shared/src/`):** Added `RELATION_DOMAIN_VIOLATION` & `RELATION_UNLINK_NOT_NULLABLE` to `errors.ts`; added `OneToManyMutationSchema` (`link`, `unlink`), `RelationOptionsRequestSchema`, `RelationOptionsResponseSchema`, `ManyToOneFieldConfigSchema`, `OneToManyFieldConfigSchema` (`domain`, `allowLinkExisting`, `allowCreateNew`, `allowReassign`), and `ManyToManyFieldConfigSchema` to `data.ts`; updated `DynamicFieldOverrideSchema.domain` to `FilterNodeSchema.nullable().optional()` in `scripting.ts`; updated `SmappFieldRelationSchema` in `packages.ts`.
+  - **Server Engine (`apps/server/src/`):** Added `422` `RELATION_DOMAIN_VIOLATION` & `RELATION_UNLINK_NOT_NULLABLE` to `data/errors.ts`; updated `metadata/field-types.ts`, `metadata/rebuild/differ.ts`, and `packages/{planner,applier}.ts`; extended `data/validate.ts`, `data/relations.ts` (`resolveEffectiveRelationDomain`, `parseStaticDomain`, `assertIdsSatisfyDomain`, `queryRelationOptions`, `link`/`unlink` in `applyOneToManyMutation`, static domain check in `applyManyToManyMutation`), `data/service.ts` (static domain check on M2O `POST`/`PATCH`), and `routes/data.ts` (`POST /data/:app/:model/relation-options/:fieldApiName`); added `ui.setFieldOverride` in `scripting/worker.ts` & `scripting/typegen.ts`.
+  - **Frontend UX (`apps/web/src/`):** Added `fetchRelationOptions` in `lib/api/data.ts`; created `features/records/RelationPickerModal.tsx`; updated `features/records/OneToManyTableWidget.tsx` (`Select Existing` modal, `allowLinkExisting`/`allowCreateNew`, `Unlink` vs `Delete` based on inverse FK nullability), `relations-helpers.ts` (`link`/`unlink` diff), `dynamic-overrides.ts` (`getDynamicDomainFromField`/`getStaticDomainFromField`), `field-widgets.tsx`, `ManyToManyTagsWidget.tsx`, `routes/record-form.tsx`, and `features/builder/{draft,edit-operations,field-config-editors}.tsx` (`RelationDomainEditor` + O2M checkboxes); updated `en.json` & `ar.json` with 100% key parity.
+  - **Gate Tests & Registry:** Updated `scripts/verify-gate.mjs` (`D: 1..144`, `V: 1..162`, `M: 1..124` → `919` scenarios); added `apps/server/test/m22.dynamic-relations.gate.test.ts` (`D137`–`D144`), `apps/web/src/test/m22.gate.test.tsx` (`V159`–`V162`), and `apps/web/e2e/m22.dynamic-relations.spec.ts` (`M121`–`M124` + EN LTR / AR RTL `@axe-core/playwright` WCAG AA).
+- **Verified:**
+  - `pnpm format && pnpm format:check` (passed).
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`919/919` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file).
+  - `TZ=Pacific/Auckland pnpm --filter web test` (`174` passed in `41` files).
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`688` passed in `91` files).
+  - `pnpm --filter web exec playwright test e2e/m22.dynamic-relations.spec.ts --repeat-each=2 --workers=1` (`8 passed (34.9s)`).
+- **Deferred:** None.

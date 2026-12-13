@@ -47,6 +47,8 @@ function validateNestedRelationInput(field: RuntimeField, value: unknown): Error
     const createArr = value.create;
     const updateArr = value.update;
     const deleteArr = value.delete;
+    const linkArr = value.link;
+    const unlinkArr = value.unlink;
     if (createArr !== undefined && !Array.isArray(createArr)) {
       return {
         field: field.apiName,
@@ -68,7 +70,26 @@ function validateNestedRelationInput(field: RuntimeField, value: unknown): Error
         message: `"${field.apiName}.delete" must be an array`,
       };
     }
-    const totalOps = (createArr?.length ?? 0) + (updateArr?.length ?? 0) + (deleteArr?.length ?? 0);
+    if (linkArr !== undefined && !Array.isArray(linkArr)) {
+      return {
+        field: field.apiName,
+        code: "INVALID_TYPE",
+        message: `"${field.apiName}.link" must be an array`,
+      };
+    }
+    if (unlinkArr !== undefined && !Array.isArray(unlinkArr)) {
+      return {
+        field: field.apiName,
+        code: "INVALID_TYPE",
+        message: `"${field.apiName}.unlink" must be an array`,
+      };
+    }
+    const totalOps =
+      (createArr?.length ?? 0) +
+      (updateArr?.length ?? 0) +
+      (deleteArr?.length ?? 0) +
+      (linkArr?.length ?? 0) +
+      (unlinkArr?.length ?? 0);
     if (totalOps > MAX_NESTED_RELATION_OPS) {
       return {
         field: field.apiName,
@@ -103,6 +124,30 @@ function validateNestedRelationInput(field: RuntimeField, value: unknown): Error
             field: field.apiName,
             code: idCheck.code,
             message: `Invalid ID in "${field.apiName}.delete": ${idCheck.message}`,
+          };
+        }
+      }
+    }
+    if (linkArr) {
+      for (const id of linkArr) {
+        const idCheck = validateUuid(id);
+        if (!idCheck.ok) {
+          return {
+            field: field.apiName,
+            code: idCheck.code,
+            message: `Invalid ID in "${field.apiName}.link": ${idCheck.message}`,
+          };
+        }
+      }
+    }
+    if (unlinkArr) {
+      for (const id of unlinkArr) {
+        const idCheck = validateUuid(id);
+        if (!idCheck.ok) {
+          return {
+            field: field.apiName,
+            code: idCheck.code,
+            message: `Invalid ID in "${field.apiName}.unlink": ${idCheck.message}`,
           };
         }
       }

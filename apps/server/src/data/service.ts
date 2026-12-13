@@ -12,7 +12,9 @@ import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import { computeFieldDiff, insertRecordHistory } from "./history.js";
 import {
   applyRelationMutations,
+  assertIdsSatisfyDomain,
   hydrateRecordRelations,
+  parseStaticDomain,
   type RelationActorContext,
 } from "./relations.js";
 import {
@@ -184,7 +186,11 @@ export class RecordService {
         continue;
       }
       const targetRt = await this.cache.getById(executor, field.relation.targetModelId);
-      if (!targetRt || targetRt.scope !== "company") {
+      if (!targetRt) {
+        continue;
+      }
+      const staticDomain = parseStaticDomain(field);
+      if (targetRt.scope !== "company" && !staticDomain) {
         continue;
       }
       const scoped = applyCompanyScope(targetRt, companyId, {
@@ -198,8 +204,20 @@ export class RecordService {
       if (res.rows.length === 0) {
         throw new DataError(
           "INVALID_REFERENCE",
-          `Referenced record for "${field.apiName}" does not exist in the active company`,
+          targetRt.scope === "company"
+            ? `Referenced record for "${field.apiName}" does not exist in the active company`
+            : `Referenced record for "${field.apiName}" does not exist`,
         );
+      }
+      if (staticDomain) {
+        await assertIdsSatisfyDomain({
+          trx: executor,
+          targetRuntime: targetRt,
+          ids: [String(val)],
+          domain: staticDomain,
+          companyId,
+          fieldApiName: field.apiName,
+        });
       }
     }
   }

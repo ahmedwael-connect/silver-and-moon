@@ -12,11 +12,12 @@ import { ExternalLink, Mail, Phone, Plus, X } from "lucide-react";
 import { type ReactElement, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { fetchRecordList } from "@/lib/api/data";
+import { fetchRecordList, fetchRelationOptions } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { localInputToUtcIso } from "./datetime";
 import { getRecordDisplayLabel } from "./display-field";
+import { getDynamicDomainFromField, getStaticDomainFromField } from "./dynamic-overrides";
 import { getFieldStyleClasses, getFieldWidget } from "./form-layout-helpers";
 import { shortenId } from "./format";
 import { ManyToManyTagsWidget } from "./ManyToManyTagsWidget";
@@ -37,7 +38,9 @@ export interface FieldWidgetProps {
   companyId: string | null;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
   initialRecord?: DataRecord | null;
-  dynamicFilter?: Record<string, unknown> | null;
+  dynamicFilter?: FilterNode | null;
+  parentApp?: string;
+  parentModel?: string;
   t: TFunction;
 }
 
@@ -57,11 +60,16 @@ function RelationFormPicker({
   resolveTargetModel,
   initialRecord,
   dynamicFilter,
+  parentApp,
+  parentModel,
   t,
 }: FieldWidgetProps): ReactElement {
   const relation = field.relation;
   const targetModel =
     relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
+  const staticDomain = getStaticDomainFromField(field);
+  const dynamicDomain =
+    getDynamicDomainFromField(field) ?? (dynamicFilter ? (dynamicFilter as FilterNode) : null);
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -82,26 +90,48 @@ function RelationFormPicker({
 
   const trimmedSearch = debouncedSearch.trim();
 
+  const useRelationEndpoint = Boolean(parentApp && parentModel);
+
   const pickerQuery = useQuery({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
       formPickerSearch: trimmedSearch,
-      ...(dynamicFilter ? { dynamicFilter } : {}),
+      ...(staticDomain ? { staticDomain } : {}),
+      ...(dynamicDomain ? { dynamicDomain } : {}),
       limit: 20,
     }),
-    queryFn: ({ signal }) =>
-      fetchRecordList(
+    queryFn: async ({ signal }) => {
+      if (useRelationEndpoint && parentApp && parentModel) {
+        const res = await fetchRelationOptions(
+          {
+            companyId,
+            app: parentApp,
+            model: parentModel,
+            fieldApiName: field.apiName,
+            body: {
+              ...(trimmedSearch.length > 0 ? { q: trimmedSearch } : {}),
+              limit: 20,
+              offset: 0,
+              ...(dynamicDomain !== null ? { dynamicDomain } : {}),
+            },
+          },
+          signal,
+        );
+        return { data: res.items.map((item) => item.record) };
+      }
+      return fetchRecordList(
         {
           companyId,
           app: relation?.app ?? "",
           model: relation?.model ?? "",
           ...(trimmedSearch.length > 0 ? { q: trimmedSearch } : {}),
-          ...(dynamicFilter ? { filter: dynamicFilter as FilterNode } : {}),
+          ...(dynamicDomain ? { filter: dynamicDomain } : {}),
           limit: 20,
           offset: 0,
           withTotal: false,
         },
         signal,
-      ),
+      );
+    },
     enabled: Boolean(relation?.targetReadable) && !disabled,
   });
 

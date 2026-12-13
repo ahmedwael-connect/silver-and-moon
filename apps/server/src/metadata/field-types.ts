@@ -3,8 +3,10 @@ import {
   type FieldType,
   type FieldWidget,
   FieldWidgetSchema,
+  ManyToManyFieldConfigSchema,
+  ManyToOneFieldConfigSchema,
   type OnDeleteAction,
-  OnDeleteSchema,
+  OneToManyFieldConfigSchema,
   type ParsedCreateFieldInput,
   type RelationKind,
   SelectOptionSchema,
@@ -144,33 +146,11 @@ const selectConfigSchema = z
   })
   .strict();
 
-const manyToOneConfigSchema = z
-  .object({
-    targetModelId: z.string().min(1, "targetModelId is required"),
-    onDelete: OnDeleteSchema.default("restrict"),
-    widget: FieldWidgetSchema.optional(),
-    displayStyle: FieldDisplayStyleSchema.optional(),
-  })
-  .strict();
+const manyToOneConfigSchema = ManyToOneFieldConfigSchema;
 
-const oneToManyConfigSchema = z
-  .object({
-    targetModelId: z.string().min(1, "targetModelId is required"),
-    inverseFieldId: z.string().min(1, "inverseFieldId is required"),
-    columns: z.array(z.string().min(1)).optional(),
-    sumColumns: z.array(z.string().min(1)).optional(),
-    widget: FieldWidgetSchema.optional(),
-    displayStyle: FieldDisplayStyleSchema.optional(),
-  })
-  .strict();
+const oneToManyConfigSchema = OneToManyFieldConfigSchema;
 
-const manyToManyConfigSchema = z
-  .object({
-    targetModelId: z.string().min(1, "targetModelId is required"),
-    widget: FieldWidgetSchema.optional(),
-    displayStyle: FieldDisplayStyleSchema.optional(),
-  })
-  .strict();
+const manyToManyConfigSchema = ManyToManyFieldConfigSchema;
 
 export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
   text: defineFieldType({

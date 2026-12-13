@@ -1238,6 +1238,8 @@ function RecordFormEditor({
                       resolveTargetModel={resolveTargetModel}
                       initialRecord={loadedRecord}
                       dynamicFilter={override?.domain}
+                      parentApp={appApiName}
+                      parentModel={model.apiName}
                       t={t}
                     />
                   )}

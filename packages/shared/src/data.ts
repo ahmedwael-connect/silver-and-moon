@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { ApiNameSchema, type FieldType } from "./metadata.js";
+import {
+  ApiNameSchema,
+  FieldDisplayStyleSchema,
+  type FieldType,
+  FieldWidgetSchema,
+  OnDeleteSchema,
+} from "./metadata.js";
 
 export interface ErrorDetail {
   field?: string;
@@ -253,3 +259,77 @@ export const ListDataResponseSchema = z.object({
 export interface SingleDataResponse<T = DataRecord> {
   data: T;
 }
+
+export const OneToManyUpdateItemSchema = z.object({
+  id: z.string().uuid(),
+  data: z.record(z.string(), z.unknown()),
+});
+
+export const OneToManyMutationSchema = z.object({
+  create: z.array(z.record(z.string(), z.unknown())).optional(),
+  update: z.array(OneToManyUpdateItemSchema).optional(),
+  delete: z.array(z.string().uuid()).optional(),
+  link: z.array(z.string().uuid()).optional(),
+  unlink: z.array(z.string().uuid()).optional(),
+});
+export type OneToManyMutation = z.infer<typeof OneToManyMutationSchema>;
+
+export const RelationOptionsRequestSchema = z.object({
+  q: z.string().max(200).optional(),
+  limit: z.number().int().min(1).max(100).default(20),
+  offset: z.number().int().min(0).default(0),
+  parentId: z.string().uuid().nullable().optional(),
+  dynamicDomain: FilterNodeSchema.nullable().optional(),
+});
+export type RelationOptionsRequest = z.input<typeof RelationOptionsRequestSchema>;
+
+export const RelationOptionItemSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  record: DataRecordSchema,
+});
+export type RelationOptionItem = z.infer<typeof RelationOptionItemSchema>;
+
+export const RelationOptionsResponseSchema = z.object({
+  items: z.array(RelationOptionItemSchema),
+  total: z.number().int().min(0),
+  hasMore: z.boolean(),
+});
+export type RelationOptionsResponse = z.infer<typeof RelationOptionsResponseSchema>;
+
+export const ManyToOneFieldConfigSchema = z
+  .object({
+    targetModelId: z.string().min(1, "targetModelId is required"),
+    onDelete: OnDeleteSchema.default("restrict"),
+    domain: FilterNodeSchema.nullable().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+  })
+  .strict();
+export type ManyToOneFieldConfig = z.infer<typeof ManyToOneFieldConfigSchema>;
+
+export const OneToManyFieldConfigSchema = z
+  .object({
+    targetModelId: z.string().min(1, "targetModelId is required"),
+    inverseFieldId: z.string().min(1, "inverseFieldId is required"),
+    columns: z.array(z.string().min(1)).optional(),
+    sumColumns: z.array(z.string().min(1)).optional(),
+    domain: FilterNodeSchema.nullable().optional(),
+    allowLinkExisting: z.boolean().optional(),
+    allowCreateNew: z.boolean().optional(),
+    allowReassign: z.boolean().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+  })
+  .strict();
+export type OneToManyFieldConfig = z.infer<typeof OneToManyFieldConfigSchema>;
+
+export const ManyToManyFieldConfigSchema = z
+  .object({
+    targetModelId: z.string().min(1, "targetModelId is required"),
+    domain: FilterNodeSchema.nullable().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+  })
+  .strict();
+export type ManyToManyFieldConfig = z.infer<typeof ManyToManyFieldConfigSchema>;

@@ -283,6 +283,14 @@ export function diffModel(
     const newWidget = desiredField.validated.config.widget ?? null;
     const oldDisplayStyle = JSON.stringify(currentField.config.displayStyle ?? null);
     const newDisplayStyle = JSON.stringify(desiredField.validated.config.displayStyle ?? null);
+    const oldDomain = JSON.stringify(currentField.config.domain ?? null);
+    const newDomain = JSON.stringify(desiredField.validated.config.domain ?? null);
+    const oldAllowLink = currentField.config.allowLinkExisting ?? null;
+    const newAllowLink = desiredField.validated.config.allowLinkExisting ?? null;
+    const oldAllowCreate = currentField.config.allowCreateNew ?? null;
+    const newAllowCreate = desiredField.validated.config.allowCreateNew ?? null;
+    const oldAllowReassign = currentField.config.allowReassign ?? null;
+    const newAllowReassign = desiredField.validated.config.allowReassign ?? null;
 
     if (
       oldDefault !== newDefault ||
@@ -290,7 +298,11 @@ export function diffModel(
       oldColumns !== newColumns ||
       oldSumColumns !== newSumColumns ||
       oldWidget !== newWidget ||
-      oldDisplayStyle !== newDisplayStyle
+      oldDisplayStyle !== newDisplayStyle ||
+      oldDomain !== newDomain ||
+      oldAllowLink !== newAllowLink ||
+      oldAllowCreate !== newAllowCreate ||
+      oldAllowReassign !== newAllowReassign
     ) {
       operations.push({
         kind: "change_field_defaults",

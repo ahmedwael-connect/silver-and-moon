@@ -71,12 +71,14 @@ function buildDesiredFieldConfig(
       ...base,
       ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
       onDelete: field.relation.onDelete,
+      ...(field.relation.domain !== undefined ? { domain: field.relation.domain } : {}),
     };
   }
   if (field.type === "many_to_many" && field.relation) {
     return {
       ...base,
       ...(resolvedTargetModelId ? { targetModelId: resolvedTargetModelId } : {}),
+      ...(field.relation.domain !== undefined ? { domain: field.relation.domain } : {}),
     };
   }
   if (field.type === "one_to_many" && field.relation) {
@@ -86,6 +88,16 @@ function buildDesiredFieldConfig(
       ...(resolvedInverseFieldId ? { inverseFieldId: resolvedInverseFieldId } : {}),
       ...(field.relation.columns ? { columns: field.relation.columns } : {}),
       ...(field.relation.sumColumns ? { sumColumns: field.relation.sumColumns } : {}),
+      ...(field.relation.domain !== undefined ? { domain: field.relation.domain } : {}),
+      ...(field.relation.allowLinkExisting !== undefined
+        ? { allowLinkExisting: field.relation.allowLinkExisting }
+        : {}),
+      ...(field.relation.allowCreateNew !== undefined
+        ? { allowCreateNew: field.relation.allowCreateNew }
+        : {}),
+      ...(field.relation.allowReassign !== undefined
+        ? { allowReassign: field.relation.allowReassign }
+        : {}),
     };
   }
   return base;

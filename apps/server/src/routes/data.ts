@@ -6,6 +6,7 @@ import {
   FieldChangeInputSchema,
   MAX_CSV_IMPORT_BYTES,
   OnLoadInputSchema,
+  RelationOptionsRequestSchema,
   UpdateSavedViewInputSchema,
   WizardSubmitInputSchema,
   WorkflowTransitionExecuteInputSchema,
@@ -20,11 +21,13 @@ import { DataError } from "../data/errors.js";
 import { type ListHistoryQueryInput, listRecordHistory } from "../data/history.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
+import { queryRelationOptions } from "../data/relations.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { GlobalSearchService } from "../data/search.js";
 import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import { SavedViewsService } from "../data/views.js";
 import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
 import type { HttpFetchTransport } from "../scripting/sdk-handlers.js";
 import type { AppSecretsService } from "../scripting/secrets.js";
@@ -193,6 +196,37 @@ export async function registerDataRoutes(
     );
     return aggregateService.aggregate(runtime, companyId, request.body);
   });
+
+  app.post<{
+    Params: { app: string; model: string; fieldApiName: string };
+  }>(
+    "/data/:app/:model/relation-options/:fieldApiName",
+    { preHandler: authPreHandler },
+    async (request) => {
+      const { authUser, runtime, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "read",
+      );
+      const parsed = RelationOptionsRequestSchema.safeParse(request.body ?? {});
+      if (!parsed.success) {
+        throw new DataError("INVALID_QUERY", parsed.error.issues.map((i) => i.message).join("; "));
+      }
+      return withCompanyDbContext({ db, dataDb, companyId }, (trx) =>
+        queryRelationOptions({
+          db: trx,
+          cache,
+          runtime,
+          fieldApiName: request.params.fieldApiName,
+          request: parsed.data,
+          companyId,
+          authorizeModel: (targetModelId, action) =>
+            permissions.assertPermission(authUser, targetModelId, action),
+        }),
+      );
+    },
+  );
 
   app.get<{
     Params: { app: string; model: string };

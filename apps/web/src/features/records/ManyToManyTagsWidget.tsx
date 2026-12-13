@@ -3,10 +3,11 @@ import { X } from "lucide-react";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { fetchRecordList } from "@/lib/api/data";
+import { fetchRecordList, fetchRelationOptions } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { getRecordDisplayLabel } from "./display-field";
+import { getDynamicDomainFromField, getStaticDomainFromField } from "./dynamic-overrides";
 import type { FieldWidgetProps } from "./field-widgets";
 import type { ManyToManyChipItem } from "./relations-helpers";
 
@@ -49,12 +50,16 @@ export function ManyToManyTagsWidget({
   companyCode,
   companyId,
   resolveTargetModel,
+  parentApp,
+  parentModel,
   t,
 }: FieldWidgetProps): ReactElement {
   const relation = field.relation;
   const targetModel =
     relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
   const canQuery = Boolean(relation && relation.targetReadable && !disabled);
+  const staticDomain = getStaticDomainFromField(field);
+  const dynamicDomain = getDynamicDomainFromField(field);
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -72,16 +77,40 @@ export function ManyToManyTagsWidget({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
       m2mPicker: field.apiName,
       q: debouncedSearch,
+      ...(staticDomain ? { staticDomain } : {}),
+      ...(dynamicDomain ? { dynamicDomain } : {}),
     }),
-    queryFn: () =>
-      fetchRecordList({
-        companyId,
-        app: relation?.app ?? "",
-        model: relation?.model ?? "",
-        limit: 50,
-        offset: 0,
-        ...(debouncedSearch ? { q: debouncedSearch } : {}),
-      }),
+    queryFn: async ({ signal }) => {
+      if (parentApp && parentModel) {
+        const res = await fetchRelationOptions(
+          {
+            companyId,
+            app: parentApp,
+            model: parentModel,
+            fieldApiName: field.apiName,
+            body: {
+              ...(debouncedSearch ? { q: debouncedSearch } : {}),
+              limit: 50,
+              offset: 0,
+              ...(dynamicDomain !== null ? { dynamicDomain } : {}),
+            },
+          },
+          signal,
+        );
+        return { data: res.items.map((item) => item.record) };
+      }
+      return fetchRecordList(
+        {
+          companyId,
+          app: relation?.app ?? "",
+          model: relation?.model ?? "",
+          limit: 50,
+          offset: 0,
+          ...(debouncedSearch ? { q: debouncedSearch } : {}),
+        },
+        signal,
+      );
+    },
     enabled: canQuery && dropdownOpen,
     staleTime: 15_000,
   });

@@ -5,6 +5,8 @@ import {
   calendarDiffDays,
   calendarTodayUtc,
   type DynamicFieldOverride,
+  type FilterNode,
+  FilterNodeSchema,
   type ScriptFieldError,
   type ScriptLogItem,
   type ScriptRunStatus,
@@ -437,18 +439,24 @@ async function run(): Promise<void> {
     vm.setProp(uiObj, "setOptions", uiSetOptionsFn);
     uiSetOptionsFn.dispose();
 
+    const parseDomainValue = (rawFilter: unknown): FilterNode | null | undefined => {
+      if (rawFilter === null) {
+        return null;
+      }
+      if (typeof rawFilter === "object" && !Array.isArray(rawFilter)) {
+        const parsed = FilterNodeSchema.safeParse(rawFilter);
+        return parsed.success ? parsed.data : undefined;
+      }
+      return undefined;
+    };
+
     const uiSetDomainFn = vm.newFunction("setDomain", (fieldH, filterH) => {
       const field = String(vm.dump(fieldH) ?? "").trim();
       const rawFilter = filterH ? (vm.dump(filterH) as unknown) : null;
       if (!field) {
         return;
       }
-      const domain =
-        rawFilter === null
-          ? null
-          : typeof rawFilter === "object" && !Array.isArray(rawFilter)
-            ? (rawFilter as Record<string, unknown>)
-            : undefined;
+      const domain = parseDomainValue(rawFilter);
       if (domain !== undefined) {
         mergeFieldOverride(field, { domain });
       }
@@ -474,6 +482,44 @@ async function run(): Promise<void> {
     });
     vm.setProp(uiObj, "setFieldProps", uiSetFieldPropsFn);
     uiSetFieldPropsFn.dispose();
+
+    const uiSetFieldOverrideFn = vm.newFunction("setFieldOverride", (fieldH, overrideH) => {
+      const field = String(vm.dump(fieldH) ?? "").trim();
+      const raw = overrideH ? (vm.dump(overrideH) as unknown) : undefined;
+      if (!field || typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+        return;
+      }
+      const typed = raw as Record<string, unknown>;
+      const patch: Partial<DynamicFieldOverride> = {};
+      if (typeof typed.hidden === "boolean") patch.hidden = typed.hidden;
+      if (typeof typed.readOnly === "boolean") patch.readOnly = typed.readOnly;
+      if (typeof typed.required === "boolean") patch.required = typed.required;
+      if (typeof typed.label === "string" && typed.label.trim().length > 0) {
+        patch.label = typed.label.trim();
+      }
+      if ("domain" in typed) {
+        const domain = parseDomainValue(typed.domain);
+        if (domain !== undefined) {
+          patch.domain = domain;
+        }
+      }
+      if (Array.isArray(typed.options)) {
+        const options = typed.options
+          .filter(
+            (item): item is { value: unknown; label: unknown } =>
+              typeof item === "object" && item !== null,
+          )
+          .slice(0, 200)
+          .map((item) => ({
+            value: String(item.value ?? ""),
+            label: String(item.label ?? item.value ?? ""),
+          }));
+        patch.options = options;
+      }
+      mergeFieldOverride(field, patch);
+    });
+    vm.setProp(uiObj, "setFieldOverride", uiSetFieldOverrideFn);
+    uiSetFieldOverrideFn.dispose();
 
     const freezeUiRes = vm.evalCode("(function(o) { return Object.freeze(o); })", "freeze-ui.js");
     if (!freezeUiRes.error) {

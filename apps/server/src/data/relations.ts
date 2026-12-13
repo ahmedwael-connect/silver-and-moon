@@ -1,8 +1,16 @@
-import type { DataRecord } from "@erp/shared";
+import {
+  type DataRecord,
+  type FilterNode,
+  FilterNodeSchema,
+  type OneToManyMutation,
+  type RelationOptionsRequest,
+  type RelationOptionsResponse,
+} from "@erp/shared";
 import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
 import { physicalJunctionTableName } from "../metadata/ids.js";
 import { DataError } from "./errors.js";
+import { compileFilterAst } from "./filter.js";
 import {
   isPhysicalField,
   type ModelRuntime,
@@ -10,6 +18,7 @@ import {
   type RuntimeField,
 } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
+import { buildTextSearchClause } from "./search.js";
 import { selectColumnsSql, serializeRow, tableRefSql } from "./service.js";
 
 export const MAX_HYDRATED_CHILDREN = 200;
@@ -46,10 +55,66 @@ export interface RelationActorContext {
   }) => Promise<void>;
 }
 
-interface OneToManyMutation {
-  create?: Record<string, unknown>[];
-  update?: Array<{ id: string; data: Record<string, unknown> }>;
-  delete?: string[];
+export function resolveEffectiveRelationDomain(
+  staticDomain: FilterNode | null | undefined,
+  dynamicDomain: FilterNode | null | undefined,
+): FilterNode | null {
+  if (staticDomain && dynamicDomain) {
+    return { and: [staticDomain, dynamicDomain] };
+  }
+  return staticDomain ?? dynamicDomain ?? null;
+}
+
+export function parseStaticDomain(field: RuntimeField): FilterNode | null {
+  const raw = field.config.domain;
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  const parsed = FilterNodeSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new DataError(
+      "FILTER_INVALID",
+      `Invalid static domain configured on field "${field.apiName}"`,
+    );
+  }
+  return parsed.data;
+}
+
+export async function assertIdsSatisfyDomain(params: {
+  trx: DbExecutor;
+  targetRuntime: ModelRuntime;
+  ids: readonly string[];
+  domain: FilterNode;
+  companyId: string | null;
+  fieldApiName: string;
+}): Promise<void> {
+  const { trx, targetRuntime, ids, domain, companyId, fieldApiName } = params;
+  const deduped = Array.from(new Set(ids));
+  if (deduped.length === 0) return;
+
+  const compiled = compileFilterAst(targetRuntime, domain, 1);
+  let condSql = `"id" = ANY($1::uuid[]) AND (${compiled.sql})`;
+  const condParams: unknown[] = [deduped, ...compiled.params];
+  if (targetRuntime.softDelete) {
+    condParams.push(targetRuntime.modelId);
+    condSql += ` AND NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${condParams.length} AND _ra."record_id" = "id")`;
+  }
+  const scoped = applyCompanyScope(targetRuntime, companyId, {
+    sql: condSql,
+    params: condParams,
+  });
+  const res = await trx.executeQuery<{ id: string }>(
+    CompiledQuery.raw(
+      `SELECT "id" FROM ${tableRefSql(targetRuntime)} WHERE ${scoped.sql}`,
+      scoped.params,
+    ),
+  );
+  if (res.rows.length !== deduped.length) {
+    throw new DataError(
+      "RELATION_DOMAIN_VIOLATION",
+      `One or more selected records for "${fieldApiName}" do not satisfy the configured relation domain`,
+    );
+  }
 }
 
 function getDisplayFieldColumn(
@@ -157,18 +222,142 @@ async function applyOneToManyMutation(params: {
   const creates = mutation.create ?? [];
   const updates = mutation.update ?? [];
   const deletes = mutation.delete ?? [];
+  const links = mutation.link ?? [];
+  const unlinks = mutation.unlink ?? [];
 
   if (creates.length > 0 && actor?.authorizeModel) {
     await actor.authorizeModel(childRuntime.modelId, "create");
   }
-  if (updates.length > 0 && actor?.authorizeModel) {
+  if ((updates.length > 0 || links.length > 0 || unlinks.length > 0) && actor?.authorizeModel) {
     await actor.authorizeModel(childRuntime.modelId, "update");
   }
   if (deletes.length > 0 && actor?.authorizeModel) {
     await actor.authorizeModel(childRuntime.modelId, "delete");
   }
 
-  // Delete first, then update, then create
+  // Unlink first (set inverse FK to NULL if nullable)
+  if (unlinks.length > 0) {
+    if (inverseField.required) {
+      throw new DataError(
+        "RELATION_UNLINK_NOT_NULLABLE",
+        `Cannot unlink records from "${field.apiName}" because inverse field "${inverseField.apiName}" is required`,
+      );
+    }
+    const dedupedUnlinks = Array.from(new Set(unlinks));
+    for (const childId of dedupedUnlinks) {
+      const checkScope = applyCompanyScope(childRuntime, companyId, {
+        sql: `"id" = $1 AND "${inverseField.physicalColumn}" = $2`,
+        params: [childId, parentId],
+      });
+      const existRes = await trx.executeQuery<{ id: string }>(
+        CompiledQuery.raw(
+          `SELECT "id" FROM ${tableRefSql(childRuntime)} WHERE ${checkScope.sql}`,
+          checkScope.params,
+        ),
+      );
+      if (!existRes.rows[0]) {
+        throw new DataError("RECORD_NOT_FOUND", `Child record "${childId}" not found`);
+      }
+      const patchBody = { [inverseField.apiName]: null };
+      if (actor?.updateChild) {
+        await actor.updateChild({
+          appApiName: childRuntime.appApiName,
+          modelApiName: childRuntime.modelApiName,
+          id: childId,
+          body: patchBody,
+          trx,
+        });
+      } else {
+        const { RecordService } = await import("./service.js");
+        await new RecordService(trx, cache).updateRecord(
+          childRuntime.appApiName,
+          childRuntime.modelApiName,
+          childId,
+          patchBody,
+          actor?.userId ?? "system",
+          childRuntime,
+          companyId,
+        );
+      }
+    }
+  }
+
+  // Link existing child records (set inverse FK = parentId)
+  if (links.length > 0) {
+    const dedupedLinks = Array.from(new Set(links));
+    let existCond = `"id" = ANY($1::uuid[])`;
+    const existParams: unknown[] = [dedupedLinks];
+    if (childRuntime.softDelete) {
+      existParams.push(childRuntime.modelId);
+      existCond += ` AND NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${existParams.length} AND _ra."record_id" = "id")`;
+    }
+    const existScope = applyCompanyScope(childRuntime, companyId, {
+      sql: existCond,
+      params: existParams,
+    });
+    const existRes = await trx.executeQuery<{ id: string; parent_fk: string | null }>(
+      CompiledQuery.raw(
+        `SELECT "id", "${inverseField.physicalColumn}" AS parent_fk FROM ${tableRefSql(childRuntime)} WHERE ${existScope.sql}`,
+        existScope.params,
+      ),
+    );
+    if (existRes.rows.length !== dedupedLinks.length) {
+      throw new DataError(
+        "RECORD_NOT_FOUND",
+        `One or more target records in "${field.apiName}.link" were not found`,
+      );
+    }
+
+    const allowReassign = field.config.allowReassign === true;
+    if (!allowReassign) {
+      for (const row of existRes.rows) {
+        if (row.parent_fk !== null && row.parent_fk !== parentId) {
+          throw new DataError(
+            "VALIDATION_FAILED",
+            `Record "${row.id}" in "${field.apiName}.link" is already assigned to another parent`,
+          );
+        }
+      }
+    }
+
+    const staticDomain = parseStaticDomain(field);
+    if (staticDomain) {
+      await assertIdsSatisfyDomain({
+        trx,
+        targetRuntime: childRuntime,
+        ids: dedupedLinks,
+        domain: staticDomain,
+        companyId,
+        fieldApiName: field.apiName,
+      });
+    }
+
+    for (const childId of dedupedLinks) {
+      const patchBody = { [inverseField.apiName]: parentId };
+      if (actor?.updateChild) {
+        await actor.updateChild({
+          appApiName: childRuntime.appApiName,
+          modelApiName: childRuntime.modelApiName,
+          id: childId,
+          body: patchBody,
+          trx,
+        });
+      } else {
+        const { RecordService } = await import("./service.js");
+        await new RecordService(trx, cache).updateRecord(
+          childRuntime.appApiName,
+          childRuntime.modelApiName,
+          childId,
+          patchBody,
+          actor?.userId ?? "system",
+          childRuntime,
+          companyId,
+        );
+      }
+    }
+  }
+
+  // Delete, then update, then create
   for (const childId of deletes) {
     const checkScope = applyCompanyScope(childRuntime, companyId, {
       sql: `"id" = $1 AND "${inverseField.physicalColumn}" = $2`,
@@ -310,6 +499,18 @@ async function applyManyToManyMutation(params: {
         "RECORD_NOT_FOUND",
         `One or more target records in "${field.apiName}" were not found`,
       );
+    }
+
+    const staticDomain = parseStaticDomain(field);
+    if (staticDomain) {
+      await assertIdsSatisfyDomain({
+        trx,
+        targetRuntime,
+        ids: deduped,
+        domain: staticDomain,
+        companyId,
+        fieldApiName: field.apiName,
+      });
     }
   }
 
@@ -633,4 +834,128 @@ export async function hydrateListRelations(params: {
       }
     }
   }
+}
+
+export async function queryRelationOptions(params: {
+  db: DbExecutor;
+  cache: ModelRuntimeCache;
+  runtime: ModelRuntime;
+  fieldApiName: string;
+  request: RelationOptionsRequest;
+  companyId: string | null;
+  authorizeModel: (
+    modelId: string,
+    action: "read" | "create" | "update" | "delete",
+  ) => Promise<void>;
+}): Promise<RelationOptionsResponse> {
+  const { db, cache, runtime, fieldApiName, request, companyId, authorizeModel } = params;
+  const field = runtime.fields.find((f) => f.apiName === fieldApiName);
+  if (
+    !field ||
+    !field.relation ||
+    (field.type !== "many_to_one" && field.type !== "one_to_many" && field.type !== "many_to_many")
+  ) {
+    throw new DataError(
+      "INVALID_QUERY",
+      `Field "${fieldApiName}" is not a relation field on "${runtime.modelApiName}"`,
+    );
+  }
+
+  const targetRuntime = await cache.getById(db, field.relation.targetModelId);
+  if (!targetRuntime) {
+    throw new DataError("MODEL_NOT_FOUND", `Target model for "${field.apiName}" not found`);
+  }
+
+  await authorizeModel(targetRuntime.modelId, "read");
+  if (targetRuntime.scope === "company" && !companyId) {
+    throw new DataError(
+      "NO_COMPANY_ACCESS",
+      "An active company membership is required to query relation options",
+    );
+  }
+
+  const staticDomain = parseStaticDomain(field);
+  const dynamicDomain =
+    request.dynamicDomain === undefined || request.dynamicDomain === null
+      ? null
+      : (request.dynamicDomain as FilterNode);
+  const effectiveDomain = resolveEffectiveRelationDomain(staticDomain, dynamicDomain);
+
+  const condParts: string[] = [];
+  const condParams: unknown[] = [];
+
+  if (targetRuntime.softDelete) {
+    condParams.push(targetRuntime.modelId);
+    condParts.push(
+      `NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${condParams.length} AND _ra."record_id" = "id")`,
+    );
+  }
+
+  if (effectiveDomain) {
+    const compiled = compileFilterAst(targetRuntime, effectiveDomain, condParams.length);
+    condParts.push(`(${compiled.sql})`);
+    condParams.push(...compiled.params);
+  }
+
+  if (request.q && request.q.trim().length > 0) {
+    const textSearch = buildTextSearchClause(targetRuntime, request.q.trim(), condParams.length);
+    if (textSearch) {
+      condParts.push(`(${textSearch.sql})`);
+      condParams.push(...textSearch.params);
+    }
+  }
+
+  if (field.type === "one_to_many" && field.relation.inverseFieldId) {
+    const inverseField = targetRuntime.fieldsById.get(field.relation.inverseFieldId);
+    if (inverseField && isPhysicalField(inverseField)) {
+      const allowReassign = field.config.allowReassign === true;
+      if (!allowReassign) {
+        condParts.push(`"${inverseField.physicalColumn}" IS NULL`);
+      } else if (request.parentId) {
+        condParams.push(request.parentId);
+        condParts.push(
+          `("${inverseField.physicalColumn}" IS NULL OR "${inverseField.physicalColumn}" <> $${condParams.length})`,
+        );
+      }
+    }
+  }
+
+  const baseCond =
+    condParts.length > 0
+      ? { sql: condParts.join(" AND "), params: condParams }
+      : { sql: "TRUE", params: [] };
+  const scoped = applyCompanyScope(targetRuntime, companyId, baseCond);
+
+  const tableRef = tableRefSql(targetRuntime);
+  const countRes = await db.executeQuery<{ cnt: string | number }>(
+    CompiledQuery.raw(
+      `SELECT COUNT(*)::int AS cnt FROM ${tableRef} WHERE ${scoped.sql}`,
+      scoped.params,
+    ),
+  );
+  const total = Number(countRes.rows[0]?.cnt ?? 0);
+
+  const limit = request.limit ?? 20;
+  const offset = request.offset ?? 0;
+  const limitParam = `$${scoped.params.length + 1}`;
+  const offsetParam = `$${scoped.params.length + 2}`;
+
+  const dataRes = await db.executeQuery<Record<string, unknown>>(
+    CompiledQuery.raw(
+      `SELECT ${selectColumnsSql(targetRuntime)} FROM ${tableRef} WHERE ${scoped.sql} ORDER BY "created_at" DESC, "id" ASC LIMIT ${limitParam} OFFSET ${offsetParam}`,
+      [...scoped.params, limit, offset],
+    ),
+  );
+
+  const items = dataRes.rows.map((row) => ({
+    id: String(row.id),
+    label: extractDisplayLabel(row, targetRuntime),
+    record: serializeRow(row, targetRuntime),
+  }));
+
+  return {
+    items,
+    total,
+    hasMore: offset + items.length < total,
+  };
 }

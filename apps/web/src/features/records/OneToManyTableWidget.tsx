@@ -3,16 +3,19 @@ import {
   type CatalogModel,
   type DataRecord,
   extractSelectOptions,
+  type RelationOptionItem,
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
-import { type ReactElement, useMemo, useRef } from "react";
+import { ListPlus, Plus, Trash2, Unlink } from "lucide-react";
+import { type ReactElement, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchRecordList } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
 import { getRecordDisplayLabel } from "./display-field";
+import { getDynamicDomainFromField } from "./dynamic-overrides";
 import type { FieldWidgetProps } from "./field-widgets";
+import { RelationPickerModal } from "./RelationPickerModal";
 import {
   buildOneToManyDiff,
   computeOneToManyColumnSum,
@@ -154,12 +157,22 @@ export function OneToManyTableWidget({
   companyCode,
   companyId,
   resolveTargetModel,
+  initialRecord,
+  parentApp,
+  parentModel,
   t,
 }: FieldWidgetProps): ReactElement {
   const relation = field.relation;
   const targetModel =
     relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
   const keyCounterRef = useRef(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const allowLinkExisting = field.config.allowLinkExisting !== false;
+  const allowCreateNew = field.config.allowCreateNew !== false;
+  const dynamicDomain = getDynamicDomainFromField(field);
+  const inverseField = targetModel?.fields.find((f) => f.apiName === relation?.inverseField);
+  const inverseNullable = inverseField ? !inverseField.required : false;
 
   const editableFields = useMemo(() => {
     if (!targetModel) return [];
@@ -180,7 +193,11 @@ export function OneToManyTableWidget({
 
   const sumColumns = useMemo(() => new Set(relation?.sumColumns ?? []), [relation]);
   const rows = useMemo(() => parseRowsFromValue(value, editableFields), [value, editableFields]);
-  const activeRows = useMemo(() => rows.filter((r) => !r.deleted), [rows]);
+  const activeRows = useMemo(() => rows.filter((r) => !r.deleted && !r.unlinked), [rows]);
+  const alreadySelectedIds = useMemo(
+    () => new Set(activeRows.map((r) => r.id).filter((id): id is string => Boolean(id))),
+    [activeRows],
+  );
 
   const emitChange = (nextRows: OneToManyRowState[]): void => {
     const diff = buildOneToManyDiff(nextRows, editableFields);
@@ -214,10 +231,43 @@ export function OneToManyTableWidget({
     const nextRows = rows
       .map((r) => {
         if (r.localKey !== localKey) return r;
-        if (!r.id) return null;
-        return { ...r, deleted: true };
+        if (!r.id || r.linked) return null;
+        return inverseNullable ? { ...r, unlinked: true } : { ...r, deleted: true };
       })
       .filter((r): r is OneToManyRowState => r !== null);
+    emitChange(nextRows);
+    onBlur();
+  };
+
+  const handleConfirmLinked = (selectedItems: RelationOptionItem[]): void => {
+    if (selectedItems.length === 0) return;
+    const selectedById = new Map(selectedItems.map((item) => [item.id, item]));
+    const nextRows: OneToManyRowState[] = [];
+    const seenIds = new Set<string>();
+
+    for (const existing of rows) {
+      if (existing.id && selectedById.has(existing.id)) {
+        seenIds.add(existing.id);
+        nextRows.push({
+          ...existing,
+          deleted: false,
+          unlinked: false,
+          linked: existing.linked ?? false,
+        });
+      } else {
+        nextRows.push(existing);
+      }
+    }
+
+    for (const item of selectedItems) {
+      if (seenIds.has(item.id)) continue;
+      const base = toRowState(item.record, nextRows.length, editableFields);
+      nextRows.push({
+        ...base,
+        linked: true,
+      });
+    }
+
     emitChange(nextRows);
     onBlur();
   };
@@ -376,11 +426,24 @@ export function OneToManyTableWidget({
                         variant="ghost"
                         size="icon"
                         data-testid={`o2m-remove-${field.apiName}-${idx}`}
-                        aria-label={t("records.relations.removeLine", { index: idx + 1 })}
+                        aria-label={
+                          row.id && !row.linked && inverseNullable
+                            ? t("records.relations.unlinkLine", { index: idx + 1 })
+                            : t("records.relations.removeLine", { index: idx + 1 })
+                        }
+                        title={
+                          row.id && !row.linked && inverseNullable
+                            ? t("records.relations.unlink")
+                            : t("records.relations.delete")
+                        }
                         onClick={() => handleRemoveRow(row.localKey)}
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        {row.id && !row.linked && inverseNullable ? (
+                          <Unlink className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        )}
                       </Button>
                     </td>
                   )}
@@ -426,18 +489,52 @@ export function OneToManyTableWidget({
         </table>
       </div>
 
-      {!disabled && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-testid={`o2m-add-${field.apiName}`}
-          onClick={handleAddRow}
-          className="gap-1.5"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>{t("records.relations.addLine")}</span>
-        </Button>
+      {!disabled && (allowLinkExisting || allowCreateNew) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {allowLinkExisting && parentApp && parentModel && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="o2m-select-existing-btn"
+              onClick={() => setPickerOpen(true)}
+              className="gap-1.5"
+            >
+              <ListPlus className="h-4 w-4" aria-hidden="true" />
+              <span>{t("records.relations.selectExisting")}</span>
+            </Button>
+          )}
+          {allowCreateNew && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid={`o2m-add-${field.apiName}`}
+              onClick={handleAddRow}
+              className="gap-1.5"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>{t("records.relations.addLine")}</span>
+            </Button>
+          )}
+        </div>
+      )}
+
+      {allowLinkExisting && parentApp && parentModel && (
+        <RelationPickerModal
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          companyCode={companyCode}
+          companyId={companyId}
+          parentApp={parentApp}
+          parentModel={parentModel}
+          fieldApiName={field.apiName}
+          fieldLabel={field.label}
+          parentId={initialRecord?.id ?? null}
+          dynamicDomain={dynamicDomain}
+          alreadySelectedIds={alreadySelectedIds}
+          onConfirm={handleConfirmLinked}
+        />
       )}
     </div>
   );

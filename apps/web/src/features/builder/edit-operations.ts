@@ -7,6 +7,7 @@ import {
   type FieldDto,
   type FieldType,
   type FieldWidget,
+  FilterNodeSchema,
   type ModelWithFieldsDto,
   type SelectOption,
   validateBooleanValue,
@@ -99,6 +100,11 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     }
   }
 
+  const parsedDomain =
+    field.config.domain !== undefined && field.config.domain !== null
+      ? FilterNodeSchema.safeParse(field.config.domain)
+      : null;
+
   return {
     clientKey: field.id,
     label: field.label,
@@ -120,6 +126,16 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       ? {
           sumColumns: field.config.sumColumns.filter((c): c is string => typeof c === "string"),
         }
+      : {}),
+    ...(parsedDomain && parsedDomain.success ? { domain: parsedDomain.data } : {}),
+    ...(typeof field.config.allowLinkExisting === "boolean"
+      ? { allowLinkExisting: field.config.allowLinkExisting }
+      : {}),
+    ...(typeof field.config.allowCreateNew === "boolean"
+      ? { allowCreateNew: field.config.allowCreateNew }
+      : {}),
+    ...(typeof field.config.allowReassign === "boolean"
+      ? { allowReassign: field.config.allowReassign }
       : {}),
     ...(defaultValue !== undefined ? { defaultValue } : {}),
     ...(sequenceId !== undefined ? { sequenceId } : {}),

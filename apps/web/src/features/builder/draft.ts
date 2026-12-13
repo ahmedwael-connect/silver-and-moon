@@ -6,6 +6,7 @@ import {
   type FieldDisplayStyle,
   type FieldType,
   type FieldWidget,
+  type FilterNode,
   type ModelScope,
   type ModelWithFieldsDto,
   type OnDeleteAction,
@@ -40,6 +41,10 @@ export interface DraftField {
   inverseFieldId?: string;
   columns?: string[];
   sumColumns?: string[];
+  domain?: FilterNode | null;
+  allowLinkExisting?: boolean;
+  allowCreateNew?: boolean;
+  allowReassign?: boolean;
   defaultValue?: string | number | boolean | null;
   sequenceId?: string;
   widget?: FieldWidget;
@@ -272,6 +277,7 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
     config = {
       targetModelId: field.targetModelId,
       onDelete: field.onDelete,
+      ...(field.domain ? { domain: field.domain } : {}),
     };
   } else if (field.type === "one_to_many") {
     config = {
@@ -279,10 +285,17 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
       inverseFieldId: field.inverseFieldId ?? "",
       ...(field.columns && field.columns.length > 0 ? { columns: field.columns } : {}),
       ...(field.sumColumns && field.sumColumns.length > 0 ? { sumColumns: field.sumColumns } : {}),
+      ...(field.domain ? { domain: field.domain } : {}),
+      ...(field.allowLinkExisting !== undefined
+        ? { allowLinkExisting: field.allowLinkExisting }
+        : {}),
+      ...(field.allowCreateNew !== undefined ? { allowCreateNew: field.allowCreateNew } : {}),
+      ...(field.allowReassign !== undefined ? { allowReassign: field.allowReassign } : {}),
     };
   } else if (field.type === "many_to_many") {
     config = {
       targetModelId: field.targetModelId,
+      ...(field.domain ? { domain: field.domain } : {}),
     };
   }
 

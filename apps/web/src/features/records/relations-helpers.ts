@@ -6,6 +6,8 @@ export interface OneToManyRowState {
   data: Record<string, unknown>;
   originalData?: Record<string, unknown>;
   deleted?: boolean;
+  linked?: boolean;
+  unlinked?: boolean;
   labels?: Record<string, string>;
 }
 
@@ -13,6 +15,8 @@ export interface OneToManyDiffPayload {
   create?: Record<string, unknown>[];
   update?: Array<{ id: string; data: Record<string, unknown> }>;
   delete?: string[];
+  link?: string[];
+  unlink?: string[];
 }
 
 export interface ManyToManyChipItem {
@@ -27,8 +31,17 @@ export function buildOneToManyDiff(
   const create: Record<string, unknown>[] = [];
   const update: Array<{ id: string; data: Record<string, unknown> }> = [];
   const del: string[] = [];
+  const link: string[] = [];
+  const unlink: string[] = [];
 
   for (const row of rows) {
+    if (row.unlinked) {
+      if (row.id) {
+        unlink.push(row.id);
+      }
+      continue;
+    }
+
     if (row.deleted) {
       if (row.id) {
         del.push(row.id);
@@ -46,6 +59,10 @@ export function buildOneToManyDiff(
       }
       create.push(payload);
       continue;
+    }
+
+    if (row.linked) {
+      link.push(row.id);
     }
 
     const orig = row.originalData ?? {};
@@ -68,6 +85,8 @@ export function buildOneToManyDiff(
     ...(create.length > 0 ? { create } : {}),
     ...(update.length > 0 ? { update } : {}),
     ...(del.length > 0 ? { delete: del } : {}),
+    ...(link.length > 0 ? { link } : {}),
+    ...(unlink.length > 0 ? { unlink } : {}),
   };
 }
 
