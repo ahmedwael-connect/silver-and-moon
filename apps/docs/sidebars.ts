@@ -24,11 +24,14 @@ const sidebars: SidebarsConfig = {
         "platform/launcher-and-views",
         "platform/workflows-and-wizards",
         "platform/dashboards-print-integrations",
+        "platform/developer-mode-chatter-actions",
+        "platform/menus-and-app-settings",
+        "platform/app-gallery-and-db-manager",
       ],
     },
     {
       type: "category",
-      label: "Scripting v2 Handbook",
+      label: "Scripting v2 & ORM v3",
       collapsed: false,
       items: [
         "scripting/overview",
@@ -37,6 +40,8 @@ const sidebars: SidebarsConfig = {
         "scripting/dynamic-ui-and-libraries",
         "scripting/secrets-and-http",
         "scripting/recipes",
+        "scripting/fluent-orm-v3",
+        "scripting/version-compatibility",
       ],
     },
     {

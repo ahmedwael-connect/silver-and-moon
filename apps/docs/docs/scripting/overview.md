@@ -4,9 +4,11 @@ title: Scripting v2 Overview
 sidebar_position: 1
 ---
 
-# Scripting v2 Overview (`v1.5.0`)
+# Scripting v2 & Fluent ORM v3 Overview (`v2.0.0`)
 
-Silver & Moon's Scripting v2 runs **server-authoritative TypeScript** inside an isolated **QuickJS WASM worker thread**. Every SDK call (`db.*`, `seq.next`, `notify.*`, `jobs.enqueue`, `secrets.get`, `http.fetch`) is **synchronous** inside the sandbox via a SharedArrayBuffer host bridge — **never** use `async` or `await`.
+Silver & Moon's Scripting engine runs **server-authoritative TypeScript** inside an isolated **QuickJS WASM worker thread**. Every SDK call (`env.*`, `db.*`, `settings.get`, `seq.next`, `notify.*`, `jobs.enqueue`, `secrets.get`, `http.fetch`) is **synchronous** inside the sandbox via a SharedArrayBuffer host bridge — **never** use `async` or `await`.
+
+> **New in `v2.0.0`:** See [Fluent ORM v3 (`env.*`)](./fluent-orm-v3.md) for chainable queries, `.include()` hydration, `.upsert()`, `.logNote()`, `.scheduleActivity()`, `.transition()`, and `settings.get()`, and [Version Compatibility](./version-compatibility.md) for `ctx.runtime` and `1.0`/`1.5` zero-rewrite shims.
 
 ## Compiler Rules & Forbidden Constructs
 

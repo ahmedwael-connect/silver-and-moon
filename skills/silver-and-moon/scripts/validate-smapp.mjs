@@ -17,6 +17,21 @@ function formatZodIssues(issues) {
   });
 }
 
+function collectDependencyNames(manifest) {
+  const names = new Set();
+  for (const dep of manifest.depends ?? []) {
+    if (typeof dep === "string" && dep.length > 0) {
+      names.add(dep);
+    }
+  }
+  for (const dep of manifest.dependencies ?? []) {
+    if (dep && typeof dep.appApiName === "string" && dep.appApiName.length > 0) {
+      names.add(dep.appApiName);
+    }
+  }
+  return [...names];
+}
+
 /**
  * Computes topological install order for a set of parsed `.smapp` packages
  * and detects dependency cycles.
@@ -33,9 +48,7 @@ function computeTopologicalOrder(packages) {
   for (const pkg of packages) {
     const name = pkg.manifest.apiName;
     const uniqueDeps = new Set(
-      pkg.manifest.dependencies
-        .map((d) => d.appApiName)
-        .filter((dep) => dep !== name && byName.has(dep)),
+      collectDependencyNames(pkg.manifest).filter((dep) => dep !== name && byName.has(dep)),
     );
     inDegree.set(name, uniqueDeps.size);
     for (const dep of uniqueDeps) {
@@ -75,8 +88,112 @@ function computeTopologicalOrder(packages) {
 }
 
 /**
- * Validates one or more `.smapp` files for schema conformance, embedded script
- * compilation (including `lib:<name>` bundling), and cross-app dependency order.
+ * Parses `// @trigger <trigger>` and `// @model <modelApiName>` headers from
+ * an exploded app folder script file (`scripts/<name>.ts`).
+ */
+function parseFolderScriptMetadata(fileName, source) {
+  const baseName = fileName.replace(/\.ts$/, "");
+  const triggerMatch = /^\/\/\s*@trigger\s+([a-z_]+)/m.exec(source);
+  const modelMatch = /^\/\/\s*@model\s+([a-z_][a-z0-9_]*)/m.exec(source);
+  const trigger = triggerMatch?.[1] ?? (baseName.startsWith("lib_") ? "library" : "action");
+  const modelApiName = modelMatch?.[1] ?? null;
+  return { name: baseName, trigger, modelApiName };
+}
+
+/**
+ * Normalizes an exploded app folder (`manifest.json` + `scripts/*.ts`) into a
+ * raw `.smapp` object ready for `SmappPackageSchema.safeParse`.
+ */
+function loadExplodedAppFolder(folderPath) {
+  const manifestPath = path.join(folderPath, "manifest.json");
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Missing manifest.json in app folder: ${folderPath}`);
+  }
+  const rawJson = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  if (typeof rawJson !== "object" || rawJson === null) {
+    throw new Error(`Invalid manifest.json in app folder: ${folderPath}`);
+  }
+
+  const scriptsDir = path.join(folderPath, "scripts");
+  const folderScripts = [];
+  if (fs.existsSync(scriptsDir) && fs.statSync(scriptsDir).isDirectory()) {
+    const files = fs
+      .readdirSync(scriptsDir)
+      .filter((f) => f.endsWith(".ts"))
+      .sort((a, b) => a.localeCompare(b));
+    for (const file of files) {
+      const sourceTs = fs.readFileSync(path.join(scriptsDir, file), "utf8");
+      const meta = parseFolderScriptMetadata(file, sourceTs);
+      folderScripts.push({
+        name: meta.name,
+        label: meta.name,
+        trigger: meta.trigger,
+        modelApiName: meta.modelApiName,
+        sourceTs,
+        enabled: true,
+      });
+    }
+  }
+
+  const obj = rawJson;
+  if ("manifest" in obj && typeof obj.manifest === "object" && obj.manifest !== null) {
+    const existingScripts = Array.isArray(obj.scripts) ? obj.scripts : [];
+    const byName = new Map(existingScripts.map((s) => [s.name, s]));
+    for (const fsScript of folderScripts) {
+      byName.set(fsScript.name, fsScript);
+    }
+    return {
+      ...obj,
+      scripts: [...byName.values()],
+    };
+  }
+
+  const dependsList = Array.isArray(obj.depends)
+    ? obj.depends.filter((d) => typeof d === "string")
+    : [];
+  const dependencies = Array.isArray(obj.dependencies)
+    ? obj.dependencies
+    : dependsList.map((appApiName) => ({ appApiName, modelApiNames: [] }));
+
+  return {
+    formatVersion: typeof obj.formatVersion === "number" ? obj.formatVersion : 2,
+    manifest: {
+      apiName: obj.apiName,
+      label: obj.label,
+      version: obj.version,
+      ...(obj.sdkVersion !== undefined ? { sdkVersion: obj.sdkVersion } : {}),
+      ...(obj.minPlatformVersion !== undefined
+        ? { minPlatformVersion: obj.minPlatformVersion }
+        : {}),
+      ...(obj.category !== undefined ? { category: obj.category } : {}),
+      ...(obj.description !== undefined ? { description: obj.description } : {}),
+      ...(obj.author !== undefined ? { author: obj.author } : {}),
+      ...(obj.iconConfig !== undefined ? { iconConfig: obj.iconConfig } : {}),
+      exportedAt: typeof obj.exportedAt === "string" ? obj.exportedAt : new Date(0).toISOString(),
+      ...(dependsList.length > 0 ? { depends: dependsList } : {}),
+      dependencies,
+    },
+    models: Array.isArray(obj.models) ? obj.models : [],
+    rules: Array.isArray(obj.rules) ? obj.rules : [],
+    actions: Array.isArray(obj.actions) ? obj.actions : [],
+    scripts: folderScripts,
+    sequences: Array.isArray(obj.sequences) ? obj.sequences : [],
+    wizards: Array.isArray(obj.wizards) ? obj.wizards : [],
+    workflows: Array.isArray(obj.workflows) ? obj.workflows : [],
+    printTemplates: Array.isArray(obj.printTemplates) ? obj.printTemplates : [],
+    dashboards: Array.isArray(obj.dashboards) ? obj.dashboards : [],
+    schedules: Array.isArray(obj.schedules) ? obj.schedules : [],
+    permissions: Array.isArray(obj.permissions) ? obj.permissions : undefined,
+    menus: Array.isArray(obj.menus) ? obj.menus : [],
+    settingDefinitions: Array.isArray(obj.settingDefinitions) ? obj.settingDefinitions : [],
+    activityTypes: Array.isArray(obj.activityTypes) ? obj.activityTypes : [],
+  };
+}
+
+/**
+ * Validates one or more `.smapp` files or exploded app folders (`manifest.json` +
+ * `scripts/*.ts`) for schema conformance, embedded script compilation (including
+ * `lib:<name>` bundling), and cross-app dependency order.
  */
 export async function validateSmappFiles(filePaths) {
   const results = [];
@@ -84,7 +201,7 @@ export async function validateSmappFiles(filePaths) {
   const globalErrors = [];
 
   if (!Array.isArray(filePaths) || filePaths.length === 0) {
-    globalErrors.push("No .smapp file paths provided.");
+    globalErrors.push("No .smapp file or app folder paths provided.");
     return { ok: false, results, installOrder: [], globalErrors };
   }
 
@@ -107,8 +224,13 @@ export async function validateSmappFiles(filePaths) {
 
     let rawJson;
     try {
-      const text = fs.readFileSync(resolvedPath, "utf8");
-      rawJson = JSON.parse(text);
+      const stat = fs.statSync(resolvedPath);
+      if (stat.isDirectory()) {
+        rawJson = loadExplodedAppFolder(resolvedPath);
+      } else {
+        const text = fs.readFileSync(resolvedPath, "utf8");
+        rawJson = JSON.parse(text);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       entryResult.errors.push(`Invalid JSON: ${msg}`);
@@ -223,12 +345,12 @@ export async function validateSmappFiles(filePaths) {
     if (parsedEntries.length > 1) {
       const providedApps = new Set(pkgs.map((p) => p.manifest.apiName));
       for (const { pkg } of parsedEntries) {
-        for (const dep of pkg.manifest.dependencies) {
-          if (!providedApps.has(dep.appApiName)) {
+        for (const depName of collectDependencyNames(pkg.manifest)) {
+          if (!providedApps.has(depName)) {
             const targetResult = results.find((r) => r.appApiName === pkg.manifest.apiName);
             if (targetResult) {
               targetResult.warnings.push(
-                `Dependency "${dep.appApiName}" is not in the validated file set (must already be installed on target server)`,
+                `Dependency "${depName}" is not in the validated file set (must already be installed on target server)`,
               );
             }
           }
@@ -246,7 +368,7 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
     console.error(
-      "Usage: node skills/silver-and-moon/scripts/validate-smapp.mjs <file1.smapp> [file2.smapp ...]",
+      "Usage: node skills/silver-and-moon/scripts/validate-smapp.mjs <file1.smapp|app-folder> [file2.smapp|app-folder ...]",
     );
     process.exit(1);
   }

@@ -2615,3 +2615,18 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`720` passed in `95` files).
   - `pnpm --filter web exec playwright test e2e/m26.db-manager.spec.ts --repeat-each=2 --workers=1` (`8` passed).
 - **Deferred:** None.
+
+## M27 — `v2.0.0` Release, Versioned Docs (`2.0.0`) & AI Skill Sync — 2026-12-14
+
+- **Built:**
+  - **Versioned Documentation (`apps/docs/`):** Added 5 new docs (`platform/developer-mode-chatter-actions.md`, `platform/menus-and-app-settings.md`, `platform/app-gallery-and-db-manager.md`, `scripting/fluent-orm-v3.md`, `scripting/version-compatibility.md`), updated `intro.md`, `ai-skill.md`, `changelog.md`, `platform/models-and-relations.md`, `scripting/{overview,dynamic-ui-and-libraries,recipes}.md`, `smapp/{anatomy,coding-and-validating}.md`, `sidebars.ts`, and `docusaurus.config.ts`; cut immutable `2.0.0` snapshot (`versioned_docs/version-2.0.0/`, `versioned_sidebars/version-2.0.0-sidebars.json`, `versions.json = ["2.0.0", "1.5.0"]`, `lastVersion: "2.0.0"`).
+  - **AI Skill v2.0.0 & Validator (`skills/silver-and-moon/` + `~/.gemini/config/skills/silver-and-moon/`):** Updated `SKILL.md`, `references/{scripting-v2,smapp-schema,cookbook-pos-and-erp}.md`, added `references/scripting-v3-orm.md`, upgraded `scripts/validate-smapp.mjs` for `formatVersion: 1 | 2`, `manifest.depends`, and exploded app folders (`manifest.json` + `scripts/*.ts`), and synced identically to `/home/ahmed/.gemini/config/skills/silver-and-moon/`.
+  - **Release Alignment & Gate (`D177`–`D180`):** Aligned root & workspace `package.json` versions (`package.json`, `packages/shared/package.json`, `apps/server/package.json`, `apps/web/package.json`, `apps/docs/package.json`) to `"2.0.0"`, updated `scripts/verify-gate.mjs` (`D: 1..180` -> `987/987` scenarios), and added `apps/server/test/m27.v2-release.gate.test.ts`.
+- **Verified:**
+  - `pnpm format && pnpm format:check`
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`987/987` scenarios, `0` violations)
+  - `pnpm --filter @erp/docs build`
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file)
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`190` passed in `45` files)
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`724` passed in `96` files)
+- **Deferred:** None.

@@ -1,6 +1,8 @@
-# Silver & Moon Scripting v2 Reference (`v1.5.0`)
+# Silver & Moon Scripting v2 Reference (`v2.0.0`)
 
-Verified against `packages/shared/src/scripting.ts`, `packages/shared/src/date-math.ts`, `apps/server/src/scripting/compiler.ts`, `typegen.ts`, `runner.ts`, `worker.ts`, and `sdk-handlers.ts`.
+Verified against `packages/shared/src/scripting.ts`, `packages/shared/src/compat.ts`, `packages/shared/src/date-math.ts`, `apps/server/src/scripting/compiler.ts`, `typegen.ts`, `runner.ts`, `worker.ts`, and `sdk-handlers.ts`.
+
+> **Fluent ORM v3 (`env.*`) & `settings.get()`:** See [scripting-v3-orm.md](scripting-v3-orm.md) for the `v2.0.0` `env.<app>.<model>` / `env.current.<model>` query builder, `.include()` hydration, `.upsert()`, `.logNote()`, `.scheduleActivity()`, `.transition()`, `settings.get()`, and M24 compatibility shims.
 
 ---
 
@@ -36,6 +38,7 @@ Common properties on `ctx`:
 - `ctx.user`: `{ id: string; roles: string[] } | null`
 - `ctx.companyId`: `string | null`
 - `ctx.now()`: deterministic ISO 8601 UTC timestamp string
+- `ctx.runtime`: `{ sdkVersion: "1.0" | "1.5" | "2.0"; platformVersion: string }` (frozen runtime compatibility metadata)
 
 | Trigger         | `modelApiName`                  | Extra `ctx` Properties                                                                                                                                                                                       | Return Value & Behavior                                                                                                                   |
 | --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,6 +57,14 @@ Common properties on `ctx`:
 ---
 
 ## 3. Runtime SDK Globals
+
+> **Tip:** Prefer `env.<app>.<model>` / `env.current.<model>` ([scripting-v3-orm.md](scripting-v3-orm.md)) in `sdkVersion: "2.0"` scripts. `db.*` remains 100% supported for backward compatibility.
+
+### `settings` (App Settings, M21)
+
+```ts
+settings.get(key: string, modelSlug?: string): unknown
+```
 
 ### `db` (Synchronous, Permission-Checked, Company-Scoped)
 

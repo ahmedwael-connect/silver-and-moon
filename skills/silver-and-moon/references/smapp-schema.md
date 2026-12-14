@@ -1,6 +1,6 @@
-# Silver & Moon `.smapp` Schema Reference (`formatVersion: 1`)
+# Silver & Moon `.smapp` Schema Reference (`formatVersion: 1 | 2`)
 
-Verified against `packages/shared/src/packages.ts`, `metadata.ts`, `rules.ts`, `actions.ts`, `wizards.ts`, `analytics.ts`, `print-templates.ts`, `sequences.ts`, and `starter-apps/*.smapp`.
+Verified against `packages/shared/src/packages.ts`, `compat.ts`, `app-menus.ts`, `app-settings.ts`, `metadata.ts`, `rules.ts`, `actions.ts`, `wizards.ts`, `analytics.ts`, `print-templates.ts`, `sequences.ts`, and `starter-apps/*.smapp`.
 
 ---
 
@@ -14,7 +14,7 @@ Top-level object (`SmappPackageSchema`):
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "manifest": { ... },
   "models": [],
   "sequences": [],
@@ -22,15 +22,19 @@ Top-level object (`SmappPackageSchema`):
   "rules": [],
   "scripts": [],
   "actions": [],
+  "activityTypes": [],
   "wizards": [],
   "printTemplates": [],
   "dashboards": [],
   "schedules": [],
-  "permissions": []
+  "permissions": [],
+  "menus": [],
+  "settingDefinitions": []
 }
 ```
 
-(`signature` is optional and added by `package:sign`.)
+- `formatVersion`: `1` (legacy, auto-migrated on import) or `2` (`v2.0.0` canonical export format).
+- `signature`: optional Ed25519 signature added by `package:sign`.
 
 ---
 
@@ -40,21 +44,28 @@ Top-level object (`SmappPackageSchema`):
 {
   "apiName": "pos",
   "label": "Point of Sale",
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "sdkVersion": "2.0",
+  "minPlatformVersion": "2.0.0",
+  "category": "Retail",
   "description": "Retail POS register and receipts",
   "author": "Silver & Moon",
-  "exportedAt": "2026-12-08T00:00:00.000Z",
+  "exportedAt": "2026-12-14T00:00:00.000Z",
   "iconConfig": {
     "kind": "preset",
     "icon": "ShoppingCart",
     "color": "#ffffff",
     "bgColor": "#0f172a"
   },
+  "depends": ["contacts"],
   "dependencies": [{ "appApiName": "contacts", "modelApiNames": ["contact"] }]
 }
 ```
 
-- `version`: strict semver `/^\d+\.\d+\.\d+$/`.
+- `version` / `minPlatformVersion`: strict semver `/^\d+\.\d+\.\d+$/`.
+- `sdkVersion`: `"1.0" | "1.5" | "2.0"` (optional; defaults to `"2.0"` for `formatVersion: 2`, `"1.5"` for `formatVersion: 1`).
+- `category`: optional string (max 80 chars) used by the App Gallery (`/builder/gallery`).
+- `depends`: optional `string[]` shorthand of app `apiName`s (used by App Gallery & exploded folders).
 - `iconConfig` (nullable/optional):
   - **Preset:** `{ "kind": "preset", "icon": "<PresetAppIcon>", "color": "#rrggbb", "bgColor": "#rrggbb" }` (e.g. `AppWindow`, `Box`, `Calculator`, `Coins`, `CreditCard`, `Package`, `Receipt`, `ShoppingBag`, `ShoppingCart`, `Store`, `Users`, `Warehouse`, `Wrench`).
   - **Upload:** `{ "kind": "upload", "mimeType": "image/png" | "image/webp" | "image/jpeg", "dataBase64": "...", "bgColor"?: "#rrggbb" }` (max 256 KiB raw).
@@ -97,18 +108,18 @@ Top-level object (`SmappPackageSchema`):
 
 ### The 10 Field Types (`FIELD_TYPES`) & `config`
 
-| `type`         | Wire Value                   | Allowed `config.widget`                                          | Notes & `config` / `relation`                                                                                                                                                                       |
-| -------------- | ---------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`         | `string`                     | `text`, `textarea`, `richtext`, `email`, `url`, `phone`, `color` | `{ defaultValue?, widget?, style? }`                                                                                                                                                                |
-| `number`       | `number` (safe int)          | `number`, `progress`                                             | Stored as `BIGINT`. `{ defaultValue?, widget?, style? }`                                                                                                                                            |
-| `decimal`      | `string` (never float)       | `decimal`, `currency`, `progress`                                | `{ precision?: 18, scale?: 4, defaultValue?, widget?, style? }`                                                                                                                                     |
-| `boolean`      | `boolean`                    | `checkbox`, `switch`                                             | `{ defaultValue?, widget?, style? }`                                                                                                                                                                |
-| `date`         | `string` (`YYYY-MM-DD`)      | `date`                                                           | Calendar date string. `{ defaultValue?, widget?, style? }`                                                                                                                                          |
-| `datetime`     | `string` (ISO 8601 UTC)      | `datetime`                                                       | Stored as `TIMESTAMPTZ`. `{ defaultValue?, widget?, style? }`                                                                                                                                       |
-| `select`       | `string`                     | `select`, `radio`, `pills`, `badge`                              | `{ options: [{ value, label }], defaultValue?, widget?, style? }`                                                                                                                                   |
-| `many_to_one`  | `string` (UUID)              | `many_to_one`                                                    | Requires `relation: { targetAppApiName, targetModelApiName, onDelete: "restrict" \| "set_null" \| "cascade", kind?: "many_to_one" }`                                                                |
-| `one_to_many`  | virtual array on nested save | `table`, `cards`                                                 | Requires `relation: { targetAppApiName, targetModelApiName, kind: "one_to_many", inverseFieldApiName, onDelete: "cascade" \| "restrict" \| "set_null", columns?: string[], sumColumns?: string[] }` |
-| `many_to_many` | `string[]` (UUIDs)           | `tags`, `checkboxes`                                             | Requires `relation: { targetAppApiName, targetModelApiName, kind: "many_to_many", onDelete: "cascade" \| "restrict" \| "set_null" }`                                                                |
+| `type`         | Wire Value                   | Allowed `config.widget`                                          | Notes & `config` / `relation`                                                                                                                                                                                                                                                                                    |
+| -------------- | ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`         | `string`                     | `text`, `textarea`, `richtext`, `email`, `url`, `phone`, `color` | `{ defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                                             |
+| `number`       | `number` (safe int)          | `number`, `progress`                                             | Stored as `BIGINT`. `{ defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                         |
+| `decimal`      | `string` (never float)       | `decimal`, `currency`, `progress`                                | `{ precision?: 18, scale?: 4, defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                  |
+| `boolean`      | `boolean`                    | `checkbox`, `switch`                                             | `{ defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                                             |
+| `date`         | `string` (`YYYY-MM-DD`)      | `date`                                                           | Calendar date string. `{ defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                       |
+| `datetime`     | `string` (ISO 8601 UTC)      | `datetime`                                                       | Stored as `TIMESTAMPTZ`. `{ defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                    |
+| `select`       | `string`                     | `select`, `radio`, `pills`, `badge`                              | `{ options: [{ value, label }], defaultValue?, widget?, style? }`                                                                                                                                                                                                                                                |
+| `many_to_one`  | `string` (UUID)              | `many_to_one`                                                    | Requires `relation: { targetAppApiName, targetModelApiName, onDelete: "restrict" \| "set_null" \| "cascade", kind?: "many_to_one", domain?: FilterNode \| null }`                                                                                                                                                |
+| `one_to_many`  | virtual array on nested save | `table`, `cards`                                                 | Requires `relation: { targetAppApiName, targetModelApiName, kind: "one_to_many", inverseFieldApiName, onDelete: "cascade" \| "restrict" \| "set_null", columns?: string[], sumColumns?: string[], domain?: FilterNode \| null, allowLinkExisting?: boolean, allowCreateNew?: boolean, allowReassign?: boolean }` |
+| `many_to_many` | `string[]` (UUIDs)           | `tags`, `checkboxes`                                             | Requires `relation: { targetAppApiName, targetModelApiName, kind: "many_to_many", onDelete: "cascade" \| "restrict" \| "set_null", domain?: FilterNode \| null }`                                                                                                                                                |
 
 `config.style` (`FieldDisplayStyleSchema`):
 `{ width?: "half" | "full", height?: "compact" | "normal" | "tall", fontSize?: "normal" | "large" | "hero" }` (strict object).
@@ -142,12 +153,13 @@ Expression AST (`MAX_EXPRESSION_LENGTH = 2000`, `MAX_EXPRESSION_AST_DEPTH = 20`)
 
 ### `scripts` (`SmappScriptSchema`)
 
-`{ name, label, trigger, modelApiName?: string | null, watchFields?: string[] | null, sealed?: boolean, sourceTs?: string, compiledJs?: string, enabled?: boolean }`
+`{ name, label, trigger, modelApiName?: string | null, watchFields?: string[] | null, sealed?: boolean, sourceTs?: string, compiledJs?: string, sdkVersion?: "1.0" | "1.5" | "2.0", enabled?: boolean }`
 Non-sealed scripts must provide `sourceTs`.
 
 ### `actions` (`SmappActionSchema`)
 
-`{ modelApiName, scriptName, name, label, placement?: "form" | "list" | "both", variant?: "default" | "secondary" | "destructive", requiredPermission?: "read" | "create" | "update" | "delete", allowedRoles?: string[], visibilityExpr?: string | null, confirmTitle?: string | null, confirmMessage?: string | null, position?: number, enabled?: boolean }`
+`{ modelApiName, scriptName, name, label, placement?: "form" | "list" | "both", formLocation?: "bar" | "menu" | "both", variant?: "default" | "secondary" | "destructive", requiredPermission?: "read" | "create" | "update" | "delete", allowedRoles?: string[], visibilityExpr?: string | null, confirmTitle?: string | null, confirmMessage?: string | null, position?: number, enabled?: boolean }`
+(`formLocation: "menu"` places the action inside the record form's `...` dropdown menu; `"bar"` places it in the primary button bar; `"both"` shows it in both.)
 
 ### `wizards` (`SmappWizardSchema`)
 
@@ -175,3 +187,36 @@ Widget (`DashboardWidgetSchema`, max 24):
 ### `permissions` (`SmappPermissionSchema[]`, optional)
 
 `[{ role, modelApiName, canRead, canCreate, canUpdate, canDelete }]`
+
+---
+
+## 7. `menus`, `settingDefinitions`, `activityTypes` (`v2.0.0`)
+
+### `menus` (`SmappMenuNodeSchema[]`, optional, M21)
+
+`[{ key, parentKey?: string | null, kind: "group" | "model" | "dashboard" | "url", label, labelAr?: string | null, icon?: string | null, modelApiName?: string | null, dashboardName?: string | null, targetUrl?: string | null, sequence?: number }]`
+
+### `settingDefinitions` (`SmappSettingDefinitionSchema[]`, optional, M21)
+
+`[{ modelApiName?: string | null, key, label, labelAr?: string | null, description?: string | null, fieldType: "text" | "number" | "decimal" | "boolean" | "select", options?: [{ value, label }], defaultValue?: unknown, groupName?: string | null, sequence?: number }]`
+
+### `activityTypes` (`SmappActivityTypeSchema[]`, optional, M20)
+
+`[{ modelApiName, name, label, icon?: string, color?: string, defaultDueDays?: number, scriptName?: string | null, isDefault?: boolean, enabled?: boolean, position?: number }]`
+
+---
+
+## 8. Exploded App Folders (M25 App Gallery)
+
+Instead of a single `.smapp` JSON file, apps can be authored as an exploded folder for version control:
+
+```text
+my_app/
+├── manifest.json       # Flat ({ apiName, label, version, sdkVersion: "2.0", depends, models, ... }) OR full .smapp object
+└── scripts/
+    ├── lib_helpers.ts  # Optional header: // @trigger library
+    └── on_order.ts     # Headers: // @trigger before_create  and  // @model pos_order
+```
+
+- Supported script headers: `// @trigger <trigger>` (defaults to `library` if filename starts with `lib_`, otherwise `action`) and `// @model <modelApiName>`.
+- Validate exploded folders directly with `pnpm smapp:validate path/to/my_app/`.

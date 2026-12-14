@@ -4,28 +4,32 @@ title: .smapp Package Anatomy
 sidebar_position: 1
 ---
 
-# `.smapp` Package Anatomy (`formatVersion: 1`)
+# `.smapp` Package Anatomy (`formatVersion: 1 | 2`)
 
-A `.smapp` file is a canonical JSON package (`SmappPackageSchema`) that captures an entire Silver & Moon application — models, fields, relations, layouts, sequences, workflows, rules, scripts, actions, wizards, print templates, dashboards, schedules, and RBAC permissions.
+A `.smapp` file (or exploded app folder) is a canonical JSON package (`SmappPackageSchema`) that captures an entire Silver & Moon application — models, fields, relations (including dynamic `domain`), layouts, sequences, workflows, rules, scripts, actions (`formLocation`), `activityTypes`, `menus`, `settingDefinitions`, wizards, print templates, dashboards, schedules, and RBAC permissions.
 
 ## Top-Level Structure
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "manifest": {
     "apiName": "electro_sales",
     "label": "Sales & POS",
-    "version": "1.0.0",
+    "version": "2.0.0",
+    "sdkVersion": "2.0",
+    "minPlatformVersion": "2.0.0",
+    "category": "Sales",
     "description": "Order-to-cash sales orders, invoicing, and payments",
     "author": "Silver & Moon",
-    "exportedAt": "2026-12-08T00:00:00.000Z",
+    "exportedAt": "2026-12-14T00:00:00.000Z",
     "iconConfig": {
       "kind": "preset",
       "icon": "ShoppingCart",
       "color": "#ffffff",
       "bgColor": "#1e295b"
     },
+    "depends": ["electro_catalog"],
     "dependencies": [{ "appApiName": "electro_catalog", "modelApiNames": ["product"] }]
   },
   "models": [],
@@ -34,13 +38,23 @@ A `.smapp` file is a canonical JSON package (`SmappPackageSchema`) that captures
   "rules": [],
   "scripts": [],
   "actions": [],
+  "activityTypes": [],
   "wizards": [],
   "printTemplates": [],
   "dashboards": [],
   "schedules": [],
-  "permissions": []
+  "permissions": [],
+  "menus": [],
+  "settingDefinitions": []
 }
 ```
+
+## Exploded App Folders (`M25`)
+
+Apps can also be stored as Git-friendly folders (`manifest.json` + `scripts/*.ts`) for discovery by the **App Gallery** (`/builder/gallery`) and `pnpm smapp:validate`:
+
+- `manifest.json`: flat manifest (`{ apiName, label, version, sdkVersion, depends, models, ... }`) or full `.smapp` JSON.
+- `scripts/*.ts`: TypeScript files with optional `// @trigger <trigger>` and `// @model <modelApiName>` headers.
 
 ## Naming & Canonicalization Rules
 

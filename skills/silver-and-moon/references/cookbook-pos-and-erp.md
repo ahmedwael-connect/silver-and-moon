@@ -1,6 +1,6 @@
-# Silver & Moon Cookbook: POS & Multi-App ERP Suites
+# Silver & Moon Cookbook: POS & Multi-App ERP Suites (`v2.0.0`)
 
-End-to-end architectural patterns for designing, linking, and packaging multi-app `.smapp` ERP solutions on Silver & Moon `v1.5.0`.
+End-to-end architectural patterns for designing, linking, and packaging multi-app `.smapp` (`formatVersion: 2`) and exploded-folder ERP solutions on Silver & Moon `v2.0.0`.
 
 ---
 
@@ -15,9 +15,10 @@ contacts (no deps)
   └── accounting (depends on: contacts, sales)
 ```
 
-In `sales-1.0.0.smapp`:
+In `sales-2.0.0.smapp` (`formatVersion: 2`, `sdkVersion: "2.0"`):
 
 ```json
+"depends": ["contacts"],
 "dependencies": [
   { "appApiName": "contacts", "modelApiNames": ["contact"] }
 ]
@@ -51,8 +52,10 @@ Model a `pos_order` header (`scope: "company"`) with an inline `one_to_many` `li
    - `tags` (`many_to_many`, `config: { widget: "tags" }`, `relation: { targetAppApiName: "pos", targetModelApiName: "pos_tag", kind: "many_to_many", onDelete: "cascade" }`).
    - `settings.formLayout`: put `order_number`, `status`, `total` in `headerFields`; customer & date in a `main` section; `lines` in a `lines_tab` tab.
 
-3. **Server-side total rollup (`library` + `after_create`/`after_update`):**
-   - Use `db.getLines("pos", "pos_order_line", "order", orderId)` and `Decimal.sum(...)` to recompute header `total` accurately inside the transaction.
+3. **Server-side total rollup & Fluent ORM (`env.*` + `settings.get()`):**
+   - Use `env.current.pos_order_line.where({ order: orderId }).all()` and `Decimal.sum(...)` (or `env.current.pos_order_line.where({ order: orderId }).sum("line_total")`) to recompute header `total` accurately inside the transaction.
+   - Read company-level configuration via `settings.get("default_tax_rate")` (declared in `settingDefinitions`), filter active customers on `customer` with `relation.domain`, place secondary actions in `"formLocation": "menu"`, and post audit notes with `env.current.pos_order.logNote(orderId, "...")`.
+   - Organize navigation with `menus` and Chatter task types with `activityTypes`.
 
 ---
 
@@ -92,8 +95,8 @@ Use `workflows` instead of manual status updates so transitions are guarded and 
 }
 ```
 
-- Because `paid` and `voided` are in `lockedStates`, regular `PATCH /data/...` or `db.update` cannot edit records in those states.
-- `on_pos_order_paid` runs in the same transaction when transitioning `draft -> paid` (e.g. deduct stock via `db.update("inventory", ...)` and post accounting journal entry).
+- Because `paid` and `voided` are in `lockedStates`, regular `PATCH /data/...`, `db.update`, or `env.*.update` cannot edit records in those states.
+- `on_pos_order_paid` runs in the same transaction when transitioning `draft -> paid` (e.g. deduct stock via `env.inventory.stock_move.create(...)`, log a Chatter note with `env.current.pos_order.logNote(...)`, and post an accounting journal entry).
 
 ---
 

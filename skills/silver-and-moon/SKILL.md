@@ -1,11 +1,11 @@
 ---
 name: silver-and-moon
-description: Author, review, and validate Silver & Moon v1.5.0 Scripting v2 hooks, reusable libraries, dynamic UI overrides, and complete formatVersion 1 .smapp ERP application packages (POS, Order-to-Cash, multi-app suites) with local schema + QuickJS compiler validation.
+description: Author, review, and validate Silver & Moon v2.0.0 Scripting v2/v3 (env.* Fluent ORM, settings.get), dynamic UI overrides, formatVersion 1 & 2 .smapp packages, and exploded app folders with local schema + QuickJS compiler validation.
 ---
 
-# Silver & Moon `v1.5.0` Platform Skill
+# Silver & Moon `v2.0.0` Platform Skill
 
-Use this skill whenever you write **Silver & Moon Scripting v2** code (hooks, actions, wizards, scheduled jobs, `on_load` / `field_change`, `library` modules) or author **`.smapp` (`formatVersion: 1`)** application packages.
+Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3** code (hooks, actions, wizards, scheduled jobs, `on_load` / `field_change`, `library` modules) or author **`.smapp` (`formatVersion: 1` or `2`)** packages and **exploded app folders** (`manifest.json` + `scripts/*.ts`).
 
 ---
 
@@ -18,34 +18,38 @@ Use this skill whenever you write **Silver & Moon Scripting v2** code (hooks, ac
    - `date` fields are always `"YYYY-MM-DD"` strings. Never construct raw `new Date()` for calendar math (avoids local timezone drift).
    - Use the `date` SDK global: `date.today()`, `date.addDays(str, days)`, `date.addMonths(str, months)`, `date.diffDays(a, b)`.
 3. **Synchronous QuickJS sandbox (no `async`/`await`):**
-   - All SDK calls (`db.*`, `seq.next`, `notify.*`, `jobs.enqueue`, `secrets.get`, `http.fetch`) are **synchronous** inside the QuickJS worker via the host bridge.
+   - All SDK calls (`env.*`, `db.*`, `settings.get`, `seq.next`, `notify.*`, `jobs.enqueue`, `secrets.get`, `http.fetch`) are **synchronous** inside the QuickJS worker via the host bridge.
    - Never use `async`/`await`, `eval()`, `Function()`, `require()`, `process`, `Deno`, `Bun`, `__proto__`, `WebAssembly`, `SharedArrayBuffer`, `Atomics`, `Worker`, `constructor.constructor`, or external `import` statements.
    - Only same-app `import { ... } from "lib:<name>"` is permitted (max depth `5`, no cycles).
 4. **Model scope & Multi-company RLS:**
    - Models have `scope: "company"` (isolated per company via `company_id` + Postgres `FORCE ROW LEVEL SECURITY`) or `scope: "shared"` (global across companies).
-   - All `db.*` calls are permission-checked and company-scoped automatically. Cross-company `many_to_one` relations from `company` -> `company` are protected by composite FKs; `shared` models cannot hold FKs to `company` models.
-5. **Topological `.smapp` dependencies & RBAC:**
-   - Declare cross-app model dependencies in `manifest.dependencies` (`[{ appApiName, modelApiNames }]`) so installers and `validate-smapp.mjs` install dependencies before dependents.
+   - All `env.*` and `db.*` calls are permission-checked and company-scoped automatically. Cross-company `many_to_one` relations from `company` -> `company` are protected by composite FKs; `shared` models cannot hold FKs to `company` models.
+5. **Topological `.smapp` dependencies, compatibility & RBAC:**
+   - Declare cross-app dependencies in `manifest.depends` (e.g. `["contacts"]`) and/or `manifest.dependencies` (`[{ appApiName, modelApiNames }]`) so installers, App Gallery, and `validate-smapp.mjs` order installs before dependents.
+   - Set `formatVersion: 2` and `manifest.sdkVersion: "2.0"` for new `v2.0.0` apps (`formatVersion: 1` remains supported via M24 auto-migration).
    - Ship explicit `permissions` matrices per role (`admin`, `manager`, `user`, or custom roles) and `allowedRoles` on workflows, actions, wizards, and dashboards.
 
 ---
 
 ## Reference Routing Table
 
-| Task                                                                                                                                                                                         | Read This Reference                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Writing hooks, actions, wizards, `on_load`, `field_change`, `library` modules, `db.*`, `Decimal`, `date.*`, `ui.*`, `http.fetch`, `secrets.get`                                              | [references/scripting-v2.md](references/scripting-v2.md)                 |
-| Authoring or editing `.smapp` JSON (`manifest`, `iconConfig`, 10 field types, `one_to_many`/`many_to_many`, widgets, `formLayout`, rules, workflows, print templates, dashboards, schedules) | [references/smapp-schema.md](references/smapp-schema.md)                 |
-| Designing multi-app ERP suites, POS / Order-to-Cash, cross-app relations, RBAC matrices, and packaging/signing checklists                                                                    | [references/cookbook-pos-and-erp.md](references/cookbook-pos-and-erp.md) |
+| Task                                                                                                                                                                                                     | Read This Reference                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Writing hooks, actions, wizards, `on_load`, `field_change`, `library` modules, `db.*`, `Decimal`, `date.*`, `ui.*`, `http.fetch`, `secrets.get`, `ctx.runtime`                                           | [references/scripting-v2.md](references/scripting-v2.md)                 |
+| Writing Fluent ORM v3 (`env.<app>.<model>`, `env.current.*`, `.where()`, `.include()`, `.upsert()`, `.logNote()`, `.scheduleActivity()`, `.transition()`), `settings.get()`, and M24 compatibility shims | [references/scripting-v3-orm.md](references/scripting-v3-orm.md)         |
+| Authoring or editing `.smapp` (`formatVersion` 1 & 2) or exploded app folders (`manifest`, `menus`, `settingDefinitions`, `activityTypes`, `formLocation`, dynamic `domain`, `formLayout`, workflows)    | [references/smapp-schema.md](references/smapp-schema.md)                 |
+| Designing multi-app ERP suites, POS / Order-to-Cash, cross-app relations, RBAC matrices, and packaging/signing checklists                                                                                | [references/cookbook-pos-and-erp.md](references/cookbook-pos-and-erp.md) |
 
 ---
 
 ## Mandatory Validation Workflow
 
-Before delivering or uploading any `.smapp` package, **always** validate it locally with the repository validator (which checks `SmappPackageSchema`, cross-app dependency order, and compiles every embedded script including `lib:<name>` bundling):
+Before delivering or uploading any `.smapp` package or exploded app folder, **always** validate it locally with the repository validator (which checks `SmappPackageSchema` for `formatVersion` 1 & 2, exploded `manifest.json` + `scripts/*.ts` folders, cross-app dependency order, and compiles every embedded script including `lib:<name>` bundling, `env.*`, and `settings.get()`):
 
 ```bash
 pnpm smapp:validate path/to/app.smapp
+# or validate an exploded app folder:
+pnpm smapp:validate path/to/my-app-folder/
 # or validate multiple dependent packages together:
 pnpm smapp:validate starter-apps/*.smapp
 # or invoke directly:

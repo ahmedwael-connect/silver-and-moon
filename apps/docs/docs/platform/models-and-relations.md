@@ -35,3 +35,13 @@ Every model table automatically includes: `id` (UUID), `company_id` (when `scope
 ## `one_to_many` Inline Lines & Exact Totals
 
 On parent forms (such as `sales_order` → `sales_order_line`), `one_to_many` fields render as editable inline tables with exact-`Decimal` footer totals and save atomically inside the parent `POST` or `PATCH` transaction.
+
+## Dynamic Relation `domain` & O2M Picker Controls (`M22`)
+
+Relation fields (`many_to_one`, `one_to_many`, `many_to_many`) support a static/dynamic `domain` (`FilterNode`) on `relation.domain` to restrict selectable target records at runtime (e.g. `{ op: "eq", field: "is_active", value: true }`).
+
+For `one_to_many` fields, `relation` also supports:
+
+- `allowLinkExisting` (`boolean`): enable linking existing unattached child records via the O2M picker modal.
+- `allowCreateNew` (`boolean`): enable inline/modal creation of new child records.
+- `allowReassign` (`boolean`): allow reassigning child records from another parent when linking.

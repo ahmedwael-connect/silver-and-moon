@@ -6,6 +6,21 @@ sidebar_position: 6
 
 # Changelog & Documentation Versioning
 
+## Release `2.0.0` (2026-12-14)
+
+### Highlights (`M20`–`M27`)
+
+- **Developer Mode, `...` Action Menu & Collapsible Chatter (`M20`):** Session Developer Mode toggle, `formLocation: "button" | "more_menu"` for record actions, right-edge collapsible Chatter drawer, and app-defined `activityTypes`.
+- **App Menus & App Settings (`M21`):** Hierarchical `menus` (`group`, `model`, `dashboard`, `url`) with EN/AR labels, company-scoped `settingDefinitions` (`text`, `number`, `decimal`, `boolean`, `select`), and synchronous `settings.get(key, modelSlug?)` in QuickJS scripts.
+- **Dynamic Relation `domain` & O2M Picker Controls (`M22`):** `FilterNode` domain filtering on `many_to_one`, `one_to_many`, and `many_to_many` relations plus `allowLinkExisting`, `allowCreateNew`, and `allowReassign` on `one_to_many` fields.
+- **Fluent ORM v3 (`M23`):** Frozen `env.<app>.<model>` / `env.current.<model>` / `env.model(name)` query builder with `.where()`, `.orWhere()`, batched `.include()`, `.orderBy()`, `.limit()`, `.offset()`, `.select()`, `.all()`, `.first()`, `.find()`, `.findMany()`, `.count()`, `.exists()`, `.sum()`, `.avg()`, `.min()`, `.max()`, `.updateWhere()`, `.upsert()`, `.logNote()`, `.scheduleActivity()`, and `.transition()`.
+- **Zero-Rewrite Version Compatibility Engine (`M24`):** `formatVersion: 2` `.smapp` support alongside `formatVersion: 1` auto-migration, `sdkVersion` (`"1.0" | "1.5" | "2.0"`), `minPlatformVersion`, `ctx.runtime`, `"1.0"`/`"1.5"` runtime shims, `_sys_compat_notices` telemetry, and `GET/PATCH /meta/apps/:appId/compatibility`.
+- **App Gallery & Exploded App Folders (`M25`):** `/builder/gallery` discovery of `.smapp` files and exploded folders (`manifest.json` + `scripts/*.ts`), `depends` topological resolution, safe vs purge uninstall, and `silvermoon.config.json` / `SILVERMOON_APPS_PATHS`.
+- **Odoo-Style Database Manager & `/login` DB Selector (`M26`):** Multi-DB pool registry (`DB_MANAGER_ENABLED`, `DB_MASTER_PASSWORD`, `DB_SUBDOMAIN_ROUTING`, `DB_FILTER`, `sm_db` cookie), `/db/manager` UI, and `/login` database selector.
+- **`v2.0.0` Release, Versioned Docs & AI Skill Sync (`M27`):** Immutable `2.0.0` Docusaurus snapshot, `v2.0.0` AI skill & `validate-smapp.mjs` exploded-folder support, and `2.0.0` workspace alignment.
+
+---
+
 ## Release `1.5.0` (2026-12-07)
 
 ### Highlights (`M11`–`M16`)

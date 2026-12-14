@@ -71,3 +71,20 @@ notify.send({
   variant: "success",
 });
 ```
+
+## 5. Fluent ORM v3 (`env.*`), Chatter & App Settings (`v2.0.0`)
+
+```ts
+const defaultTax = String(settings.get("default_tax_rate") ?? "0.14");
+const order = env.current.sales_order.include("customer", "lines").find(String(ctx.record.id));
+if (!order) abort("Order not found.");
+
+const linesTotal = env.current.sales_order_line.where({ order: order.id }).sum("line_total");
+
+env.current.sales_order.update(String(order.id), {
+  tax_rate: defaultTax,
+  subtotal: String(linesTotal ?? "0"),
+});
+
+env.current.sales_order.logNote(String(order.id), `Recalculated totals with tax ${defaultTax}.`);
+```

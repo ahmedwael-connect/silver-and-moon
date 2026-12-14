@@ -59,3 +59,5 @@ Record actions and wizard submissions can emit up to `20` UI effects:
 - `ui.highlightField(field, message?)`
 - `ui.confirm(title, message)`
 - `ui.openWizard(wizardName, initialValues?)`
+
+Actions can be placed in the primary form bar (`formLocation: "bar"`), inside the `...` More Menu (`formLocation: "menu"`), or `"both"` (`M20`), and can read company-scoped configuration via `settings.get(key, modelSlug?)` (`M21`).
