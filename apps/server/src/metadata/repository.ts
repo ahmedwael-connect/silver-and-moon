@@ -675,3 +675,40 @@ export async function listGlobalChangeLogs(
     },
   };
 }
+
+export async function purgeAppAndSchema(db: DbExecutor, appId: string): Promise<void> {
+  const schemaName = physicalSchemaName(appId);
+  const quotedSchema = `"${schemaName.replace(/"/g, '""')}"`;
+
+  await db.transaction().execute(async (trx) => {
+    await sql.raw(`DROP SCHEMA IF EXISTS ${quotedSchema} CASCADE`).execute(trx);
+
+    const modelRows = await trx
+      .selectFrom("_sys_models")
+      .select(["id"])
+      .where("app_id", "=", appId)
+      .execute();
+    const modelIds = modelRows.map((m) => m.id);
+
+    if (modelIds.length > 0) {
+      const fieldRows = await trx
+        .selectFrom("_sys_fields")
+        .select(["id"])
+        .where("model_id", "in", modelIds)
+        .execute();
+      const fieldIds = fieldRows.map((f) => f.id);
+
+      if (fieldIds.length > 0) {
+        await trx.deleteFrom("_sys_relations").where("field_id", "in", fieldIds).execute();
+      }
+      await trx.deleteFrom("_sys_relations").where("target_model_id", "in", modelIds).execute();
+      await trx.deleteFrom("_sys_archives").where("model_id", "in", modelIds).execute();
+      await trx.deleteFrom("_sys_change_log").where("model_id", "in", modelIds).execute();
+      await trx.deleteFrom("_sys_fields").where("model_id", "in", modelIds).execute();
+      await trx.deleteFrom("_sys_models").where("app_id", "=", appId).execute();
+    }
+
+    await trx.deleteFrom("_sys_change_log").where("app_id", "=", appId).execute();
+    await trx.deleteFrom("_sys_apps").where("id", "=", appId).execute();
+  });
+}

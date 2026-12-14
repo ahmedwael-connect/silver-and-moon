@@ -1170,6 +1170,74 @@
         "payloadJson": "Payload must be valid JSON."
       }
     },
+    "gallery": {
+      "navLabel": "App Gallery",
+      "title": "App Gallery",
+      "subtitle": "Discover, install, upgrade, and manage applications from configured APPS_PATHS directories.",
+      "refreshScan": "Refresh / Scan",
+      "searchPlaceholder": "Search apps by name, category, or author...",
+      "empty": "No apps match your current filter.",
+      "scanComplete": "Scan complete ({{count}} apps discovered).",
+      "installSuccess": "Installed: {{apps}}",
+      "safeUninstallSuccess": "Uninstalled {{app}} safely (schema and data preserved).",
+      "purgeSuccess": "Purged {{app}} and dropped its database schema.",
+      "scanWarningsTitle": "Discovery Warnings",
+      "installedVersion": "Installed {{version}}",
+      "availableVersion": "Available {{version}}",
+      "dependsOn": "Depends on: {{deps}}",
+      "requiredBy": "Required by: {{deps}}",
+      "incompatible": "Incompatible with this platform version.",
+      "filters": {
+        "all": "All",
+        "available": "Available",
+        "installed": "Installed",
+        "upgrade_available": "Upgrades",
+        "uninstalled": "Uninstalled"
+      },
+      "status": {
+        "available": "Available",
+        "installed": "Installed",
+        "upgrade_available": "Upgrade available",
+        "uninstalled": "Uninstalled"
+      },
+      "source": {
+        "manual": "Manual",
+        "smapp_file": ".smapp file",
+        "folder": "App folder"
+      },
+      "actions": {
+        "install": "Install",
+        "reinstall": "Reinstall",
+        "upgrade": "Upgrade",
+        "uninstall": "Uninstall",
+        "purge": "Purge"
+      },
+      "planModal": {
+        "title": "Install / Upgrade Plan: {{app}}",
+        "description": "Review the dependency installation order and schema plan before applying.",
+        "installOrder": "Execution order",
+        "confirm": "Confirm & Apply",
+        "installing": "Applying...",
+        "stepAction": {
+          "install": "Install",
+          "upgrade": "Upgrade",
+          "reinstall": "Reinstall",
+          "already_installed": "Already installed"
+        }
+      },
+      "uninstallModal": {
+        "title": "Uninstall {{app}}",
+        "description": "Choose whether to preserve database tables and records or permanently purge them.",
+        "blockedByDependents": "Cannot uninstall while installed app(s) depend on it: {{deps}}",
+        "safeMode": "Safe Uninstall",
+        "purgeMode": "Purge Uninstall",
+        "safeHelp": "Hides the app from runtime and APIs while keeping its PostgreSQL schema and data intact for instant reinstall.",
+        "purgeHelp": "Permanently drops the app's PostgreSQL schema (CASCADE) and deletes all metadata and records.",
+        "purgeConfirmLabel": "Type {{app}} to confirm permanent deletion",
+        "confirmSafe": "Safe Uninstall",
+        "confirmPurge": "Purge Permanently"
+      }
+    },
     "packages": {
       "navLabel": "Packages",
       "heading": "App packages",
@@ -2115,7 +2183,12 @@
     "RELATION_UNLINK_NOT_NULLABLE": "Cannot unlink this record because the link field is required. Delete it instead.",
     "PLATFORM_VERSION_TOO_OLD": "This package requires a newer Silver & Moon platform version.",
     "UNSUPPORTED_FORMAT_VERSION": "This package uses an unsupported .smapp format version.",
-    "UNSUPPORTED_SDK_VERSION": "The requested SDK version is not supported."
+    "UNSUPPORTED_SDK_VERSION": "The requested SDK version is not supported.",
+    "GALLERY_APP_NOT_FOUND": "The requested app was not found in the gallery.",
+    "GALLERY_DEPENDENCY_MISSING": "One or more required dependencies are missing or incompatible.",
+    "GALLERY_HAS_DEPENDENTS": "Cannot uninstall this app while other installed apps depend on it.",
+    "GALLERY_PURGE_CONFIRMATION_MISMATCH": "Purge confirmation does not match the app API name.",
+    "GALLERY_APP_UNINSTALLED": "This app is currently uninstalled."
   },
   "records": {
     "archive": "Archive",

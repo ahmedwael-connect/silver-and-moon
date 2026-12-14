@@ -2581,3 +2581,22 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Exposes frozen `ctx.runtime = { sdkVersion, platformVersion }` in QuickJS (`worker.ts` & `typegen.ts`), loads `"1.0"`/`"1.5"` shims (`db.find` alias and plain-object hook return auto-wrapping with non-blocking `_sys_compat_notices` telemetry), and exposes `GET/PATCH /meta/apps/:appId/compatibility`.
 - **Frontend UI (`apps/web/src/lib/api/compat.ts`, `PackageImportCard.tsx`, `AppCompatibilityCard.tsx`, `builder-models.tsx`, `en.json`, `ar.json`):** Added **Compatibility & Auto-Migration** banner in Package Plan preview, `AppCompatibilityCard` in Builder with status badge, applied migrations, runtime notices, Clear Notices, and Upgrade SDK to `2.0` actions, with 100% EN/AR i18n parity and logical Tailwind utilities.
 - **Gate Tests & Registry:** Registered `D153`–`D160`, `V167`–`V170`, `M129`–`M132` (`951/951` scenarios) in `scripts/verify-gate.mjs`, `apps/server/test/m24.version-compat.gate.test.ts`, `apps/web/src/test/m24.gate.test.tsx`, and `apps/web/e2e/m24.version-compat.spec.ts`.
+
+## M25 — `APPS_PATHS` Discovery & Odoo-Style App Gallery — 2026-12-13
+
+- **Built:**
+  - **Migration `032_app_gallery_lifecycle.ts`:** Added `installed_state`, `source_kind`, `source_hash`, `depends_json`, and `uninstalled_at` to `_sys_apps`; registered in `apps/server/src/db/migrate.ts` and `apps/server/src/db/client.ts`.
+  - **Configuration & Shared Contracts (`apps/server/src/config.ts`, `packages/shared/src/gallery.ts`, `packages.ts`, `errors.ts`, `index.ts`):** Added `APPS_PATHS` + `SILVERMOON_CONFIG_FILE`, `GalleryAppStatus`, `GalleryAppCardDto`, `GalleryScanResponseDto`, `GalleryPlanRequestDto`, `GalleryPlanResponseDto`, `GalleryInstallRequestDto`, `GalleryInstallResponseDto`, `GalleryUninstallInputDto`, `GalleryUninstallResponseDto`, optional `depends` & `category` on `SmappManifestSchema`, and `GALLERY_*` error codes.
+  - **Server Discovery & Lifecycle (`apps/server/src/gallery/{errors,scanner,service}.ts`, `routes/gallery.ts`, `auth/stub.ts`, `metadata/repository.ts`, `data/{catalog,runtime,search,errors}.ts`, `routes/data.ts`, `jobs/{service,worker}.ts`, `app.ts`, `index.ts`):**
+    - Symlink-safe discovery of `*.smapp` files and exploded app folders (`manifest.json` + `scripts/*.ts`) with SHA-256 `sourceHash` and M24 compatibility checks.
+    - Admin/builder-only `/meta/gallery*` endpoints (`GET /meta/gallery`, `POST /meta/gallery/scan`, `POST /meta/gallery/:appApiName/plan`, `POST /meta/gallery/:appApiName/install`, `POST /meta/gallery/:appApiName/uninstall`).
+    - Topological dependency resolution with cycle/missing detection, safe upgrade preserving records, safe uninstall preserving schema/data while hiding from `/catalog`, `/data/:appSlug/*`, and `jobs/`, and purge uninstall (`DROP SCHEMA CASCADE` + `purgeAppAndSchema`) requiring exact `confirmAppName`.
+  - **Frontend UI (`apps/web/src/lib/api/gallery.ts`, `features/builder/gallery/gallery-helpers.ts`, `routes/builder-gallery.tsx`, `app/router.tsx`, `features/builder/BuilderShell.tsx`, `en.json`, `ar.json`):** Added `/builder/gallery` with search, status filters, Refresh/Scan, card grid, Install/Upgrade Plan modal, and Safe vs Purge Uninstall dialog with 100% EN/AR i18n parity and logical Tailwind utilities.
+  - **Gate Tests & Registry:** Registered `D161`–`D168`, `V171`–`V174`, `M133`–`M136` (`967/967` scenarios) in `scripts/verify-gate.mjs`, `apps/server/test/m25.app-gallery.gate.test.ts`, `apps/web/src/test/m25.gate.test.tsx`, and `apps/web/e2e/m25.app-gallery.spec.ts`.
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`967/967` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file).
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`186` passed in `44` files).
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`712` passed in `94` files).
+  - `pnpm --filter web exec playwright test e2e/m25.app-gallery.spec.ts --repeat-each=2 --workers=1` (`8` passed).
+- **Deferred:** None.

@@ -85,6 +85,7 @@ export class CatalogService {
             and w.enabled = true
         ), '[]'::json)`.as("wizards"),
       ])
+      .where("installed_state", "=", "installed")
       .orderBy("created_at", "asc")
       .orderBy("id", "asc")
       .execute();

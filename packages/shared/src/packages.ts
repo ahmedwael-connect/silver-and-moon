@@ -100,10 +100,12 @@ export const SmappManifestSchema = z.object({
   version: SemverSchema,
   sdkVersion: SdkVersionSchema.optional(),
   minPlatformVersion: SemverSchema.optional(),
+  category: z.string().trim().max(80).optional(),
   description: z.string().trim().max(1000).optional(),
   author: z.string().trim().max(120).optional(),
   iconConfig: AppIconConfigSchema.nullable().optional(),
   exportedAt: z.string().min(1),
+  depends: z.array(ApiNameSchema).optional(),
   dependencies: z.array(SmappDependencySchema).default([]),
 });
 export type SmappManifest = z.infer<typeof SmappManifestSchema>;

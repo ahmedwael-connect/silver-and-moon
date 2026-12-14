@@ -107,6 +107,7 @@ export class ModelRuntimeCache {
       .innerJoin("_sys_apps as a", "a.id", "m.app_id")
       .select(["m.id", "m.revision"])
       .where("a.api_name", "=", appApiName)
+      .where("a.installed_state", "=", "installed")
       .where("m.api_name", "=", modelApiName)
       .where("m.status", "=", "active")
       .executeTakeFirst();
@@ -134,6 +135,7 @@ export class ModelRuntimeCache {
       .innerJoin("_sys_apps as a", "a.id", "m.app_id")
       .select(["m.id", "m.revision", "a.api_name as app_api_name"])
       .where("m.id", "=", modelId)
+      .where("a.installed_state", "=", "installed")
       .where("m.status", "=", "active")
       .executeTakeFirst();
 

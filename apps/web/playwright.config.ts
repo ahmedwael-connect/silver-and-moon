@@ -1,3 +1,4 @@
+import path from "node:path";
 import { TEST_DEV_TOKEN } from "@erp/shared/routes";
 import { defineConfig } from "@playwright/test";
 
@@ -38,6 +39,7 @@ export default defineConfig({
         JOB_POLL_INTERVAL_MS: "500",
         PACKAGE_TRUSTED_PUBLIC_KEYS:
           process.env.PACKAGE_TRUSTED_PUBLIC_KEYS ?? E2E_TRUSTED_PUBLISHER_KEYS,
+        APPS_PATHS: process.env.APPS_PATHS ?? path.resolve("..", "..", "starter-apps"),
       },
     },
     {

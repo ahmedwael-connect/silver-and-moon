@@ -1170,6 +1170,74 @@
         "payloadJson": "يجب أن تكون الحمولة بصيغة JSON صالحة."
       }
     },
+    "gallery": {
+      "navLabel": "معرض التطبيقات",
+      "title": "معرض التطبيقات",
+      "subtitle": "اكتشف التطبيقات وثبّتها ورقّها وأدرها من مجلدات APPS_PATHS المُعدّة.",
+      "refreshScan": "تحديث / فحص",
+      "searchPlaceholder": "ابحث عن التطبيقات بالاسم أو الفئة أو الناشر...",
+      "empty": "لا توجد تطبيقات تطابق عامل التصفية الحالي.",
+      "scanComplete": "اكتمل الفحص (تم اكتشاف {{count}} تطبيق).",
+      "installSuccess": "تم التثبيت: {{apps}}",
+      "safeUninstallSuccess": "تم إلغاء تثبيت {{app}} بأمان (مع الاحتفاظ بالمخطط والبيانات).",
+      "purgeSuccess": "تمت إزالة {{app}} نهائيًا وحذف مخطط قاعدة البيانات الخاص به.",
+      "scanWarningsTitle": "تحذيرات الاكتشاف",
+      "installedVersion": "المثبّت {{version}}",
+      "availableVersion": "المتاح {{version}}",
+      "dependsOn": "يعتمد على: {{deps}}",
+      "requiredBy": "مطلوب من: {{deps}}",
+      "incompatible": "غير متوافق مع إصدار المنصة الحالي.",
+      "filters": {
+        "all": "الكل",
+        "available": "متاح",
+        "installed": "مثبّت",
+        "upgrade_available": "ترقيات متاحة",
+        "uninstalled": "ملغى التثبيت"
+      },
+      "status": {
+        "available": "متاح",
+        "installed": "مثبّت",
+        "upgrade_available": "تتوفر ترقية",
+        "uninstalled": "ملغى التثبيت"
+      },
+      "source": {
+        "manual": "يدوي",
+        "smapp_file": "ملف .smapp",
+        "folder": "مجلد تطبيق"
+      },
+      "actions": {
+        "install": "تثبيت",
+        "reinstall": "إعادة التثبيت",
+        "upgrade": "ترقية",
+        "uninstall": "إلغاء التثبيت",
+        "purge": "حذف نهائي"
+      },
+      "planModal": {
+        "title": "خطة التثبيت / الترقية: {{app}}",
+        "description": "راجع ترتيب تثبيت التبعيات وخطة المخطط قبل التطبيق.",
+        "installOrder": "ترتيب التنفيذ",
+        "confirm": "تأكيد وتطبيق",
+        "installing": "جاري التطبيق...",
+        "stepAction": {
+          "install": "تثبيت",
+          "upgrade": "ترقية",
+          "reinstall": "إعادة التثبيت",
+          "already_installed": "مثبّت بالفعل"
+        }
+      },
+      "uninstallModal": {
+        "title": "إلغاء تثبيت {{app}}",
+        "description": "اختر ما إذا كنت تريد الاحتفاظ بجداول قاعدة البيانات وسجلاتها أو حذفها نهائيًا.",
+        "blockedByDependents": "لا يمكن إلغاء التثبيت أثناء اعتماد تطبيقات أخرى مثبّتة عليه: {{deps}}",
+        "safeMode": "إلغاء تثبيت آمن",
+        "purgeMode": "حذف نهائي",
+        "safeHelp": "يخفي التطبيق من بيئة التشغيل وواجهات البرمجة مع إبقاء مخطط PostgreSQL والبيانات سليمة لإعادة التثبيت الفوري.",
+        "purgeHelp": "يحذف مخطط PostgreSQL الخاص بالتطبيق نهائيًا (CASCADE) ويمسح جميع البيانات التعريفية والسجلات.",
+        "purgeConfirmLabel": "اكتب {{app}} لتأكيد الحذف النهائي",
+        "confirmSafe": "إلغاء تثبيت آمن",
+        "confirmPurge": "حذف نهائي"
+      }
+    },
     "packages": {
       "navLabel": "الحزم",
       "heading": "حزم التطبيقات",
@@ -2115,7 +2183,12 @@
     "RELATION_UNLINK_NOT_NULLABLE": "لا يمكن فك ارتباط هذا السجل لأن حقل الربط مطلوب. احذفه بدلاً من ذلك.",
     "PLATFORM_VERSION_TOO_OLD": "تتطلب هذه الحزمة إصدارًا أحدث من منصة Silver & Moon.",
     "UNSUPPORTED_FORMAT_VERSION": "تستخدم هذه الحزمة إصدار تنسيق .smapp غير مدعوم.",
-    "UNSUPPORTED_SDK_VERSION": "إصدار SDK المطلوب غير مدعوم."
+    "UNSUPPORTED_SDK_VERSION": "إصدار SDK المطلوب غير مدعوم.",
+    "GALLERY_APP_NOT_FOUND": "لم يتم العثور على التطبيق المطلوب في المعرض.",
+    "GALLERY_DEPENDENCY_MISSING": "واحدة أو أكثر من التبعيات المطلوبة مفقودة أو غير متوافقة.",
+    "GALLERY_HAS_DEPENDENTS": "لا يمكن إلغاء تثبيت هذا التطبيق لأن تطبيقات مثبّتة أخرى تعتمد عليه.",
+    "GALLERY_PURGE_CONFIRMATION_MISMATCH": "تأكيد الحذف النهائي لا يطابق اسم التطبيق البرمجي.",
+    "GALLERY_APP_UNINSTALLED": "هذا التطبيق ملغى التثبيت حاليًا."
   },
   "records": {
     "archive": "أرشفة",

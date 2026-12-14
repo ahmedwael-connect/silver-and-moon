@@ -1,3 +1,4 @@
+import path from "node:path";
 import fastifyCookie from "@fastify/cookie";
 import fastifyMultipart from "@fastify/multipart";
 import { DEFAULT_ATTACHMENT_MAX_BYTES, type ErrorResponse } from "@erp/shared";
@@ -24,6 +25,7 @@ import {
   type AuthProvider,
   createAuthPreHandler,
   DevTokenAuthProvider,
+  requireAnyRole,
   requireRole,
 } from "./auth/stub.js";
 import { LoginThrottleService } from "./auth/throttle.js";
@@ -47,6 +49,7 @@ import { MetadataError } from "./metadata/errors.js";
 import { PackageError } from "./packages/errors.js";
 import { registerPackageRoutes } from "./routes/packages.js";
 import { registerCompatRoutes } from "./routes/compat.js";
+import { registerGalleryRoutes } from "./routes/gallery.js";
 import { RuleError } from "./rules/errors.js";
 import { ScriptError } from "./scripting/errors.js";
 import { SequenceError } from "./sequences/errors.js";
@@ -127,6 +130,8 @@ export interface BuildAppOptions {
   webhookHttpClient?: WebhookHttpClient;
   appSecretsKey?: string;
   httpFetchTransport?: HttpFetchTransport;
+  appsPaths?: string[];
+  silvermoonConfigFile?: string;
 }
 
 const LOG_REDACT_PATHS = [
@@ -651,6 +656,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
   await registerPackageRoutes(app, options.db, adminPreHandlers, runtimeCache);
   await registerCompatRoutes(app, options.db, adminPreHandlers);
+  const galleryPreHandlers = [authPreHandler, requireAnyRole(["admin", "builder"]), csrfPreHandler];
+  const envAppsPaths =
+    options.appsPaths ??
+    (process.env.APPS_PATHS
+      ? process.env.APPS_PATHS.split(path.delimiter === ";" ? /[,;]/ : /[,:]/)
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0)
+      : []);
+  const envConfigFile = options.silvermoonConfigFile ?? process.env.SILVERMOON_CONFIG_FILE;
+  await registerGalleryRoutes(app, options.db, galleryPreHandlers, runtimeCache, {
+    appsPaths: envAppsPaths,
+    ...(envConfigFile ? { configFile: envConfigFile } : {}),
+  });
   app.addHook("onClose", async () => {
     await pdfRenderer.close();
   });

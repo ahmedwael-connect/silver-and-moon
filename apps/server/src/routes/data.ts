@@ -103,6 +103,18 @@ export async function registerDataRoutes(
     }
     const runtime = await cache.resolveByApiName(db, appApiName, modelApiName);
     if (!runtime) {
+      const uninstalledApp = await db
+        .selectFrom("_sys_apps")
+        .select(["id"])
+        .where("api_name", "=", appApiName)
+        .where("installed_state", "=", "uninstalled")
+        .executeTakeFirst();
+      if (uninstalledApp) {
+        throw new DataError(
+          "GALLERY_APP_UNINSTALLED",
+          `App "${appApiName}" is currently uninstalled`,
+        );
+      }
       throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
     }
     if (Array.isArray(action)) {

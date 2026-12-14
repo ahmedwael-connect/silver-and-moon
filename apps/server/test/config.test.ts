@@ -49,6 +49,8 @@ describe("loadConfig", () => {
       S3_SECRET_ACCESS_KEY: undefined,
       S3_FORCE_PATH_STYLE: true,
       PACKAGE_TRUSTED_PUBLIC_KEYS: [],
+      APPS_PATHS: [],
+      SILVERMOON_CONFIG_FILE: undefined,
     });
   });
 

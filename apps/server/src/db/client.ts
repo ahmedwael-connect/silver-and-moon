@@ -54,6 +54,11 @@ export interface SysAppsTable {
   sdk_version: Generated<SdkVersion>;
   source_format_version: Generated<number>;
   compat_migrations_json: Generated<ManifestMigrationStep[]>;
+  installed_state: Generated<"installed" | "uninstalled">;
+  source_kind: Generated<"manual" | "smapp_file" | "folder">;
+  source_hash: Generated<string | null>;
+  depends_json: Generated<string[]>;
+  uninstalled_at: Generated<Date | null>;
   created_at: Generated<Date>;
 }
 

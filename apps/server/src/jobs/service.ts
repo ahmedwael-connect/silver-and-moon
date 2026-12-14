@@ -231,11 +231,14 @@ export class JobService {
   private async assertAppExists(appId: string): Promise<void> {
     const app = await this.db
       .selectFrom("_sys_apps")
-      .select(["id"])
+      .select(["id", "installed_state"])
       .where("id", "=", appId)
       .executeTakeFirst();
     if (!app) {
       throw new JobError("APP_NOT_FOUND", `App "${appId}" not found`, 404);
+    }
+    if (app.installed_state === "uninstalled") {
+      throw new JobError("APP_NOT_FOUND", `App "${appId}" is currently uninstalled`, 404);
     }
   }
 

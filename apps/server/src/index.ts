@@ -44,6 +44,10 @@ async function main(): Promise<void> {
     jobWorkerEnabled: config.JOB_WORKER_ENABLED,
     jobPollIntervalMs: config.JOB_POLL_INTERVAL_MS,
     jobLeaseTimeoutMs: config.JOB_LEASE_TIMEOUT_MS,
+    appsPaths: config.APPS_PATHS,
+    ...(config.SILVERMOON_CONFIG_FILE
+      ? { silvermoonConfigFile: config.SILVERMOON_CONFIG_FILE }
+      : {}),
     smtp: {
       ...(config.SMTP_HOST !== undefined ? { host: config.SMTP_HOST } : {}),
       port: config.SMTP_PORT,

@@ -126,10 +126,12 @@ export class JobWorker {
   async tickScheduler(now: Date = new Date()): Promise<number> {
     return this.db.transaction().execute(async (trx) => {
       const dueSchedules = await trx
-        .selectFrom("_sys_scheduled_jobs")
-        .selectAll()
-        .where("enabled", "=", true)
-        .where("next_run_at", "<=", now)
+        .selectFrom("_sys_scheduled_jobs as sj")
+        .innerJoin("_sys_apps as a", "a.id", "sj.app_id")
+        .selectAll("sj")
+        .where("sj.enabled", "=", true)
+        .where("a.installed_state", "=", "installed")
+        .where("sj.next_run_at", "<=", now)
         .forUpdate()
         .skipLocked()
         .execute();

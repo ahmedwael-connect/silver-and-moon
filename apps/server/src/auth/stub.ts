@@ -104,12 +104,17 @@ export function createAuthPreHandler(provider: AuthProvider): preHandlerHookHand
 }
 
 export function requireRole(role: string): preHandlerHookHandler {
+  return requireAnyRole([role]);
+}
+
+export function requireAnyRole(roles: readonly string[]): preHandlerHookHandler {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!request.user || !request.user.roles.includes(role)) {
+    const userRoles = request.user?.roles ?? [];
+    if (!request.user || !roles.some((role) => userRoles.includes(role))) {
       const body: ErrorResponse = {
         error: {
           code: "PERMISSION_DENIED",
-          message: `Role "${role}" is required`,
+          message: `One of roles [${roles.join(", ")}] is required`,
         },
       };
       return reply.status(403).send(body);

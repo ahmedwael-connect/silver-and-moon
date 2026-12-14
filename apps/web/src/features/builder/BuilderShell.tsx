@@ -10,6 +10,7 @@ import {
   Menu,
   Package,
   Shield,
+  Store,
   User,
   Wand2,
   X,
@@ -141,6 +142,20 @@ export function BuilderShell(): ReactElement {
         >
           <Package className="h-4 w-4" aria-hidden="true" />
           <span>{t("builder.packages.navLabel")}</span>
+        </NavLink>
+
+        <NavLink
+          to="/builder/gallery"
+          onClick={() => setMobileNavOpen(false)}
+          className={({ isActive }) =>
+            cn(
+              "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium",
+              isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
+            )
+          }
+        >
+          <Store className="h-4 w-4" aria-hidden="true" />
+          <span>{t("builder.gallery.navLabel")}</span>
         </NavLink>
 
         {overviewQuery.isPending && <PageLoading />}

@@ -175,6 +175,7 @@ export class GlobalSearchService {
         "a.label as app_label",
       ])
       .where("m.status", "=", "active")
+      .where("a.installed_state", "=", "installed")
       .orderBy("a.api_name", "asc")
       .orderBy("m.api_name", "asc");
 

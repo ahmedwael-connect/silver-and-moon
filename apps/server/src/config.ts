@@ -1,3 +1,4 @@
+import path from "node:path";
 import {
   DEFAULT_ATTACHMENT_MAX_BYTES,
   FORBIDDEN_DEV_TOKENS,
@@ -194,6 +195,23 @@ const envSchema = z
         (val) => val === undefined || val.length >= 16,
         "APP_SECRETS_KEY must be at least 16 characters when set",
       ),
+    APPS_PATHS: z
+      .string()
+      .optional()
+      .transform((raw): string[] => {
+        if (raw === undefined || raw.trim() === "") {
+          return [];
+        }
+        const splitter = path.delimiter === ";" ? /[,;]/ : /[,:]/;
+        return raw
+          .split(splitter)
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0);
+      }),
+    SILVERMOON_CONFIG_FILE: z
+      .string()
+      .optional()
+      .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim())),
   })
   .transform((data) => ({
     ...data,
