@@ -41,10 +41,18 @@ export async function fetchMe(options?: {
   });
 }
 
-export async function loginRequest(email: string, password: string): Promise<AuthMeUser> {
+export async function loginRequest(
+  email: string,
+  password: string,
+  database?: string,
+): Promise<AuthMeUser> {
   await apiRequest("/auth/login", {
     method: "POST",
-    body: { email, password },
+    body: {
+      email,
+      password,
+      ...(database ? { database } : {}),
+    },
     schema: LoginResponseSchema,
     skipUnauthorizedRedirect: true,
   });

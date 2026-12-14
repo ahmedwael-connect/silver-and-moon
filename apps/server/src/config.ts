@@ -212,6 +212,26 @@ const envSchema = z
       .string()
       .optional()
       .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim())),
+    DB_MANAGER_ENABLED: booleanEnvSchema,
+    DB_MASTER_PASSWORD: z
+      .string()
+      .optional()
+      .transform((val) => (val === undefined || val === "" ? undefined : val)),
+    DB_ADMIN_URL: z
+      .string()
+      .optional()
+      .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim()))
+      .refine(
+        (val) =>
+          val === undefined || val.startsWith("postgres://") || val.startsWith("postgresql://"),
+        "DB_ADMIN_URL must be a valid PostgreSQL connection string",
+      ),
+    DB_FILTER: z
+      .string()
+      .optional()
+      .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim())),
+    DB_SUBDOMAIN_ROUTING: booleanEnvSchema,
+    DB_POOL_MAX_TENANTS: z.coerce.number().int().min(1).max(256).default(16),
   })
   .transform((data) => ({
     ...data,
@@ -266,6 +286,34 @@ const envSchema = z
         path: ["S3_BUCKET"],
         message: "S3_BUCKET is required when STORAGE_DRIVER=s3",
       });
+    }
+
+    if (data.DB_MANAGER_ENABLED) {
+      if (!data.DB_MASTER_PASSWORD) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["DB_MASTER_PASSWORD"],
+          message: "DB_MASTER_PASSWORD is required when DB_MANAGER_ENABLED=true",
+        });
+      } else if (data.DB_MASTER_PASSWORD.length < 12) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["DB_MASTER_PASSWORD"],
+          message: "DB_MASTER_PASSWORD must be at least 12 characters when DB_MANAGER_ENABLED=true",
+        });
+      }
+    }
+
+    if (data.DB_FILTER !== undefined) {
+      try {
+        new RegExp(data.DB_FILTER);
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["DB_FILTER"],
+          message: "DB_FILTER must be a valid regular expression",
+        });
+      }
     }
 
     if (data.NODE_ENV === "production") {

@@ -1,7 +1,7 @@
 import path from "node:path";
 import fastifyCookie from "@fastify/cookie";
 import fastifyMultipart from "@fastify/multipart";
-import { DEFAULT_ATTACHMENT_MAX_BYTES, type ErrorResponse } from "@erp/shared";
+import { DEFAULT_ATTACHMENT_MAX_BYTES, EXACT_API_ROUTES, type ErrorResponse } from "@erp/shared";
 import Fastify, {
   type FastifyError,
   type FastifyInstance,
@@ -45,6 +45,15 @@ import { registerAppSettingsRoutes } from "./routes/app-settings.js";
 import { DataError } from "./data/errors.js";
 import { ModelRuntimeCache } from "./data/runtime.js";
 import type { DbClient } from "./db/client.js";
+import { DbManagerError } from "./db/errors.js";
+import { DbManagerService } from "./db/manager.js";
+import {
+  createRoutableDbClient,
+  DbPoolRegistry,
+  isValidTenantDbName,
+  resolveSubdomainDbName,
+} from "./db/pool-registry.js";
+import { registerDbManagerRoutes } from "./routes/db-manager.js";
 import { MetadataError } from "./metadata/errors.js";
 import { PackageError } from "./packages/errors.js";
 import { registerPackageRoutes } from "./routes/packages.js";
@@ -132,6 +141,14 @@ export interface BuildAppOptions {
   httpFetchTransport?: HttpFetchTransport;
   appsPaths?: string[];
   silvermoonConfigFile?: string;
+  databaseUrl?: string;
+  dbManagerEnabled?: boolean;
+  dbMasterPassword?: string;
+  dbAdminUrl?: string;
+  dbFilter?: string;
+  dbSubdomainRouting?: boolean;
+  dbPoolMaxTenants?: number;
+  poolRegistry?: DbPoolRegistry;
 }
 
 const LOG_REDACT_PATHS = [
@@ -141,9 +158,13 @@ const LOG_REDACT_PATHS = [
   "*.password",
   "*.currentPassword",
   "*.newPassword",
+  "*.masterPassword",
+  "*.adminPassword",
   "password",
   "currentPassword",
   "newPassword",
+  "masterPassword",
+  "adminPassword",
 ];
 
 const registeredPrefixesByApp = new WeakMap<FastifyInstance, Set<string>>();
@@ -171,6 +192,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const routePrefixes = new Set<string>();
   registeredPrefixesByApp.set(app, routePrefixes);
   app.addHook("onRoute", (routeOptions) => {
+    if ((EXACT_API_ROUTES as readonly string[]).includes(routeOptions.url)) {
+      routePrefixes.add(routeOptions.url);
+      return;
+    }
     const firstSeg = routeOptions.url.split("/").filter(Boolean)[0];
     if (firstSeg) {
       routePrefixes.add(`/${firstSeg}`);
@@ -195,6 +220,40 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : DEFAULT_ATTACHMENT_MAX_BYTES);
 
   await app.register(fastifyCookie);
+
+  const baseDatabaseUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  const maxTenantsRaw =
+    options.dbPoolMaxTenants ??
+    (process.env.DB_POOL_MAX_TENANTS !== undefined ? Number(process.env.DB_POOL_MAX_TENANTS) : 16);
+  const poolRegistry =
+    options.poolRegistry ??
+    new DbPoolRegistry({
+      defaultDb: options.db,
+      ...(baseDatabaseUrl ? { baseDatabaseUrl } : {}),
+      maxTenants: Number.isSafeInteger(maxTenantsRaw) && maxTenantsRaw > 0 ? maxTenantsRaw : 16,
+    });
+  const routableDb = createRoutableDbClient(options.db, poolRegistry);
+  const subdomainRouting =
+    options.dbSubdomainRouting ?? process.env.DB_SUBDOMAIN_ROUTING === "true";
+
+  app.addHook("onRequest", (request, _reply, done) => {
+    let resolvedDb = poolRegistry.defaultDbName;
+    if (poolRegistry.hasBaseDatabaseUrl()) {
+      if (subdomainRouting) {
+        const sub = resolveSubdomainDbName(request.headers.host);
+        if (sub) {
+          resolvedDb = sub;
+        }
+      }
+      if (resolvedDb === poolRegistry.defaultDbName) {
+        const cookieDb = request.cookies?.sm_db;
+        if (typeof cookieDb === "string" && isValidTenantDbName(cookieDb)) {
+          resolvedDb = cookieDb;
+        }
+      }
+    }
+    poolRegistry.runWithDb(resolvedDb, done);
+  });
   await app.register(fastifyMultipart, {
     limits: {
       fileSize: attachmentMaxBytes + 1,
@@ -225,6 +284,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | DashboardError
         | IntegrationError
         | PackageError
+        | DbManagerError
         | ZodError,
       request,
       reply,
@@ -383,6 +443,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         };
         return reply.status(error.statusCode).send(body);
       }
+      if (error instanceof DbManagerError) {
+        if (error.retryAfterSeconds !== undefined) {
+          reply.header("Retry-After", String(error.retryAfterSeconds));
+        }
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof AuthError) {
         if (error.retryAfterSeconds !== undefined) {
           reply.header("Retry-After", String(error.retryAfterSeconds));
@@ -449,7 +521,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     },
   );
 
-  const sessionService = options.sessionService ?? new SessionService(options.db);
+  const sessionService = options.sessionService ?? new SessionService(routableDb);
   const scryptN =
     options.scryptN ??
     (process.env.SCRYPT_N !== undefined ? Number(process.env.SCRYPT_N) : DEFAULT_SCRYPT_N);
@@ -461,7 +533,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     });
   const throttleService =
     options.throttleService ??
-    new LoginThrottleService(options.db, {
+    new LoginThrottleService(routableDb, {
       ...(options.loginIpMaxAttempts !== undefined
         ? { ipMaxAttempts: options.loginIpMaxAttempts }
         : {}),
@@ -469,11 +541,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         ? { ipWindowMs: options.loginIpWindowMinutes * 60 * 1000 }
         : {}),
     });
-  const eventLogger = new AuthEventLogger(options.db);
-  const companyService = new CompanyService(options.db);
-  const userService = new UserService(options.db, scryptN);
+  const eventLogger = new AuthEventLogger(routableDb);
+  const companyService = new CompanyService(routableDb);
+  const userService = new UserService(routableDb, scryptN);
   const loginService = new AuthLoginService(
-    options.db,
+    routableDb,
     sessionService,
     throttleService,
     eventLogger,
@@ -486,8 +558,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const devProvider = devAuthEnabled
     ? new DevTokenAuthProvider(options.devApiToken ?? "", options.devUsers ?? [])
     : null;
-  const apiKeyService = new ApiKeyService(options.db);
-  const webhookService = new WebhookService(options.db);
+  const apiKeyService = new ApiKeyService(routableDb);
+  const webhookService = new WebhookService(routableDb);
   const authProvider =
     options.authProvider ??
     new CompositeAuthProvider(devProvider, new SessionAuthProvider(sessionService, apiKeyService));
@@ -498,7 +570,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   const cookieSecure = options.cookieSecure ?? process.env.NODE_ENV === "production";
 
-  await registerHealthRoutes(app, options.db);
+  const dbManagerEnabled = options.dbManagerEnabled ?? process.env.DB_MANAGER_ENABLED === "true";
+  const dbMasterPassword = options.dbMasterPassword ?? process.env.DB_MASTER_PASSWORD;
+  const dbAdminUrl = options.dbAdminUrl ?? process.env.DB_ADMIN_URL;
+  const dbFilter = options.dbFilter ?? process.env.DB_FILTER;
+  const dbManager = new DbManagerService({
+    poolRegistry,
+    enabled: dbManagerEnabled,
+    ...(dbMasterPassword ? { masterPassword: dbMasterPassword } : {}),
+    ...(dbAdminUrl ? { adminUrl: dbAdminUrl } : {}),
+    ...(baseDatabaseUrl ? { baseDatabaseUrl } : {}),
+    ...(dbFilter ? { dbFilter } : {}),
+    scryptN,
+  });
+
+  await registerHealthRoutes(app, routableDb);
+  await registerDbManagerRoutes(app, dbManager);
   await registerMeRoutes(app, authPreHandler, authedCsrfPreHandlers, {
     sessionService,
     userService,
@@ -513,27 +600,31 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     throttleService,
     eventLogger,
     companyService,
-    db: options.db,
+    db: routableDb,
     cookieSecure,
+    poolRegistry,
+    dbManager,
   });
   await registerAdminCompanyRoutes(app, adminPreHandlers, companyService, eventLogger);
   await registerAdminUserRoutes(app, adminPreHandlers, userService, eventLogger);
-  await registerAdminRolesLogsRoutes(app, options.db, adminPreHandlers, eventLogger);
-  await registerMetaRoutes(app, options.db, adminPreHandlers, {
+  await registerAdminRolesLogsRoutes(app, routableDb, adminPreHandlers, eventLogger);
+  await registerMetaRoutes(app, routableDb, adminPreHandlers, {
     ...(options.lockTimeoutMs !== undefined ? { lockTimeoutMs: options.lockTimeoutMs } : {}),
     ...(options.statementTimeoutMs !== undefined
       ? { statementTimeoutMs: options.statementTimeoutMs }
       : {}),
   });
-  await registerPermissionRoutes(app, options.db, adminPreHandlers);
-  await registerActionRoutes(app, options.db, adminPreHandlers);
-  await registerRuleRoutes(app, options.db, adminPreHandlers);
-  const secretsService = new AppSecretsService(options.db, options.appSecretsKey);
-  await registerScriptRoutes(app, options.db, adminPreHandlers, { secretsService });
-  const runtimeCache = new ModelRuntimeCache();
-  await registerSequenceRoutes(app, options.db, adminPreHandlers);
-  await registerWizardRoutes(app, options.db, adminPreHandlers);
-  await registerWorkflowRoutes(app, options.db, runtimeCache, adminPreHandlers);
+  await registerPermissionRoutes(app, routableDb, adminPreHandlers);
+  await registerActionRoutes(app, routableDb, adminPreHandlers);
+  await registerRuleRoutes(app, routableDb, adminPreHandlers);
+  const secretsService = new AppSecretsService(routableDb, options.appSecretsKey);
+  await registerScriptRoutes(app, routableDb, adminPreHandlers, { secretsService });
+  const runtimeCache = new ModelRuntimeCache({
+    getNamespace: () => poolRegistry.getActiveDbName(),
+  });
+  await registerSequenceRoutes(app, routableDb, adminPreHandlers);
+  await registerWizardRoutes(app, routableDb, adminPreHandlers);
+  await registerWorkflowRoutes(app, routableDb, runtimeCache, adminPreHandlers);
   const smtpPortRaw =
     options.smtp?.port ??
     (process.env.SMTP_PORT !== undefined ? Number(process.env.SMTP_PORT) : 587);
@@ -563,13 +654,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   };
   const mailer = options.mailer ?? createMailer(smtpConfig);
   const notificationService = new NotificationService(
-    options.db,
-    new JobService(options.db),
+    routableDb,
+    new JobService(routableDb),
     mailer,
     smtpConfig,
   );
 
-  await registerJobRoutes(app, options.db, adminPreHandlers);
+  await registerJobRoutes(app, routableDb, adminPreHandlers);
   await registerNotificationRoutes(
     app,
     notificationService,
@@ -577,28 +668,28 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     authedCsrfPreHandlers,
     adminPreHandlers,
   );
-  await registerCatalogRoutes(app, options.db, authPreHandler);
-  const dashboardService = new DashboardService(options.db);
+  await registerCatalogRoutes(app, routableDb, authPreHandler);
+  const dashboardService = new DashboardService(routableDb);
   await registerDashboardRoutes(app, dashboardService, adminPreHandlers, authedCsrfPreHandlers);
   await registerIntegrationRoutes(
     app,
-    options.db,
+    routableDb,
     apiKeyService,
     webhookService,
     adminPreHandlers,
     authPreHandler,
   );
 
-  await registerMenuRoutes(app, options.db, adminPreHandlers);
-  await registerAppSettingsRoutes(app, options.db, authedCsrfPreHandlers, adminPreHandlers);
+  await registerMenuRoutes(app, routableDb, adminPreHandlers);
+  await registerAppSettingsRoutes(app, routableDb, authedCsrfPreHandlers, adminPreHandlers);
 
-  await registerDataRoutes(app, options.db, authedCsrfPreHandlers, {
+  await registerDataRoutes(app, routableDb, authedCsrfPreHandlers, {
     runtimeCache,
     ...(options.dataDb ? { dataDb: options.dataDb } : {}),
     secretsService,
     ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
   });
-  await registerChatterRoutes(app, options.db, authedCsrfPreHandlers, adminPreHandlers, {
+  await registerChatterRoutes(app, routableDb, authedCsrfPreHandlers, adminPreHandlers, {
     runtimeCache,
     ...(options.dataDb ? { dataDb: options.dataDb } : {}),
     secretsService,
@@ -633,7 +724,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           .map((m) => m.trim().toLowerCase())
           .filter((m) => m.length > 0)
       : undefined);
-  const attachmentService = new AttachmentService(options.db, runtimeCache, attachmentStorage, {
+  const attachmentService = new AttachmentService(routableDb, runtimeCache, attachmentStorage, {
     maxBytes: attachmentMaxBytes,
     ...(attachmentAllowedMimes && attachmentAllowedMimes.length > 0
       ? { allowedMimes: attachmentAllowedMimes }
@@ -643,19 +734,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       app.log.error({ err }, "Unexpected database error in attachment service");
     },
   });
-  await registerAttachmentRoutes(app, options.db, attachmentService, authedCsrfPreHandlers);
+  await registerAttachmentRoutes(app, routableDb, attachmentService, authedCsrfPreHandlers);
 
   const pdfRenderer = options.pdfRenderer ?? new ChromiumPdfRenderer();
-  const printTemplateService = new PrintTemplateService(options.db, runtimeCache, pdfRenderer);
+  const printTemplateService = new PrintTemplateService(routableDb, runtimeCache, pdfRenderer);
   await registerPrintTemplateRoutes(
     app,
-    options.db,
+    routableDb,
     printTemplateService,
     adminPreHandlers,
     authedCsrfPreHandlers,
   );
-  await registerPackageRoutes(app, options.db, adminPreHandlers, runtimeCache);
-  await registerCompatRoutes(app, options.db, adminPreHandlers);
+  await registerPackageRoutes(app, routableDb, adminPreHandlers, runtimeCache);
+  await registerCompatRoutes(app, routableDb, adminPreHandlers);
   const galleryPreHandlers = [authPreHandler, requireAnyRole(["admin", "builder"]), csrfPreHandler];
   const envAppsPaths =
     options.appsPaths ??
@@ -665,12 +756,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
           .filter((s) => s.length > 0)
       : []);
   const envConfigFile = options.silvermoonConfigFile ?? process.env.SILVERMOON_CONFIG_FILE;
-  await registerGalleryRoutes(app, options.db, galleryPreHandlers, runtimeCache, {
+  await registerGalleryRoutes(app, routableDb, galleryPreHandlers, runtimeCache, {
     appsPaths: envAppsPaths,
     ...(envConfigFile ? { configFile: envConfigFile } : {}),
   });
   app.addHook("onClose", async () => {
     await pdfRenderer.close();
+    await dbManager.close();
+    await poolRegistry.closeAll();
   });
 
   const jobWorkerEnabled =

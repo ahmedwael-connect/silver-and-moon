@@ -51,6 +51,12 @@ describe("loadConfig", () => {
       PACKAGE_TRUSTED_PUBLIC_KEYS: [],
       APPS_PATHS: [],
       SILVERMOON_CONFIG_FILE: undefined,
+      DB_MANAGER_ENABLED: false,
+      DB_MASTER_PASSWORD: undefined,
+      DB_ADMIN_URL: undefined,
+      DB_FILTER: undefined,
+      DB_SUBDOMAIN_ROUTING: false,
+      DB_POOL_MAX_TENANTS: 16,
     });
   });
 

@@ -20,6 +20,19 @@ export const API_PREFIXES = [
 export type ApiPrefix = (typeof API_PREFIXES)[number];
 
 /**
+ * Exact API endpoint paths that live under a top-level segment shared with a
+ * browser route (e.g. `/db/manager` SPA vs `/db/list` & `/db/manager/*` API).
+ */
+export const EXACT_API_ROUTES = [
+  "/db/list",
+  "/db/manager/list",
+  "/db/manager/create",
+  "/db/manager/delete",
+] as const;
+
+export type ExactApiRoute = (typeof EXACT_API_ROUTES)[number];
+
+/**
  * Shared test-only dev auth token (>= 24 chars, never used outside NODE_ENV=test / E2E).
  */
 export const TEST_DEV_TOKEN = "test-only-dev-api-token-silver-and-moon-01";

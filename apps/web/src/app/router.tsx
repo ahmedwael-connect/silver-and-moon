@@ -27,6 +27,7 @@ import { CompanyDashboardsPage } from "@/routes/company-dashboards";
 import { CompanyHomePage } from "@/routes/company-home";
 import { AccountSecurityPage } from "@/routes/account-security";
 import { AppSettingsPage } from "@/routes/app-settings";
+import { DbManagerPage } from "@/routes/db-manager";
 import { LoginPage } from "@/routes/login";
 import { RecordFormPage } from "@/routes/record-form";
 import { RecordListPage } from "@/routes/record-list";
@@ -55,6 +56,7 @@ function RootProvidersLayout(): ReactElement {
 
 export const BROWSER_ROUTE_PREFIXES = [
   "/login",
+  "/db",
   "/account",
   "/c",
   "/builder",
@@ -68,6 +70,7 @@ export const appRoutes: RouteObject[] = [
     element: <RootProvidersLayout />,
     children: [
       { path: "/login", element: <LoginPage /> },
+      { path: "/db/manager", element: <DbManagerPage /> },
       { path: "/403", element: <ForbiddenPage /> },
       { path: "/404", element: <NotFoundPage /> },
       {

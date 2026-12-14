@@ -79,6 +79,15 @@ async function main(): Promise<void> {
       ? { attachmentAllowedMimes: config.ATTACHMENT_ALLOWED_MIMES }
       : {}),
     ...(config.APP_SECRETS_KEY !== undefined ? { appSecretsKey: config.APP_SECRETS_KEY } : {}),
+    databaseUrl: config.DATABASE_URL,
+    dbManagerEnabled: config.DB_MANAGER_ENABLED,
+    ...(config.DB_MASTER_PASSWORD !== undefined
+      ? { dbMasterPassword: config.DB_MASTER_PASSWORD }
+      : {}),
+    ...(config.DB_ADMIN_URL !== undefined ? { dbAdminUrl: config.DB_ADMIN_URL } : {}),
+    ...(config.DB_FILTER !== undefined ? { dbFilter: config.DB_FILTER } : {}),
+    dbSubdomainRouting: config.DB_SUBDOMAIN_ROUTING,
+    dbPoolMaxTenants: config.DB_POOL_MAX_TENANTS,
   });
 
   const shutdown = async (signal: string): Promise<void> => {

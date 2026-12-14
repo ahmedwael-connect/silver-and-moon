@@ -19,7 +19,7 @@ import { ApiError } from "@/lib/errors";
 export interface AuthContextValue {
   user: AuthMeUser | null;
   isBooting: boolean;
-  login: (email: string, password: string) => Promise<AuthMeUser>;
+  login: (email: string, password: string, database?: string) => Promise<AuthMeUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthMeUser | null>;
 }
@@ -86,11 +86,14 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<AuthMeUser> => {
-    const me = await loginRequest(email, password);
-    setUser(me);
-    return me;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string, database?: string): Promise<AuthMeUser> => {
+      const me = await loginRequest(email, password, database);
+      setUser(me);
+      return me;
+    },
+    [],
+  );
 
   const logout = useCallback(async (): Promise<void> => {
     confirmLeave(async () => {

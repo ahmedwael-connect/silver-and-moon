@@ -94,8 +94,21 @@ function toRuntimeField(field: FieldDto): RuntimeField {
   };
 }
 
+export interface ModelRuntimeCacheOptions {
+  getNamespace?: () => string;
+}
+
 export class ModelRuntimeCache {
-  private readonly byModelId = new Map<string, ModelRuntime>();
+  private readonly byModelKey = new Map<string, ModelRuntime>();
+  private readonly getNamespace: () => string;
+
+  constructor(options?: ModelRuntimeCacheOptions) {
+    this.getNamespace = options?.getNamespace ?? (() => "default");
+  }
+
+  private cacheKey(modelId: string): string {
+    return `${this.getNamespace()}:${modelId}`;
+  }
 
   async resolveByApiName(
     db: DbExecutor,
@@ -116,7 +129,8 @@ export class ModelRuntimeCache {
       return null;
     }
 
-    const cached = this.byModelId.get(head.id);
+    const key = this.cacheKey(head.id);
+    const cached = this.byModelKey.get(key);
     if (
       cached &&
       cached.revision === head.revision &&
@@ -140,11 +154,11 @@ export class ModelRuntimeCache {
       .executeTakeFirst();
 
     if (!head) {
-      this.byModelId.delete(modelId);
+      this.byModelKey.delete(this.cacheKey(modelId));
       return null;
     }
 
-    const cached = this.byModelId.get(head.id);
+    const cached = this.byModelKey.get(this.cacheKey(head.id));
     if (cached && cached.revision === head.revision) {
       return cached;
     }
@@ -153,11 +167,11 @@ export class ModelRuntimeCache {
   }
 
   invalidate(modelId: string): void {
-    this.byModelId.delete(modelId);
+    this.byModelKey.delete(this.cacheKey(modelId));
   }
 
   clear(): void {
-    this.byModelId.clear();
+    this.byModelKey.clear();
   }
 
   private async loadAndCache(
@@ -167,7 +181,7 @@ export class ModelRuntimeCache {
   ): Promise<ModelRuntime | null> {
     const full = await getModelWithFields(db, modelId);
     if (!full || full.status !== "active") {
-      this.byModelId.delete(modelId);
+      this.byModelKey.delete(this.cacheKey(modelId));
       return null;
     }
 
@@ -228,7 +242,7 @@ export class ModelRuntimeCache {
       fieldsById,
     };
 
-    this.byModelId.set(modelId, runtime);
+    this.byModelKey.set(this.cacheKey(modelId), runtime);
     return runtime;
   }
 }

@@ -1,4 +1,4 @@
-import { API_PREFIXES } from "@erp/shared/routes";
+import { API_PREFIXES, EXACT_API_ROUTES } from "@erp/shared/routes";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
@@ -11,7 +11,9 @@ const proxyConfig = {
   changeOrigin: true,
 };
 
-const proxy = Object.fromEntries(API_PREFIXES.map((prefix) => [prefix, proxyConfig]));
+const proxy = Object.fromEntries(
+  [...API_PREFIXES, ...EXACT_API_ROUTES].map((prefix) => [prefix, proxyConfig]),
+);
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

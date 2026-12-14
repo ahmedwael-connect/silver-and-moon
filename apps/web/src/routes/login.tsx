@@ -3,7 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { type ReactElement, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/AuthContext";
+import { fetchPublicDatabases } from "@/lib/api/db-manager";
 import { getErrorMessage } from "@/lib/errors";
 
 const LoginFormSchema = z.object({
@@ -26,7 +27,11 @@ export function LoginPage(): ReactElement {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [databases, setDatabases] = useState<string[]>([]);
+  const [selectedDb, setSelectedDb] = useState<string>("");
+  const [dbManagerEnabled, setDbManagerEnabled] = useState(false);
 
+  const requestedDb = searchParams.get("db");
   const returnTo = searchParams.get("returnTo");
   const safeReturnTo =
     returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
@@ -34,6 +39,31 @@ export function LoginPage(): ReactElement {
   useEffect(() => {
     document.title = BRAND_NAME;
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    void fetchPublicDatabases(controller.signal)
+      .then((res) => {
+        if (!active) {
+          return;
+        }
+        setDatabases(res.databases);
+        setDbManagerEnabled(res.enabled);
+        if (requestedDb && res.databases.includes(requestedDb)) {
+          setSelectedDb(requestedDb);
+        } else {
+          setSelectedDb(res.defaultDatabase ?? res.databases[0] ?? "");
+        }
+      })
+      .catch(() => {
+        // Fallback silently to single-DB mode if /db/list is unavailable.
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [requestedDb]);
 
   useEffect(() => {
     if (user) {
@@ -54,7 +84,8 @@ export function LoginPage(): ReactElement {
   const onSubmit = async (values: LoginFormValues): Promise<void> => {
     setServerError(null);
     try {
-      await login(values.email, values.password);
+      const targetDb = databases.length > 1 && selectedDb ? selectedDb : (requestedDb ?? undefined);
+      await login(values.email, values.password, targetDb);
       navigate(safeReturnTo, { replace: true });
     } catch (err) {
       setServerError(getErrorMessage(t, err));
@@ -83,6 +114,24 @@ export function LoginPage(): ReactElement {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            {databases.length > 1 && (
+              <div className="space-y-2">
+                <Label htmlFor="login-db">{t("auth.database")}</Label>
+                <select
+                  id="login-db"
+                  data-testid="login-db-select"
+                  value={selectedDb}
+                  onChange={(e) => setSelectedDb(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {databases.map((dbName) => (
+                    <option key={dbName} value={dbName}>
+                      {dbName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="login-email">{t("auth.email")}</Label>
               <Input
@@ -114,6 +163,17 @@ export function LoginPage(): ReactElement {
               {isSubmitting ? t("auth.signingIn") : t("auth.signIn")}
             </Button>
           </form>
+          {dbManagerEnabled && (
+            <div className="mt-4 text-center">
+              <Link
+                to="/db/manager"
+                data-testid="login-manage-databases-link"
+                className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {t("auth.manageDatabases")}
+              </Link>
+            </div>
+          )}
         </CardContent>
       </Card>
     </main>

@@ -1,4 +1,4 @@
-import { API_PREFIXES } from "@erp/shared";
+import { API_PREFIXES, EXACT_API_ROUTES } from "@erp/shared";
 import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -34,18 +34,15 @@ describe("M4.3 Carry-over X03 — Server API route prefixes", () => {
     const registered = getRegisteredRoutePrefixes(app);
     expect(registered.size).toBeGreaterThan(0);
 
-    const allowed = new Set<string>(API_PREFIXES);
+    const allowed = new Set<string>([...API_PREFIXES, ...EXACT_API_ROUTES]);
     for (const prefix of registered) {
       expect(
         allowed.has(prefix),
-        `Unregistered API prefix "${prefix}" missing from API_PREFIXES`,
+        `Unregistered API prefix "${prefix}" missing from API_PREFIXES/EXACT_API_ROUTES`,
       ).toBe(true);
     }
-    for (const prefix of API_PREFIXES) {
-      expect(
-        registered.has(prefix),
-        `API_PREFIXES entry "${prefix}" has no registered routes`,
-      ).toBe(true);
+    for (const prefix of allowed) {
+      expect(registered.has(prefix), `API prefix "${prefix}" has no registered routes`).toBe(true);
     }
   });
 });

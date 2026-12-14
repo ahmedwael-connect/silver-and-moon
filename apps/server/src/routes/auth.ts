@@ -1,19 +1,18 @@
+import { LoginInputSchema } from "@erp/shared";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import { z } from "zod";
 import type { CompanyService } from "../auth/companies.js";
 import { canUserUseDevMode } from "../auth/role-capabilities.js";
 import type { DbClient } from "../db/client.js";
+import { DbManagerError } from "../db/errors.js";
+import type { DbManagerService } from "../db/manager.js";
+import type { DbPoolRegistry } from "../db/pool-registry.js";
 import type { AuthEventLogger } from "../auth/events.js";
 import type { AuthLoginService } from "../auth/login.js";
 import { SESSION_COOKIE_NAME } from "../auth/provider.js";
 import type { SessionService } from "../auth/sessions.js";
 import type { LoginThrottleService } from "../auth/throttle.js";
 import type { UserService } from "../auth/users.js";
-
-const LoginBodySchema = z.object({
-  email: z.string().trim().email("Valid email is required"),
-  password: z.string().min(1, "Password is required"),
-});
 
 const ChangePasswordBodySchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
@@ -29,6 +28,8 @@ export interface AuthRoutesDeps {
   companyService: CompanyService;
   db: DbClient;
   cookieSecure: boolean;
+  poolRegistry?: DbPoolRegistry;
+  dbManager?: DbManagerService;
 }
 
 export async function registerAuthRoutes(
@@ -38,11 +39,30 @@ export async function registerAuthRoutes(
   deps: AuthRoutesDeps,
 ): Promise<void> {
   app.post("/auth/login", async (request, reply) => {
-    const body = LoginBodySchema.parse(request.body);
-    const result = await deps.loginService.login(body.email, body.password, {
+    const body = LoginInputSchema.parse(request.body);
+    const meta = {
       ip: request.ip,
       userAgent: request.headers["user-agent"] ?? null,
-    });
+    };
+
+    let result: Awaited<ReturnType<AuthLoginService["login"]>>;
+    if (body.database && deps.poolRegistry) {
+      if (deps.dbManager && !(await deps.dbManager.isVisibleDatabase(body.database))) {
+        throw new DbManagerError("DB_NOT_FOUND", `Database "${body.database}" was not found`);
+      }
+      const targetDb = body.database;
+      result = await deps.poolRegistry.runWithDb(targetDb, () =>
+        deps.loginService.login(body.email, body.password, meta),
+      );
+      reply.setCookie("sm_db", targetDb, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: deps.cookieSecure,
+      });
+    } else {
+      result = await deps.loginService.login(body.email, body.password, meta);
+    }
 
     reply.setCookie(SESSION_COOKIE_NAME, result.token, {
       httpOnly: true,

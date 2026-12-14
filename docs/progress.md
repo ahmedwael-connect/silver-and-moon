@@ -2600,3 +2600,18 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`712` passed in `94` files).
   - `pnpm --filter web exec playwright test e2e/m25.app-gallery.spec.ts --repeat-each=2 --workers=1` (`8` passed).
 - **Deferred:** None.
+
+## M26 — Odoo-Style Database Manager (`/db/manager`) & `/login` DB Selector — 2026-12-14
+
+- **Built:**
+  - **Config & Shared Contracts (`apps/server/src/config.ts`, `.env.example`, `packages/shared/src/db-manager.ts`, `auth.ts`, `errors.ts`, `routes.ts`, `index.ts`):** Added `DB_MANAGER_ENABLED` (default `false`), `DB_MASTER_PASSWORD` (min 12 chars when enabled), `DB_ADMIN_URL`, `DB_FILTER`, `DB_SUBDOMAIN_ROUTING`, `DB_POOL_MAX_TENANTS` (default `16`); shared schemas (`DB_NAME_PATTERN`, `RESERVED_DB_NAMES`, `DatabaseSummaryDto`, `DatabasePublicListResponseDto`, `DbManagerListInputSchema`, `CreateDatabaseInputSchema`, `DeleteDatabaseInputSchema`, `LoginInputSchema.database`), `EXACT_API_ROUTES`, and `DB_*` error codes.
+  - **Multi-DB Pool Registry, Manager & Auth (`apps/server/src/db/{errors,pool-registry,manager}.ts`, `routes/{db-manager,auth}.ts`, `data/runtime.ts`, `app.ts`, `index.ts`):** Added bounded LRU `DbPoolRegistry`, `AsyncLocalStorage` + `createRoutableDbClient` Proxy, `ModelRuntimeCache` DB namespace isolation, `onRequest` routing (subdomain -> `sm_db` `HttpOnly` cookie -> default DB), `GET /db/list`, Master-Password + per-IP rate-limited `POST /db/manager/{list,create,delete}`, and `POST /auth/login` `database` + `sm_db` cookie support.
+  - **Frontend UI (`apps/web/src/lib/api/db-manager.ts`, `auth.ts`, `features/auth/AuthContext.tsx`, `routes/login.tsx`, `routes/db-manager.tsx`, `app/router.tsx`, `vite.config.ts`, `deploy/Caddyfile`, `en.json`, `ar.json`):** Added `/login` DB dropdown (shown when `> 1` DB) + subtle Manage Databases link (when `enabled`), `/db/manager` with in-memory-only Master Password unlock, DB cards, Create/Delete dialogs, 100% EN/AR i18n parity, and logical Tailwind utilities.
+  - **Gate Tests & Registry (`scripts/verify-gate.mjs`, `apps/server/test/m26.db-manager.gate.test.ts`, `apps/web/src/test/m26.gate.test.tsx`, `apps/web/e2e/m26.db-manager.spec.ts`):** Registered `D169`–`D176`, `V175`–`V178`, `M137`–`M140` (`983/983` scenarios).
+- **Verified:**
+  - `pnpm format && pnpm format:check && pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`983/983` scenarios, `0` violations).
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file).
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`190` passed in `45` files).
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`720` passed in `95` files).
+  - `pnpm --filter web exec playwright test e2e/m26.db-manager.spec.ts --repeat-each=2 --workers=1` (`8` passed).
+- **Deferred:** None.

@@ -40,6 +40,8 @@ export default defineConfig({
         PACKAGE_TRUSTED_PUBLIC_KEYS:
           process.env.PACKAGE_TRUSTED_PUBLIC_KEYS ?? E2E_TRUSTED_PUBLISHER_KEYS,
         APPS_PATHS: process.env.APPS_PATHS ?? path.resolve("..", "..", "starter-apps"),
+        DB_MANAGER_ENABLED: process.env.DB_MANAGER_ENABLED ?? "true",
+        DB_MASTER_PASSWORD: process.env.DB_MASTER_PASSWORD ?? "e2e-db-master-password-1234",
       },
     },
     {
