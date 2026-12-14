@@ -104,7 +104,7 @@ test.describe("M8a App Packaging & Upgrades E2E Gate (M79-M82)", () => {
       formatVersion: number;
       manifest: { apiName: string; version: string };
     };
-    expect(parsed.formatVersion).toBe(1);
+    expect(parsed.formatVersion).toBe(2);
     expect(parsed.manifest.apiName).toBe(sourceAppApi);
     expect(parsed.manifest.version).toBe("1.0.0");
   });

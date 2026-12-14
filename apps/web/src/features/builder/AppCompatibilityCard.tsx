@@ -172,9 +172,9 @@ export function AppCompatibilityCard({ appId }: AppCompatibilityCardProps): Reac
 
         {report.appliedMigrations.length > 0 && (
           <div className="space-y-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {t("builder.compatibility.appliedMigrationsHeading")}
-            </h4>
+            </h3>
             <ul className="space-y-1.5 text-sm">
               {report.appliedMigrations.map((step, idx) => (
                 <li
@@ -190,9 +190,9 @@ export function AppCompatibilityCard({ appId }: AppCompatibilityCardProps): Reac
         )}
 
         <div className="space-y-2">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t("builder.compatibility.noticesHeading")}
-          </h4>
+          </h3>
           {report.notices.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t("builder.compatibility.noNotices")}</p>
           ) : (

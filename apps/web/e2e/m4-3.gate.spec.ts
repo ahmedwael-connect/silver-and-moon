@@ -415,7 +415,10 @@ test.describe("M4.3 Record Forms E2E Gate (F01–F19)", () => {
 
     let postCount = 0;
     page.on("request", (req) => {
-      if (req.method() === "POST" && req.url().includes(`/data/${appApi}/product`)) {
+      if (
+        req.method() === "POST" &&
+        new URL(req.url()).pathname.endsWith(`/data/${appApi}/product`)
+      ) {
         postCount += 1;
       }
     });
