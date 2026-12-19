@@ -48,6 +48,7 @@ import type { DbClient } from "./db/client.js";
 import { DbManagerError } from "./db/errors.js";
 import { DbManagerService } from "./db/manager.js";
 import {
+  createRoutableDataDbClient,
   createRoutableDbClient,
   DbPoolRegistry,
   isValidTenantDbName,
@@ -142,6 +143,7 @@ export interface BuildAppOptions {
   appsPaths?: string[];
   silvermoonConfigFile?: string;
   databaseUrl?: string;
+  dataDatabaseUrl?: string;
   dbManagerEnabled?: boolean;
   dbMasterPassword?: string;
   dbAdminUrl?: string;
@@ -221,7 +223,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await app.register(fastifyCookie);
 
+  const scryptN =
+    options.scryptN ??
+    (process.env.SCRYPT_N !== undefined ? Number(process.env.SCRYPT_N) : DEFAULT_SCRYPT_N);
   const baseDatabaseUrl = options.databaseUrl ?? process.env.DATABASE_URL;
+  const baseDataDatabaseUrl = options.dataDatabaseUrl ?? process.env.DATABASE_APP_URL;
   const maxTenantsRaw =
     options.dbPoolMaxTenants ??
     (process.env.DB_POOL_MAX_TENANTS !== undefined ? Number(process.env.DB_POOL_MAX_TENANTS) : 16);
@@ -229,30 +235,59 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     options.poolRegistry ??
     new DbPoolRegistry({
       defaultDb: options.db,
+      ...(options.dataDb ? { defaultDataDb: options.dataDb } : {}),
       ...(baseDatabaseUrl ? { baseDatabaseUrl } : {}),
+      ...(baseDataDatabaseUrl ? { baseDataDatabaseUrl } : {}),
       maxTenants: Number.isSafeInteger(maxTenantsRaw) && maxTenantsRaw > 0 ? maxTenantsRaw : 16,
     });
   const routableDb = createRoutableDbClient(options.db, poolRegistry);
+  const routableDataDb = options.dataDb
+    ? createRoutableDataDbClient(options.dataDb, poolRegistry)
+    : undefined;
   const subdomainRouting =
     options.dbSubdomainRouting ?? process.env.DB_SUBDOMAIN_ROUTING === "true";
 
+  const dbManagerEnabled = options.dbManagerEnabled ?? process.env.DB_MANAGER_ENABLED === "true";
+  const dbMasterPassword = options.dbMasterPassword ?? process.env.DB_MASTER_PASSWORD;
+  const dbAdminUrl = options.dbAdminUrl ?? process.env.DB_ADMIN_URL;
+  const dbFilter = options.dbFilter ?? process.env.DB_FILTER;
+  const dbManager = new DbManagerService({
+    poolRegistry,
+    enabled: dbManagerEnabled,
+    ...(dbMasterPassword ? { masterPassword: dbMasterPassword } : {}),
+    ...(dbAdminUrl ? { adminUrl: dbAdminUrl } : {}),
+    ...(baseDatabaseUrl ? { baseDatabaseUrl } : {}),
+    ...(dbFilter ? { dbFilter } : {}),
+    scryptN,
+  });
+
   app.addHook("onRequest", (request, _reply, done) => {
-    let resolvedDb = poolRegistry.defaultDbName;
+    let candidateDb: string | null = null;
     if (poolRegistry.hasBaseDatabaseUrl()) {
       if (subdomainRouting) {
         const sub = resolveSubdomainDbName(request.headers.host);
         if (sub) {
-          resolvedDb = sub;
+          candidateDb = sub;
         }
       }
-      if (resolvedDb === poolRegistry.defaultDbName) {
+      if (!candidateDb) {
         const cookieDb = request.cookies?.sm_db;
         if (typeof cookieDb === "string" && isValidTenantDbName(cookieDb)) {
-          resolvedDb = cookieDb;
+          candidateDb = cookieDb;
         }
       }
     }
-    poolRegistry.runWithDb(resolvedDb, done);
+    if (!candidateDb || candidateDb === poolRegistry.defaultDbName) {
+      poolRegistry.runWithDb(poolRegistry.defaultDbName, done);
+      return;
+    }
+    dbManager
+      .isVisibleDatabase(candidateDb)
+      .then((visible) => {
+        const resolvedDb = visible ? candidateDb : poolRegistry.defaultDbName;
+        poolRegistry.runWithDb(resolvedDb, done);
+      })
+      .catch(done);
   });
   await app.register(fastifyMultipart, {
     limits: {
@@ -522,9 +557,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
 
   const sessionService = options.sessionService ?? new SessionService(routableDb);
-  const scryptN =
-    options.scryptN ??
-    (process.env.SCRYPT_N !== undefined ? Number(process.env.SCRYPT_N) : DEFAULT_SCRYPT_N);
   const hashLimiter =
     options.passwordHashLimiter ??
     new PasswordHashLimiter({
@@ -564,25 +596,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     options.authProvider ??
     new CompositeAuthProvider(devProvider, new SessionAuthProvider(sessionService, apiKeyService));
   const authPreHandler = createAuthPreHandler(authProvider);
-  const csrfPreHandler = createCsrfPreHandler(options.appOrigin ?? process.env.APP_ORIGIN);
+  const csrfPreHandler = createCsrfPreHandler(options.appOrigin ?? process.env.APP_ORIGIN, {
+    subdomainRouting,
+    isVisibleDb: (dbName) => dbManager.isVisibleDatabase(dbName),
+  });
   const authedCsrfPreHandlers = [authPreHandler, csrfPreHandler];
   const adminPreHandlers = [authPreHandler, requireRole("admin"), csrfPreHandler];
 
   const cookieSecure = options.cookieSecure ?? process.env.NODE_ENV === "production";
-
-  const dbManagerEnabled = options.dbManagerEnabled ?? process.env.DB_MANAGER_ENABLED === "true";
-  const dbMasterPassword = options.dbMasterPassword ?? process.env.DB_MASTER_PASSWORD;
-  const dbAdminUrl = options.dbAdminUrl ?? process.env.DB_ADMIN_URL;
-  const dbFilter = options.dbFilter ?? process.env.DB_FILTER;
-  const dbManager = new DbManagerService({
-    poolRegistry,
-    enabled: dbManagerEnabled,
-    ...(dbMasterPassword ? { masterPassword: dbMasterPassword } : {}),
-    ...(dbAdminUrl ? { adminUrl: dbAdminUrl } : {}),
-    ...(baseDatabaseUrl ? { baseDatabaseUrl } : {}),
-    ...(dbFilter ? { dbFilter } : {}),
-    scryptN,
-  });
 
   await registerHealthRoutes(app, routableDb);
   await registerDbManagerRoutes(app, dbManager);
@@ -685,13 +706,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await registerDataRoutes(app, routableDb, authedCsrfPreHandlers, {
     runtimeCache,
-    ...(options.dataDb ? { dataDb: options.dataDb } : {}),
+    ...(routableDataDb ? { dataDb: routableDataDb } : {}),
     secretsService,
     ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
   });
   await registerChatterRoutes(app, routableDb, authedCsrfPreHandlers, adminPreHandlers, {
     runtimeCache,
-    ...(options.dataDb ? { dataDb: options.dataDb } : {}),
+    ...(routableDataDb ? { dataDb: routableDataDb } : {}),
     secretsService,
     ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
   });

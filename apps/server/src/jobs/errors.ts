@@ -12,6 +12,7 @@ export type JobErrorCode = Extract<
   | "COMPANY_NOT_FOUND"
   | "PLAN_STALE"
   | "INVALID_INPUT"
+  | "FORBIDDEN"
 >;
 
 export class JobError extends Error {

@@ -25,6 +25,7 @@ import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import {
   DEFAULT_MAX_DB_CALLS,
   type HookBudget,
@@ -187,8 +188,12 @@ export class WizardExecutor {
     private readonly db: DbClient,
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
+    private readonly dataDb?: DbClient,
   ) {
-    this.dispatcher = new ScriptDispatcher(db, cache, logError ? { logError } : undefined);
+    this.dispatcher = new ScriptDispatcher(db, cache, {
+      ...(logError ? { logError } : {}),
+      ...(dataDb ? { dataDb } : {}),
+    });
   }
 
   private async flushLogs(logs: readonly PendingScriptLog[]): Promise<void> {
@@ -272,70 +277,73 @@ export class WizardExecutor {
     };
 
     try {
-      return await this.db.transaction().execute(async (trx) => {
-        const trxPermissions = new PermissionService(trx);
-        const hostHandlers = createSdkHostHandlers({
-          trx,
-          cache: this.cache,
-          permissions: trxPermissions,
-          dispatcher: this.dispatcher,
-          actor,
-          companyId,
-          correlationId,
-          depth: 0,
-          budget,
-          maxDbCalls: DEFAULT_MAX_DB_CALLS,
-          appId: wizard.app_id,
-          ...(this.logError ? { logError: this.logError } : {}),
-        });
-
-        const runRes = await runSandboxedScript({
-          compiledJs: script.compiled_js,
-          ctx: {
-            app: appApiName,
-            trigger: "action",
-            wizard: validatedValues,
-            model: input.model ?? null,
-            recordId: input.recordId ?? null,
-            confirmed: Boolean(input.confirmed),
-            user: {
-              id: actor.id,
-              roles: actor.roles,
-            },
+      return await withCompanyDbContext(
+        { db: this.db, dataDb: this.dataDb, companyId },
+        async (trx) => {
+          const trxPermissions = new PermissionService(trx);
+          const hostHandlers = createSdkHostHandlers({
+            trx,
+            cache: this.cache,
+            permissions: trxPermissions,
+            dispatcher: this.dispatcher,
+            actor,
             companyId,
-          },
-          hostHandlers,
-        });
+            correlationId,
+            depth: 0,
+            budget,
+            maxDbCalls: DEFAULT_MAX_DB_CALLS,
+            appId: wizard.app_id,
+            ...(this.logError ? { logError: this.logError } : {}),
+          });
 
-        budget.logs.push({
-          scriptId: script.id,
-          scriptName: script.name,
-          revision: script.revision,
-          trigger: script.trigger,
-          status: runRes.status,
-          durationMs: runRes.durationMs,
-          userId: actor.id,
-          companyId,
-          correlationId,
-          errorCode: runRes.errorCode,
-          errorMessage: runRes.errorMessage,
-          logs: runRes.logs,
-        });
+          const runRes = await runSandboxedScript({
+            compiledJs: script.compiled_js,
+            ctx: {
+              app: appApiName,
+              trigger: "action",
+              wizard: validatedValues,
+              model: input.model ?? null,
+              recordId: input.recordId ?? null,
+              confirmed: Boolean(input.confirmed),
+              user: {
+                id: actor.id,
+                roles: actor.roles,
+              },
+              companyId,
+            },
+            hostHandlers,
+          });
 
-        if (runRes.status !== "ok") {
-          const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
-          const message = runRes.errorMessage ?? "Wizard script execution failed";
-          const statusCode = resolveScriptStatusCode(code, runRes.errorStatusCode);
-          const details: ErrorDetail[] | undefined = runRes.fieldErrors;
-          throw new ScriptError(code, message, statusCode, details);
-        }
+          budget.logs.push({
+            scriptId: script.id,
+            scriptName: script.name,
+            revision: script.revision,
+            trigger: script.trigger,
+            status: runRes.status,
+            durationMs: runRes.durationMs,
+            userId: actor.id,
+            companyId,
+            correlationId,
+            errorCode: runRes.errorCode,
+            errorMessage: runRes.errorMessage,
+            logs: runRes.logs,
+          });
 
-        return {
-          data: null,
-          result: runRes.result ?? null,
-          uiEffects: runRes.uiEffects ?? [],
-        };
-      });
+          if (runRes.status !== "ok") {
+            const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
+            const message = runRes.errorMessage ?? "Wizard script execution failed";
+            const statusCode = resolveScriptStatusCode(code, runRes.errorStatusCode);
+            const details: ErrorDetail[] | undefined = runRes.fieldErrors;
+            throw new ScriptError(code, message, statusCode, details);
+          }
+
+          return {
+            data: null,
+            result: runRes.result ?? null,
+            uiEffects: runRes.uiEffects ?? [],
+          };
+        },
+      );
     } finally {
       await this.flushLogs(budget.logs);
     }
@@ -388,7 +396,7 @@ export class WizardExecutor {
     const fieldOverrides: Record<string, DynamicFieldOverride> = {};
 
     try {
-      await this.db.transaction().execute(async (trx) => {
+      await withCompanyDbContext({ db: this.db, dataDb: this.dataDb, companyId }, async (trx) => {
         const trxPermissions = new PermissionService(trx);
         const hostHandlers = createSdkHostHandlers({
           trx,
@@ -536,7 +544,7 @@ export class WizardExecutor {
     const nowIso = new Date().toISOString();
 
     try {
-      await this.db.transaction().execute(async (trx) => {
+      await withCompanyDbContext({ db: this.db, dataDb: this.dataDb, companyId }, async (trx) => {
         const trxPermissions = new PermissionService(trx);
         const hostHandlers = createSdkHostHandlers({
           trx,

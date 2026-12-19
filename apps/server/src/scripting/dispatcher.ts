@@ -577,7 +577,7 @@ export class ScriptDispatcher {
         {
           db: this.db,
           dataDb: this.dataDb,
-          companyId: runtime.scope === "company" ? params.companyId : null,
+          companyId: params.companyId,
         },
         runInTrx,
       );
@@ -713,7 +713,7 @@ export class ScriptDispatcher {
         {
           db: this.db,
           dataDb: this.dataDb,
-          companyId: runtime.scope === "company" ? params.companyId : null,
+          companyId: params.companyId,
         },
         runInTrx,
       );
@@ -745,7 +745,7 @@ export class ScriptDispatcher {
         "after_delete",
       ]);
       if (!hasHooks) {
-        await new RecordService(this.db, this.cache, this.logError).deleteRecord(
+        await new RecordService(this.db, this.cache, this.logError, this.dataDb).deleteRecord(
           params.appApiName,
           params.modelApiName,
           params.id,
@@ -833,7 +833,7 @@ export class ScriptDispatcher {
         {
           db: this.db,
           dataDb: this.dataDb,
-          companyId: runtime.scope === "company" ? params.companyId : null,
+          companyId: params.companyId,
         },
         runInTrx,
       );

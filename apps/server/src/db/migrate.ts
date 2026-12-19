@@ -35,6 +35,7 @@ import { devModeChatterActivitiesMigration } from "./migrations/029_dev_mode_cha
 import { appMenusAndSettingsMigration } from "./migrations/030_app_menus_and_settings.js";
 import { versionCompatibilityMigration } from "./migrations/031_version_compatibility.js";
 import { appGalleryLifecycleMigration } from "./migrations/032_app_gallery_lifecycle.js";
+import { rlsHookHelpersMigration } from "./migrations/033_rls_hook_helpers.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -69,6 +70,7 @@ const migrations: Record<string, Migration> = {
   "030_app_menus_and_settings": appMenusAndSettingsMigration,
   "031_version_compatibility": versionCompatibilityMigration,
   "032_app_gallery_lifecycle": appGalleryLifecycleMigration,
+  "033_rls_hook_helpers": rlsHookHelpersMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

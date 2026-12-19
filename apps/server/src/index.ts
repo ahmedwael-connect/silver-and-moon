@@ -80,6 +80,7 @@ async function main(): Promise<void> {
       : {}),
     ...(config.APP_SECRETS_KEY !== undefined ? { appSecretsKey: config.APP_SECRETS_KEY } : {}),
     databaseUrl: config.DATABASE_URL,
+    ...(config.DATABASE_APP_URL !== undefined ? { dataDatabaseUrl: config.DATABASE_APP_URL } : {}),
     dbManagerEnabled: config.DB_MANAGER_ENABLED,
     ...(config.DB_MASTER_PASSWORD !== undefined
       ? { dbMasterPassword: config.DB_MASTER_PASSWORD }

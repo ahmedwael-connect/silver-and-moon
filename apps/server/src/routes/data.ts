@@ -61,14 +61,22 @@ export async function registerDataRoutes(
     ...(secretsService ? { secretsService } : {}),
     ...(httpFetchTransport ? { httpFetchTransport } : {}),
   });
-  const executor = new ActionExecutor(db, cache, logError, secretsService, httpFetchTransport);
-  const wizardExecutor = new WizardExecutor(db, cache, logError);
+  const executor = new ActionExecutor(
+    db,
+    cache,
+    logError,
+    secretsService,
+    httpFetchTransport,
+    dataDb,
+  );
+  const wizardExecutor = new WizardExecutor(db, cache, logError, dataDb);
   const workflowExecutor = new WorkflowExecutor(
     db,
     cache,
     logError,
     secretsService,
     httpFetchTransport,
+    dataDb,
   );
   const queries = new QueryService(db, cache, logError, dataDb);
   const aggregateService = new AggregateService(db, dataDb);

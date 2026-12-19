@@ -17,6 +17,7 @@ import { createSdkHostHandlers, type HttpFetchTransport } from "../scripting/sdk
 import type { AppSecretsService } from "../scripting/secrets.js";
 import { ScriptService } from "../scripting/service.js";
 import type { SandboxWorkerResult } from "../scripting/worker.js";
+import { JobError } from "./errors.js";
 import { JobService } from "./service.js";
 
 export interface JobWorkerOptions {
@@ -215,15 +216,26 @@ export class JobWorker {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(actorId)) {
       return { id: actorId, roles: ["admin"] };
     }
+    const userRow = await this.db
+      .selectFrom("_sys_users")
+      .select(["id", "is_active"])
+      .where("id", "=", actorId)
+      .executeTakeFirst();
+    if (!userRow || !userRow.is_active) {
+      throw new JobError("FORBIDDEN", `Job actor "${actorId}" is missing or deactivated`, 403);
+    }
     const roleRows = await this.db
       .selectFrom("_sys_user_roles")
       .select(["role"])
       .where("user_id", "=", actorId)
       .execute();
     const roles = roleRows.map((r) => r.role);
+    if (roles.length === 0) {
+      throw new JobError("FORBIDDEN", `Job actor "${actorId}" has no assigned roles`, 403);
+    }
     return {
       id: actorId,
-      roles: roles.length > 0 ? roles : ["admin"],
+      roles,
     };
   }
 
@@ -326,7 +338,18 @@ export class JobWorker {
       return markFailure(`Script "${claimed.script_id}" not found`);
     }
 
-    const actor = await this.resolveActor(claimed.actor_id);
+    let actor: AuthUser;
+    try {
+      actor = await this.resolveActor(claimed.actor_id);
+    } catch (err) {
+      const msg =
+        err instanceof JobError
+          ? `${err.code}: ${err.message}`
+          : err instanceof Error
+            ? err.message
+            : String(err);
+      return markFailure(msg);
+    }
     let capturedResult: SandboxWorkerResult | null = null;
     let unexpectedError: unknown = null;
     const budget: HookBudget = { hookCount: 0, logs: [] };

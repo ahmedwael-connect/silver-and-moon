@@ -124,6 +124,23 @@ export async function ensureAppUserGrants<DB>(db: Kysely<DB>): Promise<void> {
         db,
       );
     }
+
+    // 5. Re-ensure EXECUTE on narrow SECURITY DEFINER hook helpers if migration 033 has run.
+    await sql`
+      DO $$
+      BEGIN
+        IF to_regprocedure('public.sm_hook_get_setting_value(text,uuid,text,text)') IS NOT NULL THEN
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_get_setting_value"(text, uuid, text, text) TO "sm_app_user";
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_resolve_user_labels"(uuid[], uuid) TO "sm_app_user";
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_insert_chatter_note"(text, text, uuid, uuid, text, text, jsonb) TO "sm_app_user";
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_list_activity_types"(text) TO "sm_app_user";
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_insert_record_activity"(text, text, uuid, uuid, text, text, text, text, text, date, uuid, text) TO "sm_app_user";
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_get_record_activity"(uuid, text, uuid, uuid) TO "sm_app_user";
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_complete_record_activity"(uuid, text, timestamptz, text) TO "sm_app_user";
+        END IF;
+      END
+      $$;
+    `.execute(db);
   } finally {
     await sql`SELECT pg_advisory_unlock(7357024)`.execute(db);
   }

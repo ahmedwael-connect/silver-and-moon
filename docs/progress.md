@@ -2630,3 +2630,19 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`190` passed in `45` files)
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`724` passed in `96` files)
 - **Deferred:** None.
+
+## M28 — Critical Security, Multi-DB Isolation, RLS & Production Boot Fixes — 2026-12-14
+
+- **Built:**
+  - **Production Boot Fix (`packages/shared/package.json`, `apps/server/package.json`):** Updated `packages/shared/package.json` `main`, `types`, and `exports["."]`/`exports["./routes"]` `default` & `types` to `./dist/*.js` and `./dist/*.d.ts` so `node apps/server/dist/index.js` boots without `--conditions=production`; added `"start": "node dist/index.js"` to `apps/server/package.json`.
+  - **Multi-DB Isolation & `/db/manager` (`apps/server/src/db/{pool-registry,manager}.ts`, `auth/csrf.ts`, `routes/auth.ts`, `app.ts`, `index.ts`):** Updated `createDatabase()` to update migration `006`'s seeded `MAIN` company in-place (`companyCount === 1`); added per-tenant `dataDb` (`DATABASE_APP_URL`) routing via `DbPoolRegistry` (`createRoutableDataDbClient`); added 5s short-TTL caching on `GET /db/list` (invalidated on create/delete) and validated `sm_db` cookie/subdomain against visible DBs before allocating a pool; cleared `sm_db` on `/auth/logout` and `/auth/logout-all`; allowed valid tenant subdomain origins in CSRF when `DB_SUBDOMAIN_ROUTING=true`.
+  - **Systemic RLS & `sm_app_user` Script Fixes (`apps/server/src/db/migrations/033_rls_hook_helpers.ts`, `024_rls_and_composite_fks.ts`, `migrate.ts`, `rls.ts`, `settings/service.ts`, `scripting/dispatcher.ts`, `workflows/executor.ts`, `actions/executor.ts`, `wizards/executor.ts`, `chatter/service.ts`, `routes/data.ts`):** Added migration `033_rls_hook_helpers.ts` with narrow `SECURITY DEFINER` SQL helpers (`sm_hook_*`) so `settings.get`, `orm.logNote`, and `orm.scheduleActivity` work under `sm_app_user` and roll back atomically on `abort()` while keeping zero direct `_sys_*` table privileges; guarded `RESET ROLE` in `withCompanyDbContext` against `25P02`; routed `WorkflowExecutor`, `ActionExecutor`, `WizardExecutor`, `ChatterService.completeRecordActivity`, and `ScriptDispatcher.deleteRecordWithHooks` fast-path through `withCompanyDbContext({ db, dataDb, companyId })`; preserved active `companyId` for `shared` model hooks.
+  - **Security & Permission Hardening (`workflows/executor.ts`, `jobs/{errors,worker}.ts`, `actions/executor.ts`, `chatter/service.ts`):** Scrubbed secrets in `WorkflowExecutor` thrown `ScriptError`; denied deactivated or role-less actors in `JobWorker.resolveActor` with `FORBIDDEN`; enforced `action.visibility_expr` server-side in `ActionExecutor`; required model `"update"` permission on Chatter mutations, restricted `deleteRecordActivity` to creator/assignee/`admin`, and flushed `budget.logs` to `_sys_script_logs` in `completeRecordActivity`.
+  - **Gate Tests & Registry (`scripts/verify-gate.mjs`, `apps/server/test/m28.security-multidb-hardening.gate.test.ts`):** Registered `D181`–`D188` (`995/995` scenarios).
+- **Verified:**
+  - `pnpm format && pnpm format:check`
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`995/995` scenarios, `0` violations)
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file)
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`190` passed in `45` files)
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`732` passed in `97` files)
+- **Deferred:** None.

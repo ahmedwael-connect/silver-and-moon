@@ -15,6 +15,7 @@ import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import { assertValidUuid, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
 import {
@@ -76,11 +77,13 @@ export class WorkflowExecutor {
     private readonly logError?: (err: unknown) => void,
     private readonly secretsService?: AppSecretsService,
     private readonly httpFetchTransport?: HttpFetchTransport,
+    private readonly dataDb?: DbClient,
   ) {
     this.dispatcher = new ScriptDispatcher(db, cache, {
       ...(logError ? { logError } : {}),
       ...(secretsService ? { secretsService } : {}),
       ...(httpFetchTransport ? { httpFetchTransport } : {}),
+      ...(dataDb ? { dataDb } : {}),
     });
   }
 
@@ -118,9 +121,14 @@ export class WorkflowExecutor {
     };
 
     try {
-      return await this.db
-        .transaction()
-        .execute((trx) => this.executeTransitionInTrx(trx, params, budget, 0));
+      return await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId: params.companyId,
+        },
+        (trx) => this.executeTransitionInTrx(trx, params, budget, 0),
+      );
     } finally {
       await this.flushLogs(budget.logs);
     }
@@ -338,7 +346,7 @@ export class WorkflowExecutor {
 
       if (runRes.status !== "ok") {
         const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
-        const message = runRes.errorMessage ?? "Workflow transition script failed";
+        const message = cleanErrorMessage ?? "Workflow transition script failed";
         const statusCode = resolveTransitionScriptStatusCode(code, runRes.errorStatusCode);
         const details: ErrorDetail[] | undefined = runRes.fieldErrors;
         throw new ScriptError(code, message, statusCode, details);

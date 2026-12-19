@@ -33,11 +33,20 @@ export async function withCompanyDbContext<T>(
     await sql`SET LOCAL ROLE "sm_app_user"`.execute(db);
     await sql`SELECT set_config('app.current_company_id', ${companySetting}, true)`.execute(db);
     try {
-      return await fn(db);
-    } finally {
+      const result = await fn(db);
       if (prevRole && prevRole !== "sm_app_user") {
         await sql`RESET ROLE`.execute(db);
       }
+      return result;
+    } catch (err) {
+      if (prevRole && prevRole !== "sm_app_user") {
+        try {
+          await sql`RESET ROLE`.execute(db);
+        } catch {
+          // Ignore 25P02 aborted-transaction errors so the original error propagates
+        }
+      }
+      throw err;
     }
   }
 

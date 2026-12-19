@@ -12,20 +12,23 @@ import {
   DEFAULT_ACTIVITY_TYPES,
   type MentionableUserDto,
   type RecordActivityDto,
+  type ScriptLogItem,
   UpdateActivityTypeInputSchema,
 } from "@erp/shared";
-import type { Kysely } from "kysely";
+import { type Kysely, type Selectable, sql } from "kysely";
 import { DataError } from "../data/errors.js";
-import { PermissionService } from "../data/permissions.js";
+import { type DataAction, PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
-import type { Database, DbClient } from "../db/client.js";
+import type { Database, DbClient, SysActivityTypesTable } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import { generateId } from "../metadata/ids.js";
 import { sendInAppNotification } from "../notifications/service.js";
 import { assertPackageItemUnlocked } from "../packages/locks.js";
 import {
   DEFAULT_MAX_DB_CALLS,
   type HookBudget,
+  type PendingScriptLog,
   ScriptDispatcher,
 } from "../scripting/dispatcher.js";
 import { ScriptError } from "../scripting/errors.js";
@@ -205,15 +208,17 @@ export class ChatterService {
     }
   }
 
-  async listActivityTypes(modelId: string): Promise<ActivityTypeDto[]> {
+  async listActivityTypes(
+    modelId: string,
+    dbExec: DbExecutor = this.db,
+  ): Promise<ActivityTypeDto[]> {
     const model = await this.getActiveModel(modelId);
-    const rows = await this.db
-      .selectFrom("_sys_activity_types")
-      .selectAll()
-      .where("model_id", "=", model.id)
-      .orderBy("position", "asc")
-      .orderBy("name", "asc")
-      .execute();
+    const res = await sql<Selectable<SysActivityTypesTable>>`
+      SELECT *
+      FROM "public"."sm_hook_list_activity_types"(${model.id}::text)
+      ORDER BY position ASC, name ASC
+    `.execute(dbExec);
+    const rows = res.rows;
 
     if (rows.length > 0) {
       return rows.map(toActivityTypeDto);
@@ -395,13 +400,14 @@ export class ChatterService {
     recordId: string,
     actor: AuthUser,
     companyId: string | null,
+    requiredAction: DataAction = "read",
   ): Promise<ModelRuntime> {
     const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
     if (!runtime) {
       throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
     }
     const permissions = new PermissionService(this.db);
-    await permissions.assertPermission(actor, runtime.modelId, "read");
+    await permissions.assertPermission(actor, runtime.modelId, requiredAction);
     const queries = new QueryService(this.db, this.cache, this.logError, this.dataDb);
     await queries.getRecord(
       appApiName,
@@ -417,6 +423,7 @@ export class ChatterService {
 
   private async resolveUserDisplayNames(
     userIds: Array<string | null>,
+    dbExec: DbExecutor = this.db,
   ): Promise<Map<string, string>> {
     const uuids = Array.from(
       new Set(userIds.filter((id): id is string => typeof id === "string" && UUID_RE.test(id))),
@@ -425,15 +432,39 @@ export class ChatterService {
     if (uuids.length === 0) {
       return map;
     }
-    const rows = await this.db
-      .selectFrom("_sys_users")
-      .select(["id", "display_name", "email"])
-      .where("id", "in", uuids)
-      .execute();
-    for (const r of rows) {
+    const res = await sql<{ id: string; display_name: string; email: string }>`
+      SELECT id, display_name, email
+      FROM "public"."sm_hook_resolve_user_labels"(${uuids}::uuid[], NULL::uuid)
+    `.execute(dbExec);
+    for (const r of res.rows) {
       map.set(r.id, r.display_name || r.email);
     }
     return map;
+  }
+
+  private async flushLogs(logs: readonly PendingScriptLog[]): Promise<void> {
+    if (logs.length === 0) {
+      return;
+    }
+    await this.db
+      .insertInto("_sys_script_logs")
+      .values(
+        logs.map((entry) => ({
+          script_id: entry.scriptId,
+          script_name: entry.scriptName,
+          revision: entry.revision,
+          trigger: entry.trigger,
+          status: entry.status,
+          duration_ms: entry.durationMs,
+          user_id: entry.userId,
+          company_id: entry.companyId,
+          correlation_id: entry.correlationId,
+          error_code: entry.errorCode,
+          error_message: entry.errorMessage,
+          logs: JSON.stringify(entry.logs) as unknown as ScriptLogItem[],
+        })),
+      )
+      .execute();
   }
 
   async listMentionableUsers(companyId: string | null): Promise<MentionableUserDto[]> {
@@ -560,25 +591,21 @@ export class ChatterService {
       recordId,
       actor,
       companyId,
+      "update",
     );
     const input = CreateChatterNoteInputSchema.parse(rawInput);
 
     // Resolve valid active mentioned users in the current company
     const resolvedMentions: ChatterMention[] = [];
-    const candidateIds = Array.from(new Set(input.mentionUserIds ?? []));
+    const candidateIds = Array.from(new Set(input.mentionUserIds ?? [])).filter((id) =>
+      UUID_RE.test(id),
+    );
     if (candidateIds.length > 0) {
-      let userQ = this.db
-        .selectFrom("_sys_users as u")
-        .select(["u.id", "u.display_name", "u.email"])
-        .where("u.id", "in", candidateIds)
-        .where("u.is_active", "=", true);
-      if (companyId) {
-        userQ = userQ
-          .innerJoin("_sys_user_companies as uc", "uc.user_id", "u.id")
-          .where("uc.company_id", "=", companyId);
-      }
-      const userRows = await userQ.execute();
-      for (const u of userRows) {
+      const userRes = await sql<{ id: string; display_name: string; email: string }>`
+        SELECT id, display_name, email
+        FROM "public"."sm_hook_resolve_user_labels"(${candidateIds}::uuid[], ${companyId}::uuid)
+      `.execute(this.db);
+      for (const u of userRes.rows) {
         resolvedMentions.push({
           userId: u.id,
           displayName: u.display_name,
@@ -587,19 +614,32 @@ export class ChatterService {
       }
     }
 
-    const inserted = await this.db
-      .insertInto("_sys_chatter_messages")
-      .values({
-        app_id: runtime.appId,
-        model_id: runtime.modelId,
-        record_id: recordId,
-        company_id: runtime.scope === "company" ? companyId : companyId,
-        author_id: actor.id,
-        body: input.body,
-        mentions: JSON.stringify(resolvedMentions),
-      })
-      .returningAll()
-      .executeTakeFirstOrThrow();
+    const insertedRes = await sql<{
+      id: string;
+      app_id: string;
+      model_id: string;
+      record_id: string;
+      company_id: string | null;
+      author_id: string | null;
+      body: string;
+      mentions: ChatterMention[];
+      created_at: Date;
+    }>`
+      SELECT id, app_id, model_id, record_id, company_id, author_id, body, mentions, created_at
+      FROM "public"."sm_hook_insert_chatter_note"(
+        ${runtime.appId}::text,
+        ${runtime.modelId}::text,
+        ${recordId}::uuid,
+        ${companyId}::uuid,
+        ${actor.id}::text,
+        ${input.body}::text,
+        ${JSON.stringify(resolvedMentions)}::jsonb
+      )
+    `.execute(this.db);
+    const inserted = insertedRes.rows[0];
+    if (!inserted) {
+      throw new ChatterError("INTERNAL_SERVER_ERROR", "Failed to insert chatter note", 500);
+    }
 
     const authorName =
       actor.displayName ??
@@ -683,6 +723,7 @@ export class ChatterService {
       recordId,
       actor,
       companyId,
+      "update",
     );
     const input = CreateRecordActivityInputSchema.parse(rawInput);
 
@@ -705,17 +746,11 @@ export class ChatterService {
 
     let assignedToName: string | null = null;
     if (input.assignedTo) {
-      let userQ = this.db
-        .selectFrom("_sys_users as u")
-        .select(["u.id", "u.display_name", "u.email"])
-        .where("u.id", "=", input.assignedTo)
-        .where("u.is_active", "=", true);
-      if (companyId) {
-        userQ = userQ
-          .innerJoin("_sys_user_companies as uc", "uc.user_id", "u.id")
-          .where("uc.company_id", "=", companyId);
-      }
-      const assignedUser = await userQ.executeTakeFirst();
+      const userRes = await sql<{ id: string; display_name: string; email: string }>`
+        SELECT id, display_name, email
+        FROM "public"."sm_hook_resolve_user_labels"(${[input.assignedTo]}::uuid[], ${companyId}::uuid)
+      `.execute(this.db);
+      const assignedUser = userRes.rows[0];
       if (!assignedUser) {
         throw new ChatterError(
           "INVALID_REFERENCE",
@@ -726,25 +761,46 @@ export class ChatterService {
       assignedToName = assignedUser.display_name || assignedUser.email;
     }
 
-    const inserted = await this.db
-      .insertInto("_sys_record_activities")
-      .values({
-        app_id: runtime.appId,
-        model_id: runtime.modelId,
-        record_id: recordId,
-        company_id: companyId,
-        activity_type_id: matchedType.id,
-        activity_type_name: matchedType.name,
-        activity_type_label: matchedType.label,
-        summary: input.summary,
-        note: input.note ?? null,
-        due_date: input.dueDate,
-        assigned_to: input.assignedTo ?? null,
-        status: "open",
-        created_by: actor.id,
-      })
-      .returningAll()
-      .executeTakeFirstOrThrow();
+    const insertedRes = await sql<{
+      id: string;
+      app_id: string;
+      model_id: string;
+      record_id: string;
+      company_id: string | null;
+      activity_type_id: string;
+      activity_type_name: string;
+      activity_type_label: string;
+      summary: string;
+      note: string | null;
+      due_date: string;
+      assigned_to: string | null;
+      status: "open" | "done" | "cancelled";
+      done_feedback: string | null;
+      done_at: Date | null;
+      done_by: string | null;
+      created_by: string | null;
+      created_at: Date;
+    }>`
+      SELECT *
+      FROM "public"."sm_hook_insert_record_activity"(
+        ${runtime.appId}::text,
+        ${runtime.modelId}::text,
+        ${recordId}::uuid,
+        ${companyId}::uuid,
+        ${matchedType.id}::text,
+        ${matchedType.name}::text,
+        ${matchedType.label}::text,
+        ${input.summary}::text,
+        ${input.note ?? null}::text,
+        ${input.dueDate}::date,
+        ${input.assignedTo ?? null}::uuid,
+        ${actor.id}::text
+      )
+    `.execute(this.db);
+    const inserted = insertedRes.rows[0];
+    if (!inserted) {
+      throw new ChatterError("INTERNAL_SERVER_ERROR", "Failed to create activity", 500);
+    }
 
     return toRecordActivityDto(inserted, assignedToName);
   }
@@ -765,170 +821,236 @@ export class ChatterService {
       recordId,
       actor,
       companyId,
+      "update",
     );
     const input = CompleteRecordActivityInputSchema.parse(rawInput ?? {});
     const feedback = input.feedback ?? null;
+    const budget: HookBudget = { hookCount: 0, logs: [] };
 
-    return this.db.transaction().execute(async (trx) => {
-      let actQ = trx
-        .selectFrom("_sys_record_activities")
-        .selectAll()
-        .where("id", "=", activityId)
-        .where("model_id", "=", runtime.modelId)
-        .where("record_id", "=", recordId);
-      if (runtime.scope === "company" && companyId) {
-        actQ = actQ.where("company_id", "=", companyId);
-      }
-      const existing = await actQ.executeTakeFirst();
-      if (!existing) {
-        throw new ChatterError("ACTIVITY_NOT_FOUND", `Activity "${activityId}" not found`, 404);
-      }
-      if (existing.status !== "open") {
-        throw new ChatterError(
-          "ACTIVITY_ALREADY_CLOSED",
-          `Activity "${activityId}" is already ${existing.status}`,
-          409,
-        );
-      }
-
-      const now = new Date();
-      const updated = await trx
-        .updateTable("_sys_record_activities")
-        .set({
-          status: "done",
-          done_feedback: feedback,
-          done_at: now,
-          done_by: actor.id,
-        })
-        .where("id", "=", existing.id)
-        .returningAll()
-        .executeTakeFirstOrThrow();
-
-      // Log chatter note
-      const noteBody = feedback
-        ? `Completed ${existing.activity_type_label}: ${existing.summary} — ${feedback}`
-        : `Completed ${existing.activity_type_label}: ${existing.summary}`;
-
-      await trx
-        .insertInto("_sys_chatter_messages")
-        .values({
-          app_id: runtime.appId,
-          model_id: runtime.modelId,
-          record_id: recordId,
-          company_id: companyId,
-          author_id: actor.id,
-          body: noteBody,
-          mentions: "[]",
-        })
-        .execute();
-
-      // Execute optional wired QuickJS script on the activity type atomically in the same trx
-      const actType = await trx
-        .selectFrom("_sys_activity_types")
-        .select(["id", "script_id"])
-        .where("id", "=", existing.activity_type_id)
-        .executeTakeFirst();
-
-      if (actType?.script_id) {
-        const script = await trx
-          .selectFrom("_sys_scripts")
-          .select(["id", "name", "revision", "trigger", "compiled_js"])
-          .where("id", "=", actType.script_id)
-          .executeTakeFirst();
-
-        if (!script) {
-          throw new ChatterError(
-            "SCRIPT_NOT_FOUND",
-            `Script "${actType.script_id}" not found`,
-            404,
-          );
-        }
-
-        const trxPermissions = new PermissionService(trx);
-        const queries = new QueryService(trx, this.cache, this.logError, this.dataDb);
-        const initialRecord = await queries.getRecord(
-          appApiName,
-          modelApiName,
-          recordId,
-          {},
-          (targetModelId) => trxPermissions.assertPermission(actor, targetModelId, "read"),
-          runtime,
+    try {
+      return await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
           companyId,
-        );
+        },
+        async (trx) => {
+          const scopedCompanyId = runtime.scope === "company" ? companyId : null;
+          const existingRes = await sql<{
+            id: string;
+            app_id: string;
+            model_id: string;
+            record_id: string;
+            company_id: string | null;
+            activity_type_id: string;
+            activity_type_name: string;
+            activity_type_label: string;
+            summary: string;
+            note: string | null;
+            due_date: string;
+            assigned_to: string | null;
+            status: "open" | "done" | "cancelled";
+            done_feedback: string | null;
+            done_at: Date | null;
+            done_by: string | null;
+            created_by: string | null;
+            created_at: Date;
+          }>`
+            SELECT *
+            FROM "public"."sm_hook_get_record_activity"(
+              ${activityId}::uuid,
+              ${runtime.modelId}::text,
+              ${recordId}::uuid,
+              ${scopedCompanyId}::uuid
+            )
+          `.execute(trx);
+          const existing = existingRes.rows[0];
+          if (!existing) {
+            throw new ChatterError("ACTIVITY_NOT_FOUND", `Activity "${activityId}" not found`, 404);
+          }
+          if (existing.status !== "open") {
+            throw new ChatterError(
+              "ACTIVITY_ALREADY_CLOSED",
+              `Activity "${activityId}" is already ${existing.status}`,
+              409,
+            );
+          }
 
-        const dispatcher = new ScriptDispatcher(trx, this.cache, {
-          ...(this.logError ? { logError: this.logError } : {}),
-          ...(this.dataDb ? { dataDb: this.dataDb } : {}),
-          ...(this.secretsService ? { secretsService: this.secretsService } : {}),
-          ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
-        });
+          const now = new Date();
+          const updatedRes = await sql<{
+            id: string;
+            app_id: string;
+            model_id: string;
+            record_id: string;
+            company_id: string | null;
+            activity_type_id: string;
+            activity_type_name: string;
+            activity_type_label: string;
+            summary: string;
+            note: string | null;
+            due_date: string;
+            assigned_to: string | null;
+            status: "open" | "done" | "cancelled";
+            done_feedback: string | null;
+            done_at: Date | null;
+            done_by: string | null;
+            created_by: string | null;
+            created_at: Date;
+          }>`
+            SELECT *
+            FROM "public"."sm_hook_complete_record_activity"(
+              ${existing.id}::uuid,
+              ${feedback}::text,
+              ${now}::timestamptz,
+              ${actor.id}::text
+            )
+          `.execute(trx);
+          const updated = updatedRes.rows[0];
+          if (!updated) {
+            throw new ChatterError("ACTIVITY_NOT_FOUND", `Activity "${activityId}" not found`, 404);
+          }
 
-        const budget: HookBudget = { hookCount: 0, logs: [] };
-        const retrievedSecrets = new Set<string>();
-        const hostHandlers = createSdkHostHandlers({
-          trx,
-          ...(this.dataDb ? { dataDb: this.dataDb } : {}),
-          cache: this.cache,
-          permissions: trxPermissions,
-          dispatcher,
-          actor,
-          companyId,
-          correlationId,
-          depth: 0,
-          budget,
-          maxDbCalls: DEFAULT_MAX_DB_CALLS,
-          appId: runtime.appId,
-          trigger: "action",
-          dryRun: false,
-          ...(this.secretsService ? { secretsService: this.secretsService } : {}),
-          ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
-          onSecretRetrieved: (val) => retrievedSecrets.add(val),
-          ...(this.logError ? { logError: this.logError } : {}),
-        });
+          // Log chatter note
+          const noteBody = feedback
+            ? `Completed ${existing.activity_type_label}: ${existing.summary} — ${feedback}`
+            : `Completed ${existing.activity_type_label}: ${existing.summary}`;
 
-        const runRes = await runSandboxedScript({
-          compiledJs: script.compiled_js,
-          ctx: {
-            app: appApiName,
-            model: modelApiName,
-            trigger: "action",
-            action: `activity_done:${existing.activity_type_name}`,
-            record: initialRecord,
-            confirmed: true,
-            payload: {
-              activityId: existing.id,
-              activityType: existing.activity_type_name,
-              summary: existing.summary,
-              feedback,
-            },
-            user: { id: actor.id, roles: actor.roles },
-            companyId,
-          },
-          hostHandlers,
-        });
+          await sql`
+            SELECT "public"."sm_hook_insert_chatter_note"(
+              ${runtime.appId}::text,
+              ${runtime.modelId}::text,
+              ${recordId}::uuid,
+              ${companyId}::uuid,
+              ${actor.id}::text,
+              ${noteBody}::text,
+              '[]'::jsonb
+            )
+          `.execute(trx);
 
-        if (runRes.status !== "ok") {
-          const secretList = Array.from(retrievedSecrets);
-          const cleanError =
-            runRes.errorMessage !== null
-              ? scrubSecrets(runRes.errorMessage, secretList)
-              : "Activity script execution failed";
-          scrubScriptLogs(runRes.logs, secretList);
-          throw new ScriptError(
-            runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR",
-            cleanError,
-            runRes.errorStatusCode ?? 400,
-            runRes.fieldErrors,
+          // Execute optional wired QuickJS script on the activity type atomically in the same trx
+          const actTypesRes = await sql<Selectable<SysActivityTypesTable>>`
+            SELECT *
+            FROM "public"."sm_hook_list_activity_types"(${runtime.modelId}::text)
+          `.execute(trx);
+          const actType = actTypesRes.rows.find((t) => t.id === existing.activity_type_id);
+
+          if (actType?.script_id) {
+            const script = await trx
+              .selectFrom("_sys_scripts")
+              .select(["id", "name", "revision", "trigger", "compiled_js"])
+              .where("id", "=", actType.script_id)
+              .executeTakeFirst();
+
+            if (!script) {
+              throw new ChatterError(
+                "SCRIPT_NOT_FOUND",
+                `Script "${actType.script_id}" not found`,
+                404,
+              );
+            }
+
+            const trxPermissions = new PermissionService(trx);
+            const queries = new QueryService(trx, this.cache, this.logError, this.dataDb);
+            const initialRecord = await queries.getRecord(
+              appApiName,
+              modelApiName,
+              recordId,
+              {},
+              (targetModelId) => trxPermissions.assertPermission(actor, targetModelId, "read"),
+              runtime,
+              companyId,
+            );
+
+            const dispatcher = new ScriptDispatcher(trx, this.cache, {
+              ...(this.logError ? { logError: this.logError } : {}),
+              ...(this.dataDb ? { dataDb: this.dataDb } : {}),
+              ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+              ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+            });
+
+            const retrievedSecrets = new Set<string>();
+            const hostHandlers = createSdkHostHandlers({
+              trx,
+              ...(this.dataDb ? { dataDb: this.dataDb } : {}),
+              cache: this.cache,
+              permissions: trxPermissions,
+              dispatcher,
+              actor,
+              companyId,
+              correlationId,
+              depth: 0,
+              budget,
+              maxDbCalls: DEFAULT_MAX_DB_CALLS,
+              appId: runtime.appId,
+              trigger: "action",
+              dryRun: false,
+              ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+              ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+              onSecretRetrieved: (val) => retrievedSecrets.add(val),
+              ...(this.logError ? { logError: this.logError } : {}),
+            });
+
+            const runRes = await runSandboxedScript({
+              compiledJs: script.compiled_js,
+              ctx: {
+                app: appApiName,
+                model: modelApiName,
+                trigger: "action",
+                action: `activity_done:${existing.activity_type_name}`,
+                record: initialRecord,
+                confirmed: true,
+                payload: {
+                  activityId: existing.id,
+                  activityType: existing.activity_type_name,
+                  summary: existing.summary,
+                  feedback,
+                },
+                user: { id: actor.id, roles: actor.roles },
+                companyId,
+              },
+              hostHandlers,
+            });
+
+            const secretList = Array.from(retrievedSecrets);
+            const cleanLogs = scrubScriptLogs(runRes.logs, secretList);
+            const cleanError =
+              runRes.errorMessage !== null ? scrubSecrets(runRes.errorMessage, secretList) : null;
+
+            budget.logs.push({
+              scriptId: script.id,
+              scriptName: script.name,
+              revision: script.revision,
+              trigger: script.trigger,
+              status: runRes.status,
+              durationMs: runRes.durationMs,
+              userId: actor.id,
+              companyId,
+              correlationId,
+              errorCode: runRes.errorCode,
+              errorMessage: cleanError,
+              logs: cleanLogs,
+            });
+
+            if (runRes.status !== "ok") {
+              throw new ScriptError(
+                runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR",
+                cleanError ?? "Activity script execution failed",
+                runRes.errorStatusCode ?? 400,
+                runRes.fieldErrors,
+              );
+            }
+          }
+
+          const nameMap = await this.resolveUserDisplayNames([updated.assigned_to], trx);
+          return toRecordActivityDto(
+            updated,
+            updated.assigned_to ? (nameMap.get(updated.assigned_to) ?? null) : null,
           );
-        }
-      }
-
-      const nameMap = await this.resolveUserDisplayNames([updated.assigned_to]);
-      return toRecordActivityDto(
-        updated,
-        updated.assigned_to ? (nameMap.get(updated.assigned_to) ?? null) : null,
+        },
       );
-    });
+    } finally {
+      await this.flushLogs(budget.logs);
+    }
   }
 
   async deleteRecordActivity(
@@ -945,21 +1067,45 @@ export class ChatterService {
       recordId,
       actor,
       companyId,
+      "update",
     );
+
+    let selQ = this.db
+      .selectFrom("_sys_record_activities")
+      .select(["id", "created_by", "assigned_to"])
+      .where("id", "=", activityId)
+      .where("model_id", "=", runtime.modelId)
+      .where("record_id", "=", recordId);
+    if (runtime.scope === "company" && companyId) {
+      selQ = selQ.where("company_id", "=", companyId);
+    }
+
+    const existing = await selQ.executeTakeFirst();
+    if (!existing) {
+      throw new ChatterError("ACTIVITY_NOT_FOUND", `Activity "${activityId}" not found`, 404);
+    }
+
+    const isAdmin = actor.roles.includes("admin");
+    const isCreator = existing.created_by === actor.id;
+    const isAssignee = existing.assigned_to !== null && existing.assigned_to === actor.id;
+    if (!isAdmin && !isCreator && !isAssignee) {
+      throw new ChatterError(
+        "FORBIDDEN",
+        "Only the activity creator, assignee, or an administrator can delete this activity",
+        403,
+      );
+    }
 
     let delQ = this.db
       .deleteFrom("_sys_record_activities")
-      .where("id", "=", activityId)
+      .where("id", "=", existing.id)
       .where("model_id", "=", runtime.modelId)
       .where("record_id", "=", recordId);
     if (runtime.scope === "company" && companyId) {
       delQ = delQ.where("company_id", "=", companyId);
     }
 
-    const res = await delQ.executeTakeFirst();
-    if (res.numDeletedRows === 0n) {
-      throw new ChatterError("ACTIVITY_NOT_FOUND", `Activity "${activityId}" not found`, 404);
-    }
+    await delQ.executeTakeFirst();
     return { ok: true };
   }
 }

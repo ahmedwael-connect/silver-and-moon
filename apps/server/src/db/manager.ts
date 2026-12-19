@@ -77,7 +77,10 @@ export interface DbManagerServiceOptions {
   dbFilter?: string;
   scryptN?: number;
   rateLimiter?: MasterPasswordRateLimiter;
+  publicListTtlMs?: number;
 }
+
+const DEFAULT_PUBLIC_LIST_TTL_MS = 5_000;
 
 export class DbManagerService {
   private readonly poolRegistry: DbPoolRegistry;
@@ -88,7 +91,13 @@ export class DbManagerService {
   private readonly dbFilterRegex: RegExp | undefined;
   private readonly scryptN: number;
   private readonly rateLimiter: MasterPasswordRateLimiter;
+  private readonly publicListTtlMs: number;
   private adminPool: Pool | null = null;
+  private publicListCache: {
+    value: DatabasePublicListResponseDto;
+    expiresAt: number;
+  } | null = null;
+  private publicListInFlight: Promise<DatabasePublicListResponseDto> | null = null;
 
   constructor(options: DbManagerServiceOptions) {
     this.poolRegistry = options.poolRegistry;
@@ -101,6 +110,11 @@ export class DbManagerService {
     this.dbFilterRegex = options.dbFilter ? new RegExp(options.dbFilter) : undefined;
     this.scryptN = options.scryptN ?? DEFAULT_SCRYPT_N;
     this.rateLimiter = options.rateLimiter ?? new MasterPasswordRateLimiter();
+    this.publicListTtlMs = options.publicListTtlMs ?? DEFAULT_PUBLIC_LIST_TTL_MS;
+  }
+
+  invalidatePublicCache(): void {
+    this.publicListCache = null;
   }
 
   private getAdminPool(): Pool {
@@ -243,34 +257,54 @@ export class DbManagerService {
   }
 
   async listPublicDatabases(): Promise<DatabasePublicListResponseDto> {
-    const candidateNames = await this.listAllNonTemplateDatabases();
-    const visible: string[] = [];
-
-    for (const name of candidateNames) {
-      if ((RESERVED_DB_NAMES as readonly string[]).includes(name)) {
-        continue;
-      }
-      if (name !== this.poolRegistry.defaultDbName && !isValidTenantDbName(name)) {
-        continue;
-      }
-      if (!this.matchesFilter(name)) {
-        continue;
-      }
-      const summary = await this.inspectDatabase(name);
-      if (summary) {
-        visible.push(summary.name);
-      }
+    const now = Date.now();
+    if (this.publicListCache && this.publicListCache.expiresAt > now) {
+      return this.publicListCache.value;
+    }
+    if (this.publicListInFlight) {
+      return this.publicListInFlight;
     }
 
-    const defaultDatabase = visible.includes(this.poolRegistry.defaultDbName)
-      ? this.poolRegistry.defaultDbName
-      : (visible[0] ?? null);
+    const load = async (): Promise<DatabasePublicListResponseDto> => {
+      const candidateNames = await this.listAllNonTemplateDatabases();
+      const visible: string[] = [];
 
-    return {
-      databases: visible,
-      defaultDatabase,
-      enabled: this.enabled,
+      for (const name of candidateNames) {
+        if ((RESERVED_DB_NAMES as readonly string[]).includes(name)) {
+          continue;
+        }
+        if (name !== this.poolRegistry.defaultDbName && !isValidTenantDbName(name)) {
+          continue;
+        }
+        if (!this.matchesFilter(name)) {
+          continue;
+        }
+        const summary = await this.inspectDatabase(name);
+        if (summary) {
+          visible.push(summary.name);
+        }
+      }
+
+      const defaultDatabase = visible.includes(this.poolRegistry.defaultDbName)
+        ? this.poolRegistry.defaultDbName
+        : (visible[0] ?? null);
+
+      const value: DatabasePublicListResponseDto = {
+        databases: visible,
+        defaultDatabase,
+        enabled: this.enabled,
+      };
+      this.publicListCache = {
+        value,
+        expiresAt: Date.now() + this.publicListTtlMs,
+      };
+      return value;
     };
+
+    this.publicListInFlight = load().finally(() => {
+      this.publicListInFlight = null;
+    });
+    return this.publicListInFlight;
   }
 
   async isVisibleDatabase(dbName: string): Promise<boolean> {
@@ -280,8 +314,8 @@ export class DbManagerService {
     if (!isValidTenantDbName(dbName) || !this.matchesFilter(dbName)) {
       return false;
     }
-    const summary = await this.inspectDatabase(dbName);
-    return summary !== null;
+    const list = await this.listPublicDatabases();
+    return list.databases.includes(dbName);
   }
 
   async listManagedDatabases(rawInput: unknown, ip: string): Promise<DatabaseSummaryDto[]> {
@@ -336,20 +370,39 @@ export class DbManagerService {
     const newDb = createDb(replaceDbNameInUrl(this.baseDatabaseUrl, safeDbName));
     try {
       await runMigrations(newDb);
-      const companyService = new CompanyService(newDb);
-      const company = await companyService.createCompany({
-        code: input.companyCode ?? "main",
-        name: input.companyName ?? "Main Company",
-      });
+      const targetCode = (input.companyCode ?? "MAIN").trim().toUpperCase();
+      const targetName = (input.companyName ?? "Main Company").trim();
+      const updatedCompany = await newDb
+        .updateTable("_sys_companies")
+        .set({
+          code: targetCode,
+          name: targetName,
+          is_active: true,
+        })
+        .where(sql<boolean>`UPPER(code) = 'MAIN'`)
+        .returning(["id"])
+        .executeTakeFirst();
+
+      const companyId =
+        updatedCompany?.id ??
+        (
+          await new CompanyService(newDb).createCompany({
+            code: targetCode,
+            name: targetName,
+          })
+        ).id;
+
       const userService = new UserService(newDb, this.scryptN);
       await userService.createUser({
         email: input.adminEmail,
         displayName: input.adminDisplayName ?? "Administrator",
         password: input.adminPassword,
         roles: ["admin"],
-        companyIds: [company.id],
-        defaultCompanyId: company.id,
+        companyIds: [companyId],
+        defaultCompanyId: companyId,
       });
+
+      this.invalidatePublicCache();
 
       return {
         name: safeDbName,
@@ -427,6 +480,7 @@ export class DbManagerService {
       [safeDbName],
     );
     await adminPool.query(`DROP DATABASE "${safeDbName}"`);
+    this.invalidatePublicCache();
 
     return { deleted: safeDbName };
   }

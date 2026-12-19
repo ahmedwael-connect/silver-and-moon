@@ -6,6 +6,7 @@ import { DbManagerError } from "./errors.js";
 export interface DbRequestContext {
   dbName: string;
   db: DbClient;
+  dataDb: DbClient | undefined;
 }
 
 export function isValidTenantDbName(name: string): boolean {
@@ -66,8 +67,10 @@ export function resolveSubdomainDbName(hostHeader: string | undefined): string |
 
 export interface DbPoolRegistryOptions {
   defaultDb: DbClient;
+  defaultDataDb?: DbClient;
   defaultDbName?: string;
   baseDatabaseUrl?: string;
+  baseDataDatabaseUrl?: string;
   maxTenants?: number;
 }
 
@@ -77,19 +80,24 @@ export interface DbPoolRegistryOptions {
  */
 export class DbPoolRegistry {
   public readonly defaultDb: DbClient;
+  public readonly defaultDataDb: DbClient | undefined;
   public readonly defaultDbName: string;
   private readonly baseDatabaseUrl: string | undefined;
+  private readonly baseDataDatabaseUrl: string | undefined;
   private readonly maxTenants: number;
   private readonly tenantPools = new Map<string, DbClient>();
+  private readonly tenantDataPools = new Map<string, DbClient>();
   private readonly storage = new AsyncLocalStorage<DbRequestContext>();
 
   constructor(options: DbPoolRegistryOptions) {
     this.defaultDb = options.defaultDb;
+    this.defaultDataDb = options.defaultDataDb;
     const derivedName = options.baseDatabaseUrl
       ? extractDbNameFromUrl(options.baseDatabaseUrl)
       : null;
     this.defaultDbName = options.defaultDbName ?? derivedName ?? "default";
     this.baseDatabaseUrl = options.baseDatabaseUrl;
+    this.baseDataDatabaseUrl = options.baseDataDatabaseUrl;
     this.maxTenants = Math.max(1, options.maxTenants ?? 16);
   }
 
@@ -123,6 +131,11 @@ export class DbPoolRegistry {
         if (oldestDb) {
           void oldestDb.destroy().catch(() => {});
         }
+        const oldestDataDb = this.tenantDataPools.get(oldestKey);
+        this.tenantDataPools.delete(oldestKey);
+        if (oldestDataDb) {
+          void oldestDataDb.destroy().catch(() => {});
+        }
       }
     }
 
@@ -131,8 +144,39 @@ export class DbPoolRegistry {
     return tenantDb;
   }
 
+  getDataDb(dbName: string): DbClient | undefined {
+    if (!this.defaultDataDb) {
+      return undefined;
+    }
+    if (!dbName || dbName === this.defaultDbName) {
+      return this.defaultDataDb;
+    }
+
+    assertSafeDbName(dbName);
+
+    const existing = this.tenantDataPools.get(dbName);
+    if (existing) {
+      this.tenantDataPools.delete(dbName);
+      this.tenantDataPools.set(dbName, existing);
+      return existing;
+    }
+
+    if (!this.baseDataDatabaseUrl) {
+      return undefined;
+    }
+
+    const tenantDataDb = createDb(replaceDbNameInUrl(this.baseDataDatabaseUrl, dbName));
+    this.tenantDataPools.set(dbName, tenantDataDb);
+    return tenantDataDb;
+  }
+
   getActiveDb(): DbClient {
     return this.storage.getStore()?.db ?? this.defaultDb;
+  }
+
+  getActiveDataDb(): DbClient | undefined {
+    const store = this.storage.getStore();
+    return store ? store.dataDb : this.defaultDataDb;
   }
 
   getActiveDbName(): string {
@@ -141,12 +185,14 @@ export class DbPoolRegistry {
 
   runWithDb<T>(dbName: string, fn: () => T): T {
     const db = this.getDb(dbName);
-    return this.storage.run({ dbName: dbName || this.defaultDbName, db }, fn);
+    const dataDb = this.getDataDb(dbName);
+    return this.storage.run({ dbName: dbName || this.defaultDbName, db, dataDb }, fn);
   }
 
   enterDb(dbName: string): void {
     const db = this.getDb(dbName);
-    this.storage.enterWith({ dbName: dbName || this.defaultDbName, db });
+    const dataDb = this.getDataDb(dbName);
+    this.storage.enterWith({ dbName: dbName || this.defaultDbName, db, dataDb });
   }
 
   getTrackedTenantNames(): string[] {
@@ -159,17 +205,26 @@ export class DbPoolRegistry {
 
   async evict(dbName: string): Promise<void> {
     const existing = this.tenantPools.get(dbName);
-    if (!existing) {
-      return;
+    if (existing) {
+      this.tenantPools.delete(dbName);
+      await existing.destroy().catch(() => {});
     }
-    this.tenantPools.delete(dbName);
-    await existing.destroy();
+    const existingData = this.tenantDataPools.get(dbName);
+    if (existingData) {
+      this.tenantDataPools.delete(dbName);
+      await existingData.destroy().catch(() => {});
+    }
   }
 
   async closeAll(): Promise<void> {
     const pools = Array.from(this.tenantPools.values());
+    const dataPools = Array.from(this.tenantDataPools.values());
     this.tenantPools.clear();
-    await Promise.all(pools.map((pool) => pool.destroy().catch(() => {})));
+    this.tenantDataPools.clear();
+    await Promise.all([
+      ...pools.map((pool) => pool.destroy().catch(() => {})),
+      ...dataPools.map((pool) => pool.destroy().catch(() => {})),
+    ]);
   }
 }
 
@@ -177,6 +232,19 @@ export function createRoutableDbClient(defaultDb: DbClient, registry: DbPoolRegi
   return new Proxy(defaultDb, {
     get(_target, prop) {
       const active = registry.getActiveDb();
+      const value = Reflect.get(active, prop, active) as unknown;
+      return typeof value === "function" ? value.bind(active) : value;
+    },
+  });
+}
+
+export function createRoutableDataDbClient(
+  defaultDataDb: DbClient,
+  registry: DbPoolRegistry,
+): DbClient {
+  return new Proxy(defaultDataDb, {
+    get(_target, prop) {
+      const active = registry.getActiveDataDb() ?? defaultDataDb;
       const value = Reflect.get(active, prop, active) as unknown;
       return typeof value === "function" ? value.bind(active) : value;
     },

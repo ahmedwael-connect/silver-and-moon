@@ -92,6 +92,12 @@ export async function registerAuthRoutes(
       path: "/",
       secure: deps.cookieSecure,
     });
+    reply.clearCookie("sm_db", {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: deps.cookieSecure,
+    });
     return reply.status(200).send({ ok: true });
   });
 
@@ -110,6 +116,12 @@ export async function registerAuthRoutes(
     reply.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,
       sameSite: "strict",
+      path: "/",
+      secure: deps.cookieSecure,
+    });
+    reply.clearCookie("sm_db", {
+      httpOnly: true,
+      sameSite: "lax",
       path: "/",
       secure: deps.cookieSecure,
     });

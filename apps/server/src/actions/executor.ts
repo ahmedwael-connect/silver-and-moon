@@ -1,16 +1,19 @@
-import type {
-  ActionExecuteInput,
-  ActionExecuteResponse,
-  AuthUser,
-  DataRecord,
-  ErrorDetail,
-  ScriptLogItem,
+import {
+  type ActionExecuteInput,
+  type ActionExecuteResponse,
+  type AuthUser,
+  type DataRecord,
+  type ErrorDetail,
+  type ScriptLogItem,
+  evaluateExpression,
+  parseExpression,
 } from "@erp/shared";
 import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import {
   DEFAULT_MAX_DB_CALLS,
@@ -69,11 +72,13 @@ export class ActionExecutor {
     private readonly logError?: (err: unknown) => void,
     private readonly secretsService?: AppSecretsService,
     private readonly httpFetchTransport?: HttpFetchTransport,
+    private readonly dataDb?: DbClient,
   ) {
     this.dispatcher = new ScriptDispatcher(db, cache, {
       ...(logError ? { logError } : {}),
       ...(secretsService ? { secretsService } : {}),
       ...(httpFetchTransport ? { httpFetchTransport } : {}),
+      ...(dataDb ? { dataDb } : {}),
     });
   }
 
@@ -201,6 +206,18 @@ export class ActionExecutor {
           );
         }
 
+        if (action.visibility_expr) {
+          const ast = parseExpression(action.visibility_expr);
+          const visible = evaluateExpression(ast, initialRecord ?? {});
+          if (visible !== true) {
+            throw new ActionError(
+              "PERMISSION_DENIED",
+              `Action "${actionName}" is not available for this record`,
+              403,
+            );
+          }
+        }
+
         const retrievedSecrets = new Set<string>();
         const hostHandlers = createSdkHostHandlers({
           trx,
@@ -300,7 +317,14 @@ export class ActionExecutor {
       if (params.trx) {
         return await runInTrx(params.trx);
       }
-      return await this.db.transaction().execute(runInTrx);
+      return await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: this.dataDb,
+          companyId,
+        },
+        runInTrx,
+      );
     } finally {
       await this.flushLogs(budget.logs);
     }

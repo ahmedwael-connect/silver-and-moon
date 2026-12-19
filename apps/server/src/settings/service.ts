@@ -11,6 +11,7 @@ import {
   UpdateSettingDefinitionInputSchema,
   validateSettingValue,
 } from "@erp/shared";
+import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { AppSettingError } from "./errors.js";
 
@@ -499,6 +500,8 @@ export class AppSettingsService {
 
   /**
    * Read-only lookup for QuickJS `settings.get(key, modelSlug?)` host bridge.
+   * Uses the narrow SECURITY DEFINER helper so `sm_app_user` hooks work without
+   * direct SELECT privileges on `_sys_setting_definitions` / `_sys_setting_values`.
    */
   async getSettingValueForScript(
     appId: string,
@@ -506,57 +509,14 @@ export class AppSettingsService {
     key: string,
     modelSlug?: string,
   ): Promise<unknown> {
-    let modelId: string | null = null;
-    if (modelSlug !== undefined && modelSlug !== "") {
-      const model = await this.db
-        .selectFrom("_sys_models")
-        .select(["id"])
-        .where("app_id", "=", appId)
-        .where("api_name", "=", modelSlug)
-        .where("status", "!=", "archived")
-        .executeTakeFirst();
-      if (!model) {
-        return null;
-      }
-      modelId = model.id;
-    }
-
-    let defQuery = this.db
-      .selectFrom("_sys_setting_definitions")
-      .select(["id", "default_value_json"])
-      .where("app_id", "=", appId)
-      .where("key", "=", key);
-    defQuery =
-      modelId === null
-        ? defQuery.where("model_id", "is", null)
-        : defQuery.where("model_id", "=", modelId);
-
-    const def = await defQuery.executeTakeFirst();
-    if (!def) {
-      return null;
-    }
-
-    const valueRows = await this.db
-      .selectFrom("_sys_setting_values")
-      .select(["company_id", "value_json"])
-      .where("definition_id", "=", def.id)
-      .where((eb) =>
-        companyId
-          ? eb.or([eb("company_id", "=", companyId), eb("company_id", "is", null)])
-          : eb("company_id", "is", null),
-      )
-      .execute();
-
-    if (companyId) {
-      const companyRow = valueRows.find((r) => r.company_id === companyId);
-      if (companyRow) {
-        return companyRow.value_json ?? null;
-      }
-    }
-    const globalRow = valueRows.find((r) => r.company_id === null);
-    if (globalRow) {
-      return globalRow.value_json ?? null;
-    }
-    return def.default_value_json ?? null;
+    const res = await sql<{ val: unknown }>`
+      SELECT "public"."sm_hook_get_setting_value"(
+        ${appId}::text,
+        ${companyId}::uuid,
+        ${key}::text,
+        ${modelSlug && modelSlug.length > 0 ? modelSlug : null}::text
+      ) AS val
+    `.execute(this.db);
+    return res.rows[0]?.val ?? null;
   }
 }
