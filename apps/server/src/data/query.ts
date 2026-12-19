@@ -1,8 +1,10 @@
 import {
   ARCHIVED_FILTER_VALUES,
   type ArchivedFilter,
+  type AuthUser,
   type DataPageMeta,
   type DataRecord,
+  FilterNodeSchema,
   type ListDataResponse,
   MAX_SEARCH_QUERY_LENGTH,
 } from "@erp/shared";
@@ -18,6 +20,12 @@ import {
   parsePagination,
   parseSort,
 } from "./filter.js";
+import {
+  assertFilterFieldsReadable,
+  assertSortFieldsReadable,
+  stripUnreadableRecord,
+} from "./field-acl.js";
+import { compileRecordRuleCondition } from "./record-rules.js";
 import { hydrateListRelations, hydrateRecordRelations } from "./relations.js";
 import {
   isPhysicalField,
@@ -77,6 +85,7 @@ export class QueryService {
     authorizeExpandTarget?: ExpandAuthorizer,
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
+    user?: AuthUser,
   ): Promise<ListDataResponse> {
     if (query.q !== undefined && query.q.length > MAX_SEARCH_QUERY_LENGTH) {
       throw new DataError(
@@ -94,6 +103,23 @@ export class QueryService {
         runtime,
         "read",
         async (rt) => {
+          if (user && query.filter !== undefined && query.filter !== "") {
+            try {
+              const parsedJson = JSON.parse(query.filter) as unknown;
+              const parsedAst = FilterNodeSchema.safeParse(parsedJson);
+              if (parsedAst.success) {
+                assertFilterFieldsReadable(user, rt, parsedAst.data);
+              }
+            } catch (err) {
+              if (err instanceof DataError) {
+                throw err;
+              }
+            }
+          }
+          if (user) {
+            assertSortFieldsReadable(user, rt, query.sort);
+          }
+
           const compiledFilter = parseAndCompileFilter(rt, query.filter, 0);
           const sortKeys = parseSort(rt, query.sort);
           const paging = parsePagination(query);
@@ -143,6 +169,28 @@ export class QueryService {
                   sql: archiveSql,
                   params: [rt.modelId],
                 };
+          }
+
+          if (user) {
+            const ruleCond = await compileRecordRuleCondition(
+              this.db,
+              rt,
+              user,
+              "read",
+              companyId,
+              baseCondition?.params.length ?? 0,
+            );
+            if (ruleCond) {
+              baseCondition = baseCondition
+                ? {
+                    sql: `(${baseCondition.sql}) AND (${ruleCond.sql})`,
+                    params: [...baseCondition.params, ...ruleCond.params],
+                  }
+                : {
+                    sql: `(${ruleCond.sql})`,
+                    params: [...ruleCond.params],
+                  };
+            }
           }
 
           const scoped = applyCompanyScope(rt, companyId, baseCondition);
@@ -213,7 +261,7 @@ export class QueryService {
       archiveDatesById = new Map(archiveRows.map((a) => [a.record_id, a.archived_at]));
     }
 
-    const records = pageRows.map((row) =>
+    const rawRecords = pageRows.map((row) =>
       serializeRow(
         archiveDatesById
           ? { ...row, archived_at: archiveDatesById.get(String(row.id)) ?? null }
@@ -222,9 +270,12 @@ export class QueryService {
         selectedFields,
       ),
     );
+    const records = user
+      ? rawRecords.map((rec) => stripUnreadableRecord(user, activeRuntime, rec))
+      : rawRecords;
 
     if (expandFields.length > 0 && records.length > 0) {
-      await this.applyExpand(records, expandFields, selectedFields, companyId);
+      await this.applyExpand(records, expandFields, selectedFields, companyId, user);
     }
 
     if (records.length > 0 && activeRuntime.fields.some((f) => !isPhysicalField(f))) {
@@ -265,6 +316,7 @@ export class QueryService {
     authorizeExpandTarget?: ExpandAuthorizer,
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -293,7 +345,23 @@ export class QueryService {
             companyId: rt.scope === "company" ? companyId : null,
           },
           async (trx) => {
-            const scoped = applyCompanyScope(rt, companyId, { sql: '"id" = $1', params: [id] });
+            let condSql = '"id" = $1';
+            const condParams: unknown[] = [id];
+            if (user) {
+              const ruleCond = await compileRecordRuleCondition(
+                this.db,
+                rt,
+                user,
+                "read",
+                companyId,
+                condParams.length,
+              );
+              if (ruleCond) {
+                condSql = `${condSql} AND (${ruleCond.sql})`;
+                condParams.push(...ruleCond.params);
+              }
+            }
+            const scoped = applyCompanyScope(rt, companyId, { sql: condSql, params: condParams });
             const sqlText = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${scoped.sql}`;
             const result = await trx.executeQuery<Record<string, unknown>>(
               CompiledQuery.raw(sqlText, scoped.params),
@@ -326,9 +394,10 @@ export class QueryService {
       rowWithArchive = { ...row, archived_at: archiveRow?.archived_at ?? null };
     }
 
-    const record = serializeRow(rowWithArchive, activeRuntime, selectedFields);
+    const rawRecord = serializeRow(rowWithArchive, activeRuntime, selectedFields);
+    const record = user ? stripUnreadableRecord(user, activeRuntime, rawRecord) : rawRecord;
     if (expandFields.length > 0) {
-      await this.applyExpand([record], expandFields, selectedFields, companyId);
+      await this.applyExpand([record], expandFields, selectedFields, companyId, user);
     }
 
     if (activeRuntime.fields.some((f) => !isPhysicalField(f))) {
@@ -366,6 +435,7 @@ export class QueryService {
     expandFields: readonly RuntimeField[],
     selectedFields: Set<string> | null,
     companyId: string | null = null,
+    user?: AuthUser,
   ): Promise<void> {
     for (const expField of expandFields) {
       if (selectedFields && !selectedFields.has(expField.apiName)) {
@@ -396,9 +466,25 @@ export class QueryService {
       }
 
       const ids = Array.from(idSet);
+      let condSql = '"id" = ANY($1::uuid[])';
+      const condParams: unknown[] = [ids];
+      if (user) {
+        const ruleCond = await compileRecordRuleCondition(
+          this.db,
+          targetRt,
+          user,
+          "read",
+          companyId,
+          condParams.length,
+        );
+        if (ruleCond) {
+          condSql = `${condSql} AND (${ruleCond.sql})`;
+          condParams.push(...ruleCond.params);
+        }
+      }
       const scoped = applyCompanyScope(targetRt, companyId, {
-        sql: '"id" = ANY($1::uuid[])',
-        params: [ids],
+        sql: condSql,
+        params: condParams,
       });
       const batchSql = `SELECT ${selectColumnsSql(targetRt)} FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`;
       const batchRes = await withCompanyDbContext(
@@ -414,7 +500,10 @@ export class QueryService {
       const targetById = new Map<string, DataRecord>();
       for (const row of batchRes.rows) {
         const serialized = serializeRow(row, targetRt);
-        targetById.set(serialized.id, serialized);
+        targetById.set(
+          serialized.id,
+          user ? stripUnreadableRecord(user, targetRt, serialized) : serialized,
+        );
       }
 
       for (const rec of records) {

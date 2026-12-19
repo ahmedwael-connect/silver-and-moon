@@ -17,6 +17,7 @@ export type ChangeOp =
   | { kind: "rename_field_api_name"; fieldId: string; from: string; to: string }
   | { kind: "rename_field_label"; fieldId: string; apiName: string; from: string; to: string }
   | { kind: "reorder_field"; fieldId: string; apiName: string; from: number; to: number }
+  | { kind: "change_field_acl"; fieldId: string; apiName: string }
   | {
       kind: "change_type";
       current: FieldDto;
@@ -179,6 +180,22 @@ export function diffModel(
         apiName: desiredField.input.apiName,
         from: currentField.position,
         to: desiredField.position,
+      });
+    }
+
+    const normRoles = (r: string[] | null | undefined): string =>
+      JSON.stringify(r && r.length > 0 ? [...r].sort() : null);
+    const readChanged =
+      desiredField.input.readableRoles !== undefined &&
+      normRoles(desiredField.input.readableRoles) !== normRoles(currentField.readableRoles);
+    const writeChanged =
+      desiredField.input.writableRoles !== undefined &&
+      normRoles(desiredField.input.writableRoles) !== normRoles(currentField.writableRoles);
+    if (readChanged || writeChanged) {
+      operations.push({
+        kind: "change_field_acl",
+        fieldId: currentField.id,
+        apiName: desiredField.input.apiName,
       });
     }
 

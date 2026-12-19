@@ -132,6 +132,8 @@ export const SmappFieldSchema = z.object({
   required: z.boolean().default(false),
   unique: z.boolean().default(false),
   config: z.record(z.string(), z.unknown()).default({}),
+  readableRoles: z.array(z.string().trim().min(1)).nullable().optional(),
+  writableRoles: z.array(z.string().trim().min(1)).nullable().optional(),
   relation: SmappFieldRelationSchema.optional(),
 });
 export type SmappField = z.infer<typeof SmappFieldSchema>;
@@ -403,6 +405,19 @@ export const SmappSettingDefinitionSchema = z.object({
 });
 export type SmappSettingDefinition = z.infer<typeof SmappSettingDefinitionSchema>;
 
+export const SmappRecordRuleSchema = z.object({
+  modelApiName: ApiNameSchema,
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(500).nullable().optional(),
+  role: RoleNameSchema.nullable().optional(),
+  domain: FilterNodeSchema,
+  permRead: z.boolean().default(true),
+  permUpdate: z.boolean().default(false),
+  permDelete: z.boolean().default(false),
+  active: z.boolean().default(true),
+});
+export type SmappRecordRule = z.infer<typeof SmappRecordRuleSchema>;
+
 export const SmappPackageSchema = z.object({
   formatVersion: z.union([z.literal(1), z.literal(2)]),
   manifest: SmappManifestSchema,
@@ -410,6 +425,7 @@ export const SmappPackageSchema = z.object({
   sequences: z.array(SmappSequenceSchema).default([]),
   workflows: z.array(SmappWorkflowSchema).default([]),
   rules: z.array(SmappRuleSchema).default([]),
+  recordRules: z.array(SmappRecordRuleSchema).optional(),
   scripts: z.array(SmappScriptSchema).default([]),
   actions: z.array(SmappActionSchema).default([]),
   activityTypes: z.array(SmappActivityTypeSchema).optional(),

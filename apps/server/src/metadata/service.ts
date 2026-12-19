@@ -374,6 +374,8 @@ export class MetadataService {
           isUnique: item.input.unique,
           config: storedConfig,
           position: item.position,
+          readableRoles: item.input.readableRoles ?? null,
+          writableRoles: item.input.writableRoles ?? null,
         });
 
         ddlFields.push({

@@ -81,6 +81,7 @@ import { registerHealthRoutes } from "./routes/health.js";
 import { registerMeRoutes } from "./routes/me.js";
 import { registerMetaRoutes } from "./routes/meta.js";
 import { registerPermissionRoutes } from "./routes/permissions.js";
+import { registerRecordRuleRoutes } from "./routes/record-rules.js";
 import { registerActionRoutes } from "./routes/actions.js";
 import { registerRuleRoutes } from "./routes/rules.js";
 import { registerScriptRoutes } from "./routes/scripts.js";
@@ -697,6 +698,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : {}),
   });
   await registerPermissionRoutes(app, routableDb, adminPreHandlers);
+  await registerRecordRuleRoutes(app, routableDb, adminPreHandlers);
   await registerActionRoutes(app, routableDb, adminPreHandlers);
   await registerRuleRoutes(app, routableDb, adminPreHandlers);
   const secretsService = new AppSecretsService(routableDb, options.appSecretsKey);

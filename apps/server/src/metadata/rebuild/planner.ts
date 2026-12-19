@@ -637,6 +637,17 @@ async function planOperation(
       });
       return;
 
+    case "change_field_acl":
+      out.push({
+        phase: 6,
+        op: "change_field_acl",
+        targetFieldId: op.fieldId,
+        class: "metadata_only",
+        description: `Update role permissions for field "${op.apiName}"`,
+        sql: [],
+      });
+      return;
+
     case "change_field_defaults":
       out.push({
         phase: 6,

@@ -24,6 +24,7 @@ import {
   SmappPackageSchema,
   type SmappPermission,
   type SmappPrintTemplate,
+  type SmappRecordRule,
   type SmappRule,
   type SmappSchedule,
   type SmappScript,
@@ -120,6 +121,8 @@ export async function exportAppPackage(
             "is_unique",
             "config",
             "position",
+            "readable_roles",
+            "writable_roles",
           ])
           .where("model_id", "in", modelIds)
           .where("status", "=", "active")
@@ -274,6 +277,12 @@ export async function exportAppPackage(
       required: f.required,
       unique: f.is_unique,
       config: sanitizeFieldConfig(f.type, f.config ?? {}, sequenceIdToName),
+      ...(f.readable_roles && f.readable_roles.length > 0
+        ? { readableRoles: f.readable_roles }
+        : {}),
+      ...(f.writable_roles && f.writable_roles.length > 0
+        ? { writableRoles: f.writable_roles }
+        : {}),
       ...(rel ? { relation: rel } : {}),
     });
     fieldsByModelId.set(f.model_id, list);
@@ -416,6 +425,41 @@ export async function exportAppPackage(
         scriptName: tr.scriptId ? (scriptIdToName.get(tr.scriptId) ?? null) : null,
       })),
       enabled: wf.enabled,
+    });
+  }
+
+  // Record rules (ir.rule)
+  const recordRuleRows = await db
+    .selectFrom("_sys_record_rules")
+    .select([
+      "model_id",
+      "name",
+      "description",
+      "role",
+      "domain_json",
+      "perm_read",
+      "perm_update",
+      "perm_delete",
+      "active",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const recordRules: SmappRecordRule[] = [];
+  for (const rr of recordRuleRows) {
+    const modelApiName = modelIdToApiName.get(rr.model_id);
+    if (!modelApiName) continue;
+    recordRules.push({
+      modelApiName,
+      name: rr.name,
+      ...(rr.description !== null ? { description: rr.description } : {}),
+      role: rr.role,
+      domain: rr.domain_json,
+      permRead: rr.perm_read,
+      permUpdate: rr.perm_update,
+      permDelete: rr.perm_delete,
+      active: rr.active,
     });
   }
 
@@ -795,6 +839,7 @@ export async function exportAppPackage(
     sequences,
     workflows,
     rules,
+    ...(recordRules.length > 0 ? { recordRules } : {}),
     scripts,
     actions,
     activityTypes,

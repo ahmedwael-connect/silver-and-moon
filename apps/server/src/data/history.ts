@@ -1,4 +1,5 @@
 import type {
+  AuthUser,
   DataPageMeta,
   RecordHistoryAction,
   RecordHistoryChange,
@@ -8,7 +9,9 @@ import type {
 import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
 import { DataError } from "./errors.js";
+import { stripUnreadableHistoryChanges } from "./field-acl.js";
 import { parsePagination } from "./filter.js";
+import { compileRecordRuleCondition } from "./record-rules.js";
 import type { ModelRuntime, RuntimeField } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
 import { assertValidUuid, tableRefSql } from "./service.js";
@@ -87,6 +90,7 @@ export async function listRecordHistory(
   companyId: string | null,
   recordId: string,
   query: ListHistoryQueryInput,
+  user?: AuthUser,
 ): Promise<RecordHistoryListResponse> {
   assertValidUuid(recordId);
 
@@ -104,13 +108,38 @@ export async function listRecordHistory(
 
   // Verify record exists in the active company OR has history in the active company
   // (preserves audit trail after hard delete while returning 404 for cross-company or unknown IDs).
-  const scoped = applyCompanyScope(runtime, companyId, { sql: '"id" = $1', params: [recordId] });
+  let liveCondSql = '"id" = $1';
+  const liveCondParams: unknown[] = [recordId];
+  if (user) {
+    const ruleCond = await compileRecordRuleCondition(
+      db,
+      runtime,
+      user,
+      "read",
+      companyId,
+      liveCondParams.length,
+    );
+    if (ruleCond) {
+      liveCondSql = `${liveCondSql} AND (${ruleCond.sql})`;
+      liveCondParams.push(...ruleCond.params);
+    }
+  }
+  const scoped = applyCompanyScope(runtime, companyId, {
+    sql: liveCondSql,
+    params: liveCondParams,
+  });
   const liveCheck = await db.executeQuery<{ id: string }>(
     CompiledQuery.raw(
       `SELECT "id" FROM ${tableRefSql(runtime)} WHERE ${scoped.sql}`,
       scoped.params,
     ),
   );
+  if (user && liveCheck.rows.length === 0) {
+    const ruleCond = await compileRecordRuleCondition(db, runtime, user, "read", companyId, 0);
+    if (ruleCond) {
+      throw new DataError("RECORD_NOT_FOUND", `Record "${recordId}" not found`);
+    }
+  }
 
   let historyQuery = db
     .selectFrom("_sys_record_history")
@@ -142,7 +171,9 @@ export async function listRecordHistory(
     id: row.id,
     action: row.action as RecordHistoryAction,
     actorId: row.actor_id,
-    changes: row.changes ?? {},
+    changes: user
+      ? stripUnreadableHistoryChanges(user, runtime, row.changes ?? {})
+      : (row.changes ?? {}),
     createdAt:
       row.created_at instanceof Date
         ? row.created_at.toISOString()

@@ -4,6 +4,7 @@ import {
   CSV_UTF8_BOM,
   type CsvImportResult,
   type CsvImportRowError,
+  FilterNodeSchema,
   formatCsvRow,
   MAX_CSV_IMPORT_BYTES,
   MAX_CSV_IMPORT_ROWS,
@@ -16,6 +17,11 @@ import { RuleError } from "../rules/errors.js";
 import { ScriptDispatcher } from "../scripting/dispatcher.js";
 import { ScriptError } from "../scripting/errors.js";
 import { DataError } from "./errors.js";
+import {
+  assertFilterFieldsReadable,
+  assertSortFieldsReadable,
+  getUnreadableFieldNames,
+} from "./field-acl.js";
 import { MAX_LIMIT, parseAndCompileFilter, parseFieldsProjection, parseSort } from "./filter.js";
 import { type ListQueryInput, QueryService } from "./query.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
@@ -122,16 +128,35 @@ export class CsvService {
     runtime: ModelRuntime,
     companyId: string | null,
     query: ListQueryInput,
+    user?: AuthUser,
   ): Readable {
     // Validate query parameters synchronously before opening the HTTP stream.
+    if (user && query.filter !== undefined && query.filter !== "") {
+      try {
+        const parsedJson = JSON.parse(query.filter) as unknown;
+        const parsedAst = FilterNodeSchema.safeParse(parsedJson);
+        if (parsedAst.success) {
+          assertFilterFieldsReadable(user, runtime, parsedAst.data);
+        }
+      } catch (err) {
+        if (err instanceof DataError) {
+          throw err;
+        }
+      }
+    }
+    if (user) {
+      assertSortFieldsReadable(user, runtime, query.sort);
+    }
     parseAndCompileFilter(runtime, query.filter, 0);
     parseSort(runtime, query.sort);
     const selectedFields = parseFieldsProjection(runtime, query.fields);
+    const unreadable = user ? getUnreadableFieldNames(user, runtime) : new Set<string>();
 
-    const columns: string[] =
+    const rawColumns: string[] =
       selectedFields !== null && query.fields
         ? query.fields.split(",")
         : runtime.fields.map((f) => f.apiName);
+    const columns = rawColumns.filter((col) => !unreadable.has(col));
 
     const queries = new QueryService(this.db, this.cache, this.logError, this.dataDb);
 
@@ -158,6 +183,7 @@ export class CsvService {
           undefined,
           runtime,
           companyId,
+          user,
         );
 
         for (const record of batch.data) {

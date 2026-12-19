@@ -42,6 +42,9 @@ export const CatalogFieldSchema = z.object({
   config: z.record(z.string(), z.unknown()),
   defaultValue: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
   autoSequence: z.boolean().optional(),
+  readableRoles: z.array(z.string()).nullable().optional(),
+  writableRoles: z.array(z.string()).nullable().optional(),
+  readonly: z.boolean().optional(),
   relation: CatalogRelationSchema.optional(),
 });
 export type CatalogField = z.infer<typeof CatalogFieldSchema>;

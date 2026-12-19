@@ -383,6 +383,44 @@
       "editField": "Edit",
       "removeField": "Remove"
     },
+    "fieldAcl": {
+      "title": "Field permissions",
+      "hint": "Comma-separated role names. Leave blank for all roles with model access. Admins always have full access.",
+      "readableRolesLabel": "Readable roles",
+      "writableRolesLabel": "Writable roles",
+      "rolesPlaceholder": "e.g. hr, manager"
+    },
+    "recordRules": {
+      "title": "Record Rules",
+      "description": "Row-level access domains (FilterNode JSON). Supported placeholders: {{placeholders}}. Global rules are ANDed; matching role rules are ORed. Admins bypass record rules.",
+      "empty": "No record rules configured for this model.",
+      "globalBadge": "Global",
+      "inactiveBadge": "Inactive",
+      "permReadShort": "Read",
+      "permUpdateShort": "Update",
+      "permDeleteShort": "Delete",
+      "disable": "Disable",
+      "enable": "Enable",
+      "deleteAria": "Delete rule {{name}}",
+      "addTitle": "Add Record Rule",
+      "nameLabel": "Rule name",
+      "namePlaceholder": "e.g. own_records_only",
+      "roleLabel": "Role (optional, blank = global)",
+      "rolePlaceholder": "e.g. sales_rep",
+      "domainLabel": "Domain (JSON)",
+      "permRead": "Apply on Read",
+      "permUpdate": "Apply on Update",
+      "permDelete": "Apply on Delete",
+      "addButton": "Add Rule",
+      "createdToast": "Record rule created.",
+      "deletedToast": "Record rule deleted.",
+      "saveError": "Failed to save record rule.",
+      "errors": {
+        "nameRequired": "Rule name is required.",
+        "invalidJson": "Domain must be valid JSON.",
+        "invalidDomain": "Domain must be a valid FilterNode expression."
+      }
+    },
     "fieldEditor": {
       "addTitle": "Add field",
       "editTitle": "Edit field",
@@ -2117,6 +2155,8 @@
     "INVALID_BULK_PATCH": "One or more selected fields cannot be updated in bulk.",
     "INVALID_REFERENCE": "The referenced record does not exist in this company.",
     "PERMISSION_DENIED": "You do not have permission to perform this action.",
+    "FIELD_ACCESS_DENIED": "You do not have permission to access this field.",
+    "RECORD_RULE_NOT_FOUND": "Record rule not found.",
     "INVALID_COMPANY_ID": "The selected company identifier is invalid.",
     "COMPANY_FORBIDDEN": "You do not have access to this company.",
     "COMPANY_INACTIVE": "The selected company is inactive.",

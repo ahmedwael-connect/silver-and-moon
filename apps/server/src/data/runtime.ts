@@ -49,6 +49,8 @@ export interface RuntimeField {
   config: Record<string, unknown>;
   position: number;
   physicalColumn: string;
+  readableRoles?: string[] | null;
+  writableRoles?: string[] | null;
   relation?: RuntimeRelation;
 }
 
@@ -90,6 +92,8 @@ function toRuntimeField(field: FieldDto): RuntimeField {
     config: field.config,
     position: field.position,
     physicalColumn: isPhysicalField(field) ? physicalColumnName(field.id) : "",
+    readableRoles: field.readableRoles ?? null,
+    writableRoles: field.writableRoles ?? null,
     ...(field.relation ? { relation: field.relation } : {}),
   };
 }

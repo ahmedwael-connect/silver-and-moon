@@ -9,6 +9,7 @@ import type {
   CompatNoticeSeverity,
   DashboardWidget,
   FieldType,
+  FilterNode,
   JobKind,
   JobStatus,
   ManifestMigrationStep,
@@ -86,6 +87,8 @@ export interface SysFieldsTable {
   config: Generated<Record<string, unknown>>;
   position: number;
   status: Generated<string>;
+  readable_roles: Generated<string[] | null>;
+  writable_roles: Generated<string[] | null>;
   package_managed: Generated<boolean>;
   created_at: Generated<Date>;
 }
@@ -703,6 +706,23 @@ export interface SysCompatNoticesTable {
   last_seen_at: Generated<Date>;
 }
 
+export interface SysRecordRulesTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  description: string | null;
+  role: string | null;
+  domain_json: FilterNode;
+  perm_read: Generated<boolean>;
+  perm_update: Generated<boolean>;
+  perm_delete: Generated<boolean>;
+  active: Generated<boolean>;
+  package_managed: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -752,6 +772,7 @@ export interface Database {
   _sys_setting_definitions: SysSettingDefinitionsTable;
   _sys_setting_values: SysSettingValuesTable;
   _sys_compat_notices: SysCompatNoticesTable;
+  _sys_record_rules: SysRecordRulesTable;
 }
 
 export type DbClient = Kysely<Database>;

@@ -61,6 +61,8 @@ export const DesiredFieldSpecSchema = z
     required: z.boolean().optional().default(false),
     unique: z.boolean().optional().default(false),
     config: z.record(z.string(), z.unknown()).optional().default({}),
+    readableRoles: z.array(z.string().trim().min(1)).nullable().optional(),
+    writableRoles: z.array(z.string().trim().min(1)).nullable().optional(),
     backfillValue: z.unknown().optional(),
   })
   .refine((f) => Boolean(f.id) !== Boolean(f.clientKey), {

@@ -241,6 +241,14 @@ export async function applyModelChangeInTrx(
           isUnique: f.input.unique,
           config: storedConfig,
           position: f.position,
+          readableRoles:
+            f.input.readableRoles && f.input.readableRoles.length > 0
+              ? f.input.readableRoles
+              : null,
+          writableRoles:
+            f.input.writableRoles && f.input.writableRoles.length > 0
+              ? f.input.writableRoles
+              : null,
         };
       }),
     );
@@ -282,6 +290,22 @@ export async function applyModelChangeInTrx(
           is_unique: f.input.unique,
           config: storedConfig,
           position: f.position,
+          ...(f.input.readableRoles !== undefined
+            ? {
+                readable_roles:
+                  f.input.readableRoles && f.input.readableRoles.length > 0
+                    ? (JSON.stringify(f.input.readableRoles) as unknown as string[])
+                    : null,
+              }
+            : {}),
+          ...(f.input.writableRoles !== undefined
+            ? {
+                writable_roles:
+                  f.input.writableRoles && f.input.writableRoles.length > 0
+                    ? (JSON.stringify(f.input.writableRoles) as unknown as string[])
+                    : null,
+              }
+            : {}),
         })
         .where("id", "=", f.id)
         .execute();

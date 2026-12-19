@@ -22,6 +22,7 @@ import {
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { canReadField, canWriteField } from "./field-acl.js";
 import { buildMenuTree } from "../menus/service.js";
 import { parseStoredIconConfig } from "../metadata/app-icon.js";
 import { parseStoredSettings } from "../metadata/repository.js";
@@ -218,6 +219,8 @@ export class CatalogService {
         "f.is_unique",
         "f.config",
         "f.position",
+        "f.readable_roles",
+        "f.writable_roles",
         "r.target_model_id",
         "r.kind as relation_kind",
         "r.inverse_field_id",
@@ -284,6 +287,15 @@ export class CatalogService {
       if (!readableModelIds.has(f.model_id)) {
         continue;
       }
+      const aclSubject = {
+        apiName: f.api_name,
+        readableRoles: f.readable_roles ?? null,
+        writableRoles: f.writable_roles ?? null,
+      };
+      if (!canReadField(user, aclSubject)) {
+        continue;
+      }
+      const isReadonly = !canWriteField(user, aclSubject);
       const idMap = fieldMetaByModel.get(f.model_id) ?? new Map();
       idMap.set(f.id, { apiName: f.api_name, type: f.type });
       fieldMetaByModel.set(f.model_id, idMap);
@@ -310,6 +322,9 @@ export class CatalogService {
         config: sanitizeFieldConfig(f.type, f.config),
         ...(hasDefault ? { defaultValue: rawDefault } : {}),
         ...(hasAutoSeq ? { autoSequence: true } : {}),
+        ...(f.readable_roles ? { readableRoles: f.readable_roles } : {}),
+        ...(f.writable_roles ? { writableRoles: f.writable_roles } : {}),
+        ...(isReadonly ? { readonly: true } : {}),
         ...(f.target_model_id !== null && targetInfo !== undefined
           ? {
               relation: {

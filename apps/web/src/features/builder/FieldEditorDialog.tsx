@@ -358,6 +358,55 @@ export function FieldEditorDialog({
             />
           )}
 
+          <div className="space-y-3 rounded-md border border-border p-3">
+            <div className="text-sm font-medium">{t("builder.fieldAcl.title")}</div>
+            <p className="text-xs text-muted-foreground">{t("builder.fieldAcl.hint")}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="field-editor-readable-roles">
+                  {t("builder.fieldAcl.readableRolesLabel")}
+                </Label>
+                <Input
+                  id="field-editor-readable-roles"
+                  data-testid="field-editor-readable-roles"
+                  value={(draft.readableRoles ?? []).join(", ")}
+                  placeholder={t("builder.fieldAcl.rolesPlaceholder")}
+                  onChange={(e) => {
+                    const parsed = e.target.value
+                      .split(",")
+                      .map((r) => r.trim())
+                      .filter(Boolean);
+                    setDraft((prev) => ({
+                      ...prev,
+                      readableRoles: parsed.length > 0 ? parsed : null,
+                    }));
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="field-editor-writable-roles">
+                  {t("builder.fieldAcl.writableRolesLabel")}
+                </Label>
+                <Input
+                  id="field-editor-writable-roles"
+                  data-testid="field-editor-writable-roles"
+                  value={(draft.writableRoles ?? []).join(", ")}
+                  placeholder={t("builder.fieldAcl.rolesPlaceholder")}
+                  onChange={(e) => {
+                    const parsed = e.target.value
+                      .split(",")
+                      .map((r) => r.trim())
+                      .filter(Boolean);
+                    setDraft((prev) => ({
+                      ...prev,
+                      writableRoles: parsed.length > 0 ? parsed : null,
+                    }));
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
           <DialogFooter className="gap-2 sm:justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}

@@ -502,6 +502,7 @@ export class ScriptDispatcher {
             runtime,
             params.companyId,
             this.buildRelationActor(params, depth, fastPathBudget),
+            params.actor,
           );
         } finally {
           await this.flushLogs(fastPathBudget.logs);
@@ -553,6 +554,7 @@ export class ScriptDispatcher {
         runtime,
         params.companyId,
         this.buildRelationActor(params, depth, budget),
+        params.actor,
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_create");
@@ -636,6 +638,7 @@ export class ScriptDispatcher {
             params.companyId,
             params.ifMatch,
             this.buildRelationActor(params, depth, fastPathBudget),
+            params.actor,
           );
         } finally {
           await this.flushLogs(fastPathBudget.logs);
@@ -699,6 +702,7 @@ export class ScriptDispatcher {
         params.companyId,
         params.ifMatch,
         this.buildRelationActor(params, depth, budget),
+        params.actor,
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_update");
@@ -773,6 +777,7 @@ export class ScriptDispatcher {
           params.companyId,
           params.ifMatch,
           params.actor.id,
+          params.actor,
         );
         return;
       }
@@ -820,6 +825,7 @@ export class ScriptDispatcher {
         params.companyId,
         params.ifMatch,
         params.actor.id,
+        params.actor,
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_delete");

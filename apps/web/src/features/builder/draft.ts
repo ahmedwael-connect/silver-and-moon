@@ -49,6 +49,8 @@ export interface DraftField {
   sequenceId?: string;
   widget?: FieldWidget;
   displayStyle?: FieldDisplayStyle;
+  readableRoles?: string[] | null;
+  writableRoles?: string[] | null;
 }
 
 export interface DraftModel {
@@ -333,6 +335,8 @@ export function draftFieldToCreateInput(field: DraftField): CreateFieldInput {
     required: field.required,
     unique: field.unique,
     config: draftFieldToConfig(field),
+    ...(field.readableRoles !== undefined ? { readableRoles: field.readableRoles } : {}),
+    ...(field.writableRoles !== undefined ? { writableRoles: field.writableRoles } : {}),
   };
 }
 
@@ -361,6 +365,8 @@ export function modelToDesiredSpec(
       required: field.required,
       unique: field.unique,
       config: field.config,
+      ...(field.readableRoles !== undefined ? { readableRoles: field.readableRoles } : {}),
+      ...(field.writableRoles !== undefined ? { writableRoles: field.writableRoles } : {}),
     })),
   };
 }

@@ -52,6 +52,8 @@ export interface InsertFieldParams {
   isUnique: boolean;
   config: Record<string, unknown>;
   position: number;
+  readableRoles?: string[] | null;
+  writableRoles?: string[] | null;
 }
 
 export interface InsertRelationParams {
@@ -267,6 +269,14 @@ export async function insertFields(db: DbExecutor, fields: InsertFieldParams[]):
         is_unique: f.isUnique,
         config: f.config,
         position: f.position,
+        readable_roles:
+          f.readableRoles && f.readableRoles.length > 0
+            ? (JSON.stringify(f.readableRoles) as unknown as string[])
+            : null,
+        writable_roles:
+          f.writableRoles && f.writableRoles.length > 0
+            ? (JSON.stringify(f.writableRoles) as unknown as string[])
+            : null,
       })),
     )
     .execute();
@@ -321,6 +331,8 @@ export async function getModelWithFields(
       "f.config",
       "f.position",
       "f.status",
+      "f.readable_roles",
+      "f.writable_roles",
       "f.package_managed",
       "f.created_at",
       "r.target_model_id",
@@ -350,6 +362,8 @@ export async function getModelWithFields(
     status: row.status,
     physicalColumn:
       row.type === "one_to_many" || row.type === "many_to_many" ? "" : physicalColumnName(row.id),
+    readableRoles: row.readable_roles ?? null,
+    writableRoles: row.writable_roles ?? null,
     packageManaged: row.package_managed,
     createdAt: row.created_at.toISOString(),
     ...(row.target_model_id !== null && row.on_delete !== null

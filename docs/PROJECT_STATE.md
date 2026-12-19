@@ -132,3 +132,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M29` — Frontend ERP Stability, Forms, Relations & Builder Fixes (`1003/1003` gate scenarios, `V179`–`V184`, `M141`–`M142`)
 - `M30` — Scripting Engine, Packages, App Gallery & Metadata Rebuild Integrity (`1011/1011` gate scenarios, `D189`–`D196`)
 - `M31` — QuickJS Worker Pool, Multi-DB Background Jobs, Tenant Auto-Migrations & Ops Hardening (`1017/1017` gate scenarios, `D197`–`D202`)
+- `M32` — Row-Level Record Rules (`ir.rule`) & Field-Level Permissions (`1033/1033` gate scenarios, `D203`–`D210`, `V185`–`V188`, `M143`–`M146`)

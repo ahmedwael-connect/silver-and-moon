@@ -383,6 +383,44 @@
       "editField": "تعديل",
       "removeField": "إزالة"
     },
+    "fieldAcl": {
+      "title": "صلاحيات الحقل",
+      "hint": "أسماء الأدوار مفصولة بفواصل. اتركها فارغة للسماح لجميع الأدوار التي لديها صلاحية النموذج. يمتلك المديرون صلاحية كاملة دائماً.",
+      "readableRolesLabel": "الأدوار المسموح لها بالقراءة",
+      "writableRolesLabel": "الأدوار المسموح لها بالكتابة",
+      "rolesPlaceholder": "مثال: hr, manager"
+    },
+    "recordRules": {
+      "title": "قواعد السجلات",
+      "description": "نطاقات الوصول على مستوى الصف (FilterNode JSON). العناصر النائبة المدعومة: {{placeholders}}. تُدمج القواعد العامة بـ AND وقواعد الأدوار المتطابقة بـ OR. يتجاوز المديرون قواعد السجلات.",
+      "empty": "لا توجد قواعد سجلات مهيأة لهذا النموذج.",
+      "globalBadge": "عامة",
+      "inactiveBadge": "غير نشطة",
+      "permReadShort": "قراءة",
+      "permUpdateShort": "تحديث",
+      "permDeleteShort": "حذف",
+      "disable": "تعطيل",
+      "enable": "تفعيل",
+      "deleteAria": "حذف القاعدة {{name}}",
+      "addTitle": "إضافة قاعدة سجل",
+      "nameLabel": "اسم القاعدة",
+      "namePlaceholder": "مثال: own_records_only",
+      "roleLabel": "الدور (اختياري، فارغ = عامة)",
+      "rolePlaceholder": "مثال: sales_rep",
+      "domainLabel": "النطاق (JSON)",
+      "permRead": "تطبيق عند القراءة",
+      "permUpdate": "تطبيق عند التحديث",
+      "permDelete": "تطبيق عند الحذف",
+      "addButton": "إضافة قاعدة",
+      "createdToast": "تم إنشاء قاعدة السجل.",
+      "deletedToast": "تم حذف قاعدة السجل.",
+      "saveError": "فشل حفظ قاعدة السجل.",
+      "errors": {
+        "nameRequired": "اسم القاعدة مطلوب.",
+        "invalidJson": "يجب أن يكون النطاق JSON صالحاً.",
+        "invalidDomain": "يجب أن يكون النطاق تعبير FilterNode صالحاً."
+      }
+    },
     "fieldEditor": {
       "addTitle": "إضافة حقل",
       "editTitle": "تعديل الحقل",
@@ -2117,6 +2155,8 @@
     "INVALID_BULK_PATCH": "لا يمكن تحديث واحد أو أكثر من الحقول المحددة بشكل جماعي.",
     "INVALID_REFERENCE": "السجل المشار إليه غير موجود في هذه الشركة.",
     "PERMISSION_DENIED": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
+    "FIELD_ACCESS_DENIED": "ليس لديك صلاحية الوصول إلى هذا الحقل.",
+    "RECORD_RULE_NOT_FOUND": "قاعدة السجل غير موجودة.",
     "INVALID_COMPANY_ID": "معرّف الشركة المحدد غير صالح.",
     "COMPANY_FORBIDDEN": "ليس لديك صلاحية الوصول إلى هذه الشركة.",
     "COMPANY_INACTIVE": "الشركة المحددة غير نشطة.",

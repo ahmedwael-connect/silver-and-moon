@@ -329,6 +329,8 @@ export async function applyAppPackage(
           isUnique: f.unique,
           config: validated.config,
           position: idx + 1,
+          readableRoles: f.readableRoles ?? null,
+          writableRoles: f.writableRoles ?? null,
           sqlType: validated.sqlType,
         };
       });
@@ -361,6 +363,8 @@ export async function applyAppPackage(
             isUnique: f.isUnique,
             config: f.config,
             position: f.position,
+            readableRoles: f.readableRoles,
+            writableRoles: f.writableRoles,
           })),
         );
       }
@@ -500,6 +504,12 @@ export async function applyAppPackage(
               targetModelId,
               inverseFieldId,
             ),
+            ...(incomingField.readableRoles !== undefined
+              ? { readableRoles: incomingField.readableRoles }
+              : {}),
+            ...(incomingField.writableRoles !== undefined
+              ? { writableRoles: incomingField.writableRoles }
+              : {}),
           });
         }
 
@@ -544,6 +554,12 @@ export async function applyAppPackage(
               targetModelId,
               inverseFieldId,
             ),
+            ...(incomingField.readableRoles !== undefined
+              ? { readableRoles: incomingField.readableRoles }
+              : {}),
+            ...(incomingField.writableRoles !== undefined
+              ? { writableRoles: incomingField.writableRoles }
+              : {}),
           });
         }
 
@@ -953,6 +969,55 @@ export async function applyAppPackage(
             revision: 1,
             created_by: actorId,
             updated_by: actorId,
+          })
+          .execute();
+      }
+    }
+
+    // 5b. Record Rules (ir.rule)
+    for (const rr of pkg.recordRules ?? []) {
+      const modelId = modelApiToId.get(rr.modelApiName);
+      if (!modelId) continue;
+
+      const existingRule = await trx
+        .selectFrom("_sys_record_rules")
+        .select("id")
+        .where("model_id", "=", modelId)
+        .where("name", "=", rr.name)
+        .executeTakeFirst();
+
+      if (existingRule) {
+        await trx
+          .updateTable("_sys_record_rules")
+          .set({
+            description: rr.description ?? null,
+            role: rr.role ?? null,
+            domain_json: rr.domain,
+            perm_read: rr.permRead,
+            perm_update: rr.permUpdate,
+            perm_delete: rr.permDelete,
+            active: rr.active,
+            package_managed: markManaged,
+            updated_at: new Date(),
+          })
+          .where("id", "=", existingRule.id)
+          .execute();
+      } else {
+        await trx
+          .insertInto("_sys_record_rules")
+          .values({
+            id: `rr_${generateId()}`,
+            app_id: appId,
+            model_id: modelId,
+            name: rr.name,
+            description: rr.description ?? null,
+            role: rr.role ?? null,
+            domain_json: rr.domain,
+            perm_read: rr.permRead,
+            perm_update: rr.permUpdate,
+            perm_delete: rr.permDelete,
+            active: rr.active,
+            package_managed: markManaged,
           })
           .execute();
       }

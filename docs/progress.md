@@ -2709,3 +2709,20 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`196` passed in `46` files)
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`746` passed in `99` files, 0 hanging handles)
 - **Deferred:** None.
+
+## M32 — Row-Level Record Rules (`ir.rule`) & Field-Level Permissions — 2026-12-19
+
+- **Built:**
+  - **Migration `034_record_rules_and_field_acl.ts` (`apps/server/src/db/migrations/034_record_rules_and_field_acl.ts`, `migrate.ts`, `client.ts`):** Created `_sys_record_rules` with `(model_id, active)` index, revoked direct privileges from `PUBLIC` and `sm_app_user`, added narrow `SECURITY DEFINER` `sm_hook_list_record_rules(p_model_id text)` helper, and added `readable_roles jsonb` / `writable_roles jsonb` columns on `_sys_fields`.
+  - **Shared Contracts (`packages/shared/src/record-rules.ts`, `index.ts`, `errors.ts`, `metadata.ts`, `rebuild.ts`, `catalog.ts`, `packages.ts`):** Added `RECORD_RULE_PLACEHOLDERS` (`["$user.id", "$user.email", "$company.id"]`), `RecordRuleDto`/create/update/list schemas, `FIELD_ACCESS_DENIED` (`403`), `RECORD_RULE_NOT_FOUND` (`404`), `readableRoles`/`writableRoles` on field/rebuild/catalog/package DTOs (plus `readonly?: boolean` on `CatalogFieldSchema`), and `SmappRecordRuleSchema` / `recordRules` on `SmappPackageSchema`.
+  - **Server Enforcement & APIs (`apps/server/src/data/record-rules.ts`, `field-acl.ts`, `routes/record-rules.ts`, `app.ts`, `filter.ts`, `runtime.ts`, `query.ts`, `service.ts`, `history.ts`, `csv.ts`, `catalog.ts`, `routes/data.ts`, `scripting/dispatcher.ts`, `scripting/sdk-handlers.ts`, `metadata/*`, `packages/*`):** Added CRUD endpoints with `assertAppUnlocked` + `assertPackageItemUnlocked`; added `created_by`/`updated_by`/`created_at`/`updated_at` aliases in `filter.ts`; composed `AND(global) AND OR(role)` bound-parameter SQL conditions across reads, updates, deletes, soft-delete archives, expand, CSV export, history, and QuickJS SDK (`db.*`/`orm.*`); enforced field read stripping and `403 FIELD_ACCESS_DENIED` on filter/sort/writes; updated `/catalog` to omit unreadable fields and mark read-only fields; persisted `readable_roles`/`writable_roles` as metadata-only rebuild edits; round-tripped `recordRules`, `readableRoles`, and `writableRoles` in `.smapp` export/import.
+  - **Frontend UX (`apps/web/src/lib/api/record-rules.ts`, `features/builder/ModelRecordRulesCard.tsx`, `routes/builder-model-detail.tsx`, `features/builder/FieldEditorDialog.tsx`, `draft.ts`, `edit-operations.ts`, `routes/record-form.tsx`, `lib/i18n/en.json`, `ar.json`):** Added Builder Record Rules card, Readable/Writable Roles controls in Field Editor Dialog, runtime `readonly: true` rendering and payload stripping on `RecordFormPage`, and full EN/AR i18n parity with logical Tailwind CSS utilities.
+  - **Gate Tests & Registry (`scripts/verify-gate.mjs`, `apps/server/test/m32.record-rules-field-acl.gate.test.ts`, `apps/web/src/test/m32.gate.test.tsx`, `apps/web/e2e/m32.record-rules-field-acl.spec.ts`):** Registered `D203`–`D210`, `V185`–`V188`, `M143`–`M146` (`1033/1033` scenarios).
+- **Verified:**
+  - `pnpm format && pnpm format:check` (passed)
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`1033/1033` scenarios, `0` violations)
+  - `pnpm --filter @erp/shared test` (`1/1` passed)
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`47` files, `200/200` tests passed)
+  - `pnpm --filter @erp/server exec vitest run test/m32.record-rules-field-acl.gate.test.ts --maxWorkers=1` (`8/8` passed); full server run (`98/100` files, `740` passed; pre-existing `m18.electronics-showcase.gate.test.ts` collection error importing `@erp/shared` from `showcase/electronics-store/seed.ts`)
+  - `pnpm --filter web exec playwright test e2e/m32.record-rules-field-acl.spec.ts --repeat-each=2 --workers=1` (`8/8` passed, EN LTR + AR RTL `@axe-core/playwright` clean)
+- **Deferred:** None.

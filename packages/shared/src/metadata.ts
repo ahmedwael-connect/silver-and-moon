@@ -160,6 +160,8 @@ export const CreateFieldInputSchema = z.object({
   required: z.boolean().optional().default(false),
   unique: z.boolean().optional().default(false),
   config: z.record(z.string(), z.unknown()).optional().default({}),
+  readableRoles: z.array(z.string().trim().min(1)).nullable().optional(),
+  writableRoles: z.array(z.string().trim().min(1)).nullable().optional(),
 });
 export type CreateFieldInput = z.input<typeof CreateFieldInputSchema>;
 export type ParsedCreateFieldInput = z.infer<typeof CreateFieldInputSchema>;
@@ -215,6 +217,8 @@ export interface FieldDto {
   position: number;
   status: string;
   physicalColumn: string;
+  readableRoles?: string[] | null;
+  writableRoles?: string[] | null;
   packageManaged?: boolean;
   createdAt: string;
   relation?: RelationDto;
@@ -447,6 +451,8 @@ export const FieldDtoSchema = z.object({
   position: z.number(),
   status: z.string(),
   physicalColumn: z.string(),
+  readableRoles: z.array(z.string()).nullable().optional(),
+  writableRoles: z.array(z.string()).nullable().optional(),
   packageManaged: z.boolean().optional(),
   createdAt: z.string(),
   relation: RelationDtoSchema.optional(),

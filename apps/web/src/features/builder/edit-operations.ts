@@ -141,6 +141,8 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     ...(sequenceId !== undefined ? { sequenceId } : {}),
     ...(widget !== undefined ? { widget } : {}),
     ...(displayStyle !== undefined ? { displayStyle } : {}),
+    ...(field.readableRoles !== undefined ? { readableRoles: field.readableRoles } : {}),
+    ...(field.writableRoles !== undefined ? { writableRoles: field.writableRoles } : {}),
   };
 }
 
@@ -247,6 +249,12 @@ export function draftToDesiredSpec(
           required: item.field.required,
           unique: item.field.unique,
           config: draftFieldConfig(item.field),
+          ...(item.field.readableRoles !== undefined
+            ? { readableRoles: item.field.readableRoles }
+            : {}),
+          ...(item.field.writableRoles !== undefined
+            ? { writableRoles: item.field.writableRoles }
+            : {}),
           ...(backfill !== undefined ? { backfillValue: backfill } : {}),
         };
     fields.push(baseSpec);

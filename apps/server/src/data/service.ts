@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type DataRecord, validateIsoDatetime } from "@erp/shared";
+import { type AuthUser, type DataRecord, validateIsoDatetime } from "@erp/shared";
 import { CompiledQuery, type Kysely } from "kysely";
 import type { Database, DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
@@ -8,8 +8,10 @@ import type { DbExecutor } from "../metadata/repository.js";
 import { SequenceError } from "../sequences/errors.js";
 import { SequenceService } from "../sequences/service.js";
 import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
+import { assertWriteFieldsAllowed, stripUnreadableRecord } from "./field-acl.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import { computeFieldDiff, insertRecordHistory } from "./history.js";
+import { compileRecordRuleCondition } from "./record-rules.js";
 import {
   applyRelationMutations,
   assertIdsSatisfyDomain,
@@ -230,6 +232,7 @@ export class RecordService {
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
     relationActor?: RelationActorContext,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
@@ -252,6 +255,10 @@ export class RecordService {
           bodyWithDefaults !== null &&
           !Array.isArray(bodyWithDefaults);
         const bodyObj = isObj ? (bodyWithDefaults as Record<string, unknown>) : null;
+
+        if (user && typeof body === "object" && body !== null && !Array.isArray(body)) {
+          assertWriteFieldsAllowed(user, rt, body as Record<string, unknown>);
+        }
 
         if (rt.workflow && bodyObj) {
           const wfFieldApi = rt.workflow.fieldApiName;
@@ -375,7 +382,7 @@ export class RecordService {
             companyId: rt.scope === "company" ? companyId : null,
             record: created,
           });
-          return created;
+          return user ? stripUnreadableRecord(user, rt, created) : created;
         };
 
         return withCompanyDbContext(
@@ -441,6 +448,7 @@ export class RecordService {
     companyId: string | null = null,
     ifMatch: Date | null = null,
     relationActor?: RelationActorContext,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -451,6 +459,10 @@ export class RecordService {
       runtime,
       "update",
       async (rt) => {
+        if (user && typeof body === "object" && body !== null && !Array.isArray(body)) {
+          assertWriteFieldsAllowed(user, rt, body as Record<string, unknown>);
+        }
+
         const validation = validatePatchPayload(rt, body);
         if (!validation.ok) {
           throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
@@ -459,9 +471,25 @@ export class RecordService {
         const runUpdate = async (exec: DbExecutor): Promise<DataRecord> => {
           await this.validateCompanyRelations(validation.dbValues, companyId, exec);
 
+          let existCondSql = '"id" = $1';
+          const existCondParams: unknown[] = [id];
+          if (user) {
+            const ruleCond = await compileRecordRuleCondition(
+              exec,
+              rt,
+              user,
+              "update",
+              companyId,
+              existCondParams.length,
+            );
+            if (ruleCond) {
+              existCondSql = `${existCondSql} AND (${ruleCond.sql})`;
+              existCondParams.push(...ruleCond.params);
+            }
+          }
           const existScope = applyCompanyScope(rt, companyId, {
-            sql: '"id" = $1',
-            params: [id],
+            sql: existCondSql,
+            params: existCondParams,
           });
           const existingRes = await exec.executeQuery<Record<string, unknown>>(
             CompiledQuery.raw(
@@ -596,7 +624,7 @@ export class RecordService {
             record: after,
             previous: before,
           });
-          return after;
+          return user ? stripUnreadableRecord(user, rt, after) : after;
         };
 
         return withCompanyDbContext(
@@ -619,6 +647,7 @@ export class RecordService {
     userId: string | null,
     companyId: string | null,
     ifMatch: Date | null,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     if (!rt.softDelete) {
       throw new DataError(
@@ -626,9 +655,25 @@ export class RecordService {
         `Soft delete is not enabled for model "${rt.appApiName}.${rt.modelApiName}"`,
       );
     }
+    let existCondSql = '"id" = $1';
+    const existCondParams: unknown[] = [id];
+    if (user) {
+      const ruleCond = await compileRecordRuleCondition(
+        exec,
+        rt,
+        user,
+        "delete",
+        companyId,
+        existCondParams.length,
+      );
+      if (ruleCond) {
+        existCondSql = `${existCondSql} AND (${ruleCond.sql})`;
+        existCondParams.push(...ruleCond.params);
+      }
+    }
     const existScope = applyCompanyScope(rt, companyId, {
-      sql: '"id" = $1',
-      params: [id],
+      sql: existCondSql,
+      params: existCondParams,
     });
     const existRes = await exec.executeQuery<Record<string, unknown>>(
       CompiledQuery.raw(
@@ -879,6 +924,7 @@ export class RecordService {
     companyId: string | null = null,
     ifMatch: Date | null = null,
     userId: string | null = null,
+    user?: AuthUser,
   ): Promise<void> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -891,7 +937,7 @@ export class RecordService {
       async (rt) => {
         const runDelete = async (exec: DbExecutor): Promise<void> => {
           if (rt.softDelete) {
-            await this.archiveInTrx(exec, rt, id, userId, companyId, ifMatch);
+            await this.archiveInTrx(exec, rt, id, userId, companyId, ifMatch, user);
             return;
           }
 
@@ -931,6 +977,20 @@ export class RecordService {
           if (ifMatch !== null) {
             params.push(ifMatch.toISOString());
             whereCondition = `${whereCondition} AND date_trunc('milliseconds', "updated_at") = date_trunc('milliseconds', $2::timestamptz)`;
+          }
+          if (user) {
+            const ruleCond = await compileRecordRuleCondition(
+              exec,
+              rt,
+              user,
+              "delete",
+              companyId,
+              params.length,
+            );
+            if (ruleCond) {
+              whereCondition = `${whereCondition} AND (${ruleCond.sql})`;
+              params.push(...ruleCond.params);
+            }
           }
 
           const scoped = applyCompanyScope(rt, companyId, {

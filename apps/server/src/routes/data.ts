@@ -183,6 +183,7 @@ export async function registerDataRoutes(
       (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
       runtime,
       companyId,
+      authUser,
     );
   });
 
@@ -259,14 +260,14 @@ export async function registerDataRoutes(
     Params: { app: string; model: string };
     Querystring: ListQueryInput;
   }>("/data/:app/:model/export.csv", { preHandler: authPreHandler }, async (request, reply) => {
-    const { runtime, companyId } = await resolveAndAuthorize(
+    const { runtime, companyId, authUser } = await resolveAndAuthorize(
       request,
       request.params.app,
       request.params.model,
       "read",
     );
 
-    const stream = csvService.exportCsvStream(runtime, companyId, request.query);
+    const stream = csvService.exportCsvStream(runtime, companyId, request.query, authUser);
     const safeModel = request.params.model.replace(/[^a-zA-Z0-9_-]/g, "_");
     reply.header("Content-Type", "text/csv; charset=utf-8");
     reply.header("Content-Disposition", `attachment; filename="${safeModel}-export.csv"`);
@@ -484,6 +485,7 @@ export async function registerDataRoutes(
       (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
       runtime,
       companyId,
+      authUser,
     );
     return { data: record };
   });
@@ -547,14 +549,14 @@ export async function registerDataRoutes(
     Params: { app: string; model: string; id: string };
     Querystring: ListHistoryQueryInput;
   }>("/data/:app/:model/:id/history", { preHandler: authPreHandler }, async (request) => {
-    const { runtime, companyId } = await resolveAndAuthorize(
+    const { runtime, companyId, authUser } = await resolveAndAuthorize(
       request,
       request.params.app,
       request.params.model,
       "read",
     );
 
-    return listRecordHistory(db, runtime, companyId, request.params.id, request.query);
+    return listRecordHistory(db, runtime, companyId, request.params.id, request.query, authUser);
   });
 
   app.post<{ Params: { app: string; model: string; id: string } }>(

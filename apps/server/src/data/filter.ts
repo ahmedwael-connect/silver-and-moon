@@ -96,8 +96,16 @@ export const SYSTEM_COLUMNS: Record<SystemColumnName, SystemColumnSpec> = {
   },
 };
 
+const SYSTEM_COLUMN_ALIASES: Record<string, SystemColumnName> = {
+  created_by: "createdBy",
+  updated_by: "updatedBy",
+  created_at: "createdAt",
+  updated_at: "updatedAt",
+};
+
 function getSystemColumn(fieldName: string): SystemColumnSpec | undefined {
-  return (SYSTEM_COLUMNS as Record<string, SystemColumnSpec | undefined>)[fieldName];
+  const canonical = SYSTEM_COLUMN_ALIASES[fieldName] ?? fieldName;
+  return (SYSTEM_COLUMNS as Record<string, SystemColumnSpec | undefined>)[canonical];
 }
 
 export interface CompiledFilter {

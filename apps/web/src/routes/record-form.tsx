@@ -763,13 +763,29 @@ function RecordFormEditor({
 
       if (isCreateMode) {
         inFlightRef.current = true;
-        const payload = formValuesToCreatePayload(model, values);
+        const readonlySet = new Set(
+          model.fields.filter((f) => f.readonly === true).map((f) => f.apiName),
+        );
+        const rawPayload = formValuesToCreatePayload(model, values);
+        const payload = Object.fromEntries(
+          Object.entries(rawPayload).filter(([key]) => !readonlySet.has(key)),
+        );
         createMutation.mutate(payload);
         return;
       }
 
-      const { payload, dirtyFields } = formValuesToPatchPayload(model, values, initialFormValues);
-      if (dirtyFields.length === 0) {
+      const readonlySet = new Set(
+        model.fields.filter((f) => f.readonly === true).map((f) => f.apiName),
+      );
+      const { payload: rawPayload, dirtyFields } = formValuesToPatchPayload(
+        model,
+        values,
+        initialFormValues,
+      );
+      const payload = Object.fromEntries(
+        Object.entries(rawPayload).filter(([key]) => !readonlySet.has(key)),
+      );
+      if (dirtyFields.filter((name) => name in payload).length === 0) {
         return;
       }
       inFlightRef.current = true;
@@ -1180,6 +1196,7 @@ function RecordFormEditor({
             }
             const effectiveField = applyDynamicOverrideToField(field, override);
             const isFieldReadOnly =
+              field.readonly === true ||
               uiRuleState.readonlyFields.has(field.apiName) ||
               override?.readOnly === true ||
               isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);

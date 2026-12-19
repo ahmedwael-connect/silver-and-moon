@@ -388,6 +388,7 @@ export function createSdkHostHandlers(
         assertExpandRead,
         runtime,
         companyId,
+        actor,
       );
       await hydrateIncludedRelations(runtime, [record], nonPhysicalIncludes, true);
       return record;
@@ -428,6 +429,7 @@ export function createSdkHostHandlers(
         assertExpandRead,
         runtime,
         companyId,
+        actor,
       );
       await hydrateIncludedRelations(runtime, res.data, nonPhysicalIncludes, false);
       return res.data;
@@ -459,6 +461,7 @@ export function createSdkHostHandlers(
         assertExpandRead,
         runtime,
         companyId,
+        actor,
       );
       await hydrateIncludedRelations(runtime, res.data, nonPhysicalIncludes, false);
       return res;
@@ -547,6 +550,7 @@ export function createSdkHostHandlers(
         assertExpandRead,
         runtime,
         companyId,
+        actor,
       );
       return res.page.total ?? 0;
     },
@@ -629,6 +633,7 @@ export function createSdkHostHandlers(
         assertExpandRead,
         runtime,
         companyId,
+        actor,
       );
       return res.data;
     },
@@ -657,6 +662,7 @@ export function createSdkHostHandlers(
         assertExpandRead,
         runtime,
         companyId,
+        actor,
       );
       if (found.data.length > 1) {
         throw new ScriptError(
