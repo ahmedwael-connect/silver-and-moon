@@ -316,7 +316,8 @@ export async function planGalleryInstall(
         if (issue.code !== "PACKAGE_MISSING_DEPENDENCY") {
           return true;
         }
-        return issue.target ? !scheduledApps.has(issue.target) : true;
+        const targetApp = issue.target?.split(".")[0];
+        return targetApp ? !scheduledApps.has(targetApp) : true;
       });
 
       for (const issue of remainingBlockers) {
@@ -483,15 +484,37 @@ export async function uninstallGalleryApp(
     throw new GalleryError("GALLERY_APP_NOT_FOUND", `App "${appApiName}" not found`, 404);
   }
 
-  const dependents = allApps
-    .filter(
-      (a) =>
-        a.api_name !== appApiName &&
-        a.installed_state === "installed" &&
-        toStringArray(a.depends_json).includes(appApiName),
-    )
-    .map((a) => a.api_name)
-    .sort((a, b) => a.localeCompare(b));
+  const dependentSet = new Set(
+    allApps
+      .filter(
+        (a) =>
+          a.api_name !== appApiName &&
+          a.installed_state === "installed" &&
+          toStringArray(a.depends_json).includes(appApiName),
+      )
+      .map((a) => a.api_name),
+  );
+
+  // Also check _sys_relations for active cross-app FK references pointing into this app
+  const fkRefRows = await db
+    .selectFrom("_sys_relations as r")
+    .innerJoin("_sys_models as tm", "tm.id", "r.target_model_id")
+    .innerJoin("_sys_fields as sf", "sf.id", "r.field_id")
+    .innerJoin("_sys_models as sm", "sm.id", "sf.model_id")
+    .innerJoin("_sys_apps as sa", "sa.id", "sm.app_id")
+    .select(["sa.api_name as source_app_api_name"])
+    .where("tm.app_id", "=", target.id)
+    .where("sm.app_id", "!=", target.id)
+    .where("sm.status", "=", "active")
+    .where("sf.status", "=", "active")
+    .distinct()
+    .execute();
+
+  for (const row of fkRefRows) {
+    dependentSet.add(row.source_app_api_name);
+  }
+
+  const dependents = [...dependentSet].sort((a, b) => a.localeCompare(b));
 
   if (dependents.length > 0) {
     throw new GalleryError(

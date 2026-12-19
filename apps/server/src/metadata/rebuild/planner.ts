@@ -37,6 +37,7 @@ import { computeCleanedSettings } from "../settings.js";
 import { findConversion } from "./conversions.js";
 import { type ChangeOp, diffModel } from "./differ.js";
 import {
+  checkDuplicateCastValues,
   checkDuplicateValues,
   checkNonNullRows,
   checkNullRows,
@@ -334,9 +335,19 @@ export async function planModelChange(
   }
 
   const internalSteps: InternalStep[] = [];
+  const rebuiltIndexIds = new Set<string>();
 
   for (const op of changeSet.operations) {
-    await planOperation(db, currentModel, ref, tbl, targetRevision, op, internalSteps);
+    await planOperation(
+      db,
+      currentModel,
+      ref,
+      tbl,
+      targetRevision,
+      op,
+      internalSteps,
+      rebuiltIndexIds,
+    );
   }
 
   if (validatedSpec.kind === "update") {
@@ -402,6 +413,7 @@ async function planOperation(
   targetRevision: number,
   op: ChangeOp,
   out: InternalStep[],
+  rebuiltIndexIds: Set<string>,
 ): Promise<void> {
   switch (op.kind) {
     case "change_scope": {
@@ -480,6 +492,53 @@ async function planOperation(
 
     case "archive_field": {
       const f = op.field;
+      if (f.type === "select") {
+        const wfRef = await db
+          .selectFrom("_sys_workflows")
+          .select(["id"])
+          .where("model_id", "=", currentModel.id)
+          .where("field_id", "=", f.id)
+          .where("enabled", "=", true)
+          .executeTakeFirst();
+        if (wfRef) {
+          out.push({
+            phase: 1,
+            op: "archive_field",
+            targetFieldId: f.id,
+            class: "blocked",
+            description: `Archive select field "${f.apiName}"`,
+            sql: [],
+            blockedReason: `FIELD_REFERENCED_BY_WORKFLOW: Field "${f.apiName}" is used by an active workflow`,
+            blockedCode: "OTHER",
+          });
+          return;
+        }
+      }
+      if (f.type === "many_to_one") {
+        const o2mRef = await db
+          .selectFrom("_sys_relations as r")
+          .innerJoin("_sys_fields as sf", "sf.id", "r.field_id")
+          .innerJoin("_sys_models as sm", "sm.id", "sf.model_id")
+          .select(["sm.api_name as model_api_name", "sf.api_name as field_api_name"])
+          .where("r.inverse_field_id", "=", f.id)
+          .where("r.kind", "=", "one_to_many")
+          .where("sf.status", "=", "active")
+          .where("sm.status", "=", "active")
+          .executeTakeFirst();
+        if (o2mRef) {
+          out.push({
+            phase: 1,
+            op: "archive_field",
+            targetFieldId: f.id,
+            class: "blocked",
+            description: `Archive many_to_one field "${f.apiName}"`,
+            sql: [],
+            blockedReason: `FIELD_REFERENCED_BY_O2M: Field "${f.apiName}" is the inverse field of ${o2mRef.model_api_name}.${o2mRef.field_api_name}`,
+            blockedCode: "OTHER",
+          });
+          return;
+        }
+      }
       if (f.type === "one_to_many") {
         out.push({
           phase: 1,
@@ -834,11 +893,13 @@ async function planOperation(
         }
       }
 
-      if (desired.input.unique && !current.unique) {
-        const dupCheck = await checkDuplicateValues(
+      if (desired.input.unique) {
+        const castExpr = conversion.castExpression(sql.id(current.physicalColumn), ctx);
+        const dupCheck = await checkDuplicateCastValues(
           db,
           ref,
           current.physicalColumn,
+          castExpr,
           currentModel.scope === "company",
         );
         if (!dupCheck.passed) {
@@ -850,11 +911,23 @@ async function planOperation(
             description: `Add unique constraint on "${desired.input.apiName}"`,
             sql: [],
             preflight: dupCheck,
-            blockedReason: `Duplicate values found (${dupCheck.affectedRows} row(s))`,
+            blockedReason: `Duplicate values found after converting "${desired.input.apiName}" (${dupCheck.affectedRows} row(s))`,
             blockedCode: "DUPLICATES_EXIST",
           });
           return;
         }
+      }
+
+      const modelIndexes = await db
+        .selectFrom("_sys_indexes")
+        .select(["id", "name", "physical_name", "field_ids", "is_unique"])
+        .where("model_id", "=", currentModel.id)
+        .execute();
+      const affectedIndexes = modelIndexes.filter(
+        (idx) => idx.field_ids.includes(current.id) && !rebuiltIndexIds.has(idx.id),
+      );
+      for (const idx of affectedIndexes) {
+        rebuiltIndexIds.add(idx.id);
       }
 
       const col = sql.id(current.physicalColumn);
@@ -862,6 +935,11 @@ async function planOperation(
       const archCol = sql.id(archColName);
       const phase2Stmts: string[] = [];
 
+      for (const idx of affectedIndexes) {
+        phase2Stmts.push(
+          compileSql(sql`DROP INDEX IF EXISTS ${sql.id(ref.schema)}.${sql.id(idx.physical_name)}`),
+        );
+      }
       if (current.unique) {
         phase2Stmts.push(
           compileSql(
@@ -933,6 +1011,29 @@ async function planOperation(
           sql: [buildAddUniqueSql(tbl, current.id, col, currentModel.scope)],
         });
       }
+
+      for (const idx of affectedIndexes) {
+        const indexCols: ReturnType<typeof sql.id>[] = [];
+        if (currentModel.scope === "company") {
+          indexCols.push(sql.id("company_id"));
+        }
+        for (const fid of idx.field_ids) {
+          indexCols.push(sql.id(physicalColumnName(fid)));
+        }
+        const uniqueKw = idx.is_unique ? sql`UNIQUE ` : sql``;
+        out.push({
+          phase: 5,
+          op: "rebuild_user_index",
+          targetFieldId: current.id,
+          class: "safe",
+          description: `Rebuild ${idx.is_unique ? "unique " : ""}index "${idx.name}" on converted column "${desired.input.apiName}"`,
+          sql: [
+            compileSql(
+              sql`CREATE ${uniqueKw}INDEX ${sql.id(idx.physical_name)} ON ${tbl} (${sql.join(indexCols, sql`, `)})`,
+            ),
+          ],
+        });
+      }
       return;
     }
 
@@ -951,13 +1052,7 @@ async function planOperation(
       }
 
       if (op.backfillValue !== undefined) {
-        const existingField = currentModel.fields.find((f) => f.id === op.fieldId);
-        validateBackfillValue(
-          op.fieldType,
-          existingField?.config ?? {},
-          op.backfillValue,
-          op.apiName,
-        );
+        validateBackfillValue(op.fieldType, op.desiredConfig, op.backfillValue, op.apiName);
         out.push({
           phase: 3,
           op: "change_required",

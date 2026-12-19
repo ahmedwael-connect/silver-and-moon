@@ -69,7 +69,14 @@ export async function registerDataRoutes(
     httpFetchTransport,
     dataDb,
   );
-  const wizardExecutor = new WizardExecutor(db, cache, logError, dataDb);
+  const wizardExecutor = new WizardExecutor(
+    db,
+    cache,
+    logError,
+    dataDb,
+    secretsService,
+    httpFetchTransport,
+  );
   const workflowExecutor = new WorkflowExecutor(
     db,
     cache,

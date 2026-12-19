@@ -30,6 +30,7 @@ export type ChangeOp =
       to: boolean;
       backfillValue?: unknown;
       fieldType: FieldDto["type"];
+      desiredConfig: Record<string, unknown>;
     }
   | { kind: "change_unique"; fieldId: string; apiName: string; from: boolean; to: boolean }
   | {
@@ -203,6 +204,7 @@ export function diffModel(
           ? { backfillValue: desiredField.input.backfillValue }
           : {}),
         fieldType: desiredField.validated.type,
+        desiredConfig: desiredField.validated.config,
       });
     }
 

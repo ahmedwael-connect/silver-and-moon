@@ -487,15 +487,25 @@ export class ScriptDispatcher {
         this.hasEnabledRules(this.db, runtime.modelId),
       ]);
       if (!hasHooks && !hasRules) {
-        return new RecordService(this.db, this.cache, this.logError, this.dataDb).createRecord(
-          params.appApiName,
-          params.modelApiName,
-          params.body,
-          params.actor.id,
-          runtime,
-          params.companyId,
-          this.buildRelationActor(params, depth, { hookCount: 0, logs: [] }),
-        );
+        const fastPathBudget: HookBudget = { hookCount: 0, logs: [] };
+        try {
+          return await new RecordService(
+            this.db,
+            this.cache,
+            this.logError,
+            this.dataDb,
+          ).createRecord(
+            params.appApiName,
+            params.modelApiName,
+            params.body,
+            params.actor.id,
+            runtime,
+            params.companyId,
+            this.buildRelationActor(params, depth, fastPathBudget),
+          );
+        } finally {
+          await this.flushLogs(fastPathBudget.logs);
+        }
       }
     }
 
@@ -609,17 +619,27 @@ export class ScriptDispatcher {
         this.hasEnabledRules(this.db, runtime.modelId),
       ]);
       if (!hasHooks && !hasRules) {
-        return new RecordService(this.db, this.cache, this.logError, this.dataDb).updateRecord(
-          params.appApiName,
-          params.modelApiName,
-          params.id,
-          params.body,
-          params.actor.id,
-          runtime,
-          params.companyId,
-          params.ifMatch,
-          this.buildRelationActor(params, depth, { hookCount: 0, logs: [] }),
-        );
+        const fastPathBudget: HookBudget = { hookCount: 0, logs: [] };
+        try {
+          return await new RecordService(
+            this.db,
+            this.cache,
+            this.logError,
+            this.dataDb,
+          ).updateRecord(
+            params.appApiName,
+            params.modelApiName,
+            params.id,
+            params.body,
+            params.actor.id,
+            runtime,
+            params.companyId,
+            params.ifMatch,
+            this.buildRelationActor(params, depth, fastPathBudget),
+          );
+        } finally {
+          await this.flushLogs(fastPathBudget.logs);
+        }
       }
     }
 

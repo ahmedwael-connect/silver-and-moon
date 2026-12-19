@@ -262,8 +262,7 @@ describe("M5a Scripting Runtime, Exact Decimal & Script Storage (T01-T16)", () =
 
   it("T10: SharedArrayBuffer + Atomics.wait synchronous host-call bridge resolves async main-thread handlers cleanly", async () => {
     const compiled = await compileScriptSource(`
-      const raw = __hostCall("lookupTax", JSON.stringify({ code: "EG_VAT" }));
-      const data = JSON.parse(raw) as { rate: string };
+      const data = db.get("tax", "rate", "EG_VAT") as { rate: string };
       return { gross: Decimal("100").mul(Decimal("1").add(data.rate)).toFixed(2) };
     `);
 
@@ -271,10 +270,10 @@ describe("M5a Scripting Runtime, Exact Decimal & Script Storage (T01-T16)", () =
       compiledJs: compiled,
       ctx: {},
       hostHandlers: {
-        lookupTax: async (args) => {
+        "db.get": async (args) => {
           await new Promise((r) => setTimeout(r, 5));
-          const input = args as { code: string };
-          return { code: input.code, rate: "0.14" };
+          const input = args as { app: string; model: string; id: string };
+          return { code: input.id, rate: "0.14" };
         },
       },
     });

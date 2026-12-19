@@ -144,6 +144,9 @@ export async function runSandboxedScript(
         const dataBytes = new Uint8Array(sab, 8);
 
         const writeResponse = (status: 1 | 2, text: string): void => {
+          if (settled) {
+            return;
+          }
           armHardTimer();
           const buf = Buffer.from(text, "utf8");
           const maxBytes = dataBytes.byteLength;

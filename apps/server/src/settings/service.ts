@@ -13,6 +13,7 @@ import {
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { AppSettingError } from "./errors.js";
 
 function isBuilderOrAdmin(actor: AuthUser): boolean {
@@ -201,6 +202,8 @@ export class AppSettingsService {
       );
     }
 
+    assertPackageItemUnlocked(existing.package_managed, "setting definition");
+
     const nextFieldType = input.fieldType ?? existing.field_type;
     const nextOptions = input.options ?? normalizeOptions(existing.options_json);
     const nextDefault =
@@ -247,7 +250,7 @@ export class AppSettingsService {
   async deleteDefinition(definitionId: string): Promise<void> {
     const existing = await this.db
       .selectFrom("_sys_setting_definitions")
-      .select(["id"])
+      .select(["id", "package_managed"])
       .where("id", "=", definitionId)
       .executeTakeFirst();
     if (!existing) {
@@ -257,6 +260,7 @@ export class AppSettingsService {
         404,
       );
     }
+    assertPackageItemUnlocked(existing.package_managed, "setting definition");
     await this.db.deleteFrom("_sys_setting_definitions").where("id", "=", definitionId).execute();
   }
 

@@ -6,8 +6,10 @@ import {
   extractSelectOptions,
   type FieldChangeInput,
   type FieldChangeResponse,
+  LATEST_SDK_VERSION,
   type OnLoadInput,
   type OnLoadResponse,
+  PLATFORM_VERSION,
   type ScriptLogItem,
   type UiEffect,
   validateBooleanValue,
@@ -21,6 +23,7 @@ import {
   type WizardField,
   type WizardSubmitInput,
 } from "@erp/shared";
+import { recordCompatNotices } from "../compat/service.js";
 import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
@@ -33,8 +36,10 @@ import {
   ScriptDispatcher,
 } from "../scripting/dispatcher.js";
 import { ScriptError } from "../scripting/errors.js";
+import { scrubScriptLogs, scrubSecrets } from "../scripting/redact.js";
 import { runSandboxedScript } from "../scripting/runner.js";
-import { createSdkHostHandlers } from "../scripting/sdk-handlers.js";
+import { createSdkHostHandlers, type HttpFetchTransport } from "../scripting/sdk-handlers.js";
+import type { AppSecretsService } from "../scripting/secrets.js";
 import { WizardError } from "./errors.js";
 
 const BLOCKED_SYSTEM_FIELDS = new Set([
@@ -189,10 +194,14 @@ export class WizardExecutor {
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
     private readonly dataDb?: DbClient,
+    private readonly secretsService?: AppSecretsService,
+    private readonly httpFetchTransport?: HttpFetchTransport,
   ) {
     this.dispatcher = new ScriptDispatcher(db, cache, {
       ...(logError ? { logError } : {}),
       ...(dataDb ? { dataDb } : {}),
+      ...(secretsService ? { secretsService } : {}),
+      ...(httpFetchTransport ? { httpFetchTransport } : {}),
     });
   }
 
@@ -226,7 +235,7 @@ export class WizardExecutor {
 
     const app = await this.db
       .selectFrom("_sys_apps")
-      .select(["id"])
+      .select(["id", "sdk_version"])
       .where("api_name", "=", appApiName)
       .executeTakeFirst();
 
@@ -263,7 +272,7 @@ export class WizardExecutor {
 
     const script = await this.db
       .selectFrom("_sys_scripts")
-      .select(["id", "name", "revision", "trigger", "compiled_js"])
+      .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version"])
       .where("id", "=", wizard.script_id)
       .executeTakeFirst();
 
@@ -281,6 +290,7 @@ export class WizardExecutor {
         { db: this.db, dataDb: this.dataDb, companyId },
         async (trx) => {
           const trxPermissions = new PermissionService(trx);
+          const retrievedSecrets = new Set<string>();
           const hostHandlers = createSdkHostHandlers({
             trx,
             cache: this.cache,
@@ -293,11 +303,19 @@ export class WizardExecutor {
             budget,
             maxDbCalls: DEFAULT_MAX_DB_CALLS,
             appId: wizard.app_id,
+            trigger: "action",
+            dryRun: false,
+            ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+            ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+            onSecretRetrieved: (val) => retrievedSecrets.add(val),
             ...(this.logError ? { logError: this.logError } : {}),
           });
 
+          const effectiveSdkVersion = script.sdk_version ?? app.sdk_version ?? LATEST_SDK_VERSION;
           const runRes = await runSandboxedScript({
             compiledJs: script.compiled_js,
+            sdkVersion: effectiveSdkVersion,
+            platformVersion: PLATFORM_VERSION,
             ctx: {
               app: appApiName,
               trigger: "action",
@@ -314,6 +332,23 @@ export class WizardExecutor {
             hostHandlers,
           });
 
+          if (runRes.compatNotices && runRes.compatNotices.length > 0) {
+            try {
+              await recordCompatNotices(this.db, {
+                appId: wizard.app_id,
+                scriptId: script.id,
+                notices: runRes.compatNotices,
+              });
+            } catch (err) {
+              this.logError?.(err);
+            }
+          }
+
+          const secretList = Array.from(retrievedSecrets);
+          const cleanLogs = scrubScriptLogs(runRes.logs, secretList);
+          const cleanErrorMessage =
+            runRes.errorMessage !== null ? scrubSecrets(runRes.errorMessage, secretList) : null;
+
           budget.logs.push({
             scriptId: script.id,
             scriptName: script.name,
@@ -325,13 +360,13 @@ export class WizardExecutor {
             companyId,
             correlationId,
             errorCode: runRes.errorCode,
-            errorMessage: runRes.errorMessage,
-            logs: runRes.logs,
+            errorMessage: cleanErrorMessage,
+            logs: cleanLogs,
           });
 
           if (runRes.status !== "ok") {
             const code = runRes.errorCode ?? "SCRIPT_RUNTIME_ERROR";
-            const message = runRes.errorMessage ?? "Wizard script execution failed";
+            const message = cleanErrorMessage ?? "Wizard script execution failed";
             const statusCode = resolveScriptStatusCode(code, runRes.errorStatusCode);
             const details: ErrorDetail[] | undefined = runRes.fieldErrors;
             throw new ScriptError(code, message, statusCode, details);
@@ -369,7 +404,7 @@ export class WizardExecutor {
 
     const scripts = await this.db
       .selectFrom("_sys_scripts")
-      .select(["id", "name", "revision", "trigger", "watch_fields", "compiled_js"])
+      .select(["id", "name", "revision", "trigger", "watch_fields", "compiled_js", "sdk_version"])
       .where("model_id", "=", runtime.modelId)
       .where("trigger", "=", "field_change")
       .where("enabled", "=", true)
@@ -416,14 +451,24 @@ export class WizardExecutor {
           ...(this.logError ? { logError: this.logError } : {}),
         });
 
+        const appRow = await trx
+          .selectFrom("_sys_apps")
+          .select(["sdk_version"])
+          .where("id", "=", runtime.appId)
+          .executeTakeFirst();
+        const appSdkVersion = appRow?.sdk_version ?? LATEST_SDK_VERSION;
+
         for (const script of matching) {
           const runRes = await runSandboxedScript({
             compiledJs: script.compiled_js,
+            sdkVersion: script.sdk_version ?? appSdkVersion,
+            platformVersion: PLATFORM_VERSION,
             ctx: {
               app: appApiName,
               model: modelApiName,
               trigger: "field_change",
               field: input.field,
+              changedField: input.field,
               record: mergedValues,
               recordId: input.recordId ?? null,
               user: {
@@ -435,6 +480,18 @@ export class WizardExecutor {
             hostHandlers,
             nowIso,
           });
+
+          if (runRes.compatNotices && runRes.compatNotices.length > 0) {
+            try {
+              await recordCompatNotices(this.db, {
+                appId: runtime.appId,
+                scriptId: script.id,
+                notices: runRes.compatNotices,
+              });
+            } catch (err) {
+              this.logError?.(err);
+            }
+          }
 
           budget.logs.push({
             scriptId: script.id,
@@ -521,7 +578,7 @@ export class WizardExecutor {
 
     const scripts = await this.db
       .selectFrom("_sys_scripts")
-      .select(["id", "name", "revision", "trigger", "compiled_js"])
+      .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version"])
       .where("model_id", "=", runtime.modelId)
       .where("trigger", "=", "on_load")
       .where("enabled", "=", true)
@@ -564,9 +621,18 @@ export class WizardExecutor {
           ...(this.logError ? { logError: this.logError } : {}),
         });
 
+        const appRow = await trx
+          .selectFrom("_sys_apps")
+          .select(["sdk_version"])
+          .where("id", "=", runtime.appId)
+          .executeTakeFirst();
+        const appSdkVersion = appRow?.sdk_version ?? LATEST_SDK_VERSION;
+
         for (const script of scripts) {
           const runRes = await runSandboxedScript({
             compiledJs: script.compiled_js,
+            sdkVersion: script.sdk_version ?? appSdkVersion,
+            platformVersion: PLATFORM_VERSION,
             ctx: {
               app: appApiName,
               model: modelApiName,
@@ -582,6 +648,18 @@ export class WizardExecutor {
             hostHandlers,
             nowIso,
           });
+
+          if (runRes.compatNotices && runRes.compatNotices.length > 0) {
+            try {
+              await recordCompatNotices(this.db, {
+                appId: runtime.appId,
+                scriptId: script.id,
+                notices: runRes.compatNotices,
+              });
+            } catch (err) {
+              this.logError?.(err);
+            }
+          }
 
           budget.logs.push({
             scriptId: script.id,

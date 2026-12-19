@@ -712,13 +712,41 @@ export async function applyAppPackage(
         : [];
     const fieldKeyToId = new Map(finalFields.map((f) => [`${f.model_id}:${f.api_name}`, f.id]));
 
-    // 3. Scripts (libraries first so dependent scripts can bundle them, with _sys_script_versions snapshot on update)
+    // 3. Scripts (libraries topologically sorted so dependent libraries & scripts bundle updated sources, with _sys_script_versions snapshot on update)
     const scriptNameToId = new Map<string, string>();
-    const orderedScripts = [...pkg.scripts].sort((a, b) => {
-      if (a.trigger === "library" && b.trigger !== "library") return -1;
-      if (a.trigger !== "library" && b.trigger === "library") return 1;
-      return 0;
-    });
+    const libraryScripts = pkg.scripts.filter((s) => s.trigger === "library");
+    const nonLibraryScripts = pkg.scripts.filter((s) => s.trigger !== "library");
+    const libByName = new Map(libraryScripts.map((s) => [s.name, s]));
+    const orderedLibraries: typeof libraryScripts = [];
+    const visitedLibs = new Set<string>();
+    const inStackLibs = new Set<string>();
+    const LIB_IMPORT_RE = /(?:from|import)\s+["']lib:([a-z_][a-z0-9_]*)["']/g;
+    const visitLib = (sc: (typeof libraryScripts)[number]): void => {
+      if (visitedLibs.has(sc.name)) return;
+      if (inStackLibs.has(sc.name)) {
+        throw new PackageError(
+          "PACKAGE_INVALID",
+          `Circular library import detected involving "lib:${sc.name}"`,
+        );
+      }
+      inStackLibs.add(sc.name);
+      const src = sc.sealed ? "" : (sc.sourceTs ?? "");
+      LIB_IMPORT_RE.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = LIB_IMPORT_RE.exec(src)) !== null) {
+        const depName = match[1];
+        if (!depName || depName === sc.name) continue;
+        const dep = libByName.get(depName);
+        if (dep) visitLib(dep);
+      }
+      inStackLibs.delete(sc.name);
+      visitedLibs.add(sc.name);
+      orderedLibraries.push(sc);
+    };
+    for (const lib of libraryScripts) {
+      visitLib(lib);
+    }
+    const orderedScripts = [...orderedLibraries, ...nonLibraryScripts];
     for (const sc of orderedScripts) {
       const modelId = sc.modelApiName ? (modelApiToId.get(sc.modelApiName) ?? null) : null;
       const isSealed = Boolean(sc.sealed);
@@ -1047,76 +1075,7 @@ export async function applyAppPackage(
       }
     }
 
-    // 6c. App Menus (M21)
-    if (pkg.menus && pkg.menus.length > 0) {
-      await trx.deleteFrom("_sys_app_menus").where("app_id", "=", appId).execute();
-
-      const byKey = new Map<string, SmappMenuNode>();
-      for (const mn of pkg.menus) {
-        byKey.set(mn.key, mn);
-      }
-      const orderedMenus: SmappMenuNode[] = [];
-      const visitedMenus = new Set<string>();
-      const visitMenu = (mn: SmappMenuNode): void => {
-        if (visitedMenus.has(mn.key)) return;
-        if (mn.parentKey) {
-          const parent = byKey.get(mn.parentKey);
-          if (parent) visitMenu(parent);
-        }
-        visitedMenus.add(mn.key);
-        orderedMenus.push(mn);
-      };
-      for (const mn of pkg.menus) {
-        visitMenu(mn);
-      }
-
-      const dashNames = [
-        ...new Set(
-          orderedMenus
-            .map((m) => m.dashboardName)
-            .filter((n): n is string => typeof n === "string" && n.length > 0),
-        ),
-      ];
-      const dashNameToId = new Map<string, string>();
-      if (dashNames.length > 0) {
-        const dashRows = await trx
-          .selectFrom("_sys_dashboards")
-          .select(["id", "name"])
-          .where("name", "in", dashNames)
-          .execute();
-        for (const d of dashRows) {
-          dashNameToId.set(d.name, d.id);
-        }
-      }
-
-      const keyToDbId = new Map<string, string>();
-      for (const mn of orderedMenus) {
-        const dbId = generateId();
-        keyToDbId.set(mn.key, dbId);
-        const parentId = mn.parentKey ? (keyToDbId.get(mn.parentKey) ?? null) : null;
-        const modelId = mn.modelApiName ? (modelApiToId.get(mn.modelApiName) ?? null) : null;
-        const dashboardId = mn.dashboardName ? (dashNameToId.get(mn.dashboardName) ?? null) : null;
-        await trx
-          .insertInto("_sys_app_menus")
-          .values({
-            id: dbId,
-            app_id: appId,
-            parent_id: parentId,
-            kind: mn.kind,
-            label: mn.label,
-            label_ar: mn.labelAr ?? null,
-            icon: mn.icon ?? null,
-            model_id: modelId,
-            dashboard_id: dashboardId,
-            target_url: mn.targetUrl ?? null,
-            sequence: mn.sequence,
-            package_managed: markManaged,
-          })
-          .execute();
-      }
-    }
-
-    // 6d. Setting Definitions (M21)
+    // 6c. Setting Definitions (M21)
     for (const sd of pkg.settingDefinitions ?? []) {
       const modelId = sd.modelApiName ? (modelApiToId.get(sd.modelApiName) ?? null) : null;
       if (sd.modelApiName && !modelId) continue;
@@ -1325,6 +1284,89 @@ export async function applyAppPackage(
             revision: 1,
             created_by: actorId,
             updated_by: actorId,
+          })
+          .execute();
+      }
+    }
+
+    // 9b. App Menus (M21/M30: after dashboards so dashboard menu items resolve real dashboard_id)
+    if (pkg.menus && pkg.menus.length > 0) {
+      const byKey = new Map<string, SmappMenuNode>();
+      for (const mn of pkg.menus) {
+        byKey.set(mn.key, mn);
+      }
+      const orderedMenus: SmappMenuNode[] = [];
+      const visitedMenus = new Set<string>();
+      const inStackMenus = new Set<string>();
+      const visitMenu = (mn: SmappMenuNode): void => {
+        if (visitedMenus.has(mn.key)) return;
+        if (inStackMenus.has(mn.key)) {
+          throw new PackageError(
+            "PACKAGE_INVALID",
+            `APP_MENU_CYCLE: Circular menu parent reference detected at "${mn.key}"`,
+          );
+        }
+        inStackMenus.add(mn.key);
+        if (mn.parentKey) {
+          const parent = byKey.get(mn.parentKey);
+          if (parent) visitMenu(parent);
+        }
+        inStackMenus.delete(mn.key);
+        visitedMenus.add(mn.key);
+        orderedMenus.push(mn);
+      };
+      for (const mn of pkg.menus) {
+        visitMenu(mn);
+      }
+
+      // Preserve customer-added (package_managed = false) menus on upgrade
+      await trx
+        .deleteFrom("_sys_app_menus")
+        .where("app_id", "=", appId)
+        .where("package_managed", "=", true)
+        .execute();
+
+      const dashNames = [
+        ...new Set(
+          orderedMenus
+            .map((m) => m.dashboardName)
+            .filter((n): n is string => typeof n === "string" && n.length > 0),
+        ),
+      ];
+      const dashNameToId = new Map<string, string>();
+      if (dashNames.length > 0) {
+        const dashRows = await trx
+          .selectFrom("_sys_dashboards")
+          .select(["id", "name"])
+          .where("name", "in", dashNames)
+          .execute();
+        for (const d of dashRows) {
+          dashNameToId.set(d.name, d.id);
+        }
+      }
+
+      const keyToDbId = new Map<string, string>();
+      for (const mn of orderedMenus) {
+        const dbId = generateId();
+        keyToDbId.set(mn.key, dbId);
+        const parentId = mn.parentKey ? (keyToDbId.get(mn.parentKey) ?? null) : null;
+        const modelId = mn.modelApiName ? (modelApiToId.get(mn.modelApiName) ?? null) : null;
+        const dashboardId = mn.dashboardName ? (dashNameToId.get(mn.dashboardName) ?? null) : null;
+        await trx
+          .insertInto("_sys_app_menus")
+          .values({
+            id: dbId,
+            app_id: appId,
+            parent_id: parentId,
+            kind: mn.kind,
+            label: mn.label,
+            label_ar: mn.labelAr ?? null,
+            icon: mn.icon ?? null,
+            model_id: modelId,
+            dashboard_id: dashboardId,
+            target_url: mn.targetUrl ?? null,
+            sequence: mn.sequence,
+            package_managed: markManaged,
           })
           .execute();
       }

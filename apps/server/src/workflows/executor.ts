@@ -2,6 +2,8 @@ import {
   type AuthUser,
   type DataRecord,
   type ErrorDetail,
+  LATEST_SDK_VERSION,
+  PLATFORM_VERSION,
   type ScriptLogItem,
   type UiEffect,
   type WorkflowTransitionExecuteInput,
@@ -9,6 +11,7 @@ import {
   evaluateExpression,
   parseExpression,
 } from "@erp/shared";
+import { recordCompatNotices } from "../compat/service.js";
 import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
@@ -272,7 +275,7 @@ export class WorkflowExecutor {
 
       const script = await trx
         .selectFrom("_sys_scripts")
-        .select(["id", "name", "revision", "trigger", "compiled_js"])
+        .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version"])
         .where("id", "=", transition.scriptId)
         .executeTakeFirst();
 
@@ -305,8 +308,17 @@ export class WorkflowExecutor {
         ...(this.logError ? { logError: this.logError } : {}),
       });
 
+      const appRow = await trx
+        .selectFrom("_sys_apps")
+        .select(["sdk_version"])
+        .where("id", "=", runtime.appId)
+        .executeTakeFirst();
+      const effectiveSdkVersion = script.sdk_version ?? appRow?.sdk_version ?? LATEST_SDK_VERSION;
+
       const runRes = await runSandboxedScript({
         compiledJs: script.compiled_js,
+        sdkVersion: effectiveSdkVersion,
+        platformVersion: PLATFORM_VERSION,
         ctx: {
           app: appApiName,
           model: modelApiName,
@@ -323,6 +335,18 @@ export class WorkflowExecutor {
         },
         hostHandlers,
       });
+
+      if (runRes.compatNotices && runRes.compatNotices.length > 0) {
+        try {
+          await recordCompatNotices(this.db, {
+            appId: runtime.appId,
+            scriptId: script.id,
+            notices: runRes.compatNotices,
+          });
+        } catch (err) {
+          this.logError?.(err);
+        }
+      }
 
       const secretList = Array.from(retrievedSecrets);
       const cleanLogs = scrubScriptLogs(runRes.logs, secretList);

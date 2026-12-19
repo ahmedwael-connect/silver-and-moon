@@ -154,6 +154,25 @@ export async function exportAppPackage(
       : [];
 
   const fieldConfigById = new Map(fieldRows.map((f) => [f.id, f.config ?? {}]));
+
+  // Resolve cross-app one_to_many inverse_field_id api_names across all apps
+  const externalInverseFieldIds = [
+    ...new Set(
+      relationRows
+        .map((r) => r.inverse_field_id)
+        .filter((fid): fid is string => typeof fid === "string" && !fieldIdToApiName.has(fid)),
+    ),
+  ];
+  if (externalInverseFieldIds.length > 0) {
+    const extFields = await db
+      .selectFrom("_sys_fields")
+      .select(["id", "api_name"])
+      .where("id", "in", externalInverseFieldIds)
+      .execute();
+    for (const ef of extFields) {
+      fieldIdToApiName.set(ef.id, ef.api_name);
+    }
+  }
   const relationByFieldId = new Map<
     string,
     {

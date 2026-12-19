@@ -10,12 +10,15 @@ import {
   CreateChatterNoteInputSchema,
   CreateRecordActivityInputSchema,
   DEFAULT_ACTIVITY_TYPES,
+  LATEST_SDK_VERSION,
   type MentionableUserDto,
+  PLATFORM_VERSION,
   type RecordActivityDto,
   type ScriptLogItem,
   UpdateActivityTypeInputSchema,
 } from "@erp/shared";
 import { type Kysely, type Selectable, sql } from "kysely";
+import { recordCompatNotices } from "../compat/service.js";
 import { DataError } from "../data/errors.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
@@ -937,7 +940,7 @@ export class ChatterService {
           if (actType?.script_id) {
             const script = await trx
               .selectFrom("_sys_scripts")
-              .select(["id", "name", "revision", "trigger", "compiled_js"])
+              .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version"])
               .where("id", "=", actType.script_id)
               .executeTakeFirst();
 
@@ -990,8 +993,18 @@ export class ChatterService {
               ...(this.logError ? { logError: this.logError } : {}),
             });
 
+            const appRow = await trx
+              .selectFrom("_sys_apps")
+              .select(["sdk_version"])
+              .where("id", "=", runtime.appId)
+              .executeTakeFirst();
+            const effectiveSdkVersion =
+              script.sdk_version ?? appRow?.sdk_version ?? LATEST_SDK_VERSION;
+
             const runRes = await runSandboxedScript({
               compiledJs: script.compiled_js,
+              sdkVersion: effectiveSdkVersion,
+              platformVersion: PLATFORM_VERSION,
               ctx: {
                 app: appApiName,
                 model: modelApiName,
@@ -1010,6 +1023,18 @@ export class ChatterService {
               },
               hostHandlers,
             });
+
+            if (runRes.compatNotices && runRes.compatNotices.length > 0) {
+              try {
+                await recordCompatNotices(this.db, {
+                  appId: runtime.appId,
+                  scriptId: script.id,
+                  notices: runRes.compatNotices,
+                });
+              } catch (err) {
+                this.logError?.(err);
+              }
+            }
 
             const secretList = Array.from(retrievedSecrets);
             const cleanLogs = scrubScriptLogs(runRes.logs, secretList);

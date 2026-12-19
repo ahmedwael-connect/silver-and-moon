@@ -2671,3 +2671,23 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`196` passed in `46` files)
   - `pnpm --filter web exec playwright test e2e/m29.frontend-stability.spec.ts --repeat-each=2 --workers=1` (`4` passed, 2x2 repeats)
 - **Deferred:** None.
+
+## M30 — Scripting Engine, Packages, App Gallery & Metadata Rebuild Integrity — 2026-12-19
+
+- **Built:**
+  - **`.smapp` Menus & Cycle Detection (`apps/server/src/packages/applier.ts`):** Moved `_sys_app_menus` insertion after `_sys_dashboards` so dashboard menu items resolve real `dashboard_id`; replaced only `package_managed = true` menus on upgrade (preserving customer-added menus); added DFS `inStack` cycle detection throwing `APP_MENU_CYCLE`.
+  - **Library Topological Sort & Dependent Recompilation (`apps/server/src/packages/applier.ts`, `apps/server/src/scripting/service.ts`):** Topologically sorted `library` scripts by `lib:<name>` import edges in `applier.ts`; added transitive reverse-dependency recompilation in `ScriptService.updateScript` inside the same transaction.
+  - **Gallery Purge FK Protection, Model Deps, Exporter & Scanner (`apps/server/src/gallery/service.ts`, `apps/server/src/gallery/scanner.ts`, `apps/server/src/packages/exporter.ts`):** Blocked `uninstallGalleryApp` purge on active cross-app `_sys_relations` FKs (`409 GALLERY_HAS_DEPENDENTS`); matched `issue.target.split(".")[0]` against `scheduledApps` in `planGalleryInstall`; resolved cross-app `one_to_many` `inverseFieldApiName` in `exporter.ts`; preserved `schedules`, `permissions`, merged inline + folder `scripts`, and `@watchFields` header metadata in `scanner.ts`.
+  - **Package-Lock Enforcement (`apps/server/src/menus/service.ts`, `apps/server/src/settings/service.ts`):** Enforced `assertPackageItemUnlocked` on locked/package-managed menus and setting definitions.
+  - **Metadata Rebuild `change_type` Index Preservation & Preflight (`apps/server/src/metadata/rebuild/{differ,preflight,planner}.ts`, `apps/server/src/metadata/verify.ts`):** Dropped and recreated user-defined `_sys_indexes` referencing `change_type` fields onto the new live `f_<id>` columns (deduplicated via `rebuiltIndexIds`); upgraded `verifyModel` to inspect `pg_index`/`pg_attribute` column bindings and uniqueness; added `checkDuplicateCastValues` preflight on cast expressions whenever `desired.input.unique` is true; blocked archiving active workflow `select` fields and `one_to_many` inverse `many_to_one` fields; validated `change_required` `backfillValue` against desired field config.
+  - **`OrmQueryBuilder.updateWhere()` Batch Safety (`apps/server/src/scripting/worker.ts`):** Fixed `limitVal` check and enforced 100-row batch cap (`BULK_LIMIT_EXCEEDED`) when probing `effectiveLimit + 1` rows.
+  - **`WizardExecutor` Secrets/HTTP, `ctx.changedField`, Uniform Shims & Child Hook Logs (`apps/server/src/routes/data.ts`, `wizards/executor.ts`, `actions/executor.ts`, `workflows/executor.ts`, `chatter/service.ts`, `scripting/dispatcher.ts`):** Wired `secretsService`/`httpFetchTransport`/`trigger: "action"` and secret scrubbing in `WizardExecutor.submitWizard`; exposed `changedField: input.field` in `runFieldChange`; passed effective `sdkVersion` and `platformVersion` and recorded `compatNotices` across `ActionExecutor`, `WorkflowExecutor`, `WizardExecutor`, and `ChatterService`; flushed child hook `budget.logs` on hookless parent fast-paths in `ScriptDispatcher`.
+  - **`typegen.ts` Signatures & Sandbox Hardening (`apps/server/src/scripting/typegen.ts`, `worker.ts`, `runner.ts`):** Fixed `db.*(app, model, ...)` signatures, `sort?: string`, and `abort(code, message, fieldErrors?)`; removed `__hostCall` from the script wrapper parameters so it remains private inside the SDK bootstrap closures; guarded `runner.ts` `writeResponse()` against calling `armHardTimer()` after `settled === true`.
+  - **Gate Tests & Registry (`scripts/verify-gate.mjs`, `apps/server/test/m30.scripting-packages-rebuild.gate.test.ts`, `m5a.scripting.gate.test.ts`):** Registered `D189`–`D196` (`1011/1011` scenarios); updated `T10` in `m5a.scripting.gate.test.ts` to exercise the SAB bridge via `db.get` now that `__hostCall` is private.
+- **Verified:**
+  - `pnpm format && pnpm format:check` (passed)
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`1011/1011` scenarios, `0` violations)
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file)
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`196` passed in `46` files)
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`740` passed in `98` files)
+- **Deferred:** None.

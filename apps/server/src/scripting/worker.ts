@@ -1179,7 +1179,24 @@ async function run(): Promise<void> {
         };
 
         OrmQueryBuilder.prototype.updateWhere = function(patch) {
-          var rows = this.select("id").all();
+          var MAX_BULK = 100;
+          var hasExplicitLimit = typeof this._state.limitVal === "number";
+          var effectiveLimit = hasExplicitLimit ? this._state.limitVal : MAX_BULK;
+          if (effectiveLimit > MAX_BULK) {
+            var errOver = new Error("updateWhere() exceeds maximum batch limit of " + MAX_BULK + " records");
+            errOver.code = "BULK_LIMIT_EXCEEDED";
+            throw errOver;
+          }
+          var probeBuilder = this.limit(effectiveLimit + 1).select("id");
+          var rows = probeBuilder.all();
+          if (rows.length > MAX_BULK) {
+            var errExceeded = new Error("updateWhere() matched more than " + MAX_BULK + " records; refine your filter or pass .limit(n <= " + MAX_BULK + ")");
+            errExceeded.code = "BULK_LIMIT_EXCEEDED";
+            throw errExceeded;
+          }
+          if (rows.length > effectiveLimit) {
+            rows = rows.slice(0, effectiveLimit);
+          }
           if (rows.length === 0) {
             return [];
           }
@@ -1262,8 +1279,8 @@ async function run(): Promise<void> {
     }
     const envObj = envCallRes.value;
 
-    // 7. Compile & invoke script wrapper function
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, env, __hostCall) { "use strict"; ${data.compiledJs}\n})`;
+    // 7. Compile & invoke script wrapper function (__hostCall stays private in SDK closures)
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, env) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -1302,7 +1319,6 @@ async function run(): Promise<void> {
       httpObj,
       settingsObj,
       envObj,
-      hostCallFn,
     ]);
 
     fnRes.value.dispose();

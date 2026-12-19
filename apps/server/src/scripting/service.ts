@@ -430,6 +430,126 @@ export class ScriptService {
         })
         .execute();
 
+      // When a library script changes, recompile all same-app scripts importing it inside the same trx
+      if (
+        (existing.trigger === "library" || nextTrigger === "library") &&
+        (input.sourceTs !== undefined || input.trigger !== undefined)
+      ) {
+        const libImportRe = /(?:from|import)\s+["']lib:([a-z_][a-z0-9_]*)["']/g;
+        const extractLibDeps = (src: string): string[] => {
+          const deps: string[] = [];
+          libImportRe.lastIndex = 0;
+          let m: RegExpExecArray | null;
+          while ((m = libImportRe.exec(src)) !== null) {
+            if (m[1]) deps.push(m[1]);
+          }
+          return deps;
+        };
+
+        const appScripts = await trx
+          .selectFrom("_sys_scripts")
+          .select([
+            "id",
+            "name",
+            "trigger",
+            "source_ts",
+            "compiled_js",
+            "sealed",
+            "enabled",
+            "revision",
+          ])
+          .where("app_id", "=", existing.app_id)
+          .where("id", "!=", id)
+          .execute();
+
+        const scriptsByName = new Map(appScripts.map((s) => [s.name, s]));
+        const reverseDeps = new Map<string, Set<string>>();
+        for (const s of appScripts) {
+          if (s.sealed) continue;
+          for (const depName of extractLibDeps(s.source_ts)) {
+            let set = reverseDeps.get(depName);
+            if (!set) {
+              set = new Set<string>();
+              reverseDeps.set(depName, set);
+            }
+            set.add(s.name);
+          }
+        }
+
+        // BFS to collect all transitive dependents of the updated library
+        const affectedNames = new Set<string>();
+        const queue: string[] = [existing.name];
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          if (!curr) continue;
+          const dependents = reverseDeps.get(curr);
+          if (!dependents) continue;
+          for (const dep of dependents) {
+            if (!affectedNames.has(dep)) {
+              affectedNames.add(dep);
+              queue.push(dep);
+            }
+          }
+        }
+
+        // Topologically order affected libraries before non-libraries
+        const orderedAffected: Array<(typeof appScripts)[number]> = [];
+        const visitedDep = new Set<string>();
+        const inStackDep = new Set<string>();
+        const visitDep = (name: string): void => {
+          if (visitedDep.has(name) || inStackDep.has(name)) return;
+          const sc = scriptsByName.get(name);
+          if (!sc || !affectedNames.has(name)) return;
+          inStackDep.add(name);
+          for (const d of extractLibDeps(sc.source_ts)) {
+            if (affectedNames.has(d)) visitDep(d);
+          }
+          inStackDep.delete(name);
+          visitedDep.add(name);
+          orderedAffected.push(sc);
+        };
+        for (const name of affectedNames) {
+          const sc = scriptsByName.get(name);
+          if (sc?.trigger === "library") visitDep(name);
+        }
+        for (const name of affectedNames) {
+          visitDep(name);
+        }
+
+        const resolveLibraryInTrx = async (
+          libName: string,
+        ): Promise<LibraryScriptSource | null> => {
+          const libRow = await trx
+            .selectFrom("_sys_scripts")
+            .select(["name", "source_ts"])
+            .where("app_id", "=", existing.app_id)
+            .where("name", "=", libName)
+            .where("trigger", "=", "library")
+            .where("enabled", "=", true)
+            .executeTakeFirst();
+          return libRow ? { name: libRow.name, sourceTs: libRow.source_ts } : null;
+        };
+
+        for (const dep of orderedAffected) {
+          const recompiled = await compileScriptSource(dep.source_ts, {
+            trigger: dep.trigger,
+            selfLibraryName: dep.name,
+            resolveLibrary: resolveLibraryInTrx,
+          });
+          if (recompiled !== dep.compiled_js) {
+            await trx
+              .updateTable("_sys_scripts")
+              .set({
+                compiled_js: recompiled,
+                updated_by: actorId,
+                updated_at: new Date(),
+              })
+              .where("id", "=", dep.id)
+              .execute();
+          }
+        }
+      }
+
       return row;
     });
 

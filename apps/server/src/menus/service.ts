@@ -8,6 +8,7 @@ import {
 } from "@erp/shared";
 import { z } from "zod";
 import type { DbClient } from "../db/client.js";
+import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { MenuError } from "./errors.js";
 
 const RawReplaceBodySchema = z.object({
@@ -137,6 +138,17 @@ export class MenuService {
 
     if (!app) {
       throw new MenuError("APP_NOT_FOUND", `App "${appId}" not found`, 404);
+    }
+
+    const lockedMenu = await this.db
+      .selectFrom("_sys_app_menus")
+      .select(["id"])
+      .where("app_id", "=", appId)
+      .where("package_managed", "=", true)
+      .limit(1)
+      .executeTakeFirst();
+    if (lockedMenu) {
+      assertPackageItemUnlocked(true, "menu");
     }
 
     // Validate modelIds belong to this app

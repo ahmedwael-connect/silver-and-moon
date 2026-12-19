@@ -233,13 +233,30 @@ export async function verifyModel(
 
   const liveConstraints = new Map(constraintsRes.rows.map((c) => [c.conname, c]));
 
-  const indexesRes = await sql<{ indexname: string }>`
-    SELECT indexname
-    FROM pg_indexes
-    WHERE schemaname = ${model.physicalSchema}
-      AND tablename = ${model.physicalTable}
+  const indexesRes = await sql<{
+    indexname: string;
+    indisunique: boolean;
+    col_names: string[];
+  }>`
+    SELECT
+      i.relname::text AS indexname,
+      ix.indisunique,
+      COALESCE(
+        array_agg(a.attname::text ORDER BY u.ord) FILTER (WHERE a.attname IS NOT NULL),
+        ARRAY[]::text[]
+      ) AS col_names
+    FROM pg_index ix
+    JOIN pg_class t ON t.oid = ix.indrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+    JOIN pg_class i ON i.oid = ix.indexrelid
+    LEFT JOIN LATERAL unnest(ix.indkey::int2[]) WITH ORDINALITY AS u(attnum, ord) ON true
+    LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = u.attnum
+    WHERE n.nspname = ${model.physicalSchema}
+      AND t.relname = ${model.physicalTable}
+    GROUP BY i.relname, ix.indisunique
   `.execute(db);
 
+  const liveIndexDetails = new Map(indexesRes.rows.map((i) => [i.indexname, i]));
   const liveIndexes = new Set(indexesRes.rows.map((i) => i.indexname));
 
   if (model.scope === "company") {
@@ -553,20 +570,37 @@ export async function verifyModel(
     }
   }
 
-  // Check user-defined indexes in _sys_indexes
+  // Check user-defined indexes in _sys_indexes (existence, uniqueness, and exact column bindings)
   const userIndexes = await db
     .selectFrom("_sys_indexes")
-    .select(["name", "physical_name", "is_unique"])
+    .select(["name", "physical_name", "field_ids", "is_unique"])
     .where("model_id", "=", model.id)
     .execute();
   for (const idx of userIndexes) {
-    if (!liveIndexes.has(idx.physical_name)) {
+    const liveIdx = liveIndexDetails.get(idx.physical_name);
+    const expectedCols = [
+      ...(model.scope === "company" ? ["company_id"] : []),
+      ...(idx.field_ids ?? []).map((fid) => physicalColumnName(fid)),
+    ];
+    if (!liveIdx) {
       discrepancies.push({
         kind: "missing_user_index",
         target: `${idx.name} (${idx.physical_name})`,
-        expected: idx.is_unique ? "UNIQUE INDEX" : "INDEX",
+        expected: `${idx.is_unique ? "UNIQUE INDEX" : "INDEX"} (${expectedCols.join(", ")})`,
         actual: "missing",
       });
+    } else {
+      const colsMatch =
+        liveIdx.col_names.length === expectedCols.length &&
+        expectedCols.every((c, i) => liveIdx.col_names[i] === c);
+      if (liveIdx.indisunique !== idx.is_unique || !colsMatch) {
+        discrepancies.push({
+          kind: "missing_user_index",
+          target: `${idx.name} (${idx.physical_name})`,
+          expected: `${idx.is_unique ? "UNIQUE INDEX" : "INDEX"} (${expectedCols.join(", ")})`,
+          actual: `${liveIdx.indisunique ? "UNIQUE INDEX" : "INDEX"} (${liveIdx.col_names.join(", ")})`,
+        });
+      }
     }
   }
 

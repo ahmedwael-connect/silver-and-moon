@@ -103,10 +103,16 @@ function extractDepends(pkg: SmappPackage): string[] {
 function parseFolderScriptMetadata(
   fileName: string,
   source: string,
-): { name: string; trigger: SmappScript["trigger"]; modelApiName: string | null } {
+): {
+  name: string;
+  trigger: SmappScript["trigger"];
+  modelApiName: string | null;
+  watchFields: string[] | null;
+} {
   const baseName = fileName.replace(/\.ts$/, "");
   const triggerMatch = /^\/\/\s*@trigger\s+([a-z_]+)/m.exec(source);
   const modelMatch = /^\/\/\s*@model\s+([a-z_][a-z0-9_]*)/m.exec(source);
+  const watchMatch = /^\/\/\s*@watchFields\s+(.+)$/m.exec(source);
 
   let trigger: SmappScript["trigger"] = baseName.startsWith("lib_") ? "library" : "action";
   if (triggerMatch?.[1]) {
@@ -124,7 +130,18 @@ function parseFolderScriptMetadata(
     }
   }
 
-  return { name: baseName, trigger, modelApiName };
+  let watchFields: string[] | null = null;
+  if (watchMatch?.[1]) {
+    const parsed = watchMatch[1]
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && ApiNameSchema.safeParse(s).success);
+    if (parsed.length > 0) {
+      watchFields = parsed;
+    }
+  }
+
+  return { name: baseName, trigger, modelApiName, watchFields };
 }
 
 function normalizeFolderManifestToRawPackage(
@@ -156,6 +173,12 @@ function normalizeFolderManifestToRawPackage(
     ? obj.dependencies
     : dependsList.map((appApiName) => ({ appApiName, modelApiNames: [] }));
 
+  const inlineScripts = Array.isArray(obj.scripts) ? (obj.scripts as SmappScript[]) : [];
+  const scriptByName = new Map<string, SmappScript>(inlineScripts.map((s) => [s.name, s]));
+  for (const fsScript of folderScripts) {
+    scriptByName.set(fsScript.name, fsScript);
+  }
+
   return {
     formatVersion: typeof obj.formatVersion === "number" ? obj.formatVersion : 2,
     manifest: {
@@ -177,12 +200,14 @@ function normalizeFolderManifestToRawPackage(
     models: Array.isArray(obj.models) ? obj.models : [],
     rules: Array.isArray(obj.rules) ? obj.rules : [],
     actions: Array.isArray(obj.actions) ? obj.actions : [],
-    scripts: folderScripts,
+    scripts: [...scriptByName.values()],
     sequences: Array.isArray(obj.sequences) ? obj.sequences : [],
     wizards: Array.isArray(obj.wizards) ? obj.wizards : [],
     workflows: Array.isArray(obj.workflows) ? obj.workflows : [],
     printTemplates: Array.isArray(obj.printTemplates) ? obj.printTemplates : [],
     dashboards: Array.isArray(obj.dashboards) ? obj.dashboards : [],
+    schedules: Array.isArray(obj.schedules) ? obj.schedules : [],
+    ...(Array.isArray(obj.permissions) ? { permissions: obj.permissions } : {}),
     menus: Array.isArray(obj.menus) ? obj.menus : [],
     settingDefinitions: Array.isArray(obj.settingDefinitions) ? obj.settingDefinitions : [],
     activityTypes: Array.isArray(obj.activityTypes) ? obj.activityTypes : [],
@@ -398,6 +423,7 @@ export function scanGallerySources(options?: GalleryScannerOptions): GalleryScan
                   label: meta.name,
                   modelApiName: meta.modelApiName,
                   trigger: meta.trigger,
+                  ...(meta.watchFields ? { watchFields: meta.watchFields } : {}),
                   sourceTs: scriptSource,
                   enabled: true,
                 });

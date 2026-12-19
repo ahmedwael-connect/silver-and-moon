@@ -131,6 +131,79 @@ export async function checkDuplicateValues(
   };
 }
 
+export async function checkDuplicateCastValues(
+  db: DbExecutor,
+  ref: TableRef,
+  columnName: string,
+  castExpr: RawBuilder<unknown>,
+  isCompanyScoped: boolean = false,
+): Promise<PreflightResult> {
+  const table = qualifiedTable(ref);
+  const col = sql.id(columnName);
+
+  const countRes = isCompanyScoped
+    ? await sql<{ count: string }>`
+        SELECT COALESCE(sum(dup_count), 0)::text AS count
+        FROM (
+          SELECT count(*) AS dup_count
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY company_id, (${castExpr})
+          HAVING count(*) > 1
+        ) sub
+      `.execute(db)
+    : await sql<{ count: string }>`
+        SELECT COALESCE(sum(dup_count), 0)::text AS count
+        FROM (
+          SELECT count(*) AS dup_count
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY (${castExpr})
+          HAVING count(*) > 1
+        ) sub
+      `.execute(db);
+
+  const affectedRows = Number(countRes.rows[0]?.count ?? "0");
+  if (affectedRows === 0) {
+    return { check: "duplicate_values", passed: true, affectedRows: 0, sampleRecordIds: [] };
+  }
+
+  const sampleRes = isCompanyScoped
+    ? await sql<{ id: string }>`
+        SELECT t.id::text AS id
+        FROM ${table} t
+        WHERE (t.company_id, (${castExpr})) IN (
+          SELECT company_id, (${castExpr})
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY company_id, (${castExpr})
+          HAVING count(*) > 1
+        )
+        ORDER BY t.created_at ASC, t.id ASC
+        LIMIT 5
+      `.execute(db)
+    : await sql<{ id: string }>`
+        SELECT t.id::text AS id
+        FROM ${table} t
+        WHERE (${castExpr}) IN (
+          SELECT (${castExpr})
+          FROM ${table}
+          WHERE ${col} IS NOT NULL
+          GROUP BY (${castExpr})
+          HAVING count(*) > 1
+        )
+        ORDER BY t.created_at ASC, t.id ASC
+        LIMIT 5
+      `.execute(db);
+
+  return {
+    check: "duplicate_values",
+    passed: false,
+    affectedRows,
+    sampleRecordIds: sampleRes.rows.map((r) => r.id),
+  };
+}
+
 export async function checkNonNullRows(
   db: DbExecutor,
   ref: TableRef,

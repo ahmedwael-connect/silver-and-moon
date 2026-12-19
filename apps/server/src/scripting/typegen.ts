@@ -138,7 +138,6 @@ export function generateScriptTypeDefinitions(
     "  message: string;",
     "}",
     "",
-    "declare function abort(message: string, fieldErrors?: ScriptFieldErrorInput[]): never;",
     "declare function abort(code: string, message: string, fieldErrors?: ScriptFieldErrorInput[]): never;",
     "",
     "declare const ui: {",
@@ -272,7 +271,7 @@ export function generateScriptTypeDefinitions(
   lines.push("");
   lines.push("interface DbQueryOptions {");
   lines.push("  filter?: Record<string, unknown>;");
-  lines.push("  sort?: Array<{ field: string; dir: 'asc' | 'desc' }>;");
+  lines.push("  sort?: string;");
   lines.push("  limit?: number;");
   lines.push("  offset?: number;");
   lines.push("  fields?: string[];");
@@ -285,20 +284,20 @@ export function generateScriptTypeDefinitions(
   lines.push("}");
   lines.push("");
   lines.push("declare const db: {");
-  lines.push("  get<K extends ScriptModelKey>(model: K, id: string): ScriptModelRecord<K> | null;");
+  lines.push("  get(app: string, model: string, id: string): Record<string, unknown> | null;");
   lines.push(
-    "  getMany<K extends ScriptModelKey>(model: K, ids: string[]): ScriptModelRecord<K>[];",
+    "  getMany(app: string, model: string, ids: string[]): Array<Record<string, unknown>>;",
   );
   lines.push(
-    "  query<K extends ScriptModelKey>(model: K, options?: DbQueryOptions): DbQueryResult<ScriptModelRecord<K>>;",
+    "  query(app: string, model: string, options?: DbQueryOptions): DbQueryResult<Record<string, unknown>>;",
   );
   lines.push(
-    "  create<K extends ScriptModelKey>(model: K, data: Partial<ScriptModelRecord<K>>): ScriptModelRecord<K>;",
+    "  create(app: string, model: string, data: Record<string, unknown>): Record<string, unknown>;",
   );
   lines.push(
-    "  update<K extends ScriptModelKey>(model: K, id: string, data: Partial<ScriptModelRecord<K>>): ScriptModelRecord<K>;",
+    "  update(app: string, model: string, id: string, data: Record<string, unknown>): Record<string, unknown>;",
   );
-  lines.push("  delete(model: ScriptModelKey, id: string): void;");
+  lines.push("  delete(app: string, model: string, id: string): void;");
   lines.push("  count(app: string, model: string, filter?: Record<string, unknown>): number;");
   lines.push(
     "  aggregate(app: string, model: string, options: Record<string, unknown>): { rows: Array<Record<string, unknown>>; totalGroups: number };",
