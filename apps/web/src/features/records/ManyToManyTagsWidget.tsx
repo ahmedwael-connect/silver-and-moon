@@ -9,16 +9,23 @@ import { cn } from "@/lib/utils";
 import { getRecordDisplayLabel } from "./display-field";
 import { getDynamicDomainFromField, getStaticDomainFromField } from "./dynamic-overrides";
 import type { FieldWidgetProps } from "./field-widgets";
+import { shortenId } from "./format";
 import type { ManyToManyChipItem } from "./relations-helpers";
 
-function parseItemsFromValue(value: string): ManyToManyChipItem[] {
+function parseItemsFromValue(value: string): Array<ManyToManyChipItem & { unresolved?: boolean }> {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value) as unknown;
     if (!Array.isArray(parsed)) return [];
-    const items: ManyToManyChipItem[] = [];
+    const items: Array<ManyToManyChipItem & { unresolved?: boolean }> = [];
     for (const item of parsed) {
-      if (
+      if (typeof item === "string" && item.trim().length > 0) {
+        items.push({
+          id: item,
+          label: shortenId(item),
+          unresolved: true,
+        });
+      } else if (
         typeof item === "object" &&
         item !== null &&
         "id" in item &&
@@ -70,8 +77,12 @@ export function ManyToManyTagsWidget({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const selectedItems = useMemo(() => parseItemsFromValue(value), [value]);
-  const selectedIds = useMemo(() => new Set(selectedItems.map((i) => i.id)), [selectedItems]);
+  const rawSelectedItems = useMemo(() => parseItemsFromValue(value), [value]);
+  const hasUnresolvedIds = useMemo(
+    () => rawSelectedItems.some((item) => item.unresolved),
+    [rawSelectedItems],
+  );
+  const selectedIds = useMemo(() => new Set(rawSelectedItems.map((i) => i.id)), [rawSelectedItems]);
 
   const listQuery = useQuery({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
@@ -111,9 +122,26 @@ export function ManyToManyTagsWidget({
         signal,
       );
     },
-    enabled: canQuery && dropdownOpen,
+    enabled: canQuery && (dropdownOpen || hasUnresolvedIds),
     staleTime: 15_000,
   });
+
+  const resolvedLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const rec of listQuery.data?.data ?? []) {
+      map.set(rec.id, getRecordDisplayLabel(rec, targetModel));
+    }
+    return map;
+  }, [listQuery.data, targetModel]);
+
+  const selectedItems = useMemo<ManyToManyChipItem[]>(
+    () =>
+      rawSelectedItems.map((item) => ({
+        id: item.id,
+        label: item.unresolved ? (resolvedLabelMap.get(item.id) ?? item.label) : item.label,
+      })),
+    [rawSelectedItems, resolvedLabelMap],
+  );
 
   const availableOptions = useMemo(() => {
     const recs = listQuery.data?.data ?? [];

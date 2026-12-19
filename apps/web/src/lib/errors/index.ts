@@ -72,6 +72,9 @@ export function getErrorMessage(t: TFunction, error: unknown): string {
     if (error.status === 429 && error.retryAfter !== undefined) {
       return t("errors.TOO_MANY_ATTEMPTS_RETRY", { seconds: error.retryAfter });
     }
+    if (error.code === "SCRIPT_ABORTED" && error.message.trim().length > 0) {
+      return error.message;
+    }
     const key = ERROR_MESSAGE_KEYS[error.code as ErrorCode];
     if (key) {
       return t(key);

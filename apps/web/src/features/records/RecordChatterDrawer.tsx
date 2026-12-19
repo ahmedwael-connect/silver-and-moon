@@ -57,6 +57,7 @@ export interface RecordChatterDrawerProps {
   canUpdate: boolean;
   isArchived: boolean;
   isLocked: boolean;
+  onBeforeCompleteActivity?: (proceed: () => void) => boolean;
   onRecordRefresh?: () => void | Promise<void>;
 }
 
@@ -80,6 +81,7 @@ export function RecordChatterDrawer({
   canUpdate,
   isArchived,
   isLocked,
+  onBeforeCompleteActivity,
   onRecordRefresh,
 }: RecordChatterDrawerProps): ReactElement {
   const { t } = useTranslation();
@@ -466,7 +468,22 @@ export function RecordChatterDrawer({
                 </form>
 
                 <div data-testid="record-history-list" className="space-y-3">
-                  {timelineItems.length === 0 ? (
+                  {timelineQuery.isLoading ? (
+                    <p
+                      data-testid="chatter-timeline-loading"
+                      className="text-center text-xs text-muted-foreground"
+                    >
+                      {t("common.loading")}
+                    </p>
+                  ) : timelineQuery.isError ? (
+                    <p
+                      role="alert"
+                      data-testid="chatter-timeline-error"
+                      className="text-center text-xs text-destructive"
+                    >
+                      {t("chatter.timelineError")}
+                    </p>
+                  ) : timelineItems.length === 0 ? (
                     <p className="text-center text-xs text-muted-foreground">
                       {t("chatter.emptyTimeline")}
                     </p>
@@ -566,6 +583,7 @@ export function RecordChatterDrawer({
                         id="act-type-select"
                         data-testid="activity-type-select"
                         value={selectedTypeId}
+                        disabled={activityTypes.length === 0}
                         onChange={(e) => {
                           const nextId = e.target.value;
                           setSelectedTypeId(nextId);
@@ -574,7 +592,7 @@ export function RecordChatterDrawer({
                             setActDueDate(addUtcDays(found.defaultDueDays));
                           }
                         }}
-                        className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+                        className="flex h-8 w-full rounded-md border border-input bg-background px-2 text-xs disabled:opacity-50"
                       >
                         {activityTypes.map((at) => (
                           <option key={at.id} value={at.id}>
@@ -582,6 +600,15 @@ export function RecordChatterDrawer({
                           </option>
                         ))}
                       </select>
+                      {activityTypes.length === 0 && (
+                        <p
+                          role="status"
+                          data-testid="activity-no-types-hint"
+                          className="text-[11px] text-amber-600 dark:text-amber-400"
+                        >
+                          {t("chatter.noActivityTypesHint")}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1">
@@ -659,7 +686,9 @@ export function RecordChatterDrawer({
                         type="submit"
                         size="sm"
                         data-testid="activity-submit-btn"
-                        disabled={!actSummary.trim() || createActivityMutation.isPending}
+                        disabled={
+                          !selectedTypeId || !actSummary.trim() || createActivityMutation.isPending
+                        }
                       >
                         {t("common.save")}
                       </Button>
@@ -668,7 +697,22 @@ export function RecordChatterDrawer({
                 )}
 
                 <div className="space-y-2">
-                  {activities.length === 0 ? (
+                  {activitiesQuery.isLoading ? (
+                    <p
+                      data-testid="chatter-activities-loading"
+                      className="text-center text-xs text-muted-foreground"
+                    >
+                      {t("common.loading")}
+                    </p>
+                  ) : activitiesQuery.isError ? (
+                    <p
+                      role="alert"
+                      data-testid="chatter-activities-error"
+                      className="text-center text-xs text-destructive"
+                    >
+                      {t("chatter.activitiesError")}
+                    </p>
+                  ) : activities.length === 0 ? (
                     <p className="text-center text-xs text-muted-foreground">
                       {t("chatter.emptyActivities")}
                     </p>
@@ -759,12 +803,21 @@ export function RecordChatterDrawer({
                                 size="sm"
                                 data-testid={`activity-confirm-done-btn-${act.id}`}
                                 disabled={completeMutation.isPending}
-                                onClick={() =>
-                                  completeMutation.mutate({
-                                    activityId: act.id,
-                                    feedback: feedbackText,
-                                  })
-                                }
+                                onClick={() => {
+                                  const proceed = (): void => {
+                                    completeMutation.mutate({
+                                      activityId: act.id,
+                                      feedback: feedbackText,
+                                    });
+                                  };
+                                  if (
+                                    onBeforeCompleteActivity &&
+                                    !onBeforeCompleteActivity(proceed)
+                                  ) {
+                                    return;
+                                  }
+                                  proceed();
+                                }}
                               >
                                 {t("chatter.markDone")}
                               </Button>

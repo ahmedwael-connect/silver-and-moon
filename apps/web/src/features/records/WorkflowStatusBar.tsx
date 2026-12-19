@@ -35,6 +35,7 @@ export interface WorkflowStatusBarProps {
   companyId: string | null;
   appApiName: string;
   isArchived?: boolean;
+  onBeforeTransition?: (proceed: () => void) => boolean;
   onTransitionSuccess: (updatedRecord: DataRecord) => void;
   onRefresh?: () => void | Promise<void>;
   onHighlightField?: (field: string, message?: string) => void;
@@ -74,6 +75,7 @@ export function WorkflowStatusBar({
   companyId,
   appApiName,
   isArchived = false,
+  onBeforeTransition,
   onTransitionSuccess,
   onRefresh,
   onHighlightField,
@@ -193,7 +195,15 @@ export function WorkflowStatusBar({
               variant={tr.variant}
               disabled={runningTransition !== null}
               data-testid={`workflow-transition-${tr.name}`}
-              onClick={() => void runTransition(tr)}
+              onClick={() => {
+                const start = (): void => {
+                  void runTransition(tr);
+                };
+                if (onBeforeTransition && !onBeforeTransition(start)) {
+                  return;
+                }
+                start();
+              }}
             >
               {tr.label}
             </Button>

@@ -66,10 +66,10 @@ export function LoginPage(): ReactElement {
   }, [requestedDb]);
 
   useEffect(() => {
-    if (user) {
+    if (user && !requestedDb) {
       navigate(safeReturnTo, { replace: true });
     }
-  }, [user, navigate, safeReturnTo]);
+  }, [user, requestedDb, navigate, safeReturnTo]);
 
   const {
     register,

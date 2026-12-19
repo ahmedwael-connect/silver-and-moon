@@ -423,6 +423,27 @@ export function BuilderModelDetailPage(): ReactElement {
     if (saved.onDelete !== originalDraft.onDelete) {
       patch.onDelete = saved.onDelete;
     }
+    if ((saved.inverseFieldId ?? "") !== (originalDraft.inverseFieldId ?? "")) {
+      patch.inverseFieldId = saved.inverseFieldId ?? "";
+    }
+    if (JSON.stringify(saved.columns ?? []) !== JSON.stringify(originalDraft.columns ?? [])) {
+      patch.columns = saved.columns;
+    }
+    if (JSON.stringify(saved.sumColumns ?? []) !== JSON.stringify(originalDraft.sumColumns ?? [])) {
+      patch.sumColumns = saved.sumColumns;
+    }
+    if (JSON.stringify(saved.domain ?? null) !== JSON.stringify(originalDraft.domain ?? null)) {
+      patch.domain = saved.domain ?? null;
+    }
+    if ((saved.allowLinkExisting ?? true) !== (originalDraft.allowLinkExisting ?? true)) {
+      patch.allowLinkExisting = saved.allowLinkExisting;
+    }
+    if ((saved.allowCreateNew ?? true) !== (originalDraft.allowCreateNew ?? true)) {
+      patch.allowCreateNew = saved.allowCreateNew;
+    }
+    if ((saved.allowReassign ?? false) !== (originalDraft.allowReassign ?? false)) {
+      patch.allowReassign = saved.allowReassign;
+    }
     if ((saved.defaultValue ?? null) !== (originalDraft.defaultValue ?? null)) {
       patch.defaultValue = saved.defaultValue ?? null;
     }

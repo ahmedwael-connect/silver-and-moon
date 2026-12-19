@@ -75,7 +75,7 @@ function RelationFormPicker({
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
-  const [createdLabelOverride, setCreatedLabelOverride] = useState<{
+  const [selectedLabelOverride, setSelectedLabelOverride] = useState<{
     id: string;
     label: string;
   } | null>(null);
@@ -154,8 +154,8 @@ function RelationFormPicker({
   const matchedInList = records.find((r) => r.id === value);
   if (matchedInList) {
     selectedLabel = getRecordDisplayLabel(matchedInList, targetModel);
-  } else if (createdLabelOverride && createdLabelOverride.id === value) {
-    selectedLabel = createdLabelOverride.label;
+  } else if (selectedLabelOverride && selectedLabelOverride.id === value) {
+    selectedLabel = selectedLabelOverride.label;
   } else if (initialRecord && value) {
     const rawRel = initialRecord[field.apiName];
     if (
@@ -210,6 +210,7 @@ function RelationFormPicker({
             data-testid={`clear-relation-${field.apiName}`}
             onClick={() => {
               onChange("");
+              setSelectedLabelOverride(null);
               setSearchInput("");
               setDropdownOpen(false);
             }}
@@ -227,7 +228,22 @@ function RelationFormPicker({
           data-testid={`relation-listbox-${field.apiName}`}
           className="absolute z-20 max-h-56 w-full overflow-y-auto rounded-md border border-border bg-card p-1 shadow-md"
         >
-          {records.length === 0 ? (
+          {pickerQuery.isLoading ? (
+            <li
+              data-testid={`relation-loading-${field.apiName}`}
+              className="px-2 py-1.5 text-xs text-muted-foreground"
+            >
+              {t("common.loading")}
+            </li>
+          ) : pickerQuery.isError ? (
+            <li
+              role="alert"
+              data-testid={`relation-error-${field.apiName}`}
+              className="px-2 py-1.5 text-xs text-destructive"
+            >
+              {t("errors.UNKNOWN")}
+            </li>
+          ) : records.length === 0 ? (
             <li className="px-2 py-1.5 text-xs text-muted-foreground">
               {t("list.relationNoResults")}
             </li>
@@ -242,6 +258,7 @@ function RelationFormPicker({
                     data-testid={`relation-option-${rec.id}`}
                     onMouseDown={(e) => {
                       e.preventDefault();
+                      setSelectedLabelOverride({ id: rec.id, label });
                       onChange(rec.id);
                       setSearchInput("");
                       setDropdownOpen(false);
@@ -289,7 +306,7 @@ function RelationFormPicker({
           prefillText={searchInput}
           onCreated={(created) => {
             const label = getRecordDisplayLabel(created, targetModel);
-            setCreatedLabelOverride({ id: created.id, label });
+            setSelectedLabelOverride({ id: created.id, label });
             onChange(created.id);
             setSearchInput("");
             onBlur();

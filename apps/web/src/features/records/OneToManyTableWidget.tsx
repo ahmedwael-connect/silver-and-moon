@@ -7,13 +7,14 @@ import {
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ListPlus, Plus, Trash2, Unlink } from "lucide-react";
-import { type ReactElement, useMemo, useRef, useState } from "react";
+import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fetchRecordList } from "@/lib/api/data";
+import { fetchRelationOptions } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
+import { localInputToUtcIso, utcIsoToLocalInput } from "./datetime";
 import { getRecordDisplayLabel } from "./display-field";
-import { getDynamicDomainFromField } from "./dynamic-overrides";
+import { getDynamicDomainFromField, getStaticDomainFromField } from "./dynamic-overrides";
 import type { FieldWidgetProps } from "./field-widgets";
 import { RelationPickerModal } from "./RelationPickerModal";
 import {
@@ -76,6 +77,8 @@ function toRowState(
 
 function InlineManyToOneSelect({
   col,
+  childApp,
+  childModel,
   value,
   initialLabel,
   disabled,
@@ -85,8 +88,13 @@ function InlineManyToOneSelect({
   onChange,
   testId,
   placeholder,
+  loadingLabel,
+  noResultsLabel,
+  errorLabel,
 }: {
   col: CatalogField;
+  childApp: string;
+  childModel: string;
   value: string;
   initialLabel?: string;
   disabled: boolean;
@@ -96,25 +104,56 @@ function InlineManyToOneSelect({
   onChange: (nextVal: string) => void;
   testId: string;
   placeholder: string;
+  loadingLabel: string;
+  noResultsLabel: string;
+  errorLabel: string;
 }): ReactElement {
   const relation = col.relation;
   const targetModel =
     relation && resolveTargetModel ? resolveTargetModel(relation.app, relation.model) : undefined;
-  const canQuery = Boolean(relation && relation.targetReadable);
+  const canQuery = Boolean(relation && relation.targetReadable) && !disabled;
+  const staticDomain = getStaticDomainFromField(col);
+  const dynamicDomain = getDynamicDomainFromField(col) ?? staticDomain;
+
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedLabelOverride, setSelectedLabelOverride] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 200);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   const listQuery = useQuery({
     queryKey: queryKeys.data.list(companyCode, relation?.app ?? "", relation?.model ?? "", {
-      o2mCellPicker: col.apiName,
+      o2mCellPicker: `${childApp}.${childModel}.${col.apiName}`,
+      q: debouncedSearch,
+      ...(staticDomain ? { staticDomain } : {}),
+      ...(dynamicDomain ? { dynamicDomain } : {}),
     }),
-    queryFn: () =>
-      fetchRecordList({
-        companyId,
-        app: relation?.app ?? "",
-        model: relation?.model ?? "",
-        limit: 50,
-        offset: 0,
-      }),
-    enabled: canQuery,
+    queryFn: async ({ signal }) => {
+      const res = await fetchRelationOptions(
+        {
+          companyId,
+          app: childApp,
+          model: childModel,
+          fieldApiName: col.apiName,
+          body: {
+            ...(debouncedSearch.length > 0 ? { q: debouncedSearch } : {}),
+            limit: 50,
+            offset: 0,
+            ...(dynamicDomain !== null ? { dynamicDomain } : {}),
+          },
+        },
+        signal,
+      );
+      return { data: res.items.map((item) => item.record) };
+    },
+    enabled: canQuery && dropdownOpen,
     staleTime: 30_000,
   });
 
@@ -126,25 +165,79 @@ function InlineManyToOneSelect({
     }));
   }, [listQuery.data, targetModel]);
 
-  const hasCurrentOption = value === "" || options.some((o) => o.id === value);
+  const matchedOption = options.find((o) => o.id === value);
+  const selectedLabel =
+    matchedOption?.label ??
+    (selectedLabelOverride && selectedLabelOverride.id === value
+      ? selectedLabelOverride.label
+      : initialLabel || value);
 
   return (
-    <select
-      aria-label={col.label}
-      data-testid={testId}
-      value={value}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-      className="flex h-8 w-full min-w-32 rounded-md border border-input bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <option value="">{placeholder}</option>
-      {!hasCurrentOption && value !== "" && <option value={value}>{initialLabel || value}</option>}
-      {options.map((opt) => (
-        <option key={opt.id} value={opt.id}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
+    <div className="relative min-w-32">
+      <Input
+        type="text"
+        role="combobox"
+        aria-expanded={dropdownOpen}
+        aria-label={col.label}
+        data-testid={testId}
+        value={dropdownOpen ? searchInput : selectedLabel}
+        placeholder={placeholder}
+        disabled={disabled}
+        onFocus={() => {
+          if (!disabled) {
+            setDropdownOpen(true);
+          }
+        }}
+        onChange={(e) => {
+          setSearchInput(e.target.value);
+          setDropdownOpen(true);
+        }}
+        onBlur={() => {
+          window.setTimeout(() => setDropdownOpen(false), 150);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            setDropdownOpen(false);
+          }
+        }}
+        className="h-8 w-full min-w-32 text-sm"
+      />
+      {dropdownOpen && !disabled && (
+        <ul
+          role="listbox"
+          aria-label={col.label}
+          className="absolute z-30 mt-1 max-h-48 w-full min-w-44 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md"
+        >
+          {listQuery.isLoading ? (
+            <li className="px-2 py-1.5 text-xs text-muted-foreground">{loadingLabel}</li>
+          ) : listQuery.isError ? (
+            <li role="alert" className="px-2 py-1.5 text-xs text-destructive">
+              {errorLabel}
+            </li>
+          ) : options.length === 0 ? (
+            <li className="px-2 py-1.5 text-xs text-muted-foreground">{noResultsLabel}</li>
+          ) : (
+            options.map((opt) => (
+              <li key={opt.id} role="option" aria-selected={opt.id === value}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setSelectedLabelOverride(opt);
+                    onChange(opt.id);
+                    setSearchInput("");
+                    setDropdownOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded px-2 py-1.5 text-start text-xs hover:bg-accent"
+                >
+                  <span className="truncate">{opt.label}</span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -372,6 +465,8 @@ export function OneToManyTableWidget({
                         ) : col.type === "many_to_one" ? (
                           <InlineManyToOneSelect
                             col={col}
+                            childApp={relation.app}
+                            childModel={relation.model}
                             value={strVal}
                             initialLabel={row.labels?.[col.apiName]}
                             disabled={disabled}
@@ -381,6 +476,32 @@ export function OneToManyTableWidget({
                             onChange={(next) => handleCellChange(row.localKey, col, next)}
                             testId={cellTestId}
                             placeholder={t("form.relationPlaceholder")}
+                            loadingLabel={t("common.loading")}
+                            noResultsLabel={t("list.relationNoResults")}
+                            errorLabel={t("errors.UNKNOWN")}
+                          />
+                        ) : col.type === "datetime" ? (
+                          <Input
+                            type="datetime-local"
+                            aria-label={col.label}
+                            data-testid={cellTestId}
+                            value={strVal ? utcIsoToLocalInput(strVal) : ""}
+                            disabled={disabled}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              if (!raw) {
+                                handleCellChange(row.localKey, col, "");
+                                return;
+                              }
+                              const converted = localInputToUtcIso(raw);
+                              handleCellChange(
+                                row.localKey,
+                                col,
+                                converted.ok ? converted.value : raw,
+                              );
+                            }}
+                            onBlur={onBlur}
+                            className="h-8 min-w-44 text-sm"
                           />
                         ) : (
                           <Input

@@ -131,7 +131,7 @@ export function RecordListPage(): ReactElement {
 
   return (
     <RecordListView
-      key={`${user?.id ?? "anon"}:${appApiName}.${modelApiName}`}
+      key={`${user?.id ?? "anon"}:${company.code}:${appApiName}.${modelApiName}`}
       userId={user?.id ?? "anon"}
       userRoles={user?.roles ?? []}
       companyCode={company.code}

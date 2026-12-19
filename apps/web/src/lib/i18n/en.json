@@ -269,6 +269,12 @@
       "title": "Unsaved changes",
       "description": "You have unsaved changes. Are you sure you want to leave this page?"
     },
+    "unsavedActionDialog": {
+      "title": "Unsaved changes",
+      "description": "You have unsaved edits on this form. Continuing will reload the record. Save your changes first or discard them to continue.",
+      "saveFirst": "Save changes first",
+      "discardAndContinue": "Discard & Continue"
+    },
     "systemPanel": {
       "title": "System information",
       "id": "Record ID",
@@ -1253,6 +1259,8 @@
         "installOrder": "Execution order",
         "confirm": "Confirm & Apply",
         "installing": "Applying...",
+        "destructiveWarning": "This plan includes destructive schema changes that may permanently remove data.",
+        "confirmDestructive": "I understand these changes are destructive and may cause data loss.",
         "stepAction": {
           "install": "Install",
           "upgrade": "Upgrade",
@@ -2636,6 +2644,9 @@
     },
     "unassigned": "Unassigned",
     "emptyActivities": "No activities scheduled yet.",
+    "noActivityTypesHint": "No activity types are configured for this model yet.",
+    "timelineError": "Failed to load activity log.",
+    "activitiesError": "Failed to load activities.",
     "dueOn": "Due {{date}}",
     "markDone": "Mark done",
     "doneFeedbackPlaceholder": "Completion feedback (optional)...",

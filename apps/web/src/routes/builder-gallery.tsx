@@ -66,8 +66,10 @@ export function BuilderGalleryPage(): ReactElement {
   const [planTarget, setPlanTarget] = useState<GalleryAppCardDto | null>(null);
   const [planResult, setPlanResult] = useState<GalleryPlanResponseDto | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
+  const [confirmDestructive, setConfirmDestructive] = useState(false);
   const [uninstallTarget, setUninstallTarget] = useState<GalleryAppCardDto | null>(null);
   const [uninstallMode, setUninstallMode] = useState<GalleryUninstallMode>("safe");
+  const [uninstallError, setUninstallError] = useState<string | null>(null);
   const [purgeConfirmText, setPurgeConfirmText] = useState("");
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -110,11 +112,12 @@ export function BuilderGalleryPage(): ReactElement {
   });
 
   const installMutation = useMutation({
-    mutationFn: (appApiName: string) =>
-      installGalleryApp(appApiName, { confirmDestructive: false }),
+    mutationFn: (vars: { appApiName: string; confirmDestructive: boolean }) =>
+      installGalleryApp(vars.appApiName, { confirmDestructive: vars.confirmDestructive }),
     onSuccess: async (data) => {
       setPlanTarget(null);
       setPlanResult(null);
+      setConfirmDestructive(false);
       setActionError(null);
       setActionFeedback(
         t("builder.gallery.installSuccess", { apps: data.installedApps.join(", ") }),
@@ -138,6 +141,7 @@ export function BuilderGalleryPage(): ReactElement {
     }) => uninstallGalleryApp(appApiName, { mode, confirmAppName }),
     onSuccess: async (data) => {
       setUninstallTarget(null);
+      setUninstallError(null);
       setPurgeConfirmText("");
       setActionError(null);
       setActionFeedback(
@@ -148,7 +152,7 @@ export function BuilderGalleryPage(): ReactElement {
       await invalidateAll();
     },
     onError: (err) => {
-      setActionError(err instanceof Error ? err.message : t("common.error"));
+      setUninstallError(err instanceof Error ? err.message : t("common.error"));
     },
   });
 
@@ -156,15 +160,23 @@ export function BuilderGalleryPage(): ReactElement {
     setPlanTarget(app);
     setPlanResult(null);
     setPlanError(null);
+    setConfirmDestructive(false);
     planMutation.mutate(app.apiName);
   };
 
   const openUninstallDialog = (app: GalleryAppCardDto, initialMode: GalleryUninstallMode): void => {
     setUninstallTarget(app);
     setUninstallMode(initialMode);
+    setUninstallError(null);
     setPurgeConfirmText("");
     setActionError(null);
   };
+
+  const hasDestructiveSteps = Boolean(
+    planResult?.steps.some((step) =>
+      step.packagePlan?.modelPlans.some((mp) => mp.highestClass === "destructive"),
+    ),
+  );
 
   const filteredApps = useMemo(() => {
     if (!galleryQuery.data) return [];
@@ -417,6 +429,7 @@ export function BuilderGalleryPage(): ReactElement {
             setPlanTarget(null);
             setPlanResult(null);
             setPlanError(null);
+            setConfirmDestructive(false);
           }
         }}
       >
@@ -469,6 +482,24 @@ export function BuilderGalleryPage(): ReactElement {
                   {planResult.blockers.join("; ")}
                 </div>
               )}
+
+              {hasDestructiveSteps && (
+                <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/10 p-3">
+                  <p className="text-xs font-medium text-destructive">
+                    {t("builder.gallery.planModal.destructiveWarning")}
+                  </p>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                    <input
+                      type="checkbox"
+                      data-testid="gallery-confirm-destructive-checkbox"
+                      checked={confirmDestructive}
+                      onChange={(e) => setConfirmDestructive(e.target.checked)}
+                      className="h-4 w-4 rounded border-input"
+                    />
+                    <span>{t("builder.gallery.planModal.confirmDestructive")}</span>
+                  </label>
+                </div>
+              )}
             </div>
           )}
 
@@ -483,11 +514,15 @@ export function BuilderGalleryPage(): ReactElement {
                 planMutation.isPending ||
                 installMutation.isPending ||
                 !planResult ||
-                planResult.blockers.length > 0
+                planResult.blockers.length > 0 ||
+                (hasDestructiveSteps && !confirmDestructive)
               }
               onClick={() => {
                 if (planTarget) {
-                  installMutation.mutate(planTarget.apiName);
+                  installMutation.mutate({
+                    appApiName: planTarget.apiName,
+                    confirmDestructive,
+                  });
                 }
               }}
             >
@@ -505,6 +540,7 @@ export function BuilderGalleryPage(): ReactElement {
         onOpenChange={(open) => {
           if (!open) {
             setUninstallTarget(null);
+            setUninstallError(null);
             setPurgeConfirmText("");
           }
         }}
@@ -516,6 +552,16 @@ export function BuilderGalleryPage(): ReactElement {
             </DialogTitle>
             <DialogDescription>{t("builder.gallery.uninstallModal.description")}</DialogDescription>
           </DialogHeader>
+
+          {uninstallError && (
+            <div
+              role="alert"
+              data-testid="gallery-uninstall-error"
+              className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              {uninstallError}
+            </div>
+          )}
 
           {uninstallTarget && (
             <div className="space-y-4">

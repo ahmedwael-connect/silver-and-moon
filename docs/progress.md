@@ -2646,3 +2646,28 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`190` passed in `45` files)
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`732` passed in `97` files)
 - **Deferred:** None.
+
+## M29 — Frontend ERP Stability, Forms, Relations & Builder Fixes — 2026-12-19
+
+- **Built:**
+  - **Builder Relation Config Persistence (`apps/web/src/routes/builder-model-detail.tsx`):** Added diff checks for all 7 relation config properties (`inverseFieldId`, `columns`, `sumColumns`, `domain`, `allowLinkExisting`, `allowCreateNew`, `allowReassign`) in `handleSaveFieldDialog`.
+  - **Dynamic Overrides & UI Rules Validation (`apps/web/src/features/records/form-schema.ts`, `apps/web/src/routes/record-form.tsx`):** Updated `buildFormSchema` to accept `dynamicOverrides` and `uiRuleState` (`hiddenFields`, optional `requiredFields`), skipping validation for hidden fields, enforcing dynamic `required: true`, and accepting dynamic `options`. Wired `formResolver` in `record-form.tsx` to evaluate `uiRuleState` against the validated values and read `dynamicOverridesRef.current`.
+  - **Database Switching & Cache Isolation (`apps/web/src/routes/login.tsx`, `apps/web/src/features/auth/AuthContext.tsx`):** Kept `/login?db=<name>` on the login form when already authenticated; cleared `queryClient` and `catalogEtagCache` on `login()` before setting `user`.
+  - **M2O Relation Picker Label Retention & States (`apps/web/src/features/records/field-widgets.tsx`):** Renamed/expanded label override to `selectedLabelOverride` on selection from search results and added loading and error states in the dropdown.
+  - **Company Switch Isolation (`apps/web/src/routes/record-list.tsx`):** Keyed `<RecordListView>` by `${user?.id ?? "anon"}:${company.code}:${appApiName}.${modelApiName}`.
+  - **Preserve Business `SCRIPT_ABORTED` Messages (`apps/web/src/lib/errors/index.ts`, `apps/web/src/features/actions/ActionBar.tsx`, `apps/web/src/routes/record-form.tsx`):** Returned non-empty `error.message` when `error.code === "SCRIPT_ABORTED"`, falling back to `t("errors.SCRIPT_ABORTED")` when empty; switched `ActionBar`, `onLoad`, and `fieldChange` error handlers to `getErrorMessage(t, err)`.
+  - **App Settings Dirty-Only Save & Accurate Reset Scope (`apps/web/src/routes/app-settings.tsx`):** Filtered `handleSaveAll` to submit only modified settings; passed `scope: s.resolvedScope` for per-row Reset.
+  - **O2M Inline Table Picker & `datetime` Cell (`apps/web/src/features/records/OneToManyTableWidget.tsx`):** Upgraded `InlineManyToOneSelect` to searchable combobox using `fetchRelationOptions` with domain and loading/error states; added `datetime-local` cell input with `utcIsoToLocalInput`/`localInputToUtcIso` conversion.
+  - **Unsaved Edits Guard (`apps/web/src/routes/record-form.tsx`, `apps/web/src/features/records/WorkflowStatusBar.tsx`, `apps/web/src/features/records/RecordChatterDrawer.tsx`):** Added `onBeforeTransition` and `onBeforeCompleteActivity` hooks + confirmation dialog (**"Save changes first"** / **"Discard & Continue"**) when `isDirty === true`.
+  - **Chatter Drawer Guards & States (`apps/web/src/features/records/RecordChatterDrawer.tsx`):** Disabled Schedule Activity Save when `!selectedTypeId`, added hint when no activity types exist, and rendered loading/error states for `timelineQuery` and `activitiesQuery`.
+  - **Builder Gallery Uninstall Error & Destructive Upgrade Confirm (`apps/web/src/routes/builder-gallery.tsx`):** Rendered uninstall errors inside the open Uninstall dialog and added a destructive-upgrade confirmation checkbox gating `confirmDestructive` when a plan has destructive model steps.
+  - **M2M Tags Widget UUID Array Support (`apps/web/src/features/records/ManyToManyTagsWidget.tsx`):** Accepted both `{ id, label }` objects and plain UUID strings, resolving labels via `fetchRelationOptions`/`fetchRecordList`.
+  - **i18n (`apps/web/src/lib/i18n/en.json`, `ar.json`):** Added matching EN/AR keys for unsaved action dialog, chatter hints/errors, and gallery destructive-upgrade confirmation (100% parity).
+  - **Gate Tests & Registry (`scripts/verify-gate.mjs`, `apps/web/src/test/m29.frontend-stability.gate.test.tsx`, `apps/web/e2e/m29.frontend-stability.spec.ts`):** Registered `V179`–`V184` and `M141`–`M142` (`1003/1003` scenarios).
+- **Verified:**
+  - `pnpm format && pnpm format:check` (passed)
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`1003/1003` scenarios, `0` violations; `server=732, shared=1, web-unit=196, web-e2e=273`)
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file)
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`196` passed in `46` files)
+  - `pnpm --filter web exec playwright test e2e/m29.frontend-stability.spec.ts --repeat-each=2 --workers=1` (`4` passed, 2x2 repeats)
+- **Deferred:** None.

@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { executeModelAction, executeRecordAction } from "@/lib/api/actions";
-import { ApiError } from "@/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 import { evaluateActionVisibility, executeUiEffects } from "./effect-runner";
 import { WizardModal } from "./WizardModal";
 
@@ -165,11 +165,7 @@ export function ActionBar({
         onOpenWizard: openWizardByName,
       });
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? t(`errors.${err.code}`, { defaultValue: err.message })
-          : t("errors.UNKNOWN");
-      toast.error(message);
+      toast.error(getErrorMessage(t, err));
     } finally {
       setRunningAction(null);
     }

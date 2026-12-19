@@ -89,10 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
   const login = useCallback(
     async (email: string, password: string, database?: string): Promise<AuthMeUser> => {
       const me = await loginRequest(email, password, database);
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      clearCatalogEtagCache();
       setUser(me);
       return me;
     },
-    [],
+    [queryClient],
   );
 
   const logout = useCallback(async (): Promise<void> => {

@@ -88,8 +88,14 @@ export function AppSettingsPage(): ReactElement {
 
   const saveMutation = useMutation({
     mutationFn: (payload: {
+      scope?: "company" | "global";
       values: Array<{ definitionId: string; value?: unknown; reset?: boolean }>;
-    }) => updateAppSettingsValues(app, { scope, values: payload.values }, company.id),
+    }) =>
+      updateAppSettingsValues(
+        app,
+        { scope: payload.scope ?? scope, values: payload.values },
+        company.id,
+      ),
     onSuccess: (updated) => {
       queryClient.setQueryData(["app-settings", company.id, app], updated);
       toast.success(t("appSettings.savedToast"));
@@ -124,7 +130,11 @@ export function AppSettingsPage(): ReactElement {
   const handleSaveAll = (): void => {
     const values: Array<{ definitionId: string; value: unknown }> = [];
     for (const s of allSettings) {
-      const raw = drafts[s.id] ?? serializeDraftValue(s);
+      const initialRaw = serializeDraftValue(s);
+      const raw = drafts[s.id] ?? initialRaw;
+      if (raw === initialRaw) {
+        continue;
+      }
       const parsed = parseDraftValue(s, raw);
       if (!parsed.ok) {
         toast.error(`${s.label}: ${parsed.error}`);
@@ -254,7 +264,10 @@ export function AppSettingsPage(): ReactElement {
               aria-label={t("appSettings.resetToDefault")}
               disabled={saveMutation.isPending}
               onClick={() => {
-                saveMutation.mutate({ values: [{ definitionId: s.id, reset: true }] });
+                saveMutation.mutate({
+                  scope: s.resolvedScope === "global" ? "global" : "company",
+                  values: [{ definitionId: s.id, reset: true }],
+                });
               }}
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />

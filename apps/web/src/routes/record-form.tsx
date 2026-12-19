@@ -80,7 +80,7 @@ import {
   restoreRecord,
   updateRecord,
 } from "@/lib/api/data";
-import { ApiError } from "@/lib/errors";
+import { ApiError, getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 
 export function RecordFormPage(): ReactElement {
@@ -287,6 +287,14 @@ function RecordFormEditor({
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [highlightedFields, setHighlightedFields] = useState<Record<string, string>>({});
   const [conflictKind, setConflictKind] = useState<"save" | "delete" | null>(null);
+  const [pendingDirtyAction, setPendingDirtyAction] = useState<(() => void) | null>(null);
+  const pendingAfterSaveRef = useRef<(() => void) | null>(null);
+
+  const [dynamicOverrides, setDynamicOverrides] = useState<Record<string, DynamicFieldOverride>>(
+    {},
+  );
+  const dynamicOverridesRef = useRef<Record<string, DynamicFieldOverride>>(dynamicOverrides);
+  dynamicOverridesRef.current = dynamicOverrides;
 
   const allowNavigationRef = useRef(false);
   const inFlightRef = useRef(false);
@@ -306,19 +314,16 @@ function RecordFormEditor({
     return base;
   }, [model, loadedRecord, isCreateMode, location.state]);
 
-  const formSchema = useMemo(
-    () =>
-      buildFormSchema(model, {
+  const formResolver: Resolver<FormValues> = useCallback(
+    async (values) => {
+      const schema = buildFormSchema(model, {
         initialValues: initialFormValues,
         mode: isCreateMode ? "create" : "edit",
         t,
-      }),
-    [model, initialFormValues, isCreateMode, t],
-  );
-
-  const formResolver: Resolver<FormValues> = useCallback(
-    async (values) => {
-      const parsed = formSchema.safeParse(values);
+        dynamicOverrides: dynamicOverridesRef.current,
+        uiRuleState: evaluateFormUiRules(model.uiRules, values),
+      });
+      const parsed = schema.safeParse(values);
       if (parsed.success) {
         return { values: parsed.data, errors: {} };
       }
@@ -331,7 +336,7 @@ function RecordFormEditor({
       }
       return { values: {}, errors: fieldErrors };
     },
-    [formSchema],
+    [model, initialFormValues, isCreateMode, t],
   );
 
   const {
@@ -351,9 +356,6 @@ function RecordFormEditor({
 
   const watchedValues = watch();
 
-  const [dynamicOverrides, setDynamicOverrides] = useState<Record<string, DynamicFieldOverride>>(
-    {},
-  );
   const onLoadKeyRef = useRef<string | null>(null);
   const fieldChangeSeqRef = useRef(0);
   const fieldChangeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -415,11 +417,7 @@ function RecordFormEditor({
         if (onLoadKeyRef.current !== loadKey) {
           return;
         }
-        const message =
-          err instanceof ApiError
-            ? t(`errors.${err.code}`, { defaultValue: err.message })
-            : t("errors.UNKNOWN");
-        toast.error(message);
+        toast.error(getErrorMessage(t, err));
       });
   }, [
     isReadOnly,
@@ -488,11 +486,7 @@ function RecordFormEditor({
             if (seq !== fieldChangeSeqRef.current) {
               return;
             }
-            const message =
-              err instanceof ApiError
-                ? t(`errors.${err.code}`, { defaultValue: err.message })
-                : t("errors.UNKNOWN");
-            toast.error(message);
+            toast.error(getErrorMessage(t, err));
           });
       }, 300);
     },
@@ -688,8 +682,14 @@ function RecordFormEditor({
       void queryClient.invalidateQueries({
         queryKey: ["data", companyCode, appApiName, model.apiName, "list"],
       });
+      const followUp = pendingAfterSaveRef.current;
+      pendingAfterSaveRef.current = null;
+      if (followUp) {
+        followUp();
+      }
     },
     onError: (err) => {
+      pendingAfterSaveRef.current = null;
       handleMutationError(err);
     },
     onSettled: () => {
@@ -1041,6 +1041,13 @@ function RecordFormEditor({
           companyId={companyId}
           appApiName={appApiName}
           isArchived={isArchived}
+          onBeforeTransition={(proceed) => {
+            if (isDirty) {
+              setPendingDirtyAction(() => proceed);
+              return false;
+            }
+            return true;
+          }}
           onTransitionSuccess={(updated) => {
             setLoadedRecord(updated);
             reset(recordToFormValues(model, updated));
@@ -1408,6 +1415,13 @@ function RecordFormEditor({
             canUpdate={model.permissions.update}
             isArchived={isArchived}
             isLocked={isStateLocked}
+            onBeforeCompleteActivity={(proceed) => {
+              if (isDirty) {
+                setPendingDirtyAction(() => proceed);
+                return false;
+              }
+              return true;
+            }}
             onRecordRefresh={async () => {
               const fresh = await refetchRecord();
               if (fresh) {
@@ -1452,6 +1466,54 @@ function RecordFormEditor({
         }}
         onCancel={() => setConflictKind(null)}
       />
+
+      <Dialog
+        open={pendingDirtyAction !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDirtyAction(null);
+          }
+        }}
+      >
+        <DialogContent data-testid="unsaved-action-dialog">
+          <DialogHeader>
+            <DialogTitle>{t("form.unsavedActionDialog.title")}</DialogTitle>
+            <DialogDescription>{t("form.unsavedActionDialog.description")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="unsaved-action-save-btn"
+              onClick={() => {
+                const action = pendingDirtyAction;
+                setPendingDirtyAction(null);
+                if (action) {
+                  pendingAfterSaveRef.current = action;
+                  triggerSave();
+                }
+              }}
+            >
+              {t("form.unsavedActionDialog.saveFirst")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              data-testid="unsaved-action-discard-btn"
+              onClick={() => {
+                const action = pendingDirtyAction;
+                setPendingDirtyAction(null);
+                handleDiscard();
+                if (action) {
+                  action();
+                }
+              }}
+            >
+              {t("form.unsavedActionDialog.discardAndContinue")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={blocker.state === "blocked"}

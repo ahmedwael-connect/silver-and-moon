@@ -2,6 +2,7 @@ import {
   type CatalogField,
   type CatalogModel,
   type DataRecord,
+  type DynamicFieldOverride,
   extractSelectOptions,
   validateCalendarDate,
   validateDecimalString,
@@ -92,6 +93,11 @@ export interface BuildFormSchemaOptions {
   initialValues?: FormValues;
   mode?: "create" | "edit";
   t?: TFunction;
+  dynamicOverrides?: Record<string, DynamicFieldOverride>;
+  uiRuleState?: {
+    hiddenFields: ReadonlySet<string>;
+    requiredFields?: ReadonlySet<string>;
+  };
 }
 
 function msg(
@@ -120,12 +126,25 @@ export function buildFormSchema(
   const shape: Record<string, z.ZodType<string>> = {};
 
   for (const field of model.fields) {
+    const override = options?.dynamicOverrides?.[field.apiName];
+    const isHidden = Boolean(
+      options?.uiRuleState?.hiddenFields.has(field.apiName) || override?.hidden === true,
+    );
+    const isRequired =
+      override?.required === true ||
+      (override?.required !== false &&
+        (field.required || Boolean(options?.uiRuleState?.requiredFields?.has(field.apiName))));
+
     shape[field.apiName] = z.string().superRefine((val, ctx) => {
+      if (isHidden) {
+        return;
+      }
+
       const isEmpty = field.type === "text" ? val.trim().length === 0 : val.length === 0;
 
       if (isEmpty) {
         const allowAutoSeqBlank = Boolean(field.autoSequence) && options?.mode === "create";
-        if (field.required && !allowAutoSeqBlank) {
+        if (isRequired && !allowAutoSeqBlank) {
           ctx.addIssue({
             code: "custom",
             message: msg(t, "form.validation.required", "This field is required."),
@@ -238,7 +257,10 @@ export function buildFormSchema(
             // Stored historical option stays valid while unchanged
             return;
           }
-          const allowed = new Set(extractSelectOptions(field.config).map((o) => o.value));
+          const optionList = Array.isArray(override?.options)
+            ? override.options
+            : extractSelectOptions(field.config);
+          const allowed = new Set(optionList.map((o) => o.value));
           const check = validateSelectOption(val, allowed);
           if (!check.ok) {
             ctx.addIssue({
