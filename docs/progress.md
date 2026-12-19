@@ -2691,3 +2691,21 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`196` passed in `46` files)
   - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`740` passed in `98` files)
 - **Deferred:** None.
+
+## M31 — QuickJS Worker Pool, Multi-DB Background Jobs, Tenant Auto-Migrations & Ops Hardening — 2026-12-19
+
+- **Built:**
+  - **Warm QuickJS Worker Pool (`apps/server/src/scripting/worker-pool.ts`, `worker.ts`, `runner.ts`, `config.ts`, `.env.example`, `app.ts`, `index.ts`):** Added `SCRIPT_WORKER_POOL_SIZE` (integer, default `4`, min `1`, max `32`). Kept warm `worker_threads` alive with `quickjs-emscripten` WASM initialized once per thread, allocating a fresh QuickJS `Runtime` + `Context` per invocation (disposed in `finally`) for zero cross-script/cross-tenant leakage. Added bounded ephemeral re-entrant overflow slots via `AsyncLocalStorage` so nested hook invocations blocked in `Atomics.wait` never deadlock the pool (fixed `M5b T26`). Terminated and replaced workers on timeout, OOM, or crash; called `.unref()` on idle workers and shut down cleanly in `app.close()`.
+  - **Lazy Tenant DB Auto-Migration (`apps/server/src/db/pool-registry.ts`, `app.ts`):** Added `ensureMigrated(dbName, db)` running `runMigrations(db)` lazily on first tenant pool access with deduplication via an in-flight `Map<string, Promise<void>>` lock; cleared migrated markers on LRU eviction, `evict()`, and `closeAll()`. Wired into `app.ts` `onRequest` hook for visible tenant DBs.
+  - **Multi-DB `JobWorker` (`apps/server/src/jobs/worker.ts`, `app.ts`):** Polled both default DB and all visible tenant DBs via `DbPoolRegistry` + `DbManagerService.listPublicDatabases()`, running each tenant's pending jobs, schedules, emails, and webhooks inside that tenant's DB & `dataDb` RLS context (`withCompanyDbContext`). Wired `routableDb`, `routableDataDb`, `poolRegistry`, and `dbManager` in `app.ts`.
+  - **Wire Ignored `.env` Session & Login-Throttle Settings (`apps/server/src/index.ts`, `app.ts`):** Wired `SESSION_IDLE_HOURS`, `SESSION_ABSOLUTE_DAYS`, `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES`, and `LOGIN_LOCK_MINUTES` from `loadConfig()` through `buildApp()` into `SessionService` and `LoginThrottleService`.
+  - **Tenant-Namespaced Attachment Storage & Docker Volume (`apps/server/src/attachments/storage.ts`, `attachments/service.ts`, `db/manager.ts`, `docker-compose.prod.yml`):** Namespaced attachment keys by active DB name (`${dbName}/${appId}/${modelId}/${attachmentId}`) with backward-compatible read fallback for legacy 3-segment keys; added `deletePrefix()` on `LocalDiskStorage` and `S3Storage` and invoked it from `DbManagerService.deleteDatabase()`; mounted `attachments_data:/app/data/attachments` on `server` in `docker-compose.prod.yml`.
+  - **UUID Validation in `UserService` (`apps/server/src/auth/users.ts`):** Added `isValidUuid(userId)` guards in `updateUser()` and `resetPassword()` returning `404 USER_NOT_FOUND` instead of Postgres `22P02` (`500`).
+  - **Gate Tests & Registry (`scripts/verify-gate.mjs`, `apps/server/test/m31.pool-multidb-ops.gate.test.ts`, `apps/server/test/config.test.ts`):** Registered `D197`–`D202` (`1017/1017` scenarios) and updated `config.test.ts` default expectation with `SCRIPT_WORKER_POOL_SIZE: 4`.
+- **Verified:**
+  - `pnpm format && pnpm format:check` (passed)
+  - `pnpm build && pnpm typecheck && pnpm lint && pnpm verify:gate` (`1017/1017` scenarios, `0` violations; `server=746, shared=1, web-unit=196, web-e2e=273`)
+  - `pnpm --filter @erp/shared test` (`1` passed in `1` file)
+  - `TZ=Pacific/Auckland pnpm --filter web exec vitest run --maxWorkers=2` (`196` passed in `46` files)
+  - `pnpm --filter @erp/server exec vitest run --maxWorkers=1` (`746` passed in `99` files, 0 hanging handles)
+- **Deferred:** None.

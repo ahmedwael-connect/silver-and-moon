@@ -71,6 +71,7 @@ export interface AttachmentServiceOptions {
   maxBytes?: number;
   allowedMimes?: readonly string[];
   scanner?: MalwareScanner;
+  getDbName?: () => string | undefined;
   logError?: (err: unknown) => void;
 }
 
@@ -91,6 +92,7 @@ export class AttachmentService {
   private readonly maxBytes: number;
   private readonly allowedMimes: Set<string>;
   private readonly scanner: MalwareScanner;
+  private readonly getDbName: (() => string | undefined) | undefined;
 
   constructor(
     private readonly db: DbClient,
@@ -105,6 +107,7 @@ export class AttachmentService {
       (options.allowedMimes ?? DEFAULT_ALLOWED_ATTACHMENT_MIMES).map((m) => m.trim().toLowerCase()),
     );
     this.scanner = options.scanner ?? new NoopMalwareScanner();
+    this.getDbName = options.getDbName;
   }
 
   private async resolveModelAndRecord(
@@ -260,8 +263,10 @@ export class AttachmentService {
 
     const sha256 = createHash("sha256").update(input.buffer).digest("hex");
     const attachmentId = randomUUID();
+    const dbName = this.getDbName?.();
     const storageKey = await this.storage.put(
       {
+        ...(dbName ? { dbName } : {}),
         appId: runtime.appId,
         modelId: runtime.modelId,
         attachmentId,
@@ -331,7 +336,21 @@ export class AttachmentService {
       throw new AttachmentError("ATTACHMENT_NOT_FOUND", `Attachment "${attachmentId}" not found`);
     }
 
-    const stream = await this.storage.getStream(row.storage_key);
+    let stream: Readable;
+    try {
+      stream = await this.storage.getStream(row.storage_key);
+    } catch (err) {
+      if (err instanceof AttachmentError && err.code === "ATTACHMENT_NOT_FOUND") {
+        const segments = row.storage_key.split("/");
+        if (segments.length === 4) {
+          stream = await this.storage.getStream(segments.slice(1).join("/"));
+        } else {
+          throw err;
+        }
+      } else {
+        throw err;
+      }
+    }
     return {
       attachment: toDto(row),
       stream,

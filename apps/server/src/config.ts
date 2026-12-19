@@ -232,6 +232,7 @@ const envSchema = z
       .transform((val) => (val === undefined || val.trim() === "" ? undefined : val.trim())),
     DB_SUBDOMAIN_ROUTING: booleanEnvSchema,
     DB_POOL_MAX_TENANTS: z.coerce.number().int().min(1).max(256).default(16),
+    SCRIPT_WORKER_POOL_SIZE: z.coerce.number().int().min(1).max(32).default(4),
   })
   .transform((data) => ({
     ...data,

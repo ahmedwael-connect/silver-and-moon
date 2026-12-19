@@ -13,6 +13,7 @@ import { Pool } from "pg";
 import { CompanyService } from "../auth/companies.js";
 import { DEFAULT_SCRYPT_N } from "../auth/password.js";
 import { UserService } from "../auth/users.js";
+import type { AttachmentStorage } from "../attachments/storage.js";
 import { createDb, type DbClient } from "./client.js";
 import { DbManagerError } from "./errors.js";
 import { runMigrations } from "./migrate.js";
@@ -78,6 +79,7 @@ export interface DbManagerServiceOptions {
   scryptN?: number;
   rateLimiter?: MasterPasswordRateLimiter;
   publicListTtlMs?: number;
+  attachmentStorage?: AttachmentStorage;
 }
 
 const DEFAULT_PUBLIC_LIST_TTL_MS = 5_000;
@@ -92,6 +94,7 @@ export class DbManagerService {
   private readonly scryptN: number;
   private readonly rateLimiter: MasterPasswordRateLimiter;
   private readonly publicListTtlMs: number;
+  private readonly attachmentStorage: AttachmentStorage | undefined;
   private adminPool: Pool | null = null;
   private publicListCache: {
     value: DatabasePublicListResponseDto;
@@ -111,6 +114,7 @@ export class DbManagerService {
     this.scryptN = options.scryptN ?? DEFAULT_SCRYPT_N;
     this.rateLimiter = options.rateLimiter ?? new MasterPasswordRateLimiter();
     this.publicListTtlMs = options.publicListTtlMs ?? DEFAULT_PUBLIC_LIST_TTL_MS;
+    this.attachmentStorage = options.attachmentStorage;
   }
 
   invalidatePublicCache(): void {
@@ -480,6 +484,7 @@ export class DbManagerService {
       [safeDbName],
     );
     await adminPool.query(`DROP DATABASE "${safeDbName}"`);
+    await this.attachmentStorage?.deletePrefix?.(safeDbName).catch(() => {});
     this.invalidatePublicCache();
 
     return { deleted: safeDbName };

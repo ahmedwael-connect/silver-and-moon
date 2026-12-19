@@ -42,6 +42,8 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       LOCK_TIMEOUT_MS: ${LOCK_TIMEOUT_MS:-5000}
       STATEMENT_TIMEOUT_MS: ${STATEMENT_TIMEOUT_MS:-120000}
+    volumes:
+      - attachments_data:/app/data/attachments
     networks:
       - silver_moon_net
     healthcheck:
@@ -83,5 +85,6 @@ networks:
 
 volumes:
   silver_moon_pgdata:
+  attachments_data:
   silver_moon_caddy_data:
   silver_moon_caddy_config:

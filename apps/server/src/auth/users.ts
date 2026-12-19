@@ -429,6 +429,9 @@ export class UserService {
   }
 
   async updateUser(userId: string, rawInput: UpdateUserInput): Promise<UserDto> {
+    if (!isValidUuid(userId)) {
+      throw new AuthError("USER_NOT_FOUND", `User "${userId}" not found`);
+    }
     const input = UpdateUserInputSchema.parse(rawInput);
 
     return this.db.transaction().execute(async (trx) => {
@@ -519,6 +522,9 @@ export class UserService {
   }
 
   async resetPassword(userId: string, newPassword: string): Promise<void> {
+    if (!isValidUuid(userId)) {
+      throw new AuthError("USER_NOT_FOUND", `User "${userId}" not found`);
+    }
     const user = await this.db
       .selectFrom("_sys_users")
       .select(["id", "email"])

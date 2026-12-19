@@ -131,3 +131,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M11` — Defense-in-Depth Multi-Company Security — 5-Layer Vault (`accepted`, `414b224` CI green)
 - `M29` — Frontend ERP Stability, Forms, Relations & Builder Fixes (`1003/1003` gate scenarios, `V179`–`V184`, `M141`–`M142`)
 - `M30` — Scripting Engine, Packages, App Gallery & Metadata Rebuild Integrity (`1011/1011` gate scenarios, `D189`–`D196`)
+- `M31` — QuickJS Worker Pool, Multi-DB Background Jobs, Tenant Auto-Migrations & Ops Hardening (`1017/1017` gate scenarios, `D197`–`D202`)

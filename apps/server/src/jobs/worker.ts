@@ -4,6 +4,9 @@ import { sql } from "kysely";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
+import type { DbManagerService } from "../db/manager.js";
+import type { DbPoolRegistry } from "../db/pool-registry.js";
+import { withCompanyDbContext } from "../db/rls.js";
 import {
   deliverWebhookJob,
   FetchWebhookHttpClient,
@@ -28,6 +31,9 @@ export interface JobWorkerOptions {
   webhookHttpClient?: WebhookHttpClient;
   secretsService?: AppSecretsService;
   httpFetchTransport?: HttpFetchTransport;
+  dataDb?: DbClient;
+  poolRegistry?: DbPoolRegistry;
+  dbManager?: Pick<DbManagerService, "listPublicDatabases">;
   onError?: (err: unknown) => void;
 }
 
@@ -46,6 +52,9 @@ export class JobWorker {
   private readonly webhookHttpClient: WebhookHttpClient;
   private readonly secretsService?: AppSecretsService;
   private readonly httpFetchTransport?: HttpFetchTransport;
+  private readonly dataDb?: DbClient;
+  private readonly poolRegistry?: DbPoolRegistry;
+  private readonly dbManager?: Pick<DbManagerService, "listPublicDatabases">;
   private readonly onError?: (err: unknown) => void;
   private readonly jobService: JobService;
   private readonly scriptService: ScriptService;
@@ -68,6 +77,15 @@ export class JobWorker {
     }
     if (options.httpFetchTransport) {
       this.httpFetchTransport = options.httpFetchTransport;
+    }
+    if (options.dataDb) {
+      this.dataDb = options.dataDb;
+    }
+    if (options.poolRegistry) {
+      this.poolRegistry = options.poolRegistry;
+    }
+    if (options.dbManager) {
+      this.dbManager = options.dbManager;
     }
     if (options.onError) {
       this.onError = options.onError;
@@ -356,59 +374,67 @@ export class JobWorker {
     const retrievedSecrets = new Set<string>();
 
     try {
-      const runResult = await this.db.transaction().execute(async (trx) => {
-        const dispatcher = new ScriptDispatcher(trx, this.runtimeCache, {
-          ...(this.secretsService ? { secretsService: this.secretsService } : {}),
-          ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
-        });
-        const permissions = new PermissionService(trx);
-        const hostHandlers = createSdkHostHandlers({
-          trx,
-          cache: this.runtimeCache,
-          permissions,
-          dispatcher,
-          actor,
+      const activeDataDb = this.poolRegistry?.getActiveDataDb() ?? this.dataDb;
+      const runResult = await withCompanyDbContext(
+        {
+          db: this.db,
+          dataDb: activeDataDb,
           companyId: claimed.company_id,
-          correlationId: claimed.id,
-          depth: 0,
-          budget,
-          appId: claimed.app_id,
-          trigger: script.trigger,
-          dryRun: false,
-          ...(this.secretsService ? { secretsService: this.secretsService } : {}),
-          ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
-          onSecretRetrieved: (val) => retrievedSecrets.add(val),
-          ...(this.onError ? { logError: this.onError } : {}),
-        });
-
-        const res = await runSandboxedScript({
-          compiledJs: script.compiled_js,
-          ctx: {
+        },
+        async (trx) => {
+          const dispatcher = new ScriptDispatcher(trx, this.runtimeCache, {
+            ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+            ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+          });
+          const permissions = new PermissionService(trx);
+          const hostHandlers = createSdkHostHandlers({
+            trx,
+            cache: this.runtimeCache,
+            permissions,
+            dispatcher,
+            actor,
+            companyId: claimed.company_id,
+            correlationId: claimed.id,
+            depth: 0,
+            budget,
+            appId: claimed.app_id,
             trigger: script.trigger,
             dryRun: false,
-            payload: claimed.payload,
-            jobId: claimed.id,
-            scheduledJobId: claimed.scheduled_job_id,
-            user: { id: actor.id, roles: actor.roles },
-            companyId: claimed.company_id,
-          },
-          hostHandlers,
-        });
+            ...(this.secretsService ? { secretsService: this.secretsService } : {}),
+            ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+            onSecretRetrieved: (val) => retrievedSecrets.add(val),
+            ...(this.onError ? { logError: this.onError } : {}),
+          });
 
-        const secretList = Array.from(retrievedSecrets);
-        const scrubbedRes: SandboxWorkerResult = {
-          ...res,
-          logs: scrubScriptLogs(res.logs, secretList),
-          errorMessage:
-            res.errorMessage !== null ? scrubSecrets(res.errorMessage, secretList) : null,
-        };
+          const res = await runSandboxedScript({
+            compiledJs: script.compiled_js,
+            ctx: {
+              trigger: script.trigger,
+              dryRun: false,
+              payload: claimed.payload,
+              jobId: claimed.id,
+              scheduledJobId: claimed.scheduled_job_id,
+              user: { id: actor.id, roles: actor.roles },
+              companyId: claimed.company_id,
+            },
+            hostHandlers,
+          });
 
-        if (scrubbedRes.status !== "ok") {
-          throw new JobScriptExecutionError(scrubbedRes);
-        }
+          const secretList = Array.from(retrievedSecrets);
+          const scrubbedRes: SandboxWorkerResult = {
+            ...res,
+            logs: scrubScriptLogs(res.logs, secretList),
+            errorMessage:
+              res.errorMessage !== null ? scrubSecrets(res.errorMessage, secretList) : null,
+          };
 
-        return scrubbedRes;
-      });
+          if (scrubbedRes.status !== "ok") {
+            throw new JobScriptExecutionError(scrubbedRes);
+          }
+
+          return scrubbedRes;
+        },
+      );
       capturedResult = runResult;
     } catch (err) {
       if (err instanceof JobScriptExecutionError) {
@@ -509,19 +535,78 @@ export class JobWorker {
     }
   }
 
+  private async tickCurrentDb(): Promise<void> {
+    await this.reclaimStaleLeases();
+    await this.tickScheduler();
+    let processed = 0;
+    while (this.running && processed < 10) {
+      const job = await this.processNextJob();
+      if (!job) break;
+      processed += 1;
+    }
+  }
+
+  /**
+   * Lists the default database plus all visible tenant databases for polling.
+   */
+  async resolveDatabasesToPoll(): Promise<string[]> {
+    if (!this.poolRegistry) {
+      return [];
+    }
+    const dbNames = new Set<string>([this.poolRegistry.defaultDbName]);
+    if (this.dbManager && this.poolRegistry.hasBaseDatabaseUrl()) {
+      const publicList = await this.dbManager.listPublicDatabases();
+      for (const name of publicList.databases) {
+        dbNames.add(name);
+      }
+    }
+    return Array.from(dbNames);
+  }
+
+  /**
+   * Runs one poll cycle across the default database and all visible tenant databases.
+   */
+  async runTickOnce(): Promise<void> {
+    const prevRunning = this.running;
+    this.running = true;
+    try {
+      await this.runTick();
+    } finally {
+      this.running = prevRunning;
+    }
+  }
+
   private async runTick(): Promise<void> {
     if (!this.running) return;
-    try {
-      await this.reclaimStaleLeases();
-      await this.tickScheduler();
-      let processed = 0;
-      while (this.running && processed < 10) {
-        const job = await this.processNextJob();
-        if (!job) break;
-        processed += 1;
+    if (!this.poolRegistry) {
+      try {
+        await this.tickCurrentDb();
+      } catch (err) {
+        this.onError?.(err);
       }
+      return;
+    }
+
+    let dbNames: string[];
+    try {
+      dbNames = await this.resolveDatabasesToPoll();
     } catch (err) {
       this.onError?.(err);
+      dbNames = [this.poolRegistry.defaultDbName];
+    }
+
+    for (const dbName of dbNames) {
+      if (!this.running) break;
+      try {
+        if (dbName !== this.poolRegistry.defaultDbName) {
+          await this.poolRegistry.ensureMigrated(dbName);
+        }
+        await this.poolRegistry.runWithDb(dbName, async () => {
+          await this.tickCurrentDb();
+        });
+      } catch (err) {
+        this.onError?.(err);
+      }
     }
   }
 

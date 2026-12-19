@@ -103,6 +103,11 @@ import { registerDashboardRoutes } from "./routes/dashboards.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
 import type { HttpFetchTransport } from "./scripting/sdk-handlers.js";
 import { AppSecretsService } from "./scripting/secrets.js";
+import {
+  closeDefaultScriptWorkerPool,
+  ScriptWorkerPool,
+  setDefaultScriptWorkerPool,
+} from "./scripting/worker-pool.js";
 
 export interface BuildAppOptions {
   db: DbClient;
@@ -118,8 +123,14 @@ export interface BuildAppOptions {
   trustProxy?: boolean;
   scryptMaxConcurrent?: number;
   scryptQueueTimeoutMs?: number;
+  sessionIdleHours?: number;
+  sessionAbsoluteDays?: number;
+  loginMaxFailures?: number;
+  loginWindowMinutes?: number;
+  loginLockMinutes?: number;
   loginIpMaxAttempts?: number;
   loginIpWindowMinutes?: number;
+  scriptWorkerPoolSize?: number;
   passwordHashLimiter?: PasswordHashLimiter;
   authProvider?: AuthProvider;
   sessionService?: SessionService;
@@ -247,6 +258,34 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const subdomainRouting =
     options.dbSubdomainRouting ?? process.env.DB_SUBDOMAIN_ROUTING === "true";
 
+  const attachmentStorage =
+    options.attachmentStorage ??
+    createAttachmentStorage({
+      driver: process.env.STORAGE_DRIVER === "s3" ? "s3" : "local",
+      localDir: options.attachmentLocalDir ?? process.env.STORAGE_LOCAL_DIR ?? "./data/attachments",
+      ...(process.env.S3_BUCKET
+        ? {
+            s3: {
+              bucket: process.env.S3_BUCKET,
+              region: process.env.S3_REGION ?? "us-east-1",
+              ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT } : {}),
+              ...(process.env.S3_ACCESS_KEY_ID
+                ? { accessKeyId: process.env.S3_ACCESS_KEY_ID }
+                : {}),
+              ...(process.env.S3_SECRET_ACCESS_KEY
+                ? { secretAccessKey: process.env.S3_SECRET_ACCESS_KEY }
+                : {}),
+              forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
+            },
+          }
+        : {}),
+    });
+
+  if (options.scriptWorkerPoolSize !== undefined) {
+    await closeDefaultScriptWorkerPool();
+    setDefaultScriptWorkerPool(new ScriptWorkerPool({ size: options.scriptWorkerPoolSize }));
+  }
+
   const dbManagerEnabled = options.dbManagerEnabled ?? process.env.DB_MANAGER_ENABLED === "true";
   const dbMasterPassword = options.dbMasterPassword ?? process.env.DB_MASTER_PASSWORD;
   const dbAdminUrl = options.dbAdminUrl ?? process.env.DB_ADMIN_URL;
@@ -259,6 +298,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     ...(baseDatabaseUrl ? { baseDatabaseUrl } : {}),
     ...(dbFilter ? { dbFilter } : {}),
     scryptN,
+    attachmentStorage,
   });
 
   app.addHook("onRequest", (request, _reply, done) => {
@@ -283,8 +323,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
     dbManager
       .isVisibleDatabase(candidateDb)
-      .then((visible) => {
+      .then(async (visible) => {
         const resolvedDb = visible ? candidateDb : poolRegistry.defaultDbName;
+        if (resolvedDb !== poolRegistry.defaultDbName) {
+          await poolRegistry.ensureMigrated(resolvedDb);
+        }
         poolRegistry.runWithDb(resolvedDb, done);
       })
       .catch(done);
@@ -556,7 +599,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     },
   );
 
-  const sessionService = options.sessionService ?? new SessionService(routableDb);
+  const sessionIdleHours = options.sessionIdleHours;
+  const sessionAbsoluteDays = options.sessionAbsoluteDays;
+  const sessionService =
+    options.sessionService ??
+    new SessionService(routableDb, {
+      ...(sessionIdleHours !== undefined
+        ? { idleTimeoutMs: sessionIdleHours * 60 * 60 * 1000 }
+        : {}),
+      ...(sessionAbsoluteDays !== undefined
+        ? { absoluteTimeoutMs: sessionAbsoluteDays * 24 * 60 * 60 * 1000 }
+        : {}),
+    });
   const hashLimiter =
     options.passwordHashLimiter ??
     new PasswordHashLimiter({
@@ -566,6 +620,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const throttleService =
     options.throttleService ??
     new LoginThrottleService(routableDb, {
+      ...(options.loginMaxFailures !== undefined ? { maxFailures: options.loginMaxFailures } : {}),
+      ...(options.loginWindowMinutes !== undefined
+        ? { windowMs: options.loginWindowMinutes * 60 * 1000 }
+        : {}),
+      ...(options.loginLockMinutes !== undefined
+        ? { lockMs: options.loginLockMinutes * 60 * 1000 }
+        : {}),
       ...(options.loginIpMaxAttempts !== undefined
         ? { ipMaxAttempts: options.loginIpMaxAttempts }
         : {}),
@@ -716,28 +777,6 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     secretsService,
     ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
   });
-  const attachmentStorage =
-    options.attachmentStorage ??
-    createAttachmentStorage({
-      driver: process.env.STORAGE_DRIVER === "s3" ? "s3" : "local",
-      localDir: options.attachmentLocalDir ?? process.env.STORAGE_LOCAL_DIR ?? "./data/attachments",
-      ...(process.env.S3_BUCKET
-        ? {
-            s3: {
-              bucket: process.env.S3_BUCKET,
-              region: process.env.S3_REGION ?? "us-east-1",
-              ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT } : {}),
-              ...(process.env.S3_ACCESS_KEY_ID
-                ? { accessKeyId: process.env.S3_ACCESS_KEY_ID }
-                : {}),
-              ...(process.env.S3_SECRET_ACCESS_KEY
-                ? { secretAccessKey: process.env.S3_SECRET_ACCESS_KEY }
-                : {}),
-              forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
-            },
-          }
-        : {}),
-    });
   const attachmentAllowedMimes =
     options.attachmentAllowedMimes ??
     (process.env.ATTACHMENT_ALLOWED_MIMES
@@ -751,6 +790,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       ? { allowedMimes: attachmentAllowedMimes }
       : {}),
     ...(options.attachmentScanner ? { scanner: options.attachmentScanner } : {}),
+    getDbName: () => poolRegistry.getActiveDbName(),
     logError: (err) => {
       app.log.error({ err }, "Unexpected database error in attachment service");
     },
@@ -783,6 +823,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
   app.addHook("onClose", async () => {
     await pdfRenderer.close();
+    await closeDefaultScriptWorkerPool();
     await dbManager.close();
     await poolRegistry.closeAll();
   });
@@ -794,7 +835,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       : process.env.NODE_ENV !== "test");
 
   if (jobWorkerEnabled) {
-    const jobWorker = new JobWorker(options.db, runtimeCache, {
+    const jobWorker = new JobWorker(routableDb, runtimeCache, {
       ...(options.jobPollIntervalMs !== undefined
         ? { pollIntervalMs: options.jobPollIntervalMs }
         : {}),
@@ -804,6 +845,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       ...(options.webhookHttpClient ? { webhookHttpClient: options.webhookHttpClient } : {}),
       secretsService,
       ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
+      ...(routableDataDb ? { dataDb: routableDataDb } : {}),
+      poolRegistry,
+      dbManager,
       mailer,
       onError: (err) => {
         app.log.error({ err }, "JobWorker tick failed");

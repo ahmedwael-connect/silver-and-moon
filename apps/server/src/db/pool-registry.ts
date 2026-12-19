@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { DB_NAME_PATTERN, RESERVED_DB_NAMES } from "@erp/shared";
 import { createDb, type DbClient } from "./client.js";
 import { DbManagerError } from "./errors.js";
+import { runMigrations } from "./migrate.js";
 
 export interface DbRequestContext {
   dbName: string;
@@ -72,6 +73,7 @@ export interface DbPoolRegistryOptions {
   baseDatabaseUrl?: string;
   baseDataDatabaseUrl?: string;
   maxTenants?: number;
+  migrateFn?: (db: DbClient) => Promise<void>;
 }
 
 /**
@@ -87,6 +89,9 @@ export class DbPoolRegistry {
   private readonly maxTenants: number;
   private readonly tenantPools = new Map<string, DbClient>();
   private readonly tenantDataPools = new Map<string, DbClient>();
+  private readonly migratedDbs = new Set<string>();
+  private readonly migrationInFlight = new Map<string, Promise<void>>();
+  private readonly migrateFn: (db: DbClient) => Promise<void>;
   private readonly storage = new AsyncLocalStorage<DbRequestContext>();
 
   constructor(options: DbPoolRegistryOptions) {
@@ -99,6 +104,11 @@ export class DbPoolRegistry {
     this.baseDatabaseUrl = options.baseDatabaseUrl;
     this.baseDataDatabaseUrl = options.baseDataDatabaseUrl;
     this.maxTenants = Math.max(1, options.maxTenants ?? 16);
+    this.migrateFn =
+      options.migrateFn ??
+      (async (db: DbClient): Promise<void> => {
+        await runMigrations(db);
+      });
   }
 
   getDb(dbName: string): DbClient {
@@ -133,6 +143,8 @@ export class DbPoolRegistry {
         }
         const oldestDataDb = this.tenantDataPools.get(oldestKey);
         this.tenantDataPools.delete(oldestKey);
+        this.migratedDbs.delete(oldestKey);
+        this.migrationInFlight.delete(oldestKey);
         if (oldestDataDb) {
           void oldestDataDb.destroy().catch(() => {});
         }
@@ -203,7 +215,53 @@ export class DbPoolRegistry {
     return this.baseDatabaseUrl !== undefined;
   }
 
+  async ensureMigrated(dbName: string, db?: DbClient): Promise<void> {
+    if (!dbName || dbName === this.defaultDbName) {
+      return;
+    }
+    assertSafeDbName(dbName);
+
+    if (this.migratedDbs.has(dbName)) {
+      return;
+    }
+
+    const inFlight = this.migrationInFlight.get(dbName);
+    if (inFlight) {
+      return inFlight;
+    }
+
+    const targetDb = db ?? this.getDb(dbName);
+    const promise = (async (): Promise<void> => {
+      try {
+        await this.migrateFn(targetDb);
+        this.migratedDbs.add(dbName);
+      } finally {
+        this.migrationInFlight.delete(dbName);
+      }
+    })();
+
+    this.migrationInFlight.set(dbName, promise);
+    return promise;
+  }
+
+  isMigrated(dbName: string): boolean {
+    return this.migratedDbs.has(dbName);
+  }
+
+  markMigrated(dbName: string): void {
+    if (dbName && dbName !== this.defaultDbName) {
+      this.migratedDbs.add(dbName);
+    }
+  }
+
+  clearMigrated(dbName: string): void {
+    this.migratedDbs.delete(dbName);
+    this.migrationInFlight.delete(dbName);
+  }
+
   async evict(dbName: string): Promise<void> {
+    this.migratedDbs.delete(dbName);
+    this.migrationInFlight.delete(dbName);
     const existing = this.tenantPools.get(dbName);
     if (existing) {
       this.tenantPools.delete(dbName);
@@ -221,6 +279,8 @@ export class DbPoolRegistry {
     const dataPools = Array.from(this.tenantDataPools.values());
     this.tenantPools.clear();
     this.tenantDataPools.clear();
+    this.migratedDbs.clear();
+    this.migrationInFlight.clear();
     await Promise.all([
       ...pools.map((pool) => pool.destroy().catch(() => {})),
       ...dataPools.map((pool) => pool.destroy().catch(() => {})),

@@ -1,11 +1,12 @@
 import { createReadStream } from "node:fs";
-import { access, mkdir, unlink, writeFile } from "node:fs/promises";
+import { access, mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -14,6 +15,7 @@ import { AttachmentError } from "./errors.js";
 const SAFE_SEGMENT_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 
 export interface StorageKeyParts {
+  dbName?: string;
   appId: string;
   modelId: string;
   attachmentId: string;
@@ -24,6 +26,7 @@ export interface AttachmentStorage {
   put(parts: StorageKeyParts, buffer: Buffer, mimeType: string): Promise<string>;
   getStream(storageKey: string): Promise<Readable>;
   delete(storageKey: string): Promise<void>;
+  deletePrefix?(dbName: string): Promise<void>;
   exists(storageKey: string): Promise<boolean>;
 }
 
@@ -38,23 +41,39 @@ export function buildStorageKey(parts: StorageKeyParts): string {
   const appId = validateSegment(parts.appId, "appId");
   const modelId = validateSegment(parts.modelId, "modelId");
   const attachmentId = validateSegment(parts.attachmentId, "attachmentId");
+  if (parts.dbName !== undefined && parts.dbName.length > 0) {
+    const dbName = validateSegment(parts.dbName, "dbName");
+    return `${dbName}/${appId}/${modelId}/${attachmentId}`;
+  }
   return `${appId}/${modelId}/${attachmentId}`;
 }
 
-function parseStorageKey(storageKey: string): [string, string, string] {
+function parseStorageKey(storageKey: string): string[] {
   const segments = storageKey.split("/");
-  if (segments.length !== 3) {
-    throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage key");
+  if (segments.length === 3) {
+    const [appId, modelId, attachmentId] = segments;
+    if (!appId || !modelId || !attachmentId) {
+      throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage key");
+    }
+    return [
+      validateSegment(appId, "appId"),
+      validateSegment(modelId, "modelId"),
+      validateSegment(attachmentId, "attachmentId"),
+    ];
   }
-  const [appId, modelId, attachmentId] = segments;
-  if (!appId || !modelId || !attachmentId) {
-    throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage key");
+  if (segments.length === 4) {
+    const [dbName, appId, modelId, attachmentId] = segments;
+    if (!dbName || !appId || !modelId || !attachmentId) {
+      throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage key");
+    }
+    return [
+      validateSegment(dbName, "dbName"),
+      validateSegment(appId, "appId"),
+      validateSegment(modelId, "modelId"),
+      validateSegment(attachmentId, "attachmentId"),
+    ];
   }
-  return [
-    validateSegment(appId, "appId"),
-    validateSegment(modelId, "modelId"),
-    validateSegment(attachmentId, "attachmentId"),
-  ];
+  throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage key");
 }
 
 export class LocalDiskStorage implements AttachmentStorage {
@@ -66,8 +85,8 @@ export class LocalDiskStorage implements AttachmentStorage {
   }
 
   private resolveSafePath(storageKey: string): string {
-    const [appId, modelId, attachmentId] = parseStorageKey(storageKey);
-    const target = path.resolve(this.rootDir, appId, modelId, attachmentId);
+    const segments = parseStorageKey(storageKey);
+    const target = path.resolve(this.rootDir, ...segments);
     if (!target.startsWith(`${this.rootDir}${path.sep}`)) {
       throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage path");
     }
@@ -104,6 +123,15 @@ export class LocalDiskStorage implements AttachmentStorage {
     }
   }
 
+  async deletePrefix(dbName: string): Promise<void> {
+    const safeDbName = validateSegment(dbName, "dbName");
+    const targetDir = path.resolve(this.rootDir, safeDbName);
+    if (!targetDir.startsWith(`${this.rootDir}${path.sep}`)) {
+      throw new AttachmentError("INVALID_INPUT", "Invalid attachment storage path");
+    }
+    await rm(targetDir, { recursive: true, force: true });
+  }
+
   async exists(storageKey: string): Promise<boolean> {
     const targetPath = this.resolveSafePath(storageKey);
     try {
@@ -117,6 +145,11 @@ export class LocalDiskStorage implements AttachmentStorage {
 
 export interface S3ClientLike {
   send(command: GetObjectCommand): Promise<{ Body?: unknown }>;
+  send(command: ListObjectsV2Command): Promise<{
+    Contents?: Array<{ Key?: string }>;
+    IsTruncated?: boolean;
+    NextContinuationToken?: string;
+  }>;
   send(command: PutObjectCommand | DeleteObjectCommand | HeadObjectCommand): Promise<unknown>;
 }
 
@@ -231,6 +264,33 @@ export class S3Storage implements AttachmentStorage {
         Key: storageKey,
       }),
     );
+  }
+
+  async deletePrefix(dbName: string): Promise<void> {
+    const safeDbName = validateSegment(dbName, "dbName");
+    const prefix = `${safeDbName}/`;
+    let continuationToken: string | undefined;
+    do {
+      const listed = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          ...(continuationToken ? { ContinuationToken: continuationToken } : {}),
+        }),
+      );
+      const objects = listed.Contents ?? [];
+      for (const obj of objects) {
+        if (obj.Key) {
+          await this.client.send(
+            new DeleteObjectCommand({
+              Bucket: this.bucket,
+              Key: obj.Key,
+            }),
+          );
+        }
+      }
+      continuationToken = listed.IsTruncated ? listed.NextContinuationToken : undefined;
+    } while (continuationToken);
   }
 
   async exists(storageKey: string): Promise<boolean> {

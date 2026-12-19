@@ -15,7 +15,7 @@ import {
   type SdkVersion,
   type UiEffect,
 } from "@erp/shared";
-import { getQuickJS } from "quickjs-emscripten";
+import { getQuickJS, type QuickJSWASMModule } from "quickjs-emscripten";
 import type { SandboxCompatNotice } from "../compat/service.js";
 import { formatAndRedactLogArgs, MAX_LOG_ENTRIES } from "./redact.js";
 import { SANDBOX_DECIMAL_JS } from "./sandbox-decimal.js";
@@ -47,6 +47,16 @@ export interface SandboxWorkerData {
   sab: SharedArrayBuffer | null;
   sdkVersion?: SdkVersion;
   platformVersion?: string;
+}
+
+export type WorkerInboundMessage = {
+  type: "execute";
+  id: number;
+  data: SandboxWorkerData;
+};
+
+export interface SandboxWorkerBootData {
+  poolMode?: boolean;
 }
 
 export interface SandboxWorkerResult {
@@ -125,8 +135,12 @@ function parseAbortPayload(message: string): {
   }
 }
 
-async function run(): Promise<void> {
-  const data = workerData as SandboxWorkerData;
+async function runInvocation(
+  QuickJS: QuickJSWASMModule,
+  data: SandboxWorkerData,
+  emitResult: (payload: SandboxWorkerResult) => void,
+  emitHostCall: (method: string, argsJson: string) => void,
+): Promise<void> {
   const startedAt = Date.now();
   let deadline = startedAt + data.timeoutMs;
   const logs: ScriptLogItem[] = [];
@@ -147,7 +161,6 @@ async function run(): Promise<void> {
     compatNotices.push({ code, message, severity });
   };
 
-  const QuickJS = await getQuickJS();
   const runtime = QuickJS.newRuntime();
   runtime.setMemoryLimit(data.memoryLimitBytes);
   runtime.setMaxStackSize(data.maxStackSizeBytes);
@@ -209,7 +222,7 @@ async function run(): Promise<void> {
       Atomics.store(ctrl, 0, 0);
       Atomics.store(ctrl, 1, 0);
 
-      parentPort.postMessage({ type: "host_call", method, argsJson });
+      emitHostCall(method, argsJson);
       const waitStatus = Atomics.wait(ctrl, 0, 0, 15_000);
       deadline += Date.now() - hostStart;
       if (waitStatus === "timed-out") {
@@ -1286,19 +1299,16 @@ async function run(): Promise<void> {
       const errDump = vm.dump(fnRes.error);
       fnRes.error.dispose();
       const durationMs = Date.now() - startedAt;
-      parentPort?.postMessage({
-        type: "result",
-        payload: {
-          status: "error",
-          result: null,
-          logs,
-          durationMs,
-          errorCode: "SCRIPT_RUNTIME_ERROR",
-          errorMessage:
-            typeof errDump === "object" && errDump !== null && "message" in errDump
-              ? String((errDump as { message?: unknown }).message)
-              : String(errDump),
-        } satisfies SandboxWorkerResult,
+      emitResult({
+        status: "error",
+        result: null,
+        logs,
+        durationMs,
+        errorCode: "SCRIPT_RUNTIME_ERROR",
+        errorMessage:
+          typeof errDump === "object" && errDump !== null && "message" in errDump
+            ? String((errDump as { message?: unknown }).message)
+            : String(errDump),
       });
       return;
     }
@@ -1350,17 +1360,14 @@ async function run(): Promise<void> {
 
       const abortInfo = parseAbortPayload(rawMsg);
       if (abortInfo) {
-        parentPort?.postMessage({
-          type: "result",
-          payload: {
-            status: "aborted",
-            result: null,
-            logs,
-            durationMs,
-            errorCode: abortInfo.code,
-            errorMessage: abortInfo.message,
-            ...(abortInfo.fieldErrors ? { fieldErrors: abortInfo.fieldErrors } : {}),
-          } satisfies SandboxWorkerResult,
+        emitResult({
+          status: "aborted",
+          result: null,
+          logs,
+          durationMs,
+          errorCode: abortInfo.code,
+          errorMessage: abortInfo.message,
+          ...(abortInfo.fieldErrors ? { fieldErrors: abortInfo.fieldErrors } : {}),
         });
         return;
       }
@@ -1375,62 +1382,50 @@ async function run(): Promise<void> {
               : hostErrInfo.code === "SCRIPT_ABORTED"
                 ? "aborted"
                 : "error";
-        parentPort?.postMessage({
-          type: "result",
-          payload: {
-            status: mappedStatus,
-            result: null,
-            logs,
-            durationMs,
-            errorCode: hostErrInfo.code,
-            errorMessage: hostErrInfo.message,
-            errorStatusCode: hostErrInfo.statusCode,
-            ...(hostErrInfo.fieldErrors ? { fieldErrors: hostErrInfo.fieldErrors } : {}),
-          } satisfies SandboxWorkerResult,
+        emitResult({
+          status: mappedStatus,
+          result: null,
+          logs,
+          durationMs,
+          errorCode: hostErrInfo.code,
+          errorMessage: hostErrInfo.message,
+          errorStatusCode: hostErrInfo.statusCode,
+          ...(hostErrInfo.fieldErrors ? { fieldErrors: hostErrInfo.fieldErrors } : {}),
         });
         return;
       }
 
       if (/interrupted/i.test(rawMsg)) {
-        parentPort?.postMessage({
-          type: "result",
-          payload: {
-            status: "timeout",
-            result: null,
-            logs,
-            durationMs,
-            errorCode: "SCRIPT_TIMEOUT",
-            errorMessage: `Script execution exceeded ${data.timeoutMs}ms limit`,
-          } satisfies SandboxWorkerResult,
+        emitResult({
+          status: "timeout",
+          result: null,
+          logs,
+          durationMs,
+          errorCode: "SCRIPT_TIMEOUT",
+          errorMessage: `Script execution exceeded ${data.timeoutMs}ms limit`,
         });
         return;
       }
 
       if (/out of memory/i.test(rawMsg)) {
-        parentPort?.postMessage({
-          type: "result",
-          payload: {
-            status: "memory_limit",
-            result: null,
-            logs,
-            durationMs,
-            errorCode: "SCRIPT_MEMORY_LIMIT",
-            errorMessage: "Script execution exceeded memory limit",
-          } satisfies SandboxWorkerResult,
+        emitResult({
+          status: "memory_limit",
+          result: null,
+          logs,
+          durationMs,
+          errorCode: "SCRIPT_MEMORY_LIMIT",
+          errorMessage: "Script execution exceeded memory limit",
         });
         return;
       }
 
-      parentPort?.postMessage({
-        type: "result",
-        payload: {
-          status: "error",
-          result: null,
-          logs,
-          durationMs,
-          errorCode: "SCRIPT_RUNTIME_ERROR",
-          errorMessage: rawMsg,
-        } satisfies SandboxWorkerResult,
+      emitResult({
+        status: "error",
+        result: null,
+        logs,
+        durationMs,
+        errorCode: "SCRIPT_RUNTIME_ERROR",
+        errorMessage: rawMsg,
       });
       return;
     }
@@ -1469,19 +1464,16 @@ async function run(): Promise<void> {
       }
     }
 
-    parentPort?.postMessage({
-      type: "result",
-      payload: {
-        status: "ok",
-        result: parsedResult,
-        logs,
-        durationMs,
-        errorCode: null,
-        errorMessage: null,
-        uiEffects,
-        ...(Object.keys(fieldOverrides).length > 0 ? { fieldOverrides } : {}),
-        ...(compatNotices.length > 0 ? { compatNotices } : {}),
-      } satisfies SandboxWorkerResult,
+    emitResult({
+      status: "ok",
+      result: parsedResult,
+      logs,
+      durationMs,
+      errorCode: null,
+      errorMessage: null,
+      uiEffects,
+      ...(Object.keys(fieldOverrides).length > 0 ? { fieldOverrides } : {}),
+      ...(compatNotices.length > 0 ? { compatNotices } : {}),
     });
   } finally {
     vm.dispose();
@@ -1489,17 +1481,59 @@ async function run(): Promise<void> {
   }
 }
 
-void run().catch((err: unknown) => {
-  const msg = err instanceof Error ? err.message : String(err);
-  parentPort?.postMessage({
-    type: "result",
-    payload: {
-      status: "error",
-      result: null,
-      logs: [],
-      durationMs: 0,
-      errorCode: "SCRIPT_RUNTIME_ERROR",
-      errorMessage: msg,
-    } satisfies SandboxWorkerResult,
+const bootData = workerData as (SandboxWorkerData & SandboxWorkerBootData) | null | undefined;
+const quickJSPromise = getQuickJS();
+
+if (bootData && bootData.poolMode === true && parentPort) {
+  const port = parentPort;
+  port.on("message", (msg: unknown) => {
+    if (typeof msg !== "object" || msg === null || (msg as { type?: unknown }).type !== "execute") {
+      return;
+    }
+    const typed = msg as WorkerInboundMessage;
+    const emitResult = (payload: SandboxWorkerResult): void => {
+      port.postMessage({ type: "result", id: typed.id, payload });
+    };
+    const emitHostCall = (method: string, argsJson: string): void => {
+      port.postMessage({ type: "host_call", id: typed.id, method, argsJson });
+    };
+
+    void quickJSPromise
+      .then((QuickJS) => runInvocation(QuickJS, typed.data, emitResult, emitHostCall))
+      .catch((err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        emitResult({
+          status: "error",
+          result: null,
+          logs: [],
+          durationMs: 0,
+          errorCode: "SCRIPT_RUNTIME_ERROR",
+          errorMessage: message,
+        });
+      });
   });
-});
+
+  void quickJSPromise.then(() => {
+    port.postMessage({ type: "ready" });
+  });
+} else if (bootData && typeof bootData.compiledJs === "string") {
+  const emitResult = (payload: SandboxWorkerResult): void => {
+    parentPort?.postMessage({ type: "result", payload });
+  };
+  const emitHostCall = (method: string, argsJson: string): void => {
+    parentPort?.postMessage({ type: "host_call", method, argsJson });
+  };
+  void quickJSPromise
+    .then((QuickJS) => runInvocation(QuickJS, bootData, emitResult, emitHostCall))
+    .catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      emitResult({
+        status: "error",
+        result: null,
+        logs: [],
+        durationMs: 0,
+        errorCode: "SCRIPT_RUNTIME_ERROR",
+        errorMessage: msg,
+      });
+    });
+}

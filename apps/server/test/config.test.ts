@@ -57,6 +57,7 @@ describe("loadConfig", () => {
       DB_FILTER: undefined,
       DB_SUBDOMAIN_ROUTING: false,
       DB_POOL_MAX_TENANTS: 16,
+      SCRIPT_WORKER_POOL_SIZE: 4,
     });
   });
 
