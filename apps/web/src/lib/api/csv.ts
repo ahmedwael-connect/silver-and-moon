@@ -3,6 +3,9 @@ import {
   type CsvImportResult,
   CsvImportResultSchema,
   type FilterNode,
+  type ImportColumnMapping,
+  type ImportPreviewResult,
+  ImportPreviewResultSchema,
 } from "@erp/shared";
 import { z } from "zod";
 import { ApiError, ContractError, NetworkError, NonJsonResponseError } from "../errors/index.js";
@@ -22,6 +25,14 @@ export interface ExportCsvParams {
   sort?: string;
   fields?: readonly string[];
   archived?: ArchivedFilter;
+  lang?: "en" | "ar";
+}
+
+export interface PreviewImportParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  file: File;
 }
 
 export interface ImportCsvParams {
@@ -30,6 +41,8 @@ export interface ImportCsvParams {
   model: string;
   file: File;
   dryRun: boolean;
+  mapping?: ImportColumnMapping;
+  upsertKey?: string;
 }
 
 async function parseErrorResponse(response: Response): Promise<never> {
@@ -124,9 +137,110 @@ export async function exportRecordsCsv(
   return { blob, filename };
 }
 
+export async function exportRecordsXlsx(
+  params: ExportCsvParams,
+): Promise<{ blob: Blob; filename: string }> {
+  const search = new URLSearchParams();
+  if (params.filter) {
+    search.set("filter", JSON.stringify(params.filter));
+  }
+  if (params.sort) {
+    search.set("sort", params.sort);
+  }
+  if (params.fields && params.fields.length > 0) {
+    search.set("fields", params.fields.join(","));
+  }
+  if (params.archived) {
+    search.set("archived", params.archived);
+  }
+  if (params.lang) {
+    search.set("lang", params.lang);
+  }
+
+  const qs = search.toString();
+  const basePath = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/export.xlsx`;
+  const url = qs.length > 0 ? `${basePath}?${qs}` : basePath;
+
+  const headers: Record<string, string> = {};
+  if (params.companyId) {
+    headers["X-Company-Id"] = params.companyId;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      credentials: "include",
+      headers,
+    });
+  } catch (err) {
+    throw new NetworkError(err instanceof Error ? err.message : undefined);
+  }
+
+  if (!response.ok) {
+    return parseErrorResponse(response);
+  }
+
+  const blob = await response.blob();
+  const filename = parseFilenameFromDisposition(
+    response.headers.get("content-disposition"),
+    `${params.model}-export.xlsx`,
+  );
+  triggerBlobDownload(blob, filename);
+  return { blob, filename };
+}
+
+export async function previewImportFile(params: PreviewImportParams): Promise<ImportPreviewResult> {
+  const formData = new FormData();
+  formData.append("file", params.file);
+
+  const headers: Record<string, string> = {};
+  if (params.companyId) {
+    headers["X-Company-Id"] = params.companyId;
+  }
+
+  const url = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/import/preview`;
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: formData,
+    });
+  } catch (err) {
+    throw new NetworkError(err instanceof Error ? err.message : undefined);
+  }
+
+  if (!response.ok) {
+    return parseErrorResponse(response);
+  }
+
+  const text = await response.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new NonJsonResponseError(response.status);
+  }
+
+  const validated = ImportPreviewResultSchema.safeParse(parsed);
+  if (!validated.success) {
+    throw new ContractError(validated.error.message);
+  }
+  return validated.data;
+}
+
 export async function importRecordsCsv(params: ImportCsvParams): Promise<CsvImportResult> {
   const formData = new FormData();
   formData.append("file", params.file);
+  if (params.mapping) {
+    formData.append("mapping", JSON.stringify(params.mapping));
+  }
+  if (params.upsertKey) {
+    formData.append("upsertKey", params.upsertKey);
+  }
 
   const headers: Record<string, string> = {};
   if (params.companyId) {

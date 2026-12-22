@@ -2800,3 +2800,21 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `./node_modules/.bin/eslint` on all touched/new web files (`0` errors, `0` warnings)
   - `(cd apps/web && ./node_modules/.bin/vitest run)` (`52/52` files, `227/227` tests passed)
 - **Deferred:** None.
+
+## M38 — Native Excel (`.xlsx`) Import/Export, Interactive Column Mapping Wizard & Upsert-by-Key — 2026-12-22
+
+- **Built:**
+  - **Dependency & Decision Log (`apps/server/package.json`, `docs/decisions.md`):** Installed `exceljs` in `@erp/server` (MIT license) and logged the decision in `docs/decisions.md`. Zero DB migrations.
+  - **Shared Contracts (`packages/shared/src/csv.ts`):** Exported `IMPORT_FORMATS`, `ImportFormat`, `ImportColumnMappingSchema`, `ImportColumnMapping`, `ImportPreviewResultSchema`, and `ImportPreviewResult`, and extended `CsvImportResultSchema` backwards-compatibly with optional `updatedRows?: number`.
+  - **Server (`apps/server/src/data/xlsx.ts`, `apps/server/src/data/csv.ts`, `apps/server/src/routes/data.ts`):** Added `parseXlsxBuffer` / `buildXlsxBuffer` (bold styled headers, frozen header pane, auto-sized column widths, native number/boolean/date values, formula-injection guard, RTL sheet view when `lang=ar`), `CsvService.exportXlsxBuffer`, `CsvService.previewImport` (with M32 `canWriteField`-filtered auto-suggested mapping), and `CsvService.importTabular` with optional `mapping` and atomic `upsertKey` (`"id"` or active `unique: true` field) inside one transaction with per-row savepoints enforcing `create`/`update` permissions, company scope, and M32 rules. Added `GET /data/:app/:model/export.xlsx`, `POST /data/:app/:model/import/preview`, and extended `POST /data/:app/:model/import`.
+  - **Web (`apps/web/src/lib/api/csv.ts`, `apps/web/src/features/records/csv-helpers.ts`, `apps/web/src/features/records/CsvImportDialog.tsx`, `apps/web/src/routes/record-list.tsx`, `en.json`, `ar.json`):** Added `exportRecordsXlsx`, `previewImportFile`, and mapped/upsert `importRecordsCsv` helpers; added **Export Excel (.xlsx)** button (`export-xlsx-btn`) alongside `export-csv-btn`; upgraded `CsvImportDialog` into a 3-step wizard (**Upload → Map Columns & Upsert Key → Review & Commit**) while preserving full `V91` backwards-compatibility; 100% EN/AR i18n parity and logical Tailwind utilities only.
+  - **Gate Tests & Registry (`1105` Total):** Added `apps/server/test/m38.xlsx-import.gate.test.ts` (`D223`–`D226`), `apps/web/src/test/m38.xlsx-import.gate.test.tsx` (`V216`–`V218`), `apps/web/e2e/m38.xlsx-import.spec.ts` (`M170`–`M172`), and updated `scripts/verify-gate.mjs` (`D` end `226`, `V` end `218`, `M` end `172`).
+- **Verified:**
+  - `./node_modules/.bin/prettier --check .` (`All matched files use Prettier code style!`)
+  - `node scripts/verify-gate.mjs` (`1105/1105`, `0` violations)
+  - `./node_modules/.bin/tsc -p packages/shared/tsconfig.json --noEmit && ./node_modules/.bin/tsc -p apps/server/tsconfig.json --noEmit && ./node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` (`0` errors)
+  - `./node_modules/.bin/eslint` on all M38 files (`0` errors, `0` warnings)
+  - `(cd packages/shared && ./node_modules/.bin/vitest run)` (`1/1` passed)
+  - `(cd apps/web && ./node_modules/.bin/vitest run)` (`53/53` files, `230/230` tests passed, incl. `m7.5h.gate.test.tsx` and `m38.xlsx-import.gate.test.tsx`)
+  - Server Testcontainers suite (`m38.xlsx-import.gate.test.ts`) could not execute locally because no container runtime is available in this environment.
+- **Deferred:** None.

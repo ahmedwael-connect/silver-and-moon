@@ -4,6 +4,8 @@ import {
   BulkOperationSchema,
   CreateSavedViewInputSchema,
   FieldChangeInputSchema,
+  type ImportColumnMapping,
+  ImportColumnMappingSchema,
   MAX_CSV_IMPORT_BYTES,
   OnLoadInputSchema,
   type RecordStatItem,
@@ -290,9 +292,76 @@ export async function registerDataRoutes(
     return reply.send(stream);
   });
 
+  app.get<{
+    Params: { app: string; model: string };
+    Querystring: ListQueryInput & { lang?: string };
+  }>("/data/:app/:model/export.xlsx", { preHandler: authPreHandler }, async (request, reply) => {
+    const { runtime, companyId, authUser } = await resolveAndAuthorize(
+      request,
+      request.params.app,
+      request.params.model,
+      "read",
+    );
+
+    const buffer = await csvService.exportXlsxBuffer(
+      runtime,
+      companyId,
+      request.query,
+      authUser,
+      request.query.lang,
+    );
+    const safeModel = request.params.model.replace(/[^a-zA-Z0-9_-]/g, "_");
+    reply.header(
+      "Content-Type",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    reply.header("Content-Disposition", `attachment; filename="${safeModel}-export.xlsx"`);
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("Cache-Control", "private, no-store");
+    return reply.send(buffer);
+  });
+
   app.post<{
     Params: { app: string; model: string };
-    Querystring: { dryRun?: string };
+  }>(
+    "/data/:app/:model/import/preview",
+    {
+      preHandler: authPreHandler,
+      bodyLimit: MAX_CSV_IMPORT_BYTES + 65536,
+    },
+    async (request, reply) => {
+      const { runtime, authUser } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        ["create", "update"],
+      );
+
+      if (!request.isMultipart()) {
+        throw new DataError(
+          "CSV_INVALID",
+          "Expected multipart upload containing a .csv or .xlsx file",
+        );
+      }
+      const part = await request.file();
+      if (!part) {
+        throw new DataError("CSV_INVALID", "Missing file in multipart upload");
+      }
+      const buf = await part.toBuffer();
+      if (buf.byteLength > MAX_CSV_IMPORT_BYTES) {
+        throw new DataError(
+          "CSV_TOO_LARGE",
+          `Import payload exceeds maximum allowed size of ${MAX_CSV_IMPORT_BYTES} bytes`,
+        );
+      }
+      const preview = await csvService.previewImport(runtime, buf, part.filename, authUser);
+      return reply.status(200).send(preview);
+    },
+  );
+
+  app.post<{
+    Params: { app: string; model: string };
+    Querystring: { dryRun?: string; upsertKey?: string };
   }>(
     "/data/:app/:model/import",
     {
@@ -304,7 +373,7 @@ export async function registerDataRoutes(
         request,
         request.params.app,
         request.params.model,
-        "create",
+        ["create", "update"],
       );
 
       const rawDryRun = request.query.dryRun;
@@ -316,20 +385,33 @@ export async function registerDataRoutes(
       }
       const dryRun = rawDryRun === "true";
 
-      let csvText: string;
+      let fileBuffer: Buffer | undefined;
+      let filename: string | undefined;
+      let csvText: string | undefined;
+      let rawMapping: string | undefined;
+      let upsertKey: string | undefined = request.query.upsertKey;
+
       if (request.isMultipart()) {
-        const part = await request.file();
-        if (!part) {
-          throw new DataError("CSV_INVALID", "Missing CSV file in multipart upload");
+        for await (const part of request.parts()) {
+          if (part.type === "file") {
+            const buf = await part.toBuffer();
+            if (buf.byteLength > MAX_CSV_IMPORT_BYTES) {
+              throw new DataError(
+                "CSV_TOO_LARGE",
+                `Import payload exceeds maximum allowed size of ${MAX_CSV_IMPORT_BYTES} bytes`,
+              );
+            }
+            fileBuffer = buf;
+            filename = part.filename;
+          } else if (part.fieldname === "mapping" && typeof part.value === "string") {
+            rawMapping = part.value;
+          } else if (part.fieldname === "upsertKey" && typeof part.value === "string") {
+            upsertKey = part.value;
+          }
         }
-        const buf = await part.toBuffer();
-        if (buf.byteLength > MAX_CSV_IMPORT_BYTES) {
-          throw new DataError(
-            "CSV_TOO_LARGE",
-            `CSV payload exceeds maximum allowed size of ${MAX_CSV_IMPORT_BYTES} bytes`,
-          );
+        if (!fileBuffer) {
+          throw new DataError("CSV_INVALID", "Missing file in multipart upload");
         }
-        csvText = buf.toString("utf8");
       } else if (typeof request.body === "string") {
         csvText = request.body;
       } else if (
@@ -338,19 +420,55 @@ export async function registerDataRoutes(
         "csv" in request.body &&
         typeof (request.body as { csv: unknown }).csv === "string"
       ) {
-        csvText = (request.body as { csv: string }).csv;
+        const bodyObj = request.body as {
+          csv: string;
+          mapping?: unknown;
+          upsertKey?: unknown;
+        };
+        csvText = bodyObj.csv;
+        if (typeof bodyObj.upsertKey === "string") {
+          upsertKey = bodyObj.upsertKey;
+        }
+        if (bodyObj.mapping !== undefined) {
+          rawMapping =
+            typeof bodyObj.mapping === "string" ? bodyObj.mapping : JSON.stringify(bodyObj.mapping);
+        }
       } else {
         throw new DataError(
           "CSV_INVALID",
-          "Expected multipart CSV file, text/csv body, or JSON { csv } payload",
+          "Expected multipart CSV/Excel file, text/csv body, or JSON { csv } payload",
         );
       }
 
-      const result = await csvService.importCsv(
+      let mapping: ImportColumnMapping | undefined;
+      if (rawMapping !== undefined && rawMapping.trim() !== "") {
+        let parsedJson: unknown;
+        try {
+          parsedJson = JSON.parse(rawMapping);
+        } catch {
+          throw new DataError("INVALID_QUERY", "Invalid JSON in mapping parameter");
+        }
+        const parsedMapping = ImportColumnMappingSchema.safeParse(parsedJson);
+        if (!parsedMapping.success) {
+          throw new DataError(
+            "INVALID_QUERY",
+            `Invalid mapping parameter: ${parsedMapping.error.issues.map((i) => i.message).join("; ")}`,
+          );
+        }
+        mapping = parsedMapping.data;
+      }
+
+      const result = await csvService.importTabular(
         runtime,
         companyId,
         authUser,
-        csvText,
+        {
+          ...(fileBuffer !== undefined ? { buffer: fileBuffer } : {}),
+          ...(csvText !== undefined ? { csvText } : {}),
+          ...(filename !== undefined ? { filename } : {}),
+          ...(mapping !== undefined ? { mapping } : {}),
+          ...(upsertKey !== undefined ? { upsertKey } : {}),
+        },
         dryRun,
         request.id,
       );

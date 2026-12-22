@@ -106,7 +106,7 @@ import {
   parseCalendarMonth,
   type RecordViewMode,
 } from "@/features/records/views-helpers";
-import { exportRecordsCsv } from "@/lib/api/csv";
+import { exportRecordsCsv, exportRecordsXlsx } from "@/lib/api/csv";
 import {
   BulkApiError,
   createSavedView,
@@ -206,7 +206,7 @@ function RecordListView({
   setSearchParams,
   refetchCatalog,
 }: RecordListViewProps): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -220,6 +220,7 @@ function RecordListView({
   const [maxSortNotice, setMaxSortNotice] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingXlsx, setIsExportingXlsx] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [groupByFields, setGroupByFields] = useState<string[]>([]);
@@ -943,6 +944,29 @@ function RecordListView({
     }
   }
 
+  async function handleExportXlsx(): Promise<void> {
+    setIsExportingXlsx(true);
+    try {
+      const filterAst = buildCombinedFilterAst(decoded.filter, decoded.q, model);
+      const sortStr = serializeSortEntries(decoded.sort);
+      const lang: "en" | "ar" = i18n.language?.startsWith("ar") ? "ar" : "en";
+      await exportRecordsXlsx({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        filter: filterAst,
+        sort: sortStr,
+        fields: activeColumnIds,
+        archived: decoded.archived,
+        lang,
+      });
+    } catch (err) {
+      toast.error(getErrorMessage(t, err));
+    } finally {
+      setIsExportingXlsx(false);
+    }
+  }
+
   const hasActiveFilterOrSearch =
     decoded.q.trim().length > 0 ||
     decoded.filter.conditions.length > 0 ||
@@ -1144,6 +1168,18 @@ function RecordListView({
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isExporting ? t("csv.exporting") : t("csv.exportCsv")}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleExportXlsx()}
+            disabled={isExportingXlsx}
+            data-testid="export-xlsx-btn"
+            className="gap-1.5"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{isExportingXlsx ? t("csv.exporting") : t("csv.exportXlsx")}</span>
           </Button>
           {model.permissions.create && (
             <Button

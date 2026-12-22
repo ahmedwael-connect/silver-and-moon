@@ -139,3 +139,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M35` — Relational Intelligence, Group-By Subtotals, 2D Pivot & Split Preview (zero DB migrations, `1073/1073` gate scenarios, `D217`–`D222`, `V201`–`V204`, `M155`–`M158`)
 - `M36` — Modern Kanban & Calendar Overhaul + Spreadsheet Edit Grid (zero DB migrations, `1085/1085` gate scenarios, `V205`–`V210`, `M159`–`M164`)
 - `M37` — Visual Form Studio & Visual Workflow Pipeline Editor (zero DB migrations, `1095/1095` gate scenarios, `V211`–`V215`, `M165`–`M169`)
+- `M38` — Native Excel (`.xlsx`) Import/Export, Interactive Column Mapping Wizard & Upsert-by-Key (`exceljs`, zero DB migrations, `1105/1105` gate scenarios, `D223`–`D226`, `V216`–`V218`, `M170`–`M172`)

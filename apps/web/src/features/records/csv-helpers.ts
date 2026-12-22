@@ -11,15 +11,21 @@ export function buildTemplateCsv(model: CatalogModel): string {
 export interface ImportSummary {
   totalRows: number;
   validRows: number;
+  createdRows: number;
+  updatedRows: number;
   errorRows: number;
   importedCount: number;
   canCommit: boolean;
 }
 
 export function summarizeImportResult(result: CsvImportResult): ImportSummary {
+  const updatedRows = result.updatedRows ?? 0;
+  const createdRows = Math.max(0, result.validRows - updatedRows);
   return {
     totalRows: result.totalRows,
     validRows: result.validRows,
+    createdRows,
+    updatedRows,
     errorRows: result.errorRows,
     importedCount: result.importedCount,
     canCommit: result.errorRows === 0 && result.validRows > 0,

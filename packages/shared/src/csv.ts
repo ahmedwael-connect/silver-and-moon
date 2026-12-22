@@ -159,6 +159,21 @@ export const formatCsvRow = (
   options?: { protectFormulas?: boolean },
 ): string => cells.map((cell) => escapeCsvCell(cell, options)).join(",");
 
+export const IMPORT_FORMATS = ["csv", "xlsx"] as const;
+export type ImportFormat = (typeof IMPORT_FORMATS)[number];
+
+export const ImportColumnMappingSchema = z.record(z.string(), z.string().nullable());
+export type ImportColumnMapping = z.infer<typeof ImportColumnMappingSchema>;
+
+export const ImportPreviewResultSchema = z.object({
+  format: z.enum(IMPORT_FORMATS),
+  headers: z.array(z.string()),
+  sampleRows: z.array(z.array(z.string())),
+  totalRows: z.number().int().min(0),
+  suggestedMapping: ImportColumnMappingSchema,
+});
+export type ImportPreviewResult = z.infer<typeof ImportPreviewResultSchema>;
+
 export const CsvImportRowErrorSchema = z.object({
   row: z.number().int().min(1),
   field: z.string().optional(),
@@ -173,6 +188,7 @@ export const CsvImportResultSchema = z.object({
   validRows: z.number().int().min(0),
   errorRows: z.number().int().min(0),
   importedCount: z.number().int().min(0),
+  updatedRows: z.number().int().min(0).optional(),
   errors: z.array(CsvImportRowErrorSchema),
 });
 export type CsvImportResult = z.infer<typeof CsvImportResultSchema>;
