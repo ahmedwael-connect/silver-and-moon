@@ -17,15 +17,17 @@
     }
   ],
   "dashboards": [],
-  "formatVersion": 1,
+  "formatVersion": 2,
   "manifest": {
     "apiName": "contacts",
     "author": "Silver & Moon",
     "dependencies": [],
     "description": "Official CRM starter app for managing company accounts, contacts, and quick sales order creation.",
-    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "exportedAt": "2026-12-22T00:00:00.000Z",
     "label": "Contacts",
-    "version": "1.0.0"
+    "minPlatformVersion": "2.2.0",
+    "sdkVersion": "2.0",
+    "version": "2.2.0"
   },
   "models": [
     {
@@ -44,34 +46,42 @@
           "config": {
             "options": [
               {
+                "color": "info",
                 "label": "Technology",
                 "value": "technology"
               },
               {
+                "color": "success",
                 "label": "Retail",
                 "value": "retail"
               },
               {
+                "color": "warning",
                 "label": "Manufacturing",
                 "value": "manufacturing"
               },
               {
+                "color": "destructive",
                 "label": "Healthcare",
                 "value": "healthcare"
               },
               {
+                "color": "secondary",
                 "label": "Finance",
                 "value": "finance"
               },
               {
+                "color": "info",
                 "label": "Services",
                 "value": "services"
               },
               {
+                "color": "default",
                 "label": "Other",
                 "value": "other"
               }
-            ]
+            ],
+            "widget": "pills"
           },
           "label": "Industry",
           "required": false,
@@ -83,22 +93,27 @@
           "config": {
             "options": [
               {
+                "color": "info",
                 "label": "Enterprise",
                 "value": "enterprise"
               },
               {
+                "color": "success",
                 "label": "Mid-Market",
                 "value": "mid_market"
               },
               {
+                "color": "warning",
                 "label": "SMB",
                 "value": "smb"
               },
               {
+                "color": "secondary",
                 "label": "Startup",
                 "value": "startup"
               }
-            ]
+            ],
+            "widget": "badge"
           },
           "label": "Tier",
           "required": false,
@@ -150,11 +165,32 @@
         {
           "apiName": "is_vip",
           "config": {
-            "defaultValue": false
+            "defaultValue": false,
+            "widget": "switch"
           },
           "label": "VIP Account",
           "required": false,
           "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "logo",
+          "config": {
+            "shape": "square"
+          },
+          "label": "Account Logo",
+          "required": false,
+          "type": "image",
+          "unique": false
+        },
+        {
+          "apiName": "rating",
+          "config": {
+            "widget": "rating"
+          },
+          "label": "Account Rating",
+          "required": false,
+          "type": "number",
           "unique": false
         }
       ],
@@ -180,7 +216,18 @@
           "is_vip"
         ],
         "displayFieldApiName": "name",
-        "softDelete": true
+        "displayTemplate": "{name} ({city})",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "contacts",
+            "filterFieldApiName": "account_id",
+            "icon": "users",
+            "label": "Contacts",
+            "modelApiName": "contact",
+            "position": 1
+          }
+        ]
       }
     },
     {
@@ -196,7 +243,9 @@
         },
         {
           "apiName": "email",
-          "config": {},
+          "config": {
+            "widget": "email"
+          },
           "label": "Email",
           "required": true,
           "type": "text",
@@ -204,7 +253,9 @@
         },
         {
           "apiName": "phone",
-          "config": {},
+          "config": {
+            "widget": "phone"
+          },
           "label": "Phone",
           "required": false,
           "type": "text",
@@ -236,30 +287,37 @@
           "config": {
             "options": [
               {
+                "color": "info",
                 "label": "Website",
                 "value": "website"
               },
               {
+                "color": "success",
                 "label": "Referral",
                 "value": "referral"
               },
               {
+                "color": "warning",
                 "label": "Outbound",
                 "value": "outbound"
               },
               {
+                "color": "secondary",
                 "label": "Event",
                 "value": "event"
               },
               {
+                "color": "info",
                 "label": "Partner",
                 "value": "partner"
               },
               {
+                "color": "default",
                 "label": "Other",
                 "value": "other"
               }
-            ]
+            ],
+            "widget": "pills"
           },
           "label": "Lead Source",
           "required": false,
@@ -272,6 +330,24 @@
           "label": "Notes",
           "required": false,
           "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "avatar",
+          "config": {
+            "shape": "circle"
+          },
+          "label": "Avatar",
+          "required": false,
+          "type": "image",
+          "unique": false
+        },
+        {
+          "apiName": "business_card",
+          "config": {},
+          "label": "Business Card",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -288,6 +364,7 @@
           "lead_source"
         ],
         "displayFieldApiName": "full_name",
+        "displayTemplate": "{full_name} — {job_title}",
         "softDelete": true
       }
     }
@@ -328,6 +405,48 @@
   ],
   "printTemplates": [],
   "rules": [],
+  "savedViews": [
+    {
+      "config": {
+        "filter": {
+          "conditions": [
+            {
+              "field": "is_vip",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "match": "all"
+        },
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "name"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": false,
+      "label": "VIP Accounts",
+      "modelApiName": "company_account",
+      "name": "vip_accounts"
+    },
+    {
+      "config": {
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "full_name"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": true,
+      "label": "All Contacts",
+      "modelApiName": "contact",
+      "name": "all_contacts"
+    }
+  ],
   "schedules": [],
   "scripts": [
     {

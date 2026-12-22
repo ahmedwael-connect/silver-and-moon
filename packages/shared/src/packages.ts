@@ -31,6 +31,7 @@ import { StepClassSchema } from "./rebuild.js";
 import { RuleKindSchema, UiRuleEffectSchema } from "./rules.js";
 import { ScriptTriggerSchema } from "./scripting.js";
 import { SequenceResetPeriodSchema } from "./sequences.js";
+import { SavedViewConfigSchema } from "./views.js";
 import { WizardFieldSchema } from "./wizards.js";
 
 export const SMAPP_FORMAT_VERSION = 1 as const;
@@ -422,6 +423,15 @@ export const SmappRecordRuleSchema = z.object({
 });
 export type SmappRecordRule = z.infer<typeof SmappRecordRuleSchema>;
 
+export const SmappSavedViewSchema = z.object({
+  modelApiName: ApiNameSchema,
+  name: z.string().trim().min(1).max(80),
+  label: z.string().trim().min(1).max(80).optional(),
+  isDefault: z.boolean().optional(),
+  config: SavedViewConfigSchema,
+});
+export type SmappSavedView = z.infer<typeof SmappSavedViewSchema>;
+
 export const SmappPackageSchema = z.object({
   formatVersion: z.union([z.literal(1), z.literal(2)]),
   manifest: SmappManifestSchema,
@@ -440,6 +450,7 @@ export const SmappPackageSchema = z.object({
   permissions: z.array(SmappPermissionSchema).optional(),
   menus: z.array(SmappMenuNodeSchema).optional(),
   settingDefinitions: z.array(SmappSettingDefinitionSchema).optional(),
+  savedViews: z.array(SmappSavedViewSchema).optional(),
   signature: SmappSignatureSchema.optional(),
 });
 export type SmappPackage = z.infer<typeof SmappPackageSchema>;

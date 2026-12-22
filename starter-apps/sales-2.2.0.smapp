@@ -102,7 +102,7 @@
       ]
     }
   ],
-  "formatVersion": 1,
+  "formatVersion": 2,
   "manifest": {
     "apiName": "sales",
     "author": "Silver & Moon",
@@ -116,9 +116,11 @@
       }
     ],
     "description": "Official Sales starter app with products, auto-numbered sales orders, 14% VAT calculation, approval workflows, discount wizard, bilingual tax invoice print template, and executive dashboard.",
-    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "exportedAt": "2026-12-22T00:00:00.000Z",
     "label": "Sales",
-    "version": "1.0.0"
+    "minPlatformVersion": "2.2.0",
+    "sdkVersion": "2.0",
+    "version": "2.2.0"
   },
   "models": [
     {
@@ -174,8 +176,10 @@
         {
           "apiName": "unit_price",
           "config": {
+            "currencyCode": "EGP",
             "precision": 12,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Unit Price",
           "required": true,
@@ -187,7 +191,8 @@
           "config": {
             "defaultValue": "14.00",
             "precision": 5,
-            "scale": 2
+            "scale": 2,
+            "widget": "percentage"
           },
           "label": "Tax Rate (%)",
           "required": false,
@@ -197,11 +202,30 @@
         {
           "apiName": "in_stock",
           "config": {
-            "defaultValue": true
+            "defaultValue": true,
+            "widget": "switch"
           },
           "label": "In Stock",
           "required": false,
           "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "thumbnail",
+          "config": {
+            "shape": "square"
+          },
+          "label": "Product Image",
+          "required": false,
+          "type": "image",
+          "unique": false
+        },
+        {
+          "apiName": "spec_sheet",
+          "config": {},
+          "label": "Spec Sheet",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -218,7 +242,18 @@
           "in_stock"
         ],
         "displayFieldApiName": "name",
-        "softDelete": true
+        "displayTemplate": "{sku} — {name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "sales",
+            "filterFieldApiName": "product_id",
+            "icon": "shopping-cart",
+            "label": "Orders",
+            "modelApiName": "sales_order",
+            "position": 1
+          }
+        ]
       }
     },
     {
@@ -282,29 +317,34 @@
         {
           "apiName": "status",
           "config": {
-            "defaultValue": "draft",
             "options": [
               {
+                "color": "default",
                 "label": "Draft",
                 "value": "draft"
               },
               {
+                "color": "info",
                 "label": "Quoted",
                 "value": "quoted"
               },
               {
+                "color": "info",
                 "label": "Confirmed",
                 "value": "confirmed"
               },
               {
+                "color": "success",
                 "label": "Invoiced",
                 "value": "invoiced"
               },
               {
+                "color": "destructive",
                 "label": "Cancelled",
                 "value": "cancelled"
               }
-            ]
+            ],
+            "widget": "badge"
           },
           "label": "Status",
           "required": true,
@@ -314,21 +354,24 @@
         {
           "apiName": "priority",
           "config": {
-            "defaultValue": "medium",
             "options": [
               {
+                "color": "secondary",
                 "label": "Low",
                 "value": "low"
               },
               {
+                "color": "info",
                 "label": "Medium",
                 "value": "medium"
               },
               {
+                "color": "warning",
                 "label": "High",
                 "value": "high"
               }
-            ]
+            ],
+            "widget": "pills"
           },
           "label": "Priority",
           "required": false,
@@ -356,8 +399,10 @@
         {
           "apiName": "unit_price",
           "config": {
+            "currencyCode": "EGP",
             "precision": 12,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Unit Price",
           "required": true,
@@ -369,7 +414,8 @@
           "config": {
             "defaultValue": "0.00",
             "precision": 5,
-            "scale": 2
+            "scale": 2,
+            "widget": "percentage"
           },
           "label": "Discount (%)",
           "required": false,
@@ -379,9 +425,11 @@
         {
           "apiName": "subtotal",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Subtotal",
           "required": false,
@@ -393,7 +441,8 @@
           "config": {
             "defaultValue": "14.00",
             "precision": 5,
-            "scale": 2
+            "scale": 2,
+            "widget": "percentage"
           },
           "label": "Tax Rate (%)",
           "required": false,
@@ -403,9 +452,11 @@
         {
           "apiName": "tax_amount",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Tax Amount",
           "required": false,
@@ -415,9 +466,11 @@
         {
           "apiName": "total",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Total",
           "required": false,
@@ -430,6 +483,14 @@
           "label": "Notes",
           "required": false,
           "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "po_attachment",
+          "config": {},
+          "label": "Customer PO",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -456,6 +517,7 @@
           "total"
         ],
         "displayFieldApiName": "order_number",
+        "displayTemplate": "{order_number} — {title}",
         "softDelete": true
       }
     }
@@ -499,7 +561,7 @@
       "css": ".invoice-box { font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px; color: #111827; }\n.header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f2937; padding-bottom: 16px; margin-bottom: 24px; }\n.title { font-size: 22px; font-weight: 700; margin: 0; }\n.subtitle { font-size: 14px; color: #4b5563; margin-top: 4px; }\n.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; font-size: 14px; }\n.table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }\n.table th, .table td { border: 1px solid #d1d5db; padding: 10px 12px; text-align: start; font-size: 14px; }\n.table th { background: #f3f4f6; font-weight: 600; }\n.totals { width: 320px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 6px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }\n.totals tr.grand td { font-weight: 700; font-size: 16px; border-top: 2px solid #1f2937; border-bottom: none; }",
       "direction": "auto",
       "enabled": true,
-      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Quote / Tax Invoice</h1>\n      <div class=\"subtitle\">عرض سعر / فاتورة ضريبية — {{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.order_number}}</strong></div>\n      <div>Status / الحالة: {{record.status}}</div>\n      <div>Date / التاريخ: {{record.order_date}}</div>\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Title / العنوان:</strong> {{record.title}}</div>\n    <div><strong>Priority / الأولوية:</strong> {{record.priority}}</div>\n  </div>\n  <table class=\"table\">\n    <thead>\n      <tr>\n        <th>Description / البيان</th>\n        <th>Qty / الكمية</th>\n        <th>Unit Price / سعر الوحدة</th>\n        <th>Discount / الخصم %</th>\n        <th>Subtotal / الإجمالي الفرعي</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr>\n        <td>{{record.title}}</td>\n        <td>{{record.quantity}}</td>\n        <td>{{record.unit_price}}</td>\n        <td>{{record.discount_pct}}%</td>\n        <td>{{record.subtotal}}</td>\n      </tr>\n    </tbody>\n  </table>\n  <table class=\"totals\">\n    <tr>\n      <td>Subtotal / المجموع الفرعي</td>\n      <td>{{record.subtotal}}</td>\n    </tr>\n    <tr>\n      <td>VAT ({{record.tax_rate}}%) / ضريبة القيمة المضافة</td>\n      <td>{{record.tax_amount}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total / الإجمالي النهائي</td>\n      <td>{{record.total}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p><strong>Notes / ملاحظات:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>",
+      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Quote / Tax Invoice</h1>\n      <div class=\"subtitle\">عرض سعر / فاتورة ضريبية — {{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.order_number}}</strong></div>\n      <div>Status / الحالة: {{record.status}}</div>\n      <div>Date / التاريخ: {{record.order_date}}</div>\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Title / العنوان:</strong> {{record.title}}</div>\n    <div><strong>Priority / الأولوية:</strong> {{record.priority}}</div>\n  </div>\n  <table class=\"table\">\n    <thead>\n      <tr>\n        <th>Description / البيان</th>\n        <th>Qty / الكمية</th>\n        <th>Unit Price / سعر الوحدة</th>\n        <th>Discount / الخصم %</th>\n        <th>Subtotal / الإجمالي الفرعي</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr>\n        <td>{{record.title}}</td>\n        <td>{{record.quantity}}</td>\n        <td>{{record.unit_price}}</td>\n        <td>{{record.discount_pct}}%</td>\n        <td>{{record.subtotal}}</td>\n      </tr>\n    </tbody>\n  </table>\n  <table class=\"totals\">\n    <tr>\n      <td>Subtotal / المجموع الفرعي</td>\n      <td>{{record.subtotal}}</td>\n    </tr>\n    <tr>\n      <td>VAT ({{record.tax_rate}}%) / ضريبة القيمة المضافة</td>\n      <td>{{record.tax_amount}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total / الإجمالي النهائي</td>\n      <td>{{record.total}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p><strong>Notes / ملاحظات:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>\n<div class=\"m2o-meta\"><p><strong>Customer:</strong> {{customer_id.full_name}} | <strong>Account:</strong> {{account_id.name}} | <strong>Product:</strong> {{product_id.name}}</p></div>",
       "label": "Quote / Tax Invoice (EN/AR)",
       "modelApiName": "sales_order",
       "name": "sales_order_invoice",
@@ -546,6 +608,34 @@
       "targetField": null,
       "uiEffect": null,
       "watchField": null
+    }
+  ],
+  "savedViews": [
+    {
+      "config": {
+        "groupBy": "status",
+        "sort": [
+          {
+            "direction": "desc",
+            "field": "order_date"
+          }
+        ],
+        "viewMode": "kanban"
+      },
+      "isDefault": true,
+      "label": "Orders Pipeline",
+      "modelApiName": "sales_order",
+      "name": "orders_pipeline"
+    },
+    {
+      "config": {
+        "dateField": "order_date",
+        "viewMode": "calendar"
+      },
+      "isDefault": false,
+      "label": "Orders Calendar",
+      "modelApiName": "sales_order",
+      "name": "orders_calendar"
     }
   ],
   "schedules": [],

@@ -88,7 +88,7 @@
       ]
     }
   ],
-  "formatVersion": 1,
+  "formatVersion": 2,
   "manifest": {
     "apiName": "accounting",
     "author": "Silver & Moon",
@@ -108,9 +108,11 @@
       }
     ],
     "description": "Official lightweight double-entry Accounting starter app with GL accounts, balanced journal entries, 14% VAT customer invoices, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
-    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "exportedAt": "2026-12-22T00:00:00.000Z",
     "label": "Accounting",
-    "version": "1.0.0"
+    "minPlatformVersion": "2.2.0",
+    "sdkVersion": "2.0",
+    "version": "2.2.0"
   },
   "models": [
     {
@@ -137,26 +139,32 @@
           "config": {
             "options": [
               {
+                "color": "info",
                 "label": "Asset",
                 "value": "asset"
               },
               {
+                "color": "warning",
                 "label": "Liability",
                 "value": "liability"
               },
               {
+                "color": "secondary",
                 "label": "Equity",
                 "value": "equity"
               },
               {
+                "color": "success",
                 "label": "Revenue",
                 "value": "revenue"
               },
               {
+                "color": "destructive",
                 "label": "Expense",
                 "value": "expense"
               }
-            ]
+            ],
+            "widget": "pills"
           },
           "label": "Account Type",
           "required": true,
@@ -166,7 +174,8 @@
         {
           "apiName": "is_active",
           "config": {
-            "defaultValue": true
+            "defaultValue": true,
+            "widget": "switch"
           },
           "label": "Active",
           "required": false,
@@ -185,7 +194,18 @@
           "is_active"
         ],
         "displayFieldApiName": "name",
-        "softDelete": true
+        "displayTemplate": "{code} — {name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "accounting",
+            "filterFieldApiName": "account_id",
+            "icon": "list",
+            "label": "Journal Lines",
+            "modelApiName": "journal_line",
+            "position": 1
+          }
+        ]
       }
     },
     {
@@ -218,21 +238,24 @@
         {
           "apiName": "status",
           "config": {
-            "defaultValue": "draft",
             "options": [
               {
+                "color": "default",
                 "label": "Draft",
                 "value": "draft"
               },
               {
+                "color": "success",
                 "label": "Posted",
                 "value": "posted"
               },
               {
+                "color": "warning",
                 "label": "Reversed",
                 "value": "reversed"
               }
-            ]
+            ],
+            "widget": "badge"
           },
           "label": "Status",
           "required": true,
@@ -242,9 +265,11 @@
         {
           "apiName": "total_debit",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Total Debit",
           "required": false,
@@ -254,9 +279,11 @@
         {
           "apiName": "total_credit",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Total Credit",
           "required": false,
@@ -269,6 +296,14 @@
           "label": "Notes",
           "required": false,
           "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "supporting_doc",
+          "config": {},
+          "label": "Supporting Document",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -285,7 +320,18 @@
           "total_credit"
         ],
         "displayFieldApiName": "entry_number",
-        "softDelete": true
+        "displayTemplate": "{entry_number} ({entry_date})",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "accounting",
+            "filterFieldApiName": "entry_id",
+            "icon": "list",
+            "label": "Lines",
+            "modelApiName": "journal_line",
+            "position": 1
+          }
+        ]
       }
     },
     {
@@ -434,25 +480,29 @@
         {
           "apiName": "status",
           "config": {
-            "defaultValue": "draft",
             "options": [
               {
+                "color": "default",
                 "label": "Draft",
                 "value": "draft"
               },
               {
+                "color": "info",
                 "label": "Posted",
                 "value": "posted"
               },
               {
+                "color": "success",
                 "label": "Paid",
                 "value": "paid"
               },
               {
+                "color": "success",
                 "label": "Void",
                 "value": "void"
               }
-            ]
+            ],
+            "widget": "badge"
           },
           "label": "Status",
           "required": true,
@@ -462,9 +512,11 @@
         {
           "apiName": "subtotal",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Subtotal",
           "required": true,
@@ -476,7 +528,8 @@
           "config": {
             "defaultValue": "14.00",
             "precision": 5,
-            "scale": 2
+            "scale": 2,
+            "widget": "percentage"
           },
           "label": "Tax Rate (%)",
           "required": false,
@@ -486,9 +539,11 @@
         {
           "apiName": "tax_amount",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Tax Amount",
           "required": false,
@@ -498,9 +553,11 @@
         {
           "apiName": "total",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Total",
           "required": false,
@@ -510,9 +567,11 @@
         {
           "apiName": "amount_paid",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Amount Paid",
           "required": false,
@@ -522,9 +581,11 @@
         {
           "apiName": "balance_due",
           "config": {
+            "currencyCode": "EGP",
             "defaultValue": "0.00",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Balance Due",
           "required": false,
@@ -537,6 +598,14 @@
           "label": "Notes",
           "required": false,
           "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "receipt_pdf",
+          "config": {},
+          "label": "Signed Receipt",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -563,7 +632,18 @@
           "balance_due"
         ],
         "displayFieldApiName": "invoice_number",
-        "softDelete": true
+        "displayTemplate": "{invoice_number} — {status}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "accounting",
+            "filterFieldApiName": "invoice_id",
+            "icon": "credit-card",
+            "label": "Payments",
+            "modelApiName": "payment",
+            "position": 1
+          }
+        ]
       }
     },
     {
@@ -601,8 +681,10 @@
         {
           "apiName": "amount",
           "config": {
+            "currencyCode": "EGP",
             "precision": 14,
-            "scale": 2
+            "scale": 2,
+            "widget": "currency"
           },
           "label": "Amount",
           "required": true,
@@ -612,25 +694,29 @@
         {
           "apiName": "method",
           "config": {
-            "defaultValue": "bank_transfer",
             "options": [
               {
+                "color": "success",
                 "label": "Cash",
                 "value": "cash"
               },
               {
+                "color": "info",
                 "label": "Bank Transfer",
                 "value": "bank_transfer"
               },
               {
+                "color": "secondary",
                 "label": "Card",
                 "value": "card"
               },
               {
+                "color": "warning",
                 "label": "Check",
                 "value": "check"
               }
-            ]
+            ],
+            "widget": "pills"
           },
           "label": "Payment Method",
           "required": true,
@@ -643,6 +729,14 @@
           "label": "Reference",
           "required": false,
           "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "proof_file",
+          "config": {},
+          "label": "Payment Proof",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -658,6 +752,7 @@
           "method"
         ],
         "displayFieldApiName": "payment_number",
+        "displayTemplate": "{payment_number} — {method}",
         "softDelete": true
       }
     }
@@ -749,7 +844,7 @@
       "css": ".invoice-box { font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Noto Sans Arabic', system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px; color: #111827; }\n.header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f2937; padding-bottom: 16px; margin-bottom: 24px; }\n.title { font-size: 22px; font-weight: 700; margin: 0; }\n.subtitle { font-size: 14px; color: #4b5563; margin-top: 4px; }\n.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; font-size: 14px; }\n.totals { width: 340px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }\n.totals tr.grand td { font-weight: 700; font-size: 16px; border-top: 2px solid #1f2937; border-bottom: none; }",
       "direction": "auto",
       "enabled": true,
-      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Tax Invoice</h1>\n      <div class=\"subtitle\">فاتورة ضريبية — {{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.invoice_number}}</strong></div>\n      <div>Status / الحالة: {{record.status}}</div>\n      <div>Invoice Date / تاريخ الفاتورة: {{record.invoice_date}}</div>\n      <div>Due Date / تاريخ الاستحقاق: {{record.due_date}}</div>\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Subtotal / المجموع الفرعي:</strong> {{record.subtotal}}</div>\n    <div><strong>VAT Rate / نسبة الضريبة:</strong> {{record.tax_rate}}%</div>\n  </div>\n  <table class=\"totals\">\n    <tr>\n      <td>Subtotal / المجموع الفرعي</td>\n      <td>{{record.subtotal}}</td>\n    </tr>\n    <tr>\n      <td>VAT ({{record.tax_rate}}%) / ضريبة القيمة المضافة</td>\n      <td>{{record.tax_amount}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total / الإجمالي النهائي</td>\n      <td>{{record.total}}</td>\n    </tr>\n    <tr>\n      <td>Amount Paid / المدفوع</td>\n      <td>{{record.amount_paid}}</td>\n    </tr>\n    <tr>\n      <td>Balance Due / الرصيد المستحق</td>\n      <td>{{record.balance_due}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p><strong>Notes / ملاحظات:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>",
+      "htmlTemplate": "<div class=\"invoice-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Tax Invoice</h1>\n      <div class=\"subtitle\">فاتورة ضريبية — {{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.invoice_number}}</strong></div>\n      <div>Status / الحالة: {{record.status}}</div>\n      <div>Invoice Date / تاريخ الفاتورة: {{record.invoice_date}}</div>\n      <div>Due Date / تاريخ الاستحقاق: {{record.due_date}}</div>\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Subtotal / المجموع الفرعي:</strong> {{record.subtotal}}</div>\n    <div><strong>VAT Rate / نسبة الضريبة:</strong> {{record.tax_rate}}%</div>\n  </div>\n  <table class=\"totals\">\n    <tr>\n      <td>Subtotal / المجموع الفرعي</td>\n      <td>{{record.subtotal}}</td>\n    </tr>\n    <tr>\n      <td>VAT ({{record.tax_rate}}%) / ضريبة القيمة المضافة</td>\n      <td>{{record.tax_amount}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total / الإجمالي النهائي</td>\n      <td>{{record.total}}</td>\n    </tr>\n    <tr>\n      <td>Amount Paid / المدفوع</td>\n      <td>{{record.amount_paid}}</td>\n    </tr>\n    <tr>\n      <td>Balance Due / الرصيد المستحق</td>\n      <td>{{record.balance_due}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p><strong>Notes / ملاحظات:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>\n<div class=\"m2o-meta\"><p><strong>Customer:</strong> {{customer_id.full_name}} | <strong>Account:</strong> {{account_id.name}} | <strong>Sales Order:</strong> {{sales_order_id.order_number}}</p></div>",
       "label": "Tax Invoice — فاتورة ضريبية",
       "modelApiName": "invoice",
       "name": "tax_invoice",
@@ -809,6 +904,49 @@
       "targetField": null,
       "uiEffect": null,
       "watchField": null
+    }
+  ],
+  "savedViews": [
+    {
+      "config": {
+        "groupBy": "status",
+        "sort": [
+          {
+            "direction": "desc",
+            "field": "invoice_date"
+          }
+        ],
+        "viewMode": "kanban"
+      },
+      "isDefault": true,
+      "label": "Invoices Board",
+      "modelApiName": "invoice",
+      "name": "invoices_board"
+    },
+    {
+      "config": {
+        "dateField": "due_date",
+        "viewMode": "calendar"
+      },
+      "isDefault": false,
+      "label": "Due Dates Calendar",
+      "modelApiName": "invoice",
+      "name": "due_calendar"
+    },
+    {
+      "config": {
+        "sort": [
+          {
+            "direction": "desc",
+            "field": "entry_date"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": true,
+      "label": "Journal Entries",
+      "modelApiName": "journal_entry",
+      "name": "journal_entries"
     }
   ],
   "schedules": [],

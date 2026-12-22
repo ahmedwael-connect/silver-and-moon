@@ -2818,3 +2818,29 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `(cd apps/web && ./node_modules/.bin/vitest run)` (`53/53` files, `230/230` tests passed, incl. `m7.5h.gate.test.tsx` and `m38.xlsx-import.gate.test.tsx`)
   - Server Testcontainers suite (`m38.xlsx-import.gate.test.ts`) could not execute locally because no container runtime is available in this environment.
 - **Deferred:** None.
+
+## M39 — Official `starter-apps/` v2.2 Upgrade, Packaged Saved Views, Docs (`2.2.0`) & AI Skill Sync (`2026-12-22`)
+
+### Built
+
+- **Packaged Shared Saved Views (`formatVersion: 2`):**
+  - Added `SmappSavedViewSchema` (`{ modelApiName, name, label?, isDefault?, config }`) and optional `savedViews?: SmappSavedView[]` to `SmappPackageSchema` in `packages/shared/src/packages.ts`.
+  - Updated `apps/server/src/packages/exporter.ts` to export shared (`scope === "company"`) saved views (deduplicated per `(modelApiName, name)`, excluding personal and role views).
+  - Updated `apps/server/src/packages/applier.ts` to idempotently upsert packaged shared saved views into `_sys_saved_views` (`scope: "company"`, per company for company-scoped models, `company_id: null` for shared models) without touching personal or role views.
+  - Bumped `PLATFORM_VERSION` to `"2.2.0"` in `packages/shared/src/compat.ts` and updated `packages/shared/test/smoke.test.ts`, `apps/server/test/smoke.test.ts`, and `apps/server/test/m10.launch-hardening.gate.test.ts`.
+- **Upgraded Official `starter-apps/` to `v2.2.0`:**
+  - Upgraded `contacts-2.2.0.smapp`, `sales-2.2.0.smapp`, `inventory-2.2.0.smapp`, and `accounting-2.2.0.smapp` (`formatVersion: 2`, `sdkVersion: "2.0"`, `minPlatformVersion: "2.2.0"`), showcasing `statButtons`, `image`/`file` fields, modern widgets (`currency`, `percentage`, `rating`, `switch`, colored `pills`/`badge`), composite `displayTemplate`, 1-hop M2O print template expressions, and packaged shared `savedViews`.
+  - Removed old `*-1.0.0.smapp` starter files.
+  - Extended `skills/silver-and-moon/scripts/validate-smapp.mjs` to validate `savedViews`, `displayTemplate` placeholders, `image`/`file` field config, `statButtons`, and widget compatibility.
+- **Docusaurus `2.2.0` Docs & AI Skill Sync:**
+  - Added `apps/docs/docs/platform/lunar-workbench-v22.md`, updated `intro.md`, `changelog.md`, `sidebars.ts`, and `docusaurus.config.ts`.
+  - Created snapshot `apps/docs/versioned_docs/version-2.2.0/` and `apps/docs/versioned_sidebars/version-2.2.0-sidebars.json`, and updated `apps/docs/versions.json` to `["2.2.0", "2.0.0", "1.5.0"]`.
+  - Synced `skills/silver-and-moon/SKILL.md` and `skills/silver-and-moon/references/smapp-schema.md` with all `v2.2.0` features.
+- **Gate Tests & Registry (`1113` total):**
+  - Added `apps/server/test/m39.v22-release.gate.test.ts` (`D227`–`D230`), `apps/web/src/test/m39.v22-release.gate.test.tsx` (`V219`–`V220`), `apps/web/e2e/m39.v22-release.spec.ts` (`M173`–`M174`).
+  - Updated `scripts/verify-gate.mjs` (`D230`, `V220`, `M174` → `1113` scenarios).
+
+### Notes
+
+- `apps/server/test/m27.v2-release.gate.test.ts` retains historic `v2.0.0` release assertions (intentionally left untouched for CTO review).
+- Workspace `package.json` version strings were not bumped (only `PLATFORM_VERSION` per brief).

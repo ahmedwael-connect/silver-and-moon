@@ -713,11 +713,12 @@ export async function applyAppPackage(
     // Refresh model & field maps for automation items
     const finalModels = await trx
       .selectFrom("_sys_models")
-      .select(["id", "api_name"])
+      .select(["id", "api_name", "scope"])
       .where("app_id", "=", appId)
       .where("status", "=", "active")
       .execute();
     const modelApiToId = new Map(finalModels.map((m) => [m.api_name, m.id]));
+    const modelIdToScope = new Map(finalModels.map((m) => [m.id, m.scope]));
 
     const finalFields =
       finalModels.length > 0
@@ -1516,6 +1517,79 @@ export async function applyAppPackage(
           })
           .onConflict((oc) => oc.columns(["role", "model_id"]).doNothing())
           .execute();
+      }
+    }
+
+    // 11b. Packaged shared saved views (M39: idempotent upsert of scope='company'; never touches personal/role views)
+    if (pkg.savedViews && pkg.savedViews.length > 0) {
+      let ownerUserId = actorId;
+      if (!ownerUserId) {
+        const fallbackUser = await trx
+          .selectFrom("_sys_users")
+          .select(["id"])
+          .orderBy("created_at", "asc")
+          .limit(1)
+          .executeTakeFirst();
+        ownerUserId = fallbackUser?.id ?? null;
+      }
+
+      if (ownerUserId) {
+        const needsCompanies = pkg.savedViews.some((sv) => {
+          const modelId = modelApiToId.get(sv.modelApiName);
+          return modelId ? modelIdToScope.get(modelId) === "company" : false;
+        });
+        const companyIds = needsCompanies
+          ? (await trx.selectFrom("_sys_companies").select(["id"]).execute()).map((c) => c.id)
+          : [];
+
+        for (const sv of pkg.savedViews) {
+          const modelId = modelApiToId.get(sv.modelApiName);
+          if (!modelId) continue;
+          const scope = modelIdToScope.get(modelId);
+          const targetCompanyIds: Array<string | null> = scope === "company" ? companyIds : [null];
+          const viewName = sv.label ?? sv.name;
+          const isDefault = sv.isDefault ?? false;
+
+          for (const cid of targetCompanyIds) {
+            let existingQuery = trx
+              .selectFrom("_sys_saved_views")
+              .select(["id"])
+              .where("model_id", "=", modelId)
+              .where("scope", "=", "company")
+              .where("name", "=", viewName);
+            existingQuery =
+              cid === null
+                ? existingQuery.where("company_id", "is", null)
+                : existingQuery.where("company_id", "=", cid);
+            const existingView = await existingQuery.executeTakeFirst();
+
+            if (existingView) {
+              await trx
+                .updateTable("_sys_saved_views")
+                .set({
+                  is_default: isDefault,
+                  config: sql`${JSON.stringify(sv.config)}::jsonb`,
+                  updated_at: now,
+                })
+                .where("id", "=", existingView.id)
+                .execute();
+            } else {
+              await trx
+                .insertInto("_sys_saved_views")
+                .values({
+                  company_id: cid,
+                  model_id: modelId,
+                  owner_user_id: ownerUserId,
+                  scope: "company",
+                  target_role: null,
+                  name: viewName,
+                  is_default: isDefault,
+                  config: sql`${JSON.stringify(sv.config)}::jsonb`,
+                })
+                .execute();
+            }
+          }
+        }
       }
     }
 

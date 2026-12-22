@@ -496,3 +496,8 @@ Record every stack, tooling, and architectural decision made during the project 
 ## M38 — Native Excel (`.xlsx`) Import/Export, Interactive Column Mapping Wizard & Upsert-by-Key (2026-12-22)
 
 - **Decision (`exceljs` dependency in `apps/server`):** Add `exceljs` (MIT license) to `apps/server` for safe, dependency-light `.xlsx` parsing and generation with styled header rows, frozen header panes, auto-sized column widths, native number/boolean/date cell types, and RTL sheet views (`views: [{ rightToLeft: true }]` when `lang=ar`), avoiding fragile hand-rolled OOXML zip assembly and requiring zero database migrations.
+
+## M39: Packaged Shared Saved Views Map to DB `scope = "company"` (2026-12-22)
+
+- **Decision:** In `.smapp` `formatVersion: 2`, `savedViews` represents shared views persisted in `_sys_saved_views` with `scope = "company"` (`target_role = null`). `exporter.ts` exports only `scope = "company"` rows (deduplicated by `(modelApiName, name)`), excluding `personal` and `role` views. `applier.ts` upserts them idempotently per company (for `company`-scoped models) or with `company_id = null` (for `shared` models), using `actorId` or the earliest user in `_sys_users` to satisfy the `owner_user_id NOT NULL` FK with zero DB migrations.
+- **Rationale:** `_sys_saved_views` already defines `SAVED_VIEW_SCOPES = ["personal", "role", "company"]`, and `listViews` filters by `company_id`. Reusing `scope = "company"` requires zero schema migrations and guarantees personal user views are never overwritten or deleted on package upgrade.

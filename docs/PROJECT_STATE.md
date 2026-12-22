@@ -140,3 +140,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M36` — Modern Kanban & Calendar Overhaul + Spreadsheet Edit Grid (zero DB migrations, `1085/1085` gate scenarios, `V205`–`V210`, `M159`–`M164`)
 - `M37` — Visual Form Studio & Visual Workflow Pipeline Editor (zero DB migrations, `1095/1095` gate scenarios, `V211`–`V215`, `M165`–`M169`)
 - `M38` — Native Excel (`.xlsx`) Import/Export, Interactive Column Mapping Wizard & Upsert-by-Key (`exceljs`, zero DB migrations, `1105/1105` gate scenarios, `D223`–`D226`, `V216`–`V218`, `M170`–`M172`)
+- `M39` — Official `starter-apps/` v2.2 Upgrade, Packaged Shared Saved Views, Docs (`2.2.0`) & AI Skill Sync (zero DB migrations, `1113/1113` gate scenarios, `D227`–`D230`, `V219`–`V220`, `M173`–`M174`) — **Silver & Moon `v2.2.0` ("Lunar Workbench") Complete**

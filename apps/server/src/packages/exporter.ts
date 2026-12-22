@@ -10,6 +10,7 @@ import {
   PrintPaperSizeSchema,
   type RelationKind,
   PLATFORM_VERSION,
+  SavedViewConfigSchema,
   SMAPP_LATEST_FORMAT_VERSION,
   type SmappAction,
   type SmappActivityType,
@@ -26,6 +27,7 @@ import {
   type SmappPrintTemplate,
   type SmappRecordRule,
   type SmappRule,
+  type SmappSavedView,
   type SmappSchedule,
   type SmappScript,
   type SmappSequence,
@@ -818,6 +820,36 @@ export async function exportAppPackage(
     });
   }
 
+  // Shared saved views (M39: export company-scoped shared views only; exclude personal & role views)
+  const savedViews: SmappSavedView[] = [];
+  if (modelIds.length > 0) {
+    const savedViewRows = await db
+      .selectFrom("_sys_saved_views")
+      .select(["model_id", "name", "is_default", "config"])
+      .where("model_id", "in", modelIds)
+      .where("scope", "=", "company")
+      .orderBy("name", "asc")
+      .orderBy("created_at", "asc")
+      .execute();
+
+    const seenSavedViews = new Set<string>();
+    for (const sv of savedViewRows) {
+      const modelApiName = modelIdToApiName.get(sv.model_id);
+      if (!modelApiName) continue;
+      const dedupeKey = `${modelApiName}::${sv.name}`;
+      if (seenSavedViews.has(dedupeKey)) continue;
+      const parsedConfig = SavedViewConfigSchema.safeParse(sv.config);
+      if (!parsedConfig.success) continue;
+      seenSavedViews.add(dedupeKey);
+      savedViews.push({
+        modelApiName,
+        name: sv.name,
+        ...(sv.is_default ? { isDefault: true } : {}),
+        config: parsedConfig.data,
+      });
+    }
+  }
+
   const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([appApiName, modelSet]) => ({
@@ -856,6 +888,7 @@ export async function exportAppPackage(
     ...(permissions !== undefined ? { permissions } : {}),
     ...(menus.length > 0 ? { menus } : {}),
     ...(settingDefinitions.length > 0 ? { settingDefinitions } : {}),
+    ...(savedViews.length > 0 ? { savedViews } : {}),
   });
 
   const canonical = canonicalizeSmappJson(pkg);

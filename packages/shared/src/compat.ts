@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApiNameSchema } from "./metadata.js";
 
-export const PLATFORM_VERSION = "2.0.0";
+export const PLATFORM_VERSION = "2.2.0";
 
 export const SUPPORTED_SDK_VERSIONS = ["1.0", "1.5", "2.0"] as const;
 export type SdkVersion = (typeof SUPPORTED_SDK_VERSIONS)[number];

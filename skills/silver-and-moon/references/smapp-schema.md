@@ -220,3 +220,69 @@ my_app/
 
 - Supported script headers: `// @trigger <trigger>` (defaults to `library` if filename starts with `lib_`, otherwise `action`) and `// @model <modelApiName>`.
 - Validate exploded folders directly with `pnpm smapp:validate path/to/my_app/`.
+
+---
+
+## `v2.2.0` Lunar Workbench Additions (`M32`–`M39`)
+
+### Composite `displayTemplate` & Smart `statButtons` (`model.settings`)
+
+```json
+{
+  "settings": {
+    "displayFieldApiName": "name",
+    "displayTemplate": "{code} — {name}",
+    "statButtons": [
+      {
+        "appApiName": "contacts",
+        "modelApiName": "contact",
+        "filterFieldApiName": "account_id",
+        "label": "Contacts",
+        "icon": "users",
+        "position": 1
+      }
+    ]
+  }
+}
+```
+
+### First-Class `image` / `file` Fields & Modern Widgets
+
+- `type: "image"` with optional `config.shape: "square" | "circle"`, `maxSizeBytes`, `allowedMimeTypes`.
+- `type: "file"` with optional `maxSizeBytes`, `allowedMimeTypes`.
+- `decimal` widgets: `"decimal" | "currency" | "progress" | "percentage" | "rating"` (use `currencyCode: "EGP"` with `"currency"`).
+- `number` widgets: `"number" | "progress" | "percentage" | "rating"`.
+- `select` widgets: `"select" | "radio" | "pills" | "badge"` with per-option `color`: `"default" | "success" | "warning" | "info" | "destructive" | "secondary"`.
+- `boolean` widgets: `"checkbox" | "switch"`.
+- `displayStyle` (Visual Form Studio): `{ width: "half" | "full", height: "compact" | "normal" | "tall", fontSize: "normal" | "large" | "hero" }`.
+
+### Packaged Shared `savedViews` (`formatVersion: 2`)
+
+Exported from `_sys_saved_views` where `scope === "company"` (personal and role views are excluded) and upserted idempotently on install/upgrade without touching user personal views:
+
+```json
+{
+  "savedViews": [
+    {
+      "modelApiName": "sales_order",
+      "name": "orders_pipeline",
+      "label": "Orders Pipeline",
+      "isDefault": true,
+      "config": {
+        "viewMode": "kanban",
+        "groupBy": "status",
+        "sort": [{ "field": "order_date", "direction": "desc" }]
+      }
+    }
+  ]
+}
+```
+
+### Runtime Highlights Referenced by Packages
+
+- **Row-Level Record Rules (`recordRules`) & Field-Level Permissions (`readableRoles` / `writableRoles`)** (`M32`).
+- **1-Hop Dot-Path Filters & Print Template Expressions** (`{{customer_id.full_name}}`) (`M35`).
+- **Group-By Subtotals, 2D Pivot & Split Preview** (`M35`).
+- **Kanban / Calendar Overhaul & Spreadsheet Edit Grid** (`M36`).
+- **Visual Form Studio & Visual Workflow Pipeline Editor** (`M37`).
+- **Native Excel (`.xlsx`) Import/Export** with column mapping wizard & upsert-by-key (`M38`).

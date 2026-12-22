@@ -1,9 +1,9 @@
 ---
 name: silver-and-moon
-description: Author, review, and validate Silver & Moon v2.0.0 Scripting v2/v3 (env.* Fluent ORM, settings.get), dynamic UI overrides, formatVersion 1 & 2 .smapp packages, and exploded app folders with local schema + QuickJS compiler validation.
+description: Author, review, and validate Silver & Moon v2.2.0 Scripting v2/v3 (env.* Fluent ORM, settings.get), dynamic UI overrides, formatVersion 1 & 2 .smapp packages (including savedViews, displayTemplate, image/file, statButtons), and exploded app folders with local schema + QuickJS compiler validation.
 ---
 
-# Silver & Moon `v2.0.0` Platform Skill
+# Silver & Moon `v2.2.0` Platform Skill
 
 Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3** code (hooks, actions, wizards, scheduled jobs, `on_load` / `field_change`, `library` modules) or author **`.smapp` (`formatVersion: 1` or `2`)** packages and **exploded app folders** (`manifest.json` + `scripts/*.ts`).
 
@@ -26,8 +26,16 @@ Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3**
    - All `env.*` and `db.*` calls are permission-checked and company-scoped automatically. Cross-company `many_to_one` relations from `company` -> `company` are protected by composite FKs; `shared` models cannot hold FKs to `company` models.
 5. **Topological `.smapp` dependencies, compatibility & RBAC:**
    - Declare cross-app dependencies in `manifest.depends` (e.g. `["contacts"]`) and/or `manifest.dependencies` (`[{ appApiName, modelApiNames }]`) so installers, App Gallery, and `validate-smapp.mjs` order installs before dependents.
-   - Set `formatVersion: 2` and `manifest.sdkVersion: "2.0"` for new `v2.0.0` apps (`formatVersion: 1` remains supported via M24 auto-migration).
+   - Set `formatVersion: 2` and `manifest.sdkVersion: "2.0"` for new `v2.2.0` apps (`formatVersion: 1` remains supported via M24 auto-migration).
    - Ship explicit `permissions` matrices per role (`admin`, `manager`, `user`, or custom roles) and `allowedRoles` on workflows, actions, wizards, and dashboards.
+6. **Lunar Workbench `v2.2.0` Package & UI Capabilities:**
+   - **Composite `displayTemplate`:** Use `model.settings.displayTemplate` (e.g., `"{order_number} — {title}"`) for readable labels across pickers, headers, and links.
+   - **First-class `image` & `file` fields:** Use `type: "image"` (`config.shape: "square" | "circle"`) and `type: "file"` for record attachments stored directly on fields.
+   - **Smart Stat Buttons (`statButtons`):** Override linked child record counters via `model.settings.statButtons` (`appApiName`, `modelApiName`, `filterFieldApiName`, `label`, `icon`, `hidden`, `position`).
+   - **Modern Widgets & Colored Select Options:** `currency` (ISO 4217 `currencyCode`), `percentage`, `rating`, `progress`, `switch`, and colored `pills`/`badge` select options (`default | success | warning | info | destructive | secondary`).
+   - **Packaged Shared `savedViews`:** Export shared (`scope === "company"`) saved views in `savedViews[]`; installers upsert them idempotently without modifying personal or role views.
+   - **1-Hop Dot-Path Filters & Print Templates:** Filter across `many_to_one` fields (e.g., `customer_id.name`) and render 1-hop related fields inside Mustache print templates (`{{customer_id.full_name}}`).
+   - **Analytics, Views, Studio & Excel:** Group-By subtotals, 2D Pivot matrix, split preview, Kanban/Calendar overhaul, spreadsheet Edit Grid, Visual Form Studio (`displayStyle`), Visual Workflow Pipeline Editor, and native Excel (`.xlsx`) import/export with column mapping & upsert-by-key.
 
 ---
 

@@ -27,6 +27,7 @@ const sidebars: SidebarsConfig = {
         "platform/developer-mode-chatter-actions",
         "platform/menus-and-app-settings",
         "platform/app-gallery-and-db-manager",
+        "platform/lunar-workbench-v22",
       ],
     },
     {

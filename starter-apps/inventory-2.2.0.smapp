@@ -75,7 +75,7 @@
       ]
     }
   ],
-  "formatVersion": 1,
+  "formatVersion": 2,
   "manifest": {
     "apiName": "inventory",
     "author": "Silver & Moon",
@@ -88,9 +88,11 @@
       }
     ],
     "description": "Official Inventory starter app with warehouses, stock levels, auto-numbered stock moves, strict delivery stock enforcement, low-stock admin alerts, adjustment wizard, and inventory overview dashboard.",
-    "exportedAt": "2026-12-03T00:00:00.000Z",
+    "exportedAt": "2026-12-22T00:00:00.000Z",
     "label": "Inventory",
-    "version": "1.0.0"
+    "minPlatformVersion": "2.2.0",
+    "sdkVersion": "2.0",
+    "version": "2.2.0"
   },
   "models": [
     {
@@ -123,11 +125,22 @@
         {
           "apiName": "is_active",
           "config": {
-            "defaultValue": true
+            "defaultValue": true,
+            "widget": "switch"
           },
           "label": "Active",
           "required": false,
           "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "photo",
+          "config": {
+            "shape": "square"
+          },
+          "label": "Warehouse Photo",
+          "required": false,
+          "type": "image",
           "unique": false
         }
       ],
@@ -142,7 +155,26 @@
           "is_active"
         ],
         "displayFieldApiName": "name",
-        "softDelete": true
+        "displayTemplate": "{code} — {name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "warehouse_id",
+            "icon": "boxes",
+            "label": "Stock Levels",
+            "modelApiName": "stock_level",
+            "position": 1
+          },
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "warehouse_id",
+            "icon": "arrow-left-right",
+            "label": "Moves",
+            "modelApiName": "stock_move",
+            "position": 2
+          }
+        ]
       }
     },
     {
@@ -232,21 +264,24 @@
         {
           "apiName": "move_type",
           "config": {
-            "defaultValue": "receipt",
             "options": [
               {
+                "color": "success",
                 "label": "Receipt",
                 "value": "receipt"
               },
               {
+                "color": "warning",
                 "label": "Delivery",
                 "value": "delivery"
               },
               {
+                "color": "info",
                 "label": "Adjustment",
                 "value": "adjustment"
               }
-            ]
+            ],
+            "widget": "pills"
           },
           "label": "Move Type",
           "required": true,
@@ -300,21 +335,24 @@
         {
           "apiName": "status",
           "config": {
-            "defaultValue": "draft",
             "options": [
               {
+                "color": "default",
                 "label": "Draft",
                 "value": "draft"
               },
               {
+                "color": "success",
                 "label": "Done",
                 "value": "done"
               },
               {
+                "color": "destructive",
                 "label": "Cancelled",
                 "value": "cancelled"
               }
-            ]
+            ],
+            "widget": "badge"
           },
           "label": "Status",
           "required": true,
@@ -335,6 +373,14 @@
           "label": "Notes",
           "required": false,
           "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "delivery_note",
+          "config": {},
+          "label": "Delivery Note",
+          "required": false,
+          "type": "file",
           "unique": false
         }
       ],
@@ -361,6 +407,7 @@
           "status"
         ],
         "displayFieldApiName": "move_number",
+        "displayTemplate": "{move_number} ({move_type})",
         "softDelete": true
       }
     }
@@ -429,6 +476,39 @@
       "targetField": null,
       "uiEffect": null,
       "watchField": null
+    }
+  ],
+  "savedViews": [
+    {
+      "config": {
+        "groupBy": "status",
+        "sort": [
+          {
+            "direction": "desc",
+            "field": "move_date"
+          }
+        ],
+        "viewMode": "kanban"
+      },
+      "isDefault": true,
+      "label": "Stock Moves Board",
+      "modelApiName": "stock_move",
+      "name": "moves_board"
+    },
+    {
+      "config": {
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "qty_on_hand"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": true,
+      "label": "Stock Overview",
+      "modelApiName": "stock_level",
+      "name": "stock_overview"
     }
   ],
   "schedules": [],

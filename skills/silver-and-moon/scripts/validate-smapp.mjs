@@ -5,7 +5,11 @@ import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 import { compileScriptSource } from "../../../apps/server/dist/scripting/compiler.js";
-import { SmappPackageSchema } from "../../../packages/shared/dist/index.js";
+import {
+  extractDisplayTemplatePlaceholders,
+  SmappPackageSchema,
+  WIDGETS_BY_FIELD_TYPE,
+} from "../../../packages/shared/dist/index.js";
 
 /**
  * Formats a Zod issue list into concise, actionable path-prefixed messages.
@@ -187,6 +191,7 @@ function loadExplodedAppFolder(folderPath) {
     menus: Array.isArray(obj.menus) ? obj.menus : [],
     settingDefinitions: Array.isArray(obj.settingDefinitions) ? obj.settingDefinitions : [],
     activityTypes: Array.isArray(obj.activityTypes) ? obj.activityTypes : [],
+    ...(Array.isArray(obj.savedViews) ? { savedViews: obj.savedViews } : {}),
   };
 }
 
@@ -268,6 +273,69 @@ export async function validateSmappFiles(filePaths) {
           );
         }
         seenFields.add(field.apiName);
+
+        // Validate modern widget compatibility (v2.2.0)
+        const rawWidget = field.config?.widget;
+        if (typeof rawWidget === "string") {
+          const allowedWidgets = WIDGETS_BY_FIELD_TYPE[field.type] ?? [];
+          if (!allowedWidgets.includes(rawWidget)) {
+            entryResult.errors.push(
+              `Invalid widget "${rawWidget}" for field "${model.apiName}.${field.apiName}" of type "${field.type}" (allowed: ${allowedWidgets.join(", ")})`,
+            );
+          }
+        }
+
+        // Validate image/file field config sanity (v2.2.0)
+        if (field.type === "image" && field.config?.shape !== undefined) {
+          if (field.config.shape !== "square" && field.config.shape !== "circle") {
+            entryResult.errors.push(
+              `Invalid image shape "${String(field.config.shape)}" on "${model.apiName}.${field.apiName}" (allowed: square, circle)`,
+            );
+          }
+        }
+      }
+
+      // Validate composite displayTemplate placeholders (v2.2.0)
+      if (model.settings?.displayTemplate) {
+        const placeholders = extractDisplayTemplatePlaceholders(model.settings.displayTemplate);
+        for (const token of placeholders) {
+          if (!seenFields.has(token)) {
+            entryResult.errors.push(
+              `displayTemplate on model "${model.apiName}" references unknown field "${token}"`,
+            );
+          }
+        }
+      }
+
+      // Validate statButtons override entries (v2.2.0)
+      if (model.settings?.statButtons) {
+        const seenStatKeys = new Set();
+        for (const sb of model.settings.statButtons) {
+          const sbKey = `${sb.appApiName}.${sb.modelApiName}.${sb.filterFieldApiName}`;
+          if (seenStatKeys.has(sbKey)) {
+            entryResult.errors.push(
+              `Duplicate statButton override "${sbKey}" on model "${model.apiName}"`,
+            );
+          }
+          seenStatKeys.add(sbKey);
+        }
+      }
+    }
+
+    // Validate packaged shared savedViews (v2.2.0)
+    if (Array.isArray(pkg.savedViews)) {
+      const seenSavedViews = new Set();
+      for (const sv of pkg.savedViews) {
+        if (!seenModels.has(sv.modelApiName)) {
+          entryResult.errors.push(
+            `savedView "${sv.name}" references unknown model "${sv.modelApiName}"`,
+          );
+        }
+        const svKey = `${sv.modelApiName}::${sv.name}`;
+        if (seenSavedViews.has(svKey)) {
+          entryResult.errors.push(`Duplicate savedView "${sv.name}" on model "${sv.modelApiName}"`);
+        }
+        seenSavedViews.add(svKey);
       }
     }
 

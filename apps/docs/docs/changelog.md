@@ -6,6 +6,21 @@ sidebar_position: 6
 
 # Changelog & Documentation Versioning
 
+## Release `2.2.0` (2026-12-22) — "Lunar Workbench"
+
+### Highlights (`M32`–`M39`)
+
+- **Row-Level Record Rules & Field-Level Permissions (`M32`):** Odoo-style `ir.rule` domain policies (`_sys_record_rules`) evaluated server-side across Data API and scripts, plus per-field `readableRoles` / `writableRoles` enforcement.
+- **"Lunar Workbench" Design System (`M33`):** `IBM Plex` EN/AR/Mono typography, lunar-mist & Lunar Indigo tokens, semantic badges, Home "My Workspace" strip with `GET /me/activities`, unified `ListOmnibar` with density toggle and keyboard shortcuts, direct-edit Form Sheet with record pager and docked persistent Chatter, and grouped `Cmd/Ctrl+K` Command Palette.
+- **Smart Stat Buttons, `image`/`file` Fields & Modern Widgets (`M34`):** Automatic relational Smart Stat Buttons with declarative `settings.statButtons` overrides, first-class `image` (`square`/`circle`) and `file` field types (`035_field_attachments.ts`), and modern widgets (`currency` with ISO 4217 `currencyCode`, `percentage`, `rating`, `switch`, colored `pills` & `badge` select options).
+- **Relational Intelligence, Group-By Subtotals, 2D Pivot & Split Preview (`M35`):** Composite `displayTemplate` labels (`{code} — {name}`), 1-hop dot-path filters and print template expressions (`{{customer_id.name}}`), Group-By list subtotals, 2D Pivot analytics matrix, and split-pane record preview.
+- **Modern Kanban & Calendar Overhaul + Spreadsheet Edit Grid (`M36`):** Refreshed Kanban cards and Calendar grid, plus inline spreadsheet-style Edit Grid mode with keyboard navigation and batch saving.
+- **Visual Form Studio & Visual Workflow Pipeline Editor (`M37`):** Interactive visual Form Studio for sections, tabs, header fields, and `displayStyle` (`width`, `height`, `fontSize`), alongside a visual Workflow Pipeline Editor for states, transitions, guards, and roles.
+- **Native Excel (`.xlsx`) Import/Export (`M38`):** Full `.xlsx` export and import powered by `exceljs`, interactive column-mapping wizard, dry-run validation preview, and upsert-by-key support.
+- **Official `starter-apps/` v2.2 Upgrade, Packaged Shared Saved Views & Docs (`M39`):** `.smapp` `formatVersion: 2` now supports packaged shared `savedViews` (exported from `scope = "company"`, upserted idempotently without touching personal/role views), all 4 official starter apps upgraded to `2.2.0` (`contacts`, `sales`, `inventory`, `accounting`), `validate-smapp.mjs` extended for v2.2 fields/widgets/`displayTemplate`/`statButtons`/`savedViews`, `2.2.0` Docusaurus snapshot, and AI skill sync.
+
+---
+
 ## Release `2.0.0` (2026-12-14)
 
 ### Highlights (`M20`–`M27`)
