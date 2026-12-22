@@ -21,6 +21,8 @@ export interface PinnedViewEntry {
 
 const MAX_RECENT_RECORDS = 8;
 const MAX_PINNED_VIEWS = 8;
+const MAX_RECENT_APPS = 12;
+const DEFAULT_PINNED_APP_COUNT = 4;
 const DENSITY_KEY = "erp:listDensity";
 const CHATTER_OPEN_KEY = "erp:chatterOpen";
 
@@ -30,6 +32,14 @@ function recentRecordsKey(companyCode: string): string {
 
 function pinnedViewsKey(companyCode: string): string {
   return `erp:pinnedViews:${companyCode}`;
+}
+
+function pinnedAppsKey(companyCode: string): string {
+  return `erp:pinnedApps:${companyCode}`;
+}
+
+function recentAppsKey(companyCode: string): string {
+  return `erp:recentApps:${companyCode}`;
 }
 
 function safeReadJson<T>(key: string, fallback: T): T {
@@ -163,4 +173,103 @@ export function getMonthStartUtcDateString(): string {
   const y = now.getUTCFullYear();
   const m = String(now.getUTCMonth() + 1).padStart(2, "0");
   return `${y}-${m}-01`;
+}
+
+export interface PinnableAppRef {
+  apiName: string;
+  iconConfig?: { pinned?: boolean } | null;
+}
+
+export function loadPinnedAppOverrides(companyCode: string): Record<string, boolean> {
+  if (!companyCode || typeof window === "undefined") return {};
+  const parsed = safeReadJson<unknown>(pinnedAppsKey(companyCode), {});
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+  const result: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(parsed)) {
+    if (typeof v === "boolean") {
+      result[k] = v;
+    }
+  }
+  return result;
+}
+
+export function togglePinnedApp(
+  companyCode: string,
+  appApiName: string,
+  nextPinned: boolean,
+): Record<string, boolean> {
+  if (!companyCode || !appApiName || typeof window === "undefined") return {};
+  const existing = loadPinnedAppOverrides(companyCode);
+  const next: Record<string, boolean> = { ...existing, [appApiName]: nextPinned };
+  safeWriteJson(pinnedAppsKey(companyCode), next);
+  return next;
+}
+
+/**
+ * Resolves which apps should be pinned on the Lunar Desktop:
+ * 1. If a user override exists for an app, it wins.
+ * 2. Else if any app has an explicit admin `iconConfig.pinned === true` OR any user override exists,
+ *    fall back to `app.iconConfig?.pinned === true`.
+ * 3. If neither admin defaults nor user overrides are configured at all, default cleanly to the first 4 apps.
+ */
+export function resolvePinnedApps<T extends PinnableAppRef>(
+  apps: readonly T[],
+  overrides: Readonly<Record<string, boolean>>,
+): T[] {
+  const hasAnyOverride = Object.keys(overrides).length > 0;
+  const hasAnyAdminPin = apps.some((a) => a.iconConfig?.pinned === true);
+
+  if (!hasAnyOverride && !hasAnyAdminPin) {
+    return apps.slice(0, DEFAULT_PINNED_APP_COUNT);
+  }
+
+  return apps.filter((app) => {
+    const userOverride = overrides[app.apiName];
+    if (typeof userOverride === "boolean") {
+      return userOverride;
+    }
+    return app.iconConfig?.pinned === true;
+  });
+}
+
+export function loadRecentApps(companyCode: string): string[] {
+  if (!companyCode || typeof window === "undefined") return [];
+  const parsed = safeReadJson<unknown>(recentAppsKey(companyCode), []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((item): item is string => typeof item === "string" && item.length > 0);
+}
+
+export function pushRecentApp(companyCode: string, appApiName: string): string[] {
+  if (!companyCode || !appApiName || typeof window === "undefined") return [];
+  const existing = loadRecentApps(companyCode);
+  const next = [appApiName, ...existing.filter((name) => name !== appApiName)].slice(
+    0,
+    MAX_RECENT_APPS,
+  );
+  safeWriteJson(recentAppsKey(companyCode), next);
+  return next;
+}
+
+export function getRecentUnpinnedApps<T extends { apiName: string }>(
+  apps: readonly T[],
+  pinnedApiNames: ReadonlySet<string>,
+  recentHistory: readonly string[],
+  max = 4,
+): T[] {
+  const byName = new Map(apps.map((app) => [app.apiName, app]));
+  const result: T[] = [];
+  const seen = new Set<string>();
+
+  for (const apiName of recentHistory) {
+    if (result.length >= max) break;
+    if (pinnedApiNames.has(apiName) || seen.has(apiName)) continue;
+    const found = byName.get(apiName);
+    if (found) {
+      seen.add(apiName);
+      result.push(found);
+    }
+  }
+  return result;
 }

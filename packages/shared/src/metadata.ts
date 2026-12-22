@@ -115,6 +115,7 @@ export const PresetAppIconConfigSchema = z.object({
   icon: PresetAppIconSchema,
   color: HexColorSchema.default("#ffffff"),
   bgColor: HexColorSchema.default("#0f172a"),
+  pinned: z.boolean().optional(),
 });
 export type PresetAppIconConfig = z.infer<typeof PresetAppIconConfigSchema>;
 
@@ -123,6 +124,7 @@ export const UploadAppIconConfigSchema = z.object({
   mimeType: z.enum(ALLOWED_APP_ICON_MIME_TYPES),
   dataBase64: z.string().min(1, "Icon image data is required").max(400_000),
   bgColor: HexColorSchema.optional(),
+  pinned: z.boolean().optional(),
 });
 export type UploadAppIconConfig = z.infer<typeof UploadAppIconConfigSchema>;
 

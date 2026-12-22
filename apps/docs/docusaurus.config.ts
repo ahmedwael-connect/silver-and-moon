@@ -5,7 +5,7 @@ import type * as Preset from "@docusaurus/preset-classic";
 const config: Config = {
   title: "Silver & Moon",
   tagline: "Metadata-Driven ERP Platform, Scripting v2 & Fluent ORM v3",
-  favicon: "img/logo.svg",
+  favicon: "img/logo.png",
 
   url: "https://docs.silverandmoon.dev",
   baseUrl: "/",
@@ -74,7 +74,7 @@ const config: Config = {
       title: "Silver & Moon",
       logo: {
         alt: "Silver & Moon Logo",
-        src: "img/logo.svg",
+        src: "img/logo.png",
       },
       items: [
         {

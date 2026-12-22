@@ -11,7 +11,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -36,6 +36,7 @@ import { AppIconBadge } from "@/features/shell/AppIconBadge";
 import { AppTopBarMenus } from "@/features/shell/AppTopBarMenus";
 import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
 import { cn } from "@/lib/utils";
+import { pushRecentApp } from "@/lib/workbench-prefs";
 
 export function AppShell(): ReactElement {
   const { t } = useTranslation();
@@ -51,6 +52,12 @@ export function AppShell(): ReactElement {
   const activeApp = activeAppApiName
     ? catalogQuery.data?.apps.find((a) => a.apiName === activeAppApiName)
     : undefined;
+
+  useEffect(() => {
+    if (company.code && activeAppApiName) {
+      pushRecentApp(company.code, activeAppApiName);
+    }
+  }, [company.code, activeAppApiName]);
 
   return (
     <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-background text-foreground">
@@ -88,8 +95,20 @@ export function AppShell(): ReactElement {
               <LayoutGrid className="h-5 w-5" aria-hidden="true" />
             </Link>
           </Button>
-          <Link to={`/c/${company.code}`} className="min-w-0 truncate text-base font-semibold">
-            <span dir="ltr">{t("brand.name")}</span>
+          <Link
+            to={`/c/${company.code}`}
+            className="flex min-w-0 items-center gap-2 truncate text-base font-semibold"
+          >
+            <img
+              src="/brand/silver-moon-mark.png"
+              alt=""
+              aria-hidden="true"
+              data-testid="topbar-brand-mark"
+              className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_1px_1.5px_rgba(15,23,42,0.3)] dark:drop-shadow-[0_0_6px_rgba(255,255,255,0.15)]"
+            />
+            <span dir="ltr" className="truncate">
+              {t("brand.name")}
+            </span>
           </Link>
           <CompanySwitcher />
 

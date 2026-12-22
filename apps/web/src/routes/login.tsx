@@ -96,19 +96,21 @@ export function LoginPage(): ReactElement {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-muted/30 p-4">
+    <main className="relative flex min-h-screen flex-col items-center justify-center gap-5 bg-muted/30 p-4">
       <div className="absolute end-4 top-4 flex items-center gap-1">
         <ThemeSwitcher />
         <LanguageSwitcher />
       </div>
+      <div className="flex flex-col items-center">
+        <img
+          src="/brand/silver-moon-logo.png"
+          alt={t("brand.name")}
+          data-testid="login-brand-logo"
+          className="h-24 w-auto object-contain drop-shadow-[0_1px_2px_rgba(15,23,42,0.28)] dark:drop-shadow-[0_2px_10px_rgba(255,255,255,0.12)] sm:h-28"
+        />
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <p
-            dir="ltr"
-            className="w-fit text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-          >
-            {t("brand.name")}
-          </p>
           <CardTitle>{t("auth.loginTitle")}</CardTitle>
           <CardDescription>{t("auth.loginSubtitle")}</CardDescription>
         </CardHeader>

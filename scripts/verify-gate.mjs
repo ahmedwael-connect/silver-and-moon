@@ -19,7 +19,7 @@ const SCENARIO_RANGES = [
   { prefix: "W", start: 1, end: 10 },
   { prefix: "E", start: 1, end: 13 },
   { prefix: "X", start: 1, end: 3 },
-  { prefix: "V", start: 1, end: 220 },
+  { prefix: "V", start: 1, end: 224 },
   { prefix: "I", start: 1, end: 8 },
   { prefix: "L", start: 1, end: 21 },
   { prefix: "R", start: 1, end: 6 },
@@ -35,7 +35,7 @@ const SCENARIO_RANGES = [
   { prefix: "Z", start: 1, end: 28 },
   { prefix: "O", start: 1, end: 17 },
   { prefix: "T", start: 1, end: 83 },
-  { prefix: "M", start: 1, end: 174 },
+  { prefix: "M", start: 1, end: 178 },
 ];
 
 const IGNORE_DIRS = new Set([

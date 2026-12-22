@@ -1,18 +1,48 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Bookmark, CalendarClock, Clock } from "lucide-react";
-import { type ReactElement, useMemo } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { ErrorState } from "@/components/state/ErrorState";
+import { PageLoading } from "@/components/state/PageLoading";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/features/auth/AuthContext";
+import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
-import { CircularAppLauncher } from "@/features/shell/CircularAppLauncher";
+import { AppLaunchpadOverlay } from "@/features/shell/AppLaunchpadOverlay";
+import { LunarBottomDock } from "@/features/shell/LunarBottomDock";
+import { LunarDesktopLauncher } from "@/features/shell/LunarDesktopLauncher";
 import { listMyOpenActivities } from "@/lib/api/me";
-import { getTodayUtcDateString, loadPinnedViews, loadRecentRecords } from "@/lib/workbench-prefs";
+import {
+  getRecentUnpinnedApps,
+  getTodayUtcDateString,
+  loadPinnedAppOverrides,
+  loadPinnedViews,
+  loadRecentApps,
+  loadRecentRecords,
+  pushRecentApp,
+  resolvePinnedApps,
+  togglePinnedApp,
+} from "@/lib/workbench-prefs";
 
 export function CompanyHomePage(): ReactElement {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { company } = useCompany();
+  const catalogQuery = useCatalog(company.code, company.id);
+  const isAdmin = user?.roles.includes("admin") ?? false;
+
+  const [launchpadOpen, setLaunchpadOpen] = useState(false);
+  const [pinOverrides, setPinOverrides] = useState<Record<string, boolean>>(() =>
+    loadPinnedAppOverrides(company.code),
+  );
+  const [recentHistory, setRecentHistory] = useState<string[]>(() => loadRecentApps(company.code));
+
+  useEffect(() => {
+    setPinOverrides(loadPinnedAppOverrides(company.code));
+    setRecentHistory(loadRecentApps(company.code));
+  }, [company.code]);
 
   const activitiesQuery = useQuery({
     queryKey: ["me", "activities", company.id],
@@ -20,13 +50,40 @@ export function CompanyHomePage(): ReactElement {
     staleTime: 30_000,
   });
 
+  const allApps = useMemo(() => catalogQuery.data?.apps ?? [], [catalogQuery.data?.apps]);
+  const pinnedApps = useMemo(
+    () => resolvePinnedApps(allApps, pinOverrides),
+    [allApps, pinOverrides],
+  );
+  const pinnedApiNames = useMemo(() => new Set(pinnedApps.map((app) => app.apiName)), [pinnedApps]);
+  const recentUnpinnedApps = useMemo(
+    () => getRecentUnpinnedApps(allApps, pinnedApiNames, recentHistory, 4),
+    [allApps, pinnedApiNames, recentHistory],
+  );
+
+  const handleTogglePin = useCallback(
+    (appApiName: string, nextPinned: boolean): void => {
+      const next = togglePinnedApp(company.code, appApiName, nextPinned);
+      setPinOverrides(next);
+    },
+    [company.code],
+  );
+
+  const handleOpenApp = useCallback(
+    (appApiName: string): void => {
+      const next = pushRecentApp(company.code, appApiName);
+      setRecentHistory(next);
+    },
+    [company.code],
+  );
+
   const recentRecords = useMemo(() => loadRecentRecords(company.code), [company.code]);
   const pinnedViews = useMemo(() => loadPinnedViews(company.code), [company.code]);
   const todayStr = getTodayUtcDateString();
   const activities = activitiesQuery.data?.data ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-8 pb-24">
       <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           {t("company.homeTitle", { company: company.name })}
@@ -34,7 +91,20 @@ export function CompanyHomePage(): ReactElement {
         <p className="text-sm text-muted-foreground">{t("company.homeDescription")}</p>
       </div>
 
-      <CircularAppLauncher />
+      {catalogQuery.isPending ? (
+        <PageLoading />
+      ) : catalogQuery.isError ? (
+        <ErrorState error={catalogQuery.error} onRetry={() => void catalogQuery.refetch()} />
+      ) : (
+        <LunarDesktopLauncher
+          companyCode={company.code}
+          pinnedApps={pinnedApps}
+          recentUnpinnedApps={recentUnpinnedApps}
+          onTogglePin={handleTogglePin}
+          onOpenApp={handleOpenApp}
+          onOpenLaunchpad={() => setLaunchpadOpen(true)}
+        />
+      )}
 
       <section
         aria-label={t("workspace.heading")}
@@ -212,6 +282,25 @@ export function CompanyHomePage(): ReactElement {
           </Card>
         </div>
       </section>
+
+      <LunarBottomDock
+        companyCode={company.code}
+        pinnedApps={pinnedApps}
+        isAdmin={isAdmin}
+        launchpadOpen={launchpadOpen}
+        onOpenLaunchpad={() => setLaunchpadOpen(true)}
+        onOpenApp={handleOpenApp}
+      />
+
+      <AppLaunchpadOverlay
+        open={launchpadOpen}
+        companyCode={company.code}
+        apps={allApps}
+        pinnedApiNames={pinnedApiNames}
+        onClose={() => setLaunchpadOpen(false)}
+        onTogglePin={handleTogglePin}
+        onOpenApp={handleOpenApp}
+      />
     </div>
   );
 }

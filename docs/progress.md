@@ -2844,3 +2844,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 
 - `apps/server/test/m27.v2-release.gate.test.ts` retains historic `v2.0.0` release assertions (intentionally left untouched for CTO review).
 - Workspace `package.json` version strings were not bumped (only `PLATFORM_VERSION` per brief).
+
+## M40 — Brushed-Silver Brand Logo + Lunar OS Desktop, Bottom Dock & Launchpad App Drawer (`2026-12-22`)
+
+### Built
+
+- **Transparent Brushed-Silver Brand Logo Assets:**
+  - Extracted transparent-background RGBA PNGs from `/home/ahmed/Downloads/Generated Image December 22, 2026 - 4_04PM.png` with noise alpha cleanup (corner alpha `0`, `0–255` alpha range):
+    - `apps/web/public/brand/silver-moon-logo.png` (`1024x613` full S&M + SILVER & MOON lockup) wired into `apps/web/src/routes/login.tsx`.
+    - `apps/web/public/brand/silver-moon-mark.png` (`512x512` centered S&M monogram mark) wired into `apps/web/index.html` favicon and `apps/web/src/features/shell/AppShell.tsx` Topbar.
+    - `apps/docs/static/img/logo.png` copy of `silver-moon-mark.png`, wired into `apps/docs/docusaurus.config.ts` (`favicon` and `navbar.logo.src`).
+- **Hybrid Per-App Pinned Setting (Zero DB Migration):**
+  - Added optional `pinned?: boolean` to `PresetAppIconConfigSchema` and `UploadAppIconConfigSchema` in `packages/shared/src/metadata.ts` and rebuilt `packages/shared/dist`.
+  - Added **"Pinned to Desktop by default"** toggle (`icon-studio-pinned-toggle`) to `apps/web/src/features/builder/AppIconStudio.tsx` while preserving `pinned` across preset/upload/tab edits.
+  - Added `loadPinnedAppOverrides`, `togglePinnedApp`, `resolvePinnedApps`, `loadRecentApps`, `pushRecentApp`, and `getRecentUnpinnedApps` to `apps/web/src/lib/workbench-prefs.ts`.
+  - Hooked `pushRecentApp(company.code, activeAppApiName)` inside `apps/web/src/features/shell/AppShell.tsx`.
+- **Lunar OS Desktop Home, Floating Bottom Dock & Launchpad App Drawer:**
+  - Added `apps/web/src/features/shell/LunarDesktopLauncher.tsx` (Pinned Apps elevated Lunar tiles + up to 4 Recently Used unpinned apps, preserving `launcher-app-*` test IDs).
+  - Added `apps/web/src/features/shell/LunarBottomDock.tsx` (frosted-glass pill dock with App Drawer, up to 4 pinned app shortcuts, Dashboards, and admin-only Builder/Settings).
+  - Added `apps/web/src/features/shell/AppLaunchpadOverlay.tsx` (full-screen frosted-glass Launchpad modal with live search, model count badge, and 1-click Pin/Unpin).
+  - Updated `apps/web/src/routes/company-home.tsx` with `pb-24` clearance for the floating dock while preserving the My Workspace strip and keeping `CircularAppLauncher.tsx` exported cleanly.
+- **i18n & Gate Tests (`1121` total):**
+  - Added EN/AR keys with 100% parity (`builder.iconStudio.pinned*`, `desktop.*`, `dock.*`, `launchpad.*`).
+  - Added `apps/web/src/test/m40.lunar-os-dock.gate.test.tsx` (`V221`–`V224`) and `apps/web/e2e/m40.lunar-os-dock.spec.ts` (`M175`–`M178`).
+  - Updated `scripts/verify-gate.mjs` (`V` end `224`, `M` end `178` → `1121` scenarios).

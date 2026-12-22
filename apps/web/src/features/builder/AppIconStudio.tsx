@@ -63,6 +63,7 @@ export function AppIconStudio({ value, onChange, appLabel }: AppIconStudioProps)
         icon: lastPreset.icon,
         color: lastPreset.color,
         bgColor: lastPreset.bgColor,
+        ...(value.pinned !== undefined ? { pinned: value.pinned } : {}),
       });
     }
   };
@@ -81,6 +82,7 @@ export function AppIconStudio({ value, onChange, appLabel }: AppIconStudioProps)
       icon: next.icon,
       color: HEX_COLOR_PATTERN.test(next.color) ? next.color : "#ffffff",
       bgColor: HEX_COLOR_PATTERN.test(next.bgColor) ? next.bgColor : "#0f172a",
+      ...(value.pinned !== undefined ? { pinned: value.pinned } : {}),
     });
   };
 
@@ -114,6 +116,7 @@ export function AppIconStudio({ value, onChange, appLabel }: AppIconStudioProps)
         mimeType: fileType,
         dataBase64,
         ...(value.kind === "upload" && value.bgColor ? { bgColor: value.bgColor } : {}),
+        ...(value.pinned !== undefined ? { pinned: value.pinned } : {}),
       });
     };
     reader.onerror = () => {
@@ -264,6 +267,28 @@ export function AppIconStudio({ value, onChange, appLabel }: AppIconStudioProps)
           )}
         </div>
       )}
+
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="min-w-0">
+          <Label htmlFor="icon-studio-pinned" className="text-sm font-medium">
+            {t("builder.iconStudio.pinnedLabel")}
+          </Label>
+          <p className="text-xs text-muted-foreground">{t("builder.iconStudio.pinnedHelp")}</p>
+        </div>
+        <input
+          id="icon-studio-pinned"
+          type="checkbox"
+          data-testid="icon-studio-pinned-toggle"
+          checked={value.pinned === true}
+          onChange={(e) => {
+            onChange({
+              ...value,
+              pinned: e.target.checked,
+            });
+          }}
+          className="h-4 w-4 shrink-0 cursor-pointer rounded border-border accent-primary"
+        />
+      </div>
     </div>
   );
 }
