@@ -1,9 +1,11 @@
 import {
   type ErrorDetail,
+  extractDisplayTemplatePlaceholders,
   type FieldDto,
   type FormLayout,
   FormLayoutSchema,
   MAX_DEFAULT_COLUMNS,
+  MAX_DISPLAY_TEMPLATE_LENGTH,
   type ModelSettings,
   ModelSettingsSchema,
   type ModelWithFieldsDto,
@@ -38,6 +40,7 @@ export function computeCleanedSettings(
   fieldsById: ReadonlyMap<string, FieldDto>,
 ): CleanedSettingsResult {
   const existingDisplayId = currentSettings?.displayFieldId;
+  const existingDisplayTemplate = currentSettings?.displayTemplate;
   const existingCols = currentSettings?.defaultColumnIds;
   const existingSoftDelete = currentSettings?.softDelete;
   const existingFormLayout = currentSettings?.formLayout;
@@ -45,6 +48,7 @@ export function computeCleanedSettings(
 
   if (
     !existingDisplayId &&
+    !existingDisplayTemplate &&
     (!existingCols || existingCols.length === 0) &&
     existingSoftDelete === undefined &&
     !existingFormLayout &&
@@ -143,6 +147,7 @@ export function computeCleanedSettings(
 
   const nextSettings: ModelSettings = {
     ...(nextDisplayId !== undefined ? { displayFieldId: nextDisplayId } : {}),
+    ...(existingDisplayTemplate !== undefined ? { displayTemplate: existingDisplayTemplate } : {}),
     ...(nextCols !== undefined ? { defaultColumnIds: nextCols } : {}),
     ...(existingSoftDelete !== undefined ? { softDelete: existingSoftDelete } : {}),
     ...(nextFormLayout !== undefined ? { formLayout: nextFormLayout } : {}),
@@ -162,6 +167,7 @@ const DDL_ADVISORY_LOCK_KEY = 7357001;
 const ALLOWED_SETTING_KEYS = new Set([
   "baseRevision",
   "displayFieldId",
+  "displayTemplate",
   "defaultColumnIds",
   "softDelete",
   "formLayout",
@@ -171,6 +177,8 @@ const ALLOWED_SETTING_KEYS = new Set([
 interface ParsedSettingsRequest {
   baseRevision: number;
   displayFieldId: string | null;
+  hasDisplayTemplateField: boolean;
+  displayTemplate: string | null;
   defaultColumnIds: string[] | null;
   softDelete: boolean | undefined;
   hasFormLayoutField: boolean;
@@ -215,6 +223,32 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
       });
     } else {
       displayFieldId = record.displayFieldId;
+    }
+  }
+
+  let hasDisplayTemplateField = false;
+  let displayTemplate: string | null = null;
+  if (record.displayTemplate !== undefined) {
+    hasDisplayTemplateField = true;
+    if (record.displayTemplate !== null) {
+      if (typeof record.displayTemplate !== "string") {
+        preValidationDetails.push({
+          field: "displayTemplate",
+          code: "SETTINGS_INVALID",
+          message: "displayTemplate must be a string or null",
+        });
+      } else {
+        const trimmed = record.displayTemplate.trim();
+        if (trimmed.length > MAX_DISPLAY_TEMPLATE_LENGTH) {
+          preValidationDetails.push({
+            field: "displayTemplate",
+            code: "SETTINGS_INVALID",
+            message: `displayTemplate cannot exceed ${MAX_DISPLAY_TEMPLATE_LENGTH} characters`,
+          });
+        } else {
+          displayTemplate = trimmed.length > 0 ? trimmed : null;
+        }
+      }
     }
   }
 
@@ -366,6 +400,8 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
   return {
     baseRevision: baseRevRaw,
     displayFieldId,
+    hasDisplayTemplateField,
+    displayTemplate,
     defaultColumnIds,
     softDelete,
     hasFormLayoutField,
@@ -403,6 +439,19 @@ export async function updateModelSettings(
 
     const details: ErrorDetail[] = [...parsed.preValidationDetails];
     const activeById = new Map(currentModel.fields.map((f) => [f.id, f]));
+    const activeByApiName = new Map(currentModel.fields.map((f) => [f.apiName, f]));
+
+    if (parsed.displayTemplate !== null) {
+      const tokens = extractDisplayTemplatePlaceholders(parsed.displayTemplate);
+      const unknownTokens = tokens.filter((tok) => !activeByApiName.has(tok));
+      if (unknownTokens.length > 0) {
+        details.push({
+          field: "displayTemplate",
+          code: "SETTINGS_INVALID",
+          message: `Unknown displayTemplate placeholder(s): ${unknownTokens.join(", ")}`,
+        });
+      }
+    }
 
     if (parsed.displayFieldId !== null) {
       const targetField = activeById.get(parsed.displayFieldId);
@@ -456,6 +505,9 @@ export async function updateModelSettings(
       );
     }
 
+    const resolvedDisplayTemplate = parsed.hasDisplayTemplateField
+      ? parsed.displayTemplate
+      : (currentModel.settings?.displayTemplate ?? null);
     const resolvedFormLayout = parsed.hasFormLayoutField
       ? parsed.formLayout
       : (currentModel.settings?.formLayout ?? null);
@@ -465,6 +517,7 @@ export async function updateModelSettings(
 
     const nextSettings: ModelSettings = ModelSettingsSchema.parse({
       ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
+      ...(resolvedDisplayTemplate !== null ? { displayTemplate: resolvedDisplayTemplate } : {}),
       ...(parsed.defaultColumnIds !== null ? { defaultColumnIds: parsed.defaultColumnIds } : {}),
       ...(parsed.softDelete !== undefined ? { softDelete: parsed.softDelete } : {}),
       ...(resolvedFormLayout !== null ? { formLayout: resolvedFormLayout } : {}),

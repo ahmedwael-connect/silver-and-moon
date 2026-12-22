@@ -16,6 +16,7 @@ import {
   AppIconConfigSchema,
   FieldTypeSchema,
   MAX_DEFAULT_COLUMNS,
+  MAX_DISPLAY_TEMPLATE_LENGTH,
   ModelScopeSchema,
   OnDeleteSchema,
   RelationKindSchema,
@@ -163,6 +164,7 @@ export type SmappFormLayout = z.infer<typeof SmappFormLayoutSchema>;
 
 export const SmappModelSettingsSchema = z.object({
   displayFieldApiName: ApiNameSchema.optional(),
+  displayTemplate: z.string().trim().min(1).max(MAX_DISPLAY_TEMPLATE_LENGTH).optional(),
   defaultColumnApiNames: z.array(ApiNameSchema).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
   softDelete: z.boolean().optional(),
   formLayout: SmappFormLayoutSchema.optional(),

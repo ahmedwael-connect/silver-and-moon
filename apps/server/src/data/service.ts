@@ -55,18 +55,25 @@ export function parseIfMatchHeader(rawHeader: string | string[] | undefined): Da
   return new Date(check.value);
 }
 
-export function selectColumnsSql(runtime: ModelRuntime): string {
+export function selectColumnsSql(runtime: ModelRuntime, tableAlias?: string): string {
+  const prefix = (col: string): string => (tableAlias ? `"${tableAlias}"."${col}"` : `"${col}"`);
   const cols = [
-    '"id"',
-    '"created_at"',
-    '"updated_at"',
-    '"created_by"',
-    '"updated_by"',
-    ...(runtime.scope === "company" ? ['"company_id"'] : []),
+    prefix("id"),
+    prefix("created_at"),
+    prefix("updated_at"),
+    prefix("created_by"),
+    prefix("updated_by"),
+    ...(runtime.scope === "company" ? [prefix("company_id")] : []),
   ];
   for (const field of runtime.fields) {
     if (!isPhysicalField(field)) continue;
-    cols.push(FIELD_RUNTIME_REGISTRY[field.type].selectExpr(field.physicalColumn));
+    const expr = FIELD_RUNTIME_REGISTRY[field.type].selectExpr(field.physicalColumn);
+    if (tableAlias) {
+      const target = `"${field.physicalColumn}"`;
+      cols.push(expr.replace(target, `"${tableAlias}".${target}`));
+    } else {
+      cols.push(expr);
+    }
   }
   return cols.join(", ");
 }

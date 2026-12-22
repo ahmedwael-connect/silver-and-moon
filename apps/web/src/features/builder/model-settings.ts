@@ -1,6 +1,8 @@
 import {
+  extractDisplayTemplatePlaceholders,
   type FieldDto,
   MAX_DEFAULT_COLUMNS,
+  MAX_DISPLAY_TEMPLATE_LENGTH,
   type ModelWithFieldsDto,
   type UpdateModelSettingsInput,
 } from "@erp/shared";
@@ -10,6 +12,7 @@ import { ApiError, getErrorMessage } from "@/lib/errors";
 
 export interface ModelSettingsFormState {
   displayFieldId: string | null;
+  displayTemplate?: string | null;
   defaultColumnIds: string[] | null;
   softDelete?: boolean;
 }
@@ -17,6 +20,7 @@ export interface ModelSettingsFormState {
 export interface ModelSettingsValidationResult {
   valid: boolean;
   displayFieldError?: string;
+  displayTemplateError?: string;
   defaultColumnsError?: string;
 }
 
@@ -24,6 +28,7 @@ export interface MappedModelSettingsError {
   isStale: boolean;
   bannerError?: string;
   displayFieldError?: string;
+  displayTemplateError?: string;
   defaultColumnsError?: string;
 }
 
@@ -83,6 +88,9 @@ export function modelSettingsToFormState(
   return {
     displayFieldId,
     defaultColumnIds,
+    ...(model.settings?.displayTemplate !== undefined
+      ? { displayTemplate: model.settings.displayTemplate }
+      : {}),
     ...(model.settings?.softDelete !== undefined ? { softDelete: model.settings.softDelete } : {}),
   };
 }
@@ -95,6 +103,9 @@ export function isModelSettingsDirty(
     return true;
   }
   if (initial.displayFieldId !== current.displayFieldId) {
+    return true;
+  }
+  if ((initial.displayTemplate ?? "") !== (current.displayTemplate ?? "")) {
     return true;
   }
   if (initial.defaultColumnIds === null && current.defaultColumnIds === null) {
@@ -172,7 +183,33 @@ export function validateModelSettingsForm(
 ): ModelSettingsValidationResult {
   const activeById = new Map(fields.filter((f) => f.status === "active").map((f) => [f.id, f]));
   let displayFieldError: string | undefined;
+  let displayTemplateError: string | undefined;
   let defaultColumnsError: string | undefined;
+
+  if (
+    form.displayTemplate !== undefined &&
+    form.displayTemplate !== null &&
+    form.displayTemplate.trim().length > 0
+  ) {
+    const trimmed = form.displayTemplate.trim();
+    if (trimmed.length > MAX_DISPLAY_TEMPLATE_LENGTH) {
+      displayTemplateError = t("builder.settings.errors.displayTemplateTooLong", {
+        max: MAX_DISPLAY_TEMPLATE_LENGTH,
+      });
+    } else {
+      const activeByApiName = new Set(
+        fields.filter((f) => f.status === "active").map((f) => f.apiName),
+      );
+      const unknown = extractDisplayTemplatePlaceholders(trimmed).filter(
+        (tok) => !activeByApiName.has(tok),
+      );
+      if (unknown.length > 0) {
+        displayTemplateError = t("builder.settings.errors.unknownTemplateFields", {
+          fields: unknown.join(", "),
+        });
+      }
+    }
+  }
 
   if (form.displayFieldId !== null) {
     const df = activeById.get(form.displayFieldId);
@@ -201,8 +238,9 @@ export function validateModelSettingsForm(
   }
 
   return {
-    valid: !displayFieldError && !defaultColumnsError,
+    valid: !displayFieldError && !displayTemplateError && !defaultColumnsError,
     ...(displayFieldError ? { displayFieldError } : {}),
+    ...(displayTemplateError ? { displayTemplateError } : {}),
     ...(defaultColumnsError ? { defaultColumnsError } : {}),
   };
 }
@@ -214,6 +252,14 @@ export function formStateToSettingsPayload(
   return {
     baseRevision,
     displayFieldId: form.displayFieldId,
+    ...(form.displayTemplate !== undefined
+      ? {
+          displayTemplate:
+            form.displayTemplate && form.displayTemplate.trim().length > 0
+              ? form.displayTemplate.trim()
+              : null,
+        }
+      : {}),
     defaultColumnIds: form.defaultColumnIds ? [...form.defaultColumnIds] : null,
     ...(form.softDelete !== undefined ? { softDelete: form.softDelete } : {}),
   };
@@ -260,12 +306,15 @@ export function mapModelSettingsError(error: unknown, t: TFunction): MappedModel
 
     if (error.code === "SETTINGS_INVALID") {
       let displayFieldError: string | undefined;
+      let displayTemplateError: string | undefined;
       let defaultColumnsError: string | undefined;
       const otherDetails: string[] = [];
 
       for (const detail of error.details ?? []) {
         if (detail.field === "displayFieldId") {
           displayFieldError ??= detail.message;
+        } else if (detail.field === "displayTemplate") {
+          displayTemplateError ??= detail.message;
         } else if (detail.field === "defaultColumnIds") {
           defaultColumnsError ??= detail.message;
         } else if (detail.message) {
@@ -273,10 +322,11 @@ export function mapModelSettingsError(error: unknown, t: TFunction): MappedModel
         }
       }
 
-      if (displayFieldError || defaultColumnsError) {
+      if (displayFieldError || displayTemplateError || defaultColumnsError) {
         return {
           isStale: false,
           ...(displayFieldError ? { displayFieldError } : {}),
+          ...(displayTemplateError ? { displayTemplateError } : {}),
           ...(defaultColumnsError ? { defaultColumnsError } : {}),
           ...(otherDetails.length > 0 ? { bannerError: otherDetails.join("; ") } : {}),
         };

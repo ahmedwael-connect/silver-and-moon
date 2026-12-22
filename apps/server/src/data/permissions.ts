@@ -48,6 +48,18 @@ export class PermissionService {
     return user.roles.includes("admin");
   }
 
+  async hasPermission(user: AuthUser, modelId: string, action: DataAction): Promise<boolean> {
+    try {
+      await this.assertPermission(user, modelId, action);
+      return true;
+    } catch (err) {
+      if (err instanceof DataError && err.code === "PERMISSION_DENIED") {
+        return false;
+      }
+      throw err;
+    }
+  }
+
   async assertPermission(user: AuthUser, modelId: string, action: DataAction): Promise<void> {
     if (this.isAdmin(user)) {
       return;

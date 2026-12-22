@@ -8,7 +8,7 @@ import {
 } from "@erp/shared";
 import { getAvailableTransitions, isRecordStateLocked } from "./workflow-helpers";
 
-export const RECORD_VIEW_MODES = ["table", "kanban", "calendar"] as const;
+export const RECORD_VIEW_MODES = ["table", "kanban", "calendar", "pivot"] as const;
 export type RecordViewMode = (typeof RECORD_VIEW_MODES)[number];
 
 export const KANBAN_UNASSIGNED_KEY = "__unassigned__";

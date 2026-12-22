@@ -113,6 +113,62 @@ export interface CompiledFilter {
   params: unknown[];
 }
 
+export interface DotPathRef {
+  full: string;
+  relationField: string;
+  targetField: string;
+}
+
+export interface ResolvedRelationJoin {
+  alias: string;
+  relationField: RuntimeField;
+  targetRuntime: ModelRuntime;
+}
+
+export interface CompileFilterOptions {
+  tableAlias?: string;
+  relationJoins?: ReadonlyMap<string, ResolvedRelationJoin>;
+}
+
+/**
+ * Extracts all dot-path filter references from a FilterNode AST.
+ * Throws DataError("INVALID_QUERY") on >1 hop paths (e.g. "a.b.c") or empty segments.
+ */
+export function collectDotPathRelations(ast: FilterNode): DotPathRef[] {
+  const refs: DotPathRef[] = [];
+  const seen = new Set<string>();
+  const visit = (node: FilterNode): void => {
+    if ("and" in node) {
+      for (const c of node.and) visit(c);
+      return;
+    }
+    if ("or" in node) {
+      for (const c of node.or) visit(c);
+      return;
+    }
+    if ("not" in node) {
+      visit(node.not);
+      return;
+    }
+    if (!node.field.includes(".")) {
+      return;
+    }
+    const parts = node.field.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      throw new DataError(
+        "INVALID_QUERY",
+        `Invalid relational filter path "${node.field}". Only 1-hop many_to_one paths (relation.field) are supported.`,
+      );
+    }
+    if (!seen.has(node.field)) {
+      seen.add(node.field);
+      refs.push({ full: node.field, relationField: parts[0], targetField: parts[1] });
+    }
+  };
+  visit(ast);
+  return refs;
+}
+
 export interface SortKey {
   physicalColumn: string;
   direction: "asc" | "desc";
@@ -129,16 +185,52 @@ function escapeLikeValue(value: string): string {
 }
 
 interface TargetColumn {
+  tableAlias?: string;
   physicalColumn: string;
   allowedOps: readonly FilterOperator[];
   validateSingle: (value: unknown) => string | null;
   toParam: (value: unknown) => unknown;
 }
 
-function resolveFilterTarget(runtime: ModelRuntime, fieldName: string): TargetColumn | null {
+function resolveFilterTarget(
+  runtime: ModelRuntime,
+  fieldName: string,
+  options?: CompileFilterOptions,
+): TargetColumn | null {
+  if (fieldName.includes(".")) {
+    const parts = fieldName.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      throw new DataError(
+        "INVALID_QUERY",
+        `Invalid relational filter path "${fieldName}". Only 1-hop many_to_one paths (relation.field) are supported.`,
+      );
+    }
+    const [relName, targetName] = parts;
+    const joinInfo = options?.relationJoins?.get(relName);
+    if (!joinInfo) {
+      const localField = runtime.fieldsByApiName.get(relName);
+      if (localField && localField.type !== "many_to_one") {
+        throw new DataError(
+          "INVALID_QUERY",
+          `Field "${relName}" is not a many_to_one relation and cannot be traversed with dot-path filtering.`,
+        );
+      }
+      return null;
+    }
+    const targetCol = resolveFilterTarget(joinInfo.targetRuntime, targetName, undefined);
+    if (!targetCol) {
+      return null;
+    }
+    return {
+      ...targetCol,
+      tableAlias: joinInfo.alias,
+    };
+  }
+
   const sys = getSystemColumn(fieldName);
   if (sys) {
     return {
+      ...(options?.tableAlias ? { tableAlias: options.tableAlias } : {}),
       physicalColumn: sys.physicalColumn,
       allowedOps: sys.allowedOps,
       validateSingle: sys.validateValue,
@@ -153,6 +245,7 @@ function resolveFilterTarget(runtime: ModelRuntime, fieldName: string): TargetCo
 
   const rt = FIELD_RUNTIME_REGISTRY[field.type];
   return {
+    ...(options?.tableAlias ? { tableAlias: options.tableAlias } : {}),
     physicalColumn: field.physicalColumn,
     allowedOps: rt.allowedFilterOps,
     validateSingle(value) {
@@ -175,8 +268,9 @@ function compileLeaf(
   params: unknown[],
   paramOffset: number,
   errors: ErrorDetail[],
+  options?: CompileFilterOptions,
 ): string {
-  const target = resolveFilterTarget(runtime, leaf.field);
+  const target = resolveFilterTarget(runtime, leaf.field, options);
   if (!target) {
     errors.push({
       field: leaf.field,
@@ -195,7 +289,9 @@ function compileLeaf(
     return "TRUE";
   }
 
-  const colRef = `"${target.physicalColumn}"`;
+  const colRef = target.tableAlias
+    ? `"${target.tableAlias}"."${target.physicalColumn}"`
+    : `"${target.physicalColumn}"`;
   const nextPlaceholder = (val: unknown): string => {
     params.push(val);
     return `$${paramOffset + params.length}`;
@@ -277,6 +373,7 @@ export function compileFilterAst(
   runtime: ModelRuntime,
   ast: FilterNode,
   paramOffset = 0,
+  options?: CompileFilterOptions,
 ): CompiledFilter {
   const params: unknown[] = [];
   const errors: ErrorDetail[] = [];
@@ -321,7 +418,7 @@ export function compileFilterAst(
       return `(NOT (${visit(node.not, depth + 1)}))`;
     }
 
-    return compileLeaf(runtime, node, params, paramOffset, errors);
+    return compileLeaf(runtime, node, params, paramOffset, errors, options);
   }
 
   const sql = visit(ast, 1);
@@ -336,6 +433,7 @@ export function parseAndCompileFilter(
   runtime: ModelRuntime,
   rawFilter: string | undefined,
   paramOffset = 0,
+  options?: CompileFilterOptions,
 ): CompiledFilter | null {
   if (rawFilter === undefined || rawFilter === "") {
     return null;
@@ -362,7 +460,7 @@ export function parseAndCompileFilter(
     );
   }
 
-  return compileFilterAst(runtime, parsedAst.data, paramOffset);
+  return compileFilterAst(runtime, parsedAst.data, paramOffset, options);
 }
 
 export function parseSort(runtime: ModelRuntime, rawSort: string | undefined): SortKey[] {

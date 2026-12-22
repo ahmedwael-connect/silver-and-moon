@@ -94,6 +94,7 @@ export function FormLayoutBuilderCard({
       updateModelSettings(model.id, {
         baseRevision: model.revision,
         displayFieldId: model.settings?.displayFieldId ?? null,
+        displayTemplate: model.settings?.displayTemplate ?? null,
         defaultColumnIds: model.settings?.defaultColumnIds ?? null,
         ...(model.settings?.softDelete !== undefined
           ? { softDelete: model.settings.softDelete }

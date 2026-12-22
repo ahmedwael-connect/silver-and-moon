@@ -15,6 +15,7 @@ export function applyCompanyScope(
   runtime: ModelRuntime,
   companyId: string | null,
   existingWhere?: ScopedWhere,
+  tableAlias?: string,
 ): ScopedWhere {
   if (runtime.scope === "shared") {
     return existingWhere ?? { sql: "", params: [] };
@@ -29,7 +30,8 @@ export function applyCompanyScope(
 
   const baseParams = existingWhere ? [...existingWhere.params] : [];
   baseParams.push(companyId);
-  const companyCondition = `"company_id" = $${baseParams.length}`;
+  const colRef = tableAlias ? `"${tableAlias}"."company_id"` : `"company_id"`;
+  const companyCondition = `${colRef} = $${baseParams.length}`;
 
   if (existingWhere && existingWhere.sql.length > 0) {
     return {

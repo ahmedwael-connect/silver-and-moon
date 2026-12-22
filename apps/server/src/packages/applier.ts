@@ -618,6 +618,9 @@ export async function applyAppPackage(
           const fid = fieldApiToId.get(incomingModel.settings.displayFieldApiName);
           if (fid) nextSettings.displayFieldId = fid;
         }
+        if (incomingModel.settings.displayTemplate) {
+          nextSettings.displayTemplate = incomingModel.settings.displayTemplate;
+        }
         if (incomingModel.settings.defaultColumnApiNames) {
           const colIds = incomingModel.settings.defaultColumnApiNames
             .map((a) => fieldApiToId.get(a))

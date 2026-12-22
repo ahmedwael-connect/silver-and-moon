@@ -11,9 +11,10 @@ import {
 } from "@erp/shared";
 import type { Selectable } from "kysely";
 import { DataError } from "../data/errors.js";
+import { canReadField } from "../data/field-acl.js";
 import { PermissionService } from "../data/permissions.js";
+import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
-import { RecordService } from "../data/service.js";
 import type { DbClient, SysPrintTemplatesTable } from "../db/client.js";
 import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { PrintTemplateError } from "./errors.js";
@@ -63,7 +64,7 @@ export type RenderedPrintResult =
 
 export class PrintTemplateService {
   private readonly permissions: PermissionService;
-  private readonly recordService: RecordService;
+  private readonly queryService: QueryService;
 
   constructor(
     private readonly db: DbClient,
@@ -71,7 +72,7 @@ export class PrintTemplateService {
     private readonly pdfRenderer: PdfRenderer,
   ) {
     this.permissions = new PermissionService(db);
-    this.recordService = new RecordService(db, runtimeCache);
+    this.queryService = new QueryService(db, runtimeCache);
   }
 
   async listTemplates(modelId?: string): Promise<PrintTemplateDto[]> {
@@ -232,12 +233,31 @@ export class PrintTemplateService {
       );
     }
 
-    const record = await this.recordService.getRecord(
+    const readableM2OFields: string[] = [];
+    for (const f of runtime.fields) {
+      if (f.type !== "many_to_one" || !f.relation) continue;
+      if (!canReadField(params.user, f)) continue;
+      const canReadTarget = await this.permissions.hasPermission(
+        params.user,
+        f.relation.targetModelId,
+        "read",
+      );
+      if (canReadTarget) {
+        readableM2OFields.push(f.apiName);
+      }
+    }
+
+    const record = await this.queryService.getRecord(
       params.app,
       params.model,
       params.recordId,
+      readableM2OFields.length > 0 ? { expand: readableM2OFields.join(",") } : undefined,
+      async (targetModelId) => {
+        await this.permissions.assertPermission(params.user, targetModelId, "read");
+      },
       runtime,
       params.companyId,
+      params.user,
     );
 
     const template = await this.db

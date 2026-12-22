@@ -73,6 +73,7 @@ export interface ModelRuntime {
   revision: number;
   softDelete: boolean;
   displayFieldId: string | null;
+  displayTemplate: string | null;
   statButtons?: readonly StatButtonOverride[];
   workflow: RuntimeWorkflow | null;
   physicalSchema: string;
@@ -239,6 +240,7 @@ export class ModelRuntimeCache {
       revision: full.revision,
       softDelete: Boolean(full.settings?.softDelete),
       displayFieldId: full.settings?.displayFieldId ?? null,
+      displayTemplate: full.settings?.displayTemplate ?? null,
       ...(full.settings?.statButtons ? { statButtons: full.settings.statButtons } : {}),
       workflow,
       physicalSchema,

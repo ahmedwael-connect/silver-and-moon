@@ -56,6 +56,8 @@ export interface ListOmnibarProps {
   pinnedViewIds: ReadonlySet<string>;
   visibleColumnIds: readonly string[];
   density: ListDensity;
+  groupByFields?: readonly string[];
+  onGroupByFieldsChange?: (next: string[]) => void;
   searchInputRef?: RefObject<HTMLInputElement | null>;
   onQuickSearchChange: (nextQ: string) => void;
   onFilterChange: (nextFilter: UiFilterState | ((prev: UiFilterState) => UiFilterState)) => void;
@@ -98,6 +100,8 @@ export function ListOmnibar({
   pinnedViewIds,
   visibleColumnIds,
   density,
+  groupByFields,
+  onGroupByFieldsChange,
   searchInputRef,
   onQuickSearchChange,
   onFilterChange,
@@ -350,6 +354,73 @@ export function ListOmnibar({
         )}
 
         <div className="h-4 w-px bg-border" aria-hidden="true" />
+
+        {onGroupByFieldsChange && (
+          <div className="flex items-center gap-1" data-testid="group-by-controls">
+            <select
+              aria-label={t("groupedList.level1Label")}
+              data-testid="group-by-level-1"
+              value={groupByFields?.[0] ?? ""}
+              onChange={(e) => {
+                const l1 = e.target.value;
+                if (!l1) {
+                  onGroupByFieldsChange([]);
+                } else {
+                  const l2 = groupByFields?.[1];
+                  onGroupByFieldsChange(l2 && l2 !== l1 ? [l1, l2] : [l1]);
+                }
+              }}
+              className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="">{t("groupedList.groupByNone")}</option>
+              {orderedUserFields
+                .filter(
+                  (f) =>
+                    f.type === "select" ||
+                    f.type === "many_to_one" ||
+                    f.type === "boolean" ||
+                    f.type === "text" ||
+                    f.type === "date",
+                )
+                .map((f) => (
+                  <option key={f.apiName} value={f.apiName}>
+                    {f.label}
+                  </option>
+                ))}
+            </select>
+            {groupByFields && groupByFields[0] && (
+              <select
+                aria-label={t("groupedList.level2Label")}
+                data-testid="group-by-level-2"
+                value={groupByFields[1] ?? ""}
+                onChange={(e) => {
+                  const l1 = groupByFields[0];
+                  const l2 = e.target.value;
+                  if (!l1) return;
+                  onGroupByFieldsChange(l2 && l2 !== l1 ? [l1, l2] : [l1]);
+                }}
+                className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{t("groupedList.thenByNone")}</option>
+                {orderedUserFields
+                  .filter(
+                    (f) =>
+                      f.apiName !== groupByFields[0] &&
+                      (f.type === "select" ||
+                        f.type === "many_to_one" ||
+                        f.type === "boolean" ||
+                        f.type === "text" ||
+                        f.type === "date"),
+                  )
+                  .map((f) => (
+                    <option key={f.apiName} value={f.apiName}>
+                      {f.label}
+                    </option>
+                  ))}
+              </select>
+            )}
+          </div>
+        )}
 
         <Button
           type="button"

@@ -9,7 +9,12 @@ import { type DbExecutor, parseStoredSettings } from "../metadata/repository.js"
 import { DataError } from "./errors.js";
 import { PermissionService } from "./permissions.js";
 import type { QueryService } from "./query.js";
-import { assertPhysicalIdentifier, type ModelRuntime, type ModelRuntimeCache } from "./runtime.js";
+import {
+  assertPhysicalIdentifier,
+  type ModelRuntime,
+  type ModelRuntimeCache,
+  type RuntimeField,
+} from "./runtime.js";
 
 export interface CompiledTextSearch {
   sql: string;
@@ -17,15 +22,22 @@ export interface CompiledTextSearch {
   scoreSql: string | null;
 }
 
+export interface ExtraSearchTarget {
+  alias: string;
+  field: RuntimeField;
+}
+
 /**
  * Builds a parameterized SQL WHERE predicate and relevance score expression
- * across all active `text` fields on `runtime` using `public.sm_normalize_search`
- * and `pg_trgm` `public.word_similarity`.
+ * across all active `text` fields on `runtime` (and optional 1-hop M2O display fields)
+ * using `public.sm_normalize_search` and `pg_trgm` `public.word_similarity`.
  */
 export function buildTextSearchClause(
   runtime: ModelRuntime,
   rawQuery: string,
   startParamIndex: number,
+  tableAlias?: string,
+  extraTargets?: readonly ExtraSearchTarget[],
 ): CompiledTextSearch | null {
   const norm = normalizeSearchText(rawQuery);
   if (norm.length === 0) {
@@ -33,7 +45,8 @@ export function buildTextSearchClause(
   }
 
   const textFields = runtime.fields.filter((f) => f.type === "text");
-  if (textFields.length === 0) {
+  const extra = extraTargets ?? [];
+  if (textFields.length === 0 && extra.length === 0) {
     return {
       sql: "1 = 0",
       params: [],
@@ -55,9 +68,20 @@ export function buildTextSearchClause(
   const likePredicates: string[] = [];
   const simExprs: string[] = [];
 
-  for (const field of textFields) {
-    const col = assertPhysicalIdentifier(field.physicalColumn);
-    const normCol = `public.sm_normalize_search(COALESCE("${col}", ''))`;
+  const allTargets: Array<{ alias?: string; col: string }> = [
+    ...textFields.map((field) => ({
+      ...(tableAlias ? { alias: tableAlias } : {}),
+      col: assertPhysicalIdentifier(field.physicalColumn),
+    })),
+    ...extra.map((t) => ({
+      alias: t.alias,
+      col: assertPhysicalIdentifier(t.field.physicalColumn),
+    })),
+  ];
+
+  for (const target of allTargets) {
+    const colRef = target.alias ? `"${target.alias}"."${target.col}"` : `"${target.col}"`;
+    const normCol = `public.sm_normalize_search(COALESCE(${colRef}, ''))`;
     const likeExpr = `${normCol} LIKE $${likeIdx} ESCAPE '\\'`;
     likePredicates.push(likeExpr);
 

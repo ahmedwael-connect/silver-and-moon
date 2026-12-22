@@ -337,3 +337,74 @@ export const ManyToManyFieldConfigSchema = z
   })
   .strict();
 export type ManyToManyFieldConfig = z.infer<typeof ManyToManyFieldConfigSchema>;
+
+export const PIVOT_DATE_BUCKETS = ["day", "month", "year"] as const;
+export const PivotDateBucketSchema = z.enum(PIVOT_DATE_BUCKETS);
+export type PivotDateBucket = z.infer<typeof PivotDateBucketSchema>;
+
+export const PIVOT_MEASURE_FNS = ["count", "sum", "avg", "min", "max"] as const;
+export const PivotMeasureFnSchema = z.enum(PIVOT_MEASURE_FNS);
+export type PivotMeasureFn = z.infer<typeof PivotMeasureFnSchema>;
+
+export const PivotDimensionSchema = z
+  .object({
+    field: ApiNameSchema,
+    dateBucket: PivotDateBucketSchema.optional(),
+  })
+  .strict();
+export type PivotDimension = z.infer<typeof PivotDimensionSchema>;
+
+export const PivotMeasureSchema = z
+  .object({
+    fn: PivotMeasureFnSchema,
+    field: ApiNameSchema.optional(),
+  })
+  .strict()
+  .superRefine((val, ctx) => {
+    if (val.fn !== "count" && !val.field) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["field"],
+        message: "Field is required for sum, avg, min, and max pivot measures.",
+      });
+    }
+  });
+export type PivotMeasure = z.infer<typeof PivotMeasureSchema>;
+
+export const PivotQueryInputSchema = z
+  .object({
+    row: PivotDimensionSchema,
+    col: PivotDimensionSchema.optional(),
+    measure: PivotMeasureSchema,
+    filter: FilterNodeSchema.optional(),
+    archived: ArchivedFilterSchema.default("active"),
+    limit: z.number().int().min(1).max(200).default(100),
+  })
+  .strict();
+export type PivotQueryInput = z.input<typeof PivotQueryInputSchema>;
+export type ParsedPivotQueryInput = z.infer<typeof PivotQueryInputSchema>;
+
+export const PivotCellSchema = z.object({
+  rowKey: z.string(),
+  colKey: z.string().nullable(),
+  value: z.number().nullable(),
+  count: z.number().int().min(0),
+});
+export type PivotCell = z.infer<typeof PivotCellSchema>;
+
+export const PivotAxisItemSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+});
+export type PivotAxisItem = z.infer<typeof PivotAxisItemSchema>;
+
+export const PivotResultSchema = z.object({
+  rows: z.array(PivotAxisItemSchema),
+  cols: z.array(PivotAxisItemSchema),
+  cells: z.array(PivotCellSchema),
+  rowTotals: z.record(z.string(), z.number().nullable()),
+  colTotals: z.record(z.string(), z.number().nullable()),
+  grandTotal: z.number().nullable(),
+  totalCount: z.number().int().min(0),
+});
+export type PivotResult = z.infer<typeof PivotResultSchema>;

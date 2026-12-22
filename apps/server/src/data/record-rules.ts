@@ -126,6 +126,7 @@ export async function compileRecordRuleCondition(
   action: RecordRuleAction,
   companyId: string | null,
   paramOffset = 0,
+  tableAlias?: string,
 ): Promise<CompiledFilter | null> {
   if (user.roles.includes("admin")) {
     return null;
@@ -167,7 +168,7 @@ export async function compileRecordRuleCondition(
 
   const composed: FilterNode = clauses.length === 1 && clauses[0] ? clauses[0] : { and: clauses };
 
-  return compileFilterAst(runtime, composed, paramOffset);
+  return compileFilterAst(runtime, composed, paramOffset, tableAlias ? { tableAlias } : undefined);
 }
 
 export class RecordRuleService {

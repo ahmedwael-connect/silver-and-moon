@@ -23,9 +23,11 @@ import {
 import {
   assertFilterFieldsReadable,
   assertSortFieldsReadable,
+  canReadField,
   stripUnreadableRecord,
 } from "./field-acl.js";
 import { compileRecordRuleCondition } from "./record-rules.js";
+import { getReadableTargetSearchField, RelationJoinBuilder } from "./relation-joins.js";
 import { hydrateListRelations, hydrateRecordRelations } from "./relations.js";
 import {
   isPhysicalField,
@@ -34,7 +36,7 @@ import {
   type RuntimeField,
 } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
-import { buildTextSearchClause } from "./search.js";
+import { buildTextSearchClause, type ExtraSearchTarget } from "./search.js";
 import {
   assertValidUuid,
   selectColumnsSql,
@@ -103,12 +105,17 @@ export class QueryService {
         runtime,
         "read",
         async (rt) => {
-          if (user && query.filter !== undefined && query.filter !== "") {
+          let parsedFilterAst = null as
+            ReturnType<typeof FilterNodeSchema.safeParse>["data"] | null;
+          if (query.filter !== undefined && query.filter !== "") {
             try {
               const parsedJson = JSON.parse(query.filter) as unknown;
               const parsedAst = FilterNodeSchema.safeParse(parsedJson);
               if (parsedAst.success) {
-                assertFilterFieldsReadable(user, rt, parsedAst.data);
+                parsedFilterAst = parsedAst.data;
+                if (user) {
+                  assertFilterFieldsReadable(user, rt, parsedAst.data);
+                }
               }
             } catch (err) {
               if (err instanceof DataError) {
@@ -120,7 +127,6 @@ export class QueryService {
             assertSortFieldsReadable(user, rt, query.sort);
           }
 
-          const compiledFilter = parseAndCompileFilter(rt, query.filter, 0);
           const sortKeys = parseSort(rt, query.sort);
           const paging = parsePagination(query);
           const selected = parseFieldsProjection(rt, query.fields);
@@ -135,40 +141,93 @@ export class QueryService {
             }
           }
 
-          let baseCondition = compiledFilter
-            ? { sql: compiledFilter.sql, params: [...compiledFilter.params] }
-            : undefined;
+          const joinBuilder = new RelationJoinBuilder({
+            db: this.db,
+            cache: this.cache,
+            runtime: rt,
+            companyId,
+            ...(user ? { user } : {}),
+            ...(authorizeExpandTarget ? { authorizeTargetModel: authorizeExpandTarget } : {}),
+            baseAlias: "_base",
+          });
+
+          if (parsedFilterAst) {
+            await joinBuilder.registerFromFilterAst(parsedFilterAst);
+          }
+
+          const extraSearchTargets: ExtraSearchTarget[] = [];
+          if (query.q !== undefined && query.q.trim().length > 0) {
+            const m2oFields = rt.fields.filter(
+              (f) => f.type === "many_to_one" && f.relation && (!user || canReadField(user, f)),
+            );
+            for (const m2o of m2oFields) {
+              const joined = await joinBuilder.ensureJoin(m2o, { strict: false });
+              if (!joined) continue;
+              const searchField = getReadableTargetSearchField(joined.targetRuntime, user);
+              if (searchField) {
+                extraSearchTargets.push({ alias: joined.alias, field: searchField });
+              }
+            }
+          }
+
+          const joinSet = joinBuilder.build();
+          const hasJoins = joinSet.joins.length > 0;
+          const baseAlias = hasJoins ? "_base" : undefined;
+
+          const compiledFilter = parseAndCompileFilter(
+            rt,
+            query.filter,
+            joinSet.params.length,
+            hasJoins
+              ? { tableAlias: "_base", relationJoins: joinSet.joinsByRelationName }
+              : undefined,
+          );
+
+          let baseCondition: { sql: string; params: unknown[] } | undefined = compiledFilter
+            ? { sql: compiledFilter.sql, params: [...joinSet.params, ...compiledFilter.params] }
+            : joinSet.params.length > 0
+              ? { sql: "", params: [...joinSet.params] }
+              : undefined;
 
           const searchClause =
             query.q !== undefined
-              ? buildTextSearchClause(rt, query.q, baseCondition?.params.length ?? 0)
+              ? buildTextSearchClause(
+                  rt,
+                  query.q,
+                  baseCondition?.params.length ?? 0,
+                  baseAlias,
+                  extraSearchTargets,
+                )
               : null;
 
           if (searchClause) {
-            baseCondition = baseCondition
-              ? {
-                  sql: `(${baseCondition.sql}) AND ${searchClause.sql}`,
-                  params: [...baseCondition.params, ...searchClause.params],
-                }
-              : {
-                  sql: searchClause.sql,
-                  params: [...searchClause.params],
-                };
+            baseCondition =
+              baseCondition && baseCondition.sql.length > 0
+                ? {
+                    sql: `(${baseCondition.sql}) AND ${searchClause.sql}`,
+                    params: [...baseCondition.params, ...searchClause.params],
+                  }
+                : {
+                    sql: searchClause.sql,
+                    params: [...(baseCondition?.params ?? []), ...searchClause.params],
+                  };
           }
 
           if (rt.softDelete && archivedFilter !== "all") {
             const nextParamIdx = (baseCondition?.params.length ?? 0) + 1;
             const existsPrefix = archivedFilter === "only" ? "EXISTS" : "NOT EXISTS";
-            const archiveSql = `${existsPrefix} (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${nextParamIdx} AND _ra."record_id" = "id")`;
-            baseCondition = baseCondition
-              ? {
-                  sql: `(${baseCondition.sql}) AND ${archiveSql}`,
-                  params: [...baseCondition.params, rt.modelId],
-                }
-              : {
-                  sql: archiveSql,
-                  params: [rt.modelId],
-                };
+            const idRef = baseAlias ? `"${baseAlias}"."id"` : '"id"';
+            const archiveSql = `${existsPrefix} (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${nextParamIdx} AND _ra."record_id" = ${idRef})`;
+            baseCondition =
+              baseCondition && baseCondition.sql.length > 0
+                ? {
+                    sql: `(${baseCondition.sql}) AND ${archiveSql}`,
+                    params: [...baseCondition.params, rt.modelId],
+                  }
+                : {
+                    sql: archiveSql,
+                    params: [...(baseCondition?.params ?? []), rt.modelId],
+                  };
           }
 
           if (user) {
@@ -179,30 +238,41 @@ export class QueryService {
               "read",
               companyId,
               baseCondition?.params.length ?? 0,
+              baseAlias,
             );
             if (ruleCond) {
-              baseCondition = baseCondition
-                ? {
-                    sql: `(${baseCondition.sql}) AND (${ruleCond.sql})`,
-                    params: [...baseCondition.params, ...ruleCond.params],
-                  }
-                : {
-                    sql: `(${ruleCond.sql})`,
-                    params: [...ruleCond.params],
-                  };
+              baseCondition =
+                baseCondition && baseCondition.sql.length > 0
+                  ? {
+                      sql: `(${baseCondition.sql}) AND (${ruleCond.sql})`,
+                      params: [...baseCondition.params, ...ruleCond.params],
+                    }
+                  : {
+                      sql: `(${ruleCond.sql})`,
+                      params: [...(baseCondition?.params ?? []), ...ruleCond.params],
+                    };
             }
           }
 
-          const scoped = applyCompanyScope(rt, companyId, baseCondition);
+          const scoped = applyCompanyScope(rt, companyId, baseCondition, baseAlias);
           const whereSql = scoped.sql.length > 0 ? ` WHERE ${scoped.sql}` : "";
           const baseOrderSql = sortKeys
-            .map((k) => `"${k.physicalColumn}" ${k.direction.toUpperCase()}`)
+            .map((k) => {
+              const colRef = baseAlias
+                ? `"${baseAlias}"."${k.physicalColumn}"`
+                : `"${k.physicalColumn}"`;
+              return `${colRef} ${k.direction.toUpperCase()}`;
+            })
             .join(", ");
           const hasExplicitSort = query.sort !== undefined && query.sort.trim().length > 0;
           const orderSql =
             searchClause?.scoreSql && !hasExplicitSort
               ? `${searchClause.scoreSql} DESC, ${baseOrderSql}`
               : baseOrderSql;
+
+          const fromSql = baseAlias
+            ? `${tableRefSql(rt)} AS "${baseAlias}"${joinSet.joinSql}`
+            : tableRefSql(rt);
 
           const listParams = [...scoped.params];
           listParams.push(paging.limit + 1);
@@ -217,14 +287,14 @@ export class QueryService {
               companyId: rt.scope === "company" ? companyId : null,
             },
             async (trx) => {
-              const listSql = `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)}${whereSql} ORDER BY ${orderSql} LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
+              const listSql = `SELECT ${selectColumnsSql(rt, baseAlias)} FROM ${fromSql}${whereSql} ORDER BY ${orderSql} LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
               const listRes = await trx.executeQuery<Record<string, unknown>>(
                 CompiledQuery.raw(listSql, listParams),
               );
 
               let totalCount: number | undefined;
               if (paging.withTotal) {
-                const countSql = `SELECT count(*)::int as total FROM ${tableRefSql(rt)}${whereSql}`;
+                const countSql = `SELECT count(*)::int as total FROM ${fromSql}${whereSql}`;
                 const countRes = await trx.executeQuery<{ total: number }>(
                   CompiledQuery.raw(countSql, scoped.params),
                 );

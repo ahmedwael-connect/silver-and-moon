@@ -136,3 +136,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M32` — Row-Level Record Rules (`ir.rule`) & Field-Level Permissions (`1033/1033` gate scenarios, `D203`–`D210`, `V185`–`V188`, `M143`–`M146`)
 - `M33` — "Lunar Workbench" Design System, Home Workspace, Unified Search Omnibar, Direct-Edit Form Sheet & Command Palette (`1043/1043` gate scenarios, `V189`–`V194`, `M147`–`M150`)
 - `M34` — Smart Stat Buttons, First-Class `image` & `file` Fields & Modern Widgets (`035_field_attachments.ts`, `1059/1059` gate scenarios, `D211`–`D216`, `V195`–`V200`, `M151`–`M154`)
+- `M35` — Relational Intelligence, Group-By Subtotals, 2D Pivot & Split Preview (zero DB migrations, `1073/1073` gate scenarios, `D217`–`D222`, `V201`–`V204`, `M155`–`M158`)

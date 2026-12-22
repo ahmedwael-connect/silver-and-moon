@@ -6,7 +6,7 @@ import type {
   UiSystemColumnName,
 } from "@erp/shared";
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Eye } from "lucide-react";
 import { type ReactElement, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +41,7 @@ export interface DataTableProps {
   onPageChange: (nextPage: number) => void;
   onPageSizeChange: (nextSize: PageSize) => void;
   onRowActivate?: (record: DataRecord) => void;
+  onPreviewRow?: (record: DataRecord) => void;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
   selectedIds?: ReadonlySet<string>;
   onToggleRowSelection?: (recordId: string) => void;
@@ -92,6 +93,7 @@ export function DataTable({
   onPageChange,
   onPageSizeChange,
   onRowActivate,
+  onPreviewRow,
   resolveTargetModel,
   selectedIds,
   onToggleRowSelection,
@@ -261,6 +263,11 @@ export function DataTable({
                     </th>
                   );
                 })}
+                {onPreviewRow && (
+                  <th className="w-10 px-2 py-2.5 text-end">
+                    <span className="sr-only">{t("preview.openRowAria")}</span>
+                  </th>
+                )}
               </tr>
             ))}
           </thead>
@@ -278,6 +285,7 @@ export function DataTable({
                         <div className="h-4 w-24 animate-pulse rounded bg-muted" />
                       </td>
                     ))}
+                    {onPreviewRow && <td className="w-10 px-2 py-3" />}
                   </tr>
                 ))
               : table.getRowModel().rows.map((row, rowIndex) => {
@@ -350,6 +358,22 @@ export function DataTable({
                           </td>
                         );
                       })}
+                      {onPreviewRow && (
+                        <td
+                          className={cn("w-10 px-2 text-end align-middle", cellPadY)}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            aria-label={t("preview.openRowAria")}
+                            data-testid={`row-preview-btn-${row.original.id}`}
+                            onClick={() => onPreviewRow(row.original)}
+                            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

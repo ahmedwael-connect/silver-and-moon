@@ -529,6 +529,7 @@ export class CatalogService {
         scope: m.scope,
         revision: m.revision,
         displayField,
+        displayTemplate: parsedSettings.displayTemplate ?? null,
         defaultColumns,
         softDelete: Boolean(parsedSettings.softDelete),
         formLayout,

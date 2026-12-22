@@ -351,10 +351,12 @@ export const StatButtonOverrideSchema = z
 export type StatButtonOverride = z.infer<typeof StatButtonOverrideSchema>;
 
 export const MAX_DEFAULT_COLUMNS = 12;
+export const MAX_DISPLAY_TEMPLATE_LENGTH = 200;
 
 export const ModelSettingsSchema = z
   .object({
     displayFieldId: z.string().min(1).optional(),
+    displayTemplate: z.string().trim().min(1).max(MAX_DISPLAY_TEMPLATE_LENGTH).optional(),
     defaultColumnIds: z.array(z.string().min(1)).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
     softDelete: z.boolean().optional(),
     formLayout: FormLayoutSchema.optional(),
@@ -367,6 +369,7 @@ export const UpdateModelSettingsInputSchema = z
   .object({
     baseRevision: z.number().int().min(0),
     displayFieldId: z.string().min(1).nullable().optional(),
+    displayTemplate: z.string().trim().max(MAX_DISPLAY_TEMPLATE_LENGTH).nullable().optional(),
     defaultColumnIds: z.array(z.string().min(1)).nullable().optional(),
     softDelete: z.boolean().optional(),
     formLayout: FormLayoutSchema.nullable().optional(),
@@ -374,6 +377,113 @@ export const UpdateModelSettingsInputSchema = z
   })
   .strict();
 export type UpdateModelSettingsInput = z.input<typeof UpdateModelSettingsInputSchema>;
+
+export interface DisplayTemplateFieldRef {
+  apiName: string;
+  type?: FieldType;
+}
+
+const DISPLAY_TEMPLATE_TOKEN_RE = /\{([a-z][a-z0-9_]{0,39})\}/g;
+
+/**
+ * Extracts unique `{field_api_name}` placeholder names from a composite display template.
+ */
+export function extractDisplayTemplatePlaceholders(template: string): string[] {
+  const tokens: string[] = [];
+  const seen = new Set<string>();
+  const re = new RegExp(DISPLAY_TEMPLATE_TOKEN_RE.source, "g");
+  let match = re.exec(template);
+  while (match !== null) {
+    const name = match[1];
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      tokens.push(name);
+    }
+    match = re.exec(template);
+  }
+  return tokens;
+}
+
+/**
+ * Formats a composite display template (e.g. `"{number} — {customer_id}"`) against a record.
+ * Returns `null` when the template is blank or every placeholder resolves to an empty value.
+ */
+export function formatDisplayTemplate(
+  template: string,
+  record: Record<string, unknown>,
+  fields?: readonly DisplayTemplateFieldRef[],
+  expandedRelations?: Record<string, string | null | undefined>,
+): string | null {
+  if (!template || template.trim().length === 0) {
+    return null;
+  }
+  const fieldByName = new Map<string, DisplayTemplateFieldRef>();
+  if (fields) {
+    for (const f of fields) {
+      fieldByName.set(f.apiName, f);
+    }
+  }
+  let hasAnyValue = false;
+  const rendered = template.replace(DISPLAY_TEMPLATE_TOKEN_RE, (_full, name: string) => {
+    const rawVal = record[name];
+    if (rawVal === null || rawVal === undefined) {
+      return "";
+    }
+    if (typeof rawVal === "object" && !Array.isArray(rawVal)) {
+      const obj = rawVal as Record<string, unknown>;
+      if (typeof obj.name === "string" && obj.name.trim().length > 0) {
+        hasAnyValue = true;
+        return obj.name.trim();
+      }
+      for (const [k, v] of Object.entries(obj)) {
+        if (
+          k !== "id" &&
+          k !== "companyId" &&
+          k !== "createdAt" &&
+          k !== "updatedAt" &&
+          k !== "createdBy" &&
+          k !== "updatedBy" &&
+          typeof v === "string" &&
+          v.trim().length > 0
+        ) {
+          hasAnyValue = true;
+          return v.trim();
+        }
+      }
+      if (typeof obj.id === "string" && obj.id.length > 0) {
+        hasAnyValue = true;
+        return obj.id.slice(0, 8);
+      }
+      return "";
+    }
+    const fieldMeta = fieldByName.get(name);
+    if (typeof rawVal === "string" && expandedRelations) {
+      const byField = fieldMeta?.type === "many_to_one" ? expandedRelations[name] : undefined;
+      const byId = expandedRelations[rawVal];
+      const resolved = byField ?? byId;
+      if (typeof resolved === "string" && resolved.trim().length > 0) {
+        hasAnyValue = true;
+        return resolved.trim();
+      }
+    }
+    const str = String(rawVal).trim();
+    if (str.length > 0) {
+      hasAnyValue = true;
+      return str;
+    }
+    return "";
+  });
+
+  if (!hasAnyValue) {
+    return null;
+  }
+
+  const cleaned = rendered
+    .replace(/\s+/g, " ")
+    .replace(/^[\s—–\-|,:/·•]+|[\s—–\-|,:/·•]+$/g, "")
+    .trim();
+  return cleaned.length > 0 ? cleaned : null;
+}
 
 export interface ModelDto {
   id: string;

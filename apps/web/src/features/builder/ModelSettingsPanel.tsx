@@ -1,4 +1,9 @@
-import { MAX_DEFAULT_COLUMNS, type ModelWithFieldsDto } from "@erp/shared";
+import {
+  formatDisplayTemplate,
+  MAX_DEFAULT_COLUMNS,
+  MAX_DISPLAY_TEMPLATE_LENGTH,
+  type ModelWithFieldsDto,
+} from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowDown, ArrowUp, Info, X } from "lucide-react";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
@@ -107,9 +112,25 @@ export function ModelSettingsPanel({
   const saveDisabled = controlsDisabled || !isDirty || !clientValidation.valid;
 
   const displayFieldError = clientValidation.displayFieldError ?? serverErrors.displayFieldError;
+  const displayTemplateError =
+    clientValidation.displayTemplateError ?? serverErrors.displayTemplateError;
   const defaultColumnsError = limitExceeded
     ? t("builder.settings.maxColumnsReached", { max: MAX_DEFAULT_COLUMNS })
     : (clientValidation.defaultColumnsError ?? serverErrors.defaultColumnsError);
+
+  const displayTemplatePreview = useMemo(() => {
+    const tpl = formState.displayTemplate?.trim() ?? "";
+    if (!tpl) return null;
+    const sampleRecord: Record<string, unknown> = {};
+    for (const f of activeFields) {
+      sampleRecord[f.apiName] = f.type === "number" || f.type === "decimal" ? 123 : f.label;
+    }
+    return formatDisplayTemplate(
+      tpl,
+      sampleRecord,
+      activeFields.map((f) => ({ apiName: f.apiName, type: f.type })),
+    );
+  }, [activeFields, formState.displayTemplate]);
 
   const autoPreviewName = autoDisplayField
     ? autoDisplayField.label
@@ -143,6 +164,14 @@ export function ModelSettingsPanel({
     setFormState((prev) => ({
       ...prev,
       displayFieldId: nextValue.length > 0 ? nextValue : null,
+    }));
+  };
+
+  const handleDisplayTemplateChange = (nextValue: string): void => {
+    setServerErrors(EMPTY_SERVER_ERRORS);
+    setFormState((prev) => ({
+      ...prev,
+      displayTemplate: nextValue,
     }));
   };
 
@@ -316,6 +345,51 @@ export function ModelSettingsPanel({
               className="text-xs text-destructive"
             >
               {displayFieldError}
+            </p>
+          )}
+        </div>
+
+        {/* Composite display template setting */}
+        <div className="space-y-2">
+          <Label htmlFor="settings-display-template-input">
+            {t("builder.settings.displayTemplateLabel")}
+          </Label>
+          <input
+            id="settings-display-template-input"
+            type="text"
+            maxLength={MAX_DISPLAY_TEMPLATE_LENGTH}
+            data-testid="settings-display-template"
+            disabled={controlsDisabled}
+            value={formState.displayTemplate ?? ""}
+            placeholder={t("builder.settings.displayTemplatePlaceholder")}
+            aria-invalid={displayTemplateError ? "true" : undefined}
+            aria-describedby={
+              displayTemplateError
+                ? "settings-display-template-error"
+                : "settings-display-template-help"
+            }
+            onChange={(e) => handleDisplayTemplateChange(e.target.value)}
+            className="h-9 w-full max-w-md rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <p id="settings-display-template-help" className="text-xs text-muted-foreground">
+            {t("builder.settings.displayTemplateHelp")}
+          </p>
+          {displayTemplatePreview && !displayTemplateError && (
+            <p
+              data-testid="settings-display-template-preview"
+              className="rounded-md bg-muted/60 px-3 py-1.5 text-xs text-foreground"
+            >
+              {t("builder.settings.displayTemplatePreview", { preview: displayTemplatePreview })}
+            </p>
+          )}
+          {displayTemplateError && (
+            <p
+              id="settings-display-template-error"
+              role="alert"
+              data-testid="settings-display-template-error"
+              className="text-xs text-destructive"
+            >
+              {displayTemplateError}
             </p>
           )}
         </div>

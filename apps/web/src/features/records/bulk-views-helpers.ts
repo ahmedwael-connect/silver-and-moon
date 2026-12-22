@@ -133,7 +133,7 @@ export function listStateToSavedViewConfig(
   if (state.archived && state.archived !== "active") {
     config.archived = state.archived;
   }
-  if (state.view) {
+  if (state.view && state.view !== "pivot") {
     config.viewMode = state.view;
   }
   if (state.groupBy !== undefined) {

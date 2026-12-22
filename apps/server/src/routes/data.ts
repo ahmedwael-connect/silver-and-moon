@@ -88,7 +88,7 @@ export async function registerDataRoutes(
     dataDb,
   );
   const queries = new QueryService(db, cache, logError, dataDb);
-  const aggregateService = new AggregateService(db, dataDb);
+  const aggregateService = new AggregateService(db, dataDb, cache);
   const records = new RecordService(db, cache, logError, dataDb);
   const csvService = new CsvService(db, cache, logError, dataDb);
   const globalSearch = new GlobalSearchService(db, cache, queries);
@@ -218,13 +218,25 @@ export async function registerDataRoutes(
   app.post<{
     Params: { app: string; model: string };
   }>("/data/:app/:model/aggregate", { preHandler: authPreHandler }, async (request) => {
-    const { runtime, companyId } = await resolveAndAuthorize(
+    const { authUser, runtime, companyId } = await resolveAndAuthorize(
       request,
       request.params.app,
       request.params.model,
       "read",
     );
-    return aggregateService.aggregate(runtime, companyId, request.body);
+    return aggregateService.aggregate(runtime, companyId, request.body, authUser);
+  });
+
+  app.post<{
+    Params: { app: string; model: string };
+  }>("/data/:app/:model/pivot", { preHandler: authPreHandler }, async (request) => {
+    const { authUser, runtime, companyId } = await resolveAndAuthorize(
+      request,
+      request.params.app,
+      request.params.model,
+      "read",
+    );
+    return aggregateService.pivot(runtime, companyId, request.body, authUser);
   });
 
   app.post<{

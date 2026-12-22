@@ -478,6 +478,8 @@ export function decodeListUrlState(
       } else {
         hadInvalidUrlState = true;
       }
+    } else if (rawView === "pivot") {
+      view = "pivot";
     } else if (rawView === "calendar") {
       if (calendarFields.length > 0) {
         view = "calendar";

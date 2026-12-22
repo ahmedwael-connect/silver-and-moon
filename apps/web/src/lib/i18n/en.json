@@ -761,8 +761,14 @@
         "invalidDisplayField": "The selected display field must be an active text field on this model.",
         "emptyColumns": "Select at least one column, or click Reset to automatic.",
         "tooManyColumns": "You can choose at most {{max}} default columns.",
-        "invalidColumn": "One or more selected columns are no longer active on this model."
-      }
+        "invalidColumn": "One or more selected columns are no longer active on this model.",
+        "displayTemplateTooLong": "Display template must be at most {{max}} characters.",
+        "unknownTemplateFields": "Unknown field placeholder(s): {{fields}}"
+      },
+      "displayTemplateLabel": "Display template",
+      "displayTemplatePlaceholder": "{number} — {customer_id}",
+      "displayTemplateHelp": "Optional composite label using {field_api_name} placeholders. Falls back to Display field when empty.",
+      "displayTemplatePreview": "Preview: {{preview}}"
     },
     "scripts": {
       "navLabel": "Scripts",
@@ -2448,7 +2454,8 @@
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today",
-    "moreCount": "+{{count}} more"
+    "moreCount": "+{{count}} more",
+    "pivot": "Pivot"
   },
   "search": {
     "openGlobalSearch": "Open global search",
@@ -2874,5 +2881,46 @@
     "quickActions": "Quick Actions",
     "appsAndModels": "Apps & Models",
     "recentRecords": "Recent Records"
+  },
+  "groupedList": {
+    "groupByNone": "Group by…",
+    "thenByNone": "Then by…",
+    "level1Label": "Group by level 1",
+    "level2Label": "Group by level 2",
+    "unassigned": "Unassigned",
+    "loading": "Loading groups…",
+    "loadError": "Failed to load grouped records.",
+    "empty": "No groups match the current filters."
+  },
+  "pivot": {
+    "rowAxis": "Rows",
+    "colAxis": "Columns",
+    "noneOption": "None (1D)",
+    "dateBucket": "Date bucket",
+    "measure": "Measure",
+    "measureField": "Field",
+    "total": "Total",
+    "exportCsv": "Export CSV",
+    "loading": "Building pivot table…",
+    "loadError": "Failed to load pivot data.",
+    "bucket": {
+      "day": "Day",
+      "month": "Month",
+      "year": "Year"
+    },
+    "fn": {
+      "count": "Count",
+      "sum": "Sum",
+      "avg": "Average",
+      "min": "Min",
+      "max": "Max"
+    }
+  },
+  "preview": {
+    "splitToggle": "Split Preview",
+    "drawerAria": "Quick record preview",
+    "openRowAria": "Quick preview row",
+    "openFullSheet": "Open full sheet",
+    "saveError": "Failed to save changes."
   }
 }

@@ -1,15 +1,29 @@
 import {
-  ARCHIVED_FILTER_VALUES,
   type ArchivedFilter,
+  ARCHIVED_FILTER_VALUES,
   type BulkOperation,
+  type CatalogField,
   type CatalogModel,
   type CreateSavedViewInput,
   type DataRecord,
+  type FilterNode,
   type SavedViewDto,
   UI_SYSTEM_COLUMN_NAMES,
   type UiSystemColumnName,
 } from "@erp/shared";
-import { Calendar, Download, Info, Kanban, Keyboard, Plus, Table2, Upload, X } from "lucide-react";
+import {
+  Calendar,
+  Download,
+  Info,
+  Kanban,
+  Keyboard,
+  LayoutGrid,
+  PanelRightOpen,
+  Plus,
+  Table2,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   type ReactElement,
   useCallback,
@@ -44,8 +58,11 @@ import {
 } from "@/features/records/bulk-views-helpers";
 import { ColumnChooser } from "@/features/records/ColumnChooser";
 import { CalendarMonthView } from "@/features/records/CalendarMonthView";
+import { GroupedListView } from "@/features/records/GroupedListView";
 import { KanbanBoardView } from "@/features/records/KanbanBoardView";
 import { ListOmnibar } from "@/features/records/ListOmnibar";
+import { PivotMatrixView } from "@/features/records/PivotMatrixView";
+import { RecordPreviewDrawer } from "@/features/records/RecordPreviewDrawer";
 import { KeyboardShortcutsDialog } from "@/features/records/KeyboardShortcutsDialog";
 import {
   loadListDensity,
@@ -67,6 +84,7 @@ import { CsvImportDialog } from "@/features/records/CsvImportDialog";
 import { getDisplayField } from "@/features/records/display-field";
 import {
   buildCombinedFilterAst,
+  buildUiFilterAst,
   decodeListUrlState,
   encodeListUrlState,
   isSortableColumn,
@@ -202,6 +220,9 @@ function RecordListView({
   const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [groupByFields, setGroupByFields] = useState<string[]>([]);
+  const [splitPreviewEnabled, setSplitPreviewEnabled] = useState(false);
+  const [previewRecord, setPreviewRecord] = useState<DataRecord | null>(null);
   const [bulkError, setBulkError] = useState<BulkErrorState | null>(null);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
@@ -739,6 +760,17 @@ function RecordListView({
       });
       return;
     }
+    if (nextView === "pivot") {
+      applyUrlState({
+        ...current,
+        view: "pivot",
+        groupBy: null,
+        dateField: null,
+        month: null,
+        page: 1,
+      });
+      return;
+    }
     if (nextView === "kanban") {
       applyUrlState({
         ...current,
@@ -793,6 +825,10 @@ function RecordListView({
   }
 
   function handleRowActivate(record: DataRecord): void {
+    if (splitPreviewEnabled) {
+      setPreviewRecord(record);
+      return;
+    }
     const pagerIds = rows.map((r) => r.id);
     const pagerIndex = pagerIds.indexOf(record.id);
     navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`, {
@@ -933,54 +969,89 @@ function RecordListView({
               });
             }}
           />
-          {(kanbanFields.length > 0 || calendarFields.length > 0) && (
-            <div
-              role="group"
-              aria-label={t("views.switcherLabel")}
-              data-testid="view-switcher"
-              className="inline-flex items-center rounded-md border border-input bg-background p-0.5"
+          <div
+            role="group"
+            aria-label={t("views.switcherLabel")}
+            data-testid="view-switcher"
+            className="inline-flex items-center rounded-md border border-input bg-background p-0.5"
+          >
+            <Button
+              type="button"
+              variant={activeView === "table" ? "secondary" : "ghost"}
+              size="sm"
+              data-testid="view-tab-table"
+              aria-pressed={activeView === "table"}
+              onClick={() => handleViewChange("table")}
+              className="h-7 gap-1.5 px-2.5 text-xs"
             >
+              <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("views.table")}</span>
+            </Button>
+            {kanbanFields.length > 0 && (
               <Button
                 type="button"
-                variant={activeView === "table" ? "secondary" : "ghost"}
+                variant={activeView === "kanban" ? "secondary" : "ghost"}
                 size="sm"
-                data-testid="view-tab-table"
-                aria-pressed={activeView === "table"}
-                onClick={() => handleViewChange("table")}
+                data-testid="view-tab-kanban"
+                aria-pressed={activeView === "kanban"}
+                onClick={() => handleViewChange("kanban")}
                 className="h-7 gap-1.5 px-2.5 text-xs"
               >
-                <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("views.table")}</span>
+                <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("views.kanban")}</span>
               </Button>
-              {kanbanFields.length > 0 && (
-                <Button
-                  type="button"
-                  variant={activeView === "kanban" ? "secondary" : "ghost"}
-                  size="sm"
-                  data-testid="view-tab-kanban"
-                  aria-pressed={activeView === "kanban"}
-                  onClick={() => handleViewChange("kanban")}
-                  className="h-7 gap-1.5 px-2.5 text-xs"
-                >
-                  <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("views.kanban")}</span>
-                </Button>
-              )}
-              {calendarFields.length > 0 && (
-                <Button
-                  type="button"
-                  variant={activeView === "calendar" ? "secondary" : "ghost"}
-                  size="sm"
-                  data-testid="view-tab-calendar"
-                  aria-pressed={activeView === "calendar"}
-                  onClick={() => handleViewChange("calendar")}
-                  className="h-7 gap-1.5 px-2.5 text-xs"
-                >
-                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("views.calendar")}</span>
-                </Button>
-              )}
-            </div>
+            )}
+            {calendarFields.length > 0 && (
+              <Button
+                type="button"
+                variant={activeView === "calendar" ? "secondary" : "ghost"}
+                size="sm"
+                data-testid="view-tab-calendar"
+                aria-pressed={activeView === "calendar"}
+                onClick={() => handleViewChange("calendar")}
+                className="h-7 gap-1.5 px-2.5 text-xs"
+              >
+                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("views.calendar")}</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant={activeView === "pivot" ? "secondary" : "ghost"}
+              size="sm"
+              data-testid="view-tab-pivot"
+              aria-pressed={activeView === "pivot"}
+              onClick={() => handleViewChange("pivot")}
+              className="h-7 gap-1.5 px-2.5 text-xs"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("views.pivot")}</span>
+            </Button>
+          </div>
+          {activeView === "table" && (
+            <Button
+              type="button"
+              variant={splitPreviewEnabled ? "secondary" : "outline"}
+              size="sm"
+              data-testid="split-preview-toggle"
+              aria-pressed={splitPreviewEnabled}
+              onClick={() => {
+                setSplitPreviewEnabled((prev) => {
+                  const next = !prev;
+                  if (next && !previewRecord && rows[0]) {
+                    setPreviewRecord(rows[0]);
+                  }
+                  if (!next) {
+                    setPreviewRecord(null);
+                  }
+                  return next;
+                });
+              }}
+              className="h-8 gap-1.5 px-2.5 text-xs"
+            >
+              <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("preview.splitToggle")}</span>
+            </Button>
           )}
           {activeView === "kanban" && kanbanFields.length > 1 && activeGroupByField && (
             <select
@@ -1145,6 +1216,8 @@ function RecordListView({
         pinnedViewIds={pinnedViewIds}
         visibleColumnIds={activeColumnIds}
         density={density}
+        groupByFields={groupByFields}
+        onGroupByFieldsChange={setGroupByFields}
         searchInputRef={searchInputRef}
         onQuickSearchChange={handleQuickSearchChange}
         onFilterChange={handleFilterChange}
@@ -1188,6 +1261,44 @@ function RecordListView({
 
       {listQuery.pageError ? (
         <ErrorState error={listQuery.pageError} onRetry={listQuery.refetch} />
+      ) : activeView === "pivot" ? (
+        <PivotMatrixView
+          model={model}
+          appApiName={appApiName}
+          companyId={companyId}
+          filter={buildUiFilterAst(decoded.filter)}
+          archived={decoded.archived}
+          onDrillDown={(drillFilter: FilterNode) => {
+            const extractLeaves = (node: FilterNode): UiFilterState["conditions"] => {
+              if ("and" in node) return node.and.flatMap(extractLeaves);
+              if ("or" in node || "not" in node) return [];
+              if (node.op === "isnull") {
+                return [{ field: node.field, op: node.value ? "is_empty" : "is_not_empty" }];
+              }
+              if (
+                node.op === "eq" ||
+                node.op === "ne" ||
+                node.op === "gt" ||
+                node.op === "gte" ||
+                node.op === "lt" ||
+                node.op === "lte" ||
+                node.op === "contains" ||
+                node.op === "startswith" ||
+                node.op === "endswith"
+              ) {
+                return [{ field: node.field, op: node.op, value: node.value }];
+              }
+              return [];
+            };
+            const current = latestStateRef.current;
+            applyUrlState({
+              ...current,
+              view: "table",
+              filter: { match: "all", conditions: extractLeaves(drillFilter) },
+              page: 1,
+            });
+          }}
+        />
       ) : activeView === "calendar" && activeDateField ? (
         listQuery.isInitialLoading ? (
           <PageLoading />
@@ -1261,30 +1372,89 @@ function RecordListView({
             resolveTargetModel={resolveTargetModel}
           />
         )
+      ) : activeView === "table" && groupByFields.length > 0 ? (
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <GroupedListView
+              model={model}
+              appApiName={appApiName}
+              companyId={companyId}
+              groupByFields={groupByFields}
+              visibleColumns={tableColumns
+                .map((c) => c.field)
+                .filter((f): f is CatalogField => f !== undefined)}
+              filter={buildUiFilterAst(decoded.filter)}
+              archived={decoded.archived}
+              onRowClick={handleRowActivate}
+              onPreviewRow={(rec) => setPreviewRecord(rec)}
+            />
+          </div>
+          {previewRecord && (
+            <RecordPreviewDrawer
+              open={true}
+              record={previewRecord}
+              model={model}
+              appApiName={appApiName}
+              companyId={companyId}
+              onClose={() => setPreviewRecord(null)}
+              onOpenFullSheet={(rec) => {
+                setPreviewRecord(null);
+                navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${rec.id}`);
+              }}
+              onSaved={(updated) => {
+                setPreviewRecord(updated);
+                void listQuery.refetch();
+              }}
+            />
+          )}
+        </div>
       ) : (
-        <DataTable
-          model={model}
-          companyId={companyId}
-          appApiName={appApiName}
-          modelApiName={model.apiName}
-          columns={tableColumns}
-          rows={rows}
-          pageMeta={listQuery.data?.page}
-          page={decoded.page}
-          size={decoded.size}
-          sort={decoded.sort}
-          isInitialLoading={listQuery.isInitialLoading}
-          onToggleSort={handleToggleSort}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          onRowActivate={handleRowActivate}
-          resolveTargetModel={resolveTargetModel}
-          selectedIds={selectedIds}
-          onToggleRowSelection={handleToggleRowSelection}
-          onToggleAllSelection={handleToggleAllSelection}
-          density={density}
-          focusedRowIndex={focusedRowIndex}
-        />
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <DataTable
+              model={model}
+              companyId={companyId}
+              appApiName={appApiName}
+              modelApiName={model.apiName}
+              columns={tableColumns}
+              rows={rows}
+              pageMeta={listQuery.data?.page}
+              page={decoded.page}
+              size={decoded.size}
+              sort={decoded.sort}
+              isInitialLoading={listQuery.isInitialLoading}
+              onToggleSort={handleToggleSort}
+              onPageChange={handlePageChange}
+              onPageSizeChange={handlePageSizeChange}
+              onRowActivate={handleRowActivate}
+              onPreviewRow={(rec) => setPreviewRecord(rec)}
+              resolveTargetModel={resolveTargetModel}
+              selectedIds={selectedIds}
+              onToggleRowSelection={handleToggleRowSelection}
+              onToggleAllSelection={handleToggleAllSelection}
+              density={density}
+              focusedRowIndex={focusedRowIndex}
+            />
+          </div>
+          {previewRecord && (
+            <RecordPreviewDrawer
+              open={true}
+              record={previewRecord}
+              model={model}
+              appApiName={appApiName}
+              companyId={companyId}
+              onClose={() => setPreviewRecord(null)}
+              onOpenFullSheet={(rec) => {
+                setPreviewRecord(null);
+                navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${rec.id}`);
+              }}
+              onSaved={(updated) => {
+                setPreviewRecord(updated);
+                void listQuery.refetch();
+              }}
+            />
+          )}
+        </div>
       )}
 
       <BulkEditDialog

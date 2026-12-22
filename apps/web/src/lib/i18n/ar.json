@@ -761,8 +761,14 @@
         "invalidDisplayField": "يجب أن يكون حقل العرض المحدد حقلًا نصيًا نشطًا في هذا النموذج.",
         "emptyColumns": "اختر عمودًا واحدًا على الأقل، أو اضغط إعادة إلى التلقائي.",
         "tooManyColumns": "يمكنك اختيار {{max}} أعمدة افتراضية كحد أقصى.",
-        "invalidColumn": "عمود أو أكثر من الأعمدة المحددة لم يعد نشطًا في هذا النموذج."
-      }
+        "invalidColumn": "عمود أو أكثر من الأعمدة المحددة لم يعد نشطًا في هذا النموذج.",
+        "displayTemplateTooLong": "يجب ألا يتجاوز قالب العرض {{max}} حرفًا.",
+        "unknownTemplateFields": "عناصر نائبة غير معروفة: {{fields}}"
+      },
+      "displayTemplateLabel": "قالب العرض المركب",
+      "displayTemplatePlaceholder": "{number} — {customer_id}",
+      "displayTemplateHelp": "تسمية مركبة اختيارية باستخدام عناصر نائبة مثل {field_api_name}. يعود إلى حقل العرض إذا كان فارغًا.",
+      "displayTemplatePreview": "معاينة: {{preview}}"
     },
     "scripts": {
       "navLabel": "البرامج النصية",
@@ -2448,7 +2454,8 @@
     "prevMonth": "الشهر السابق",
     "nextMonth": "الشهر التالي",
     "today": "اليوم",
-    "moreCount": "+{{count}} المزيد"
+    "moreCount": "+{{count}} المزيد",
+    "pivot": "محوري"
   },
   "search": {
     "openGlobalSearch": "فتح البحث الشامل",
@@ -2874,5 +2881,46 @@
     "quickActions": "إجراءات سريعة",
     "appsAndModels": "التطبيقات والنماذج",
     "recentRecords": "السجلات الأخيرة"
+  },
+  "groupedList": {
+    "groupByNone": "تجميع حسب…",
+    "thenByNone": "ثم حسب…",
+    "level1Label": "التجميع المستوى الأول",
+    "level2Label": "التجميع المستوى الثاني",
+    "unassigned": "غير معيّن",
+    "loading": "جارٍ تحميل المجموعات…",
+    "loadError": "تعذر تحميل السجلات المجمعة.",
+    "empty": "لا توجد مجموعات مطابقة للفلاتر الحالية."
+  },
+  "pivot": {
+    "rowAxis": "الصفوف",
+    "colAxis": "الأعمدة",
+    "noneOption": "بدون (أحادي البعد)",
+    "dateBucket": "فترة التاريخ",
+    "measure": "المقياس",
+    "measureField": "الحقل",
+    "total": "الإجمالي",
+    "exportCsv": "تصدير CSV",
+    "loading": "جارٍ بناء الجدول المحوري…",
+    "loadError": "تعذر تحميل بيانات الجدول المحوري.",
+    "bucket": {
+      "day": "يوم",
+      "month": "شهر",
+      "year": "سنة"
+    },
+    "fn": {
+      "count": "العدد",
+      "sum": "المجموع",
+      "avg": "المتوسط",
+      "min": "الأدنى",
+      "max": "الأعلى"
+    }
+  },
+  "preview": {
+    "splitToggle": "معاينة منقسمة",
+    "drawerAria": "معاينة سريعة للسجل",
+    "openRowAria": "معاينة الصف بسرعة",
+    "openFullSheet": "فتح البطاقة الكاملة",
+    "saveError": "تعذر حفظ التغييرات."
   }
 }

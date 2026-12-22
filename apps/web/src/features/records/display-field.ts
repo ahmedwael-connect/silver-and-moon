@@ -1,4 +1,4 @@
-import type { CatalogField, CatalogModel } from "@erp/shared";
+import { type CatalogField, type CatalogModel, formatDisplayTemplate } from "@erp/shared";
 import { shortenId } from "./format";
 
 export type DisplayFieldCandidate = Pick<
@@ -67,9 +67,29 @@ export function getDisplayField(
  */
 export function getRecordDisplayLabel(
   record: Record<string, unknown>,
-  targetModel?: (Pick<CatalogModel, "fields"> & { displayField?: string | null }) | null,
+  targetModel?:
+    | (Pick<CatalogModel, "fields"> & {
+        displayField?: string | null;
+        displayTemplate?: string | null;
+      })
+    | null,
+  expandedRelations?: Record<string, string | null | undefined>,
 ): string {
   if (targetModel) {
+    if (
+      typeof targetModel.displayTemplate === "string" &&
+      targetModel.displayTemplate.trim().length > 0
+    ) {
+      const formatted = formatDisplayTemplate(
+        targetModel.displayTemplate,
+        record,
+        targetModel.fields,
+        expandedRelations,
+      );
+      if (formatted) {
+        return formatted;
+      }
+    }
     const displayField = getDisplayField(targetModel);
     if (displayField) {
       const val = record[displayField.apiName];

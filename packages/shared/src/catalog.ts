@@ -104,6 +104,7 @@ export const CatalogModelSchema = z.object({
   scope: ModelScopeSchema,
   revision: z.number().int(),
   displayField: z.string().nullable().optional(),
+  displayTemplate: z.string().nullable().optional(),
   defaultColumns: z.array(z.string()).nullable().optional(),
   softDelete: z.boolean().optional(),
   formLayout: CatalogFormLayoutSchema.nullable().optional(),

@@ -295,6 +295,9 @@ export async function exportAppPackage(
       const apiName = fieldIdToApiName.get(rawSettings.displayFieldId);
       if (apiName) settings.displayFieldApiName = apiName;
     }
+    if (rawSettings.displayTemplate) {
+      settings.displayTemplate = rawSettings.displayTemplate;
+    }
     if (rawSettings.defaultColumnIds && rawSettings.defaultColumnIds.length > 0) {
       const cols = rawSettings.defaultColumnIds
         .map((fid) => fieldIdToApiName.get(fid))

@@ -4,6 +4,9 @@ import {
   type FilterNode,
   type ListDataResponse,
   ListDataResponseSchema,
+  type PivotQueryInput,
+  type PivotResult,
+  PivotResultSchema,
   type RecordHistoryListResponse,
   RecordHistoryListResponseSchema,
   type RecordStatsResponse,
@@ -252,6 +255,27 @@ export async function fetchRecordStats(
   return apiRequest<RecordStatsResponse>(path, {
     companyId: params.companyId,
     schema: RecordStatsResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export interface QueryModelPivotParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  query: PivotQueryInput;
+}
+
+export async function queryModelPivot(
+  params: QueryModelPivotParams,
+  signal?: AbortSignal,
+): Promise<PivotResult> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/pivot`;
+  return apiRequest<PivotResult>(path, {
+    method: "POST",
+    companyId: params.companyId,
+    body: params.query,
+    schema: PivotResultSchema,
     ...(signal ? { signal } : {}),
   });
 }
