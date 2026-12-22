@@ -42,6 +42,9 @@ export interface CalendarDayCell {
   inCurrentMonth: boolean;
 }
 
+export const CALENDAR_GRANULARITIES = ["month", "week", "day"] as const;
+export type CalendarGranularity = (typeof CALENDAR_GRANULARITIES)[number];
+
 type ModelForViews = Pick<CatalogModel, "fields"> & {
   workflow?: CatalogModel["workflow"];
 };
@@ -90,6 +93,41 @@ export function getEligibleCalendarFields(model: ModelForViews): CatalogField[] 
     model.fields.filter((f) => f.type === "datetime"),
   );
   return [...dateFields, ...datetimeFields];
+}
+
+/**
+ * Returns active `decimal` and `number` fields eligible for Kanban column subtotals,
+ * prioritizing `decimal` fields (e.g. currency amounts) before integer `number` fields.
+ */
+export function getEligibleKanbanSubtotalFields(model: ModelForViews): CatalogField[] {
+  const decimalFields = sortByPositionThenApiName(model.fields.filter((f) => f.type === "decimal"));
+  const numberFields = sortByPositionThenApiName(model.fields.filter((f) => f.type === "number"));
+  return [...decimalFields, ...numberFields];
+}
+
+/**
+ * Computes the numeric sum of a `number` or `decimal` field across a list of records.
+ * Returns `null` when no eligible numeric field is provided.
+ */
+export function computeKanbanColumnSubtotal(
+  records: readonly DataRecord[],
+  field: Pick<CatalogField, "apiName" | "type"> | null | undefined,
+): number | null {
+  if (!field || (field.type !== "number" && field.type !== "decimal")) {
+    return null;
+  }
+  let sum = 0;
+  for (const record of records) {
+    const raw = record[field.apiName];
+    if (raw === null || raw === undefined || raw === "") {
+      continue;
+    }
+    const parsed = typeof raw === "number" ? raw : Number(raw);
+    if (Number.isFinite(parsed)) {
+      sum += parsed;
+    }
+  }
+  return Number(sum.toFixed(6));
 }
 
 /**
@@ -213,11 +251,59 @@ export function shiftCalendarMonth(year: number, month: number, delta: number): 
   };
 }
 
-function formatUtcIsoDate(date: Date): string {
+export function formatCalendarDayIso(date: Date): string {
   const y = String(date.getUTCFullYear()).padStart(4, "0");
   const m = String(date.getUTCMonth() + 1).padStart(2, "0");
   const d = String(date.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function formatUtcIsoDate(date: Date): string {
+  return formatCalendarDayIso(date);
+}
+
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Shifts a `YYYY-MM-DD` UTC calendar date string by `deltaDays` days.
+ */
+export function shiftCalendarDate(isoDate: string, deltaDays: number): string {
+  const match = ISO_DATE_PATTERN.exec(isoDate);
+  if (!match) {
+    return isoDate;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const shifted = new Date(Date.UTC(year, month - 1, day + deltaDays));
+  return formatCalendarDayIso(shifted);
+}
+
+/**
+ * Builds a 7-cell (Sunday–Saturday) UTC week grid containing `anchorIsoDate`.
+ */
+export function buildCalendarWeekGrid(anchorIsoDate: string): CalendarDayCell[] {
+  const match = ISO_DATE_PATTERN.exec(anchorIsoDate);
+  if (!match) {
+    return [];
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const anchor = new Date(Date.UTC(year, month - 1, day));
+  const weekday = anchor.getUTCDay();
+  const cells: CalendarDayCell[] = [];
+
+  for (let i = 0; i < 7; i += 1) {
+    const cellDate = new Date(Date.UTC(year, month - 1, day - weekday + i));
+    cells.push({
+      isoDate: formatCalendarDayIso(cellDate),
+      dayOfMonth: cellDate.getUTCDate(),
+      inCurrentMonth: cellDate.getUTCFullYear() === year && cellDate.getUTCMonth() + 1 === month,
+    });
+  }
+
+  return cells;
 }
 
 /**

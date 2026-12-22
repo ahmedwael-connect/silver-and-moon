@@ -14,6 +14,7 @@ import {
 import {
   Calendar,
   Download,
+  Grid3X3,
   Info,
   Kanban,
   Keyboard,
@@ -59,6 +60,7 @@ import {
 import { ColumnChooser } from "@/features/records/ColumnChooser";
 import { CalendarMonthView } from "@/features/records/CalendarMonthView";
 import { GroupedListView } from "@/features/records/GroupedListView";
+import { InlineEditableTable } from "@/features/records/InlineEditableTable";
 import { KanbanBoardView } from "@/features/records/KanbanBoardView";
 import { ListOmnibar } from "@/features/records/ListOmnibar";
 import { PivotMatrixView } from "@/features/records/PivotMatrixView";
@@ -221,6 +223,7 @@ function RecordListView({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [groupByFields, setGroupByFields] = useState<string[]>([]);
+  const [editGridEnabled, setEditGridEnabled] = useState(false);
   const [splitPreviewEnabled, setSplitPreviewEnabled] = useState(false);
   const [previewRecord, setPreviewRecord] = useState<DataRecord | null>(null);
   const [bulkError, setBulkError] = useState<BulkErrorState | null>(null);
@@ -570,6 +573,11 @@ function RecordListView({
     if (activeView === "kanban" && activeGroupByField) {
       set.add("updatedAt");
       set.add(activeGroupByField.apiName);
+      for (const f of model.fields) {
+        if (f.type === "decimal" || f.type === "number" || f.type === "image") {
+          set.add(f.apiName);
+        }
+      }
       const summaryFields = model.fields
         .filter(
           (f) => f.apiName !== displayField?.apiName && f.apiName !== activeGroupByField.apiName,
@@ -585,6 +593,14 @@ function RecordListView({
     }
     if (activeView === "calendar" && activeDateField) {
       set.add(activeDateField.apiName);
+      if (model.workflow?.fieldApiName) {
+        set.add(model.workflow.fieldApiName);
+      } else {
+        const firstSelect = model.fields.find((f) => f.type === "select");
+        if (firstSelect) {
+          set.add(firstSelect.apiName);
+        }
+      }
     }
     return [...set];
   }, [activeView, activeColumnIds, model, activeGroupByField, activeDateField]);
@@ -1028,6 +1044,29 @@ function RecordListView({
               <span>{t("views.pivot")}</span>
             </Button>
           </div>
+          {activeView === "table" && model.permissions.update && groupByFields.length === 0 && (
+            <Button
+              type="button"
+              variant={editGridEnabled ? "secondary" : "outline"}
+              size="sm"
+              data-testid="edit-grid-toggle"
+              aria-pressed={editGridEnabled}
+              onClick={() => {
+                setEditGridEnabled((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setSplitPreviewEnabled(false);
+                    setPreviewRecord(null);
+                  }
+                  return next;
+                });
+              }}
+              className="h-8 gap-1.5 px-2.5 text-xs"
+            >
+              <Grid3X3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{editGridEnabled ? t("grid.exitLabel") : t("grid.toggleLabel")}</span>
+            </Button>
+          )}
           {activeView === "table" && (
             <Button
               type="button"
@@ -1038,6 +1077,9 @@ function RecordListView({
               onClick={() => {
                 setSplitPreviewEnabled((prev) => {
                   const next = !prev;
+                  if (next) {
+                    setEditGridEnabled(false);
+                  }
                   if (next && !previewRecord && rows[0]) {
                     setPreviewRecord(rows[0]);
                   }
@@ -1311,6 +1353,7 @@ function RecordListView({
             year={activeCalendarMonth.year}
             month={activeCalendarMonth.month}
             companyCode={companyCode}
+            companyId={companyId}
             appApiName={appApiName}
             onMonthChange={handleCalendarMonthChange}
             onDateFieldChange={handleCalendarDateFieldChange}
@@ -1408,6 +1451,17 @@ function RecordListView({
             />
           )}
         </div>
+      ) : activeView === "table" && editGridEnabled && model.permissions.update ? (
+        <InlineEditableTable
+          model={model}
+          companyCode={companyCode}
+          companyId={companyId}
+          appApiName={appApiName}
+          userRoles={userRoles}
+          columns={tableColumns}
+          rows={rows}
+          resolveTargetModel={resolveTargetModel}
+        />
       ) : (
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">

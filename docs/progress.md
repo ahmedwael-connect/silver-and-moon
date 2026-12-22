@@ -2770,3 +2770,19 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Vitest: `packages/shared` (`1/1` passed), `apps/web` (`m35`, `m34`, `m4-4c`: `15/15` passed)
   - Docker/Testcontainers: `/run/docker.sock` is `root:docker` (permission denied for current user), so `apps/server` Testcontainers suite and Playwright E2E suite must be run in CI / Docker-enabled environment.
 - **Deferred:** None.
+
+## M36 — Modern Kanban & Calendar Overhaul + Spreadsheet Edit Grid — 2026-12-22
+
+- **Built:**
+  - **Helpers & Colors (`apps/web/src/features/records/views-helpers.ts`, `select-colors.ts`):** Added `computeKanbanColumnSubtotal`, `getEligibleKanbanSubtotalFields`, `CALENDAR_GRANULARITIES` / `CalendarGranularity`, `formatCalendarDayIso`, `shiftCalendarDate`, `buildCalendarWeekGrid`, `SELECT_COLOR_DOT_CLASSES`, and `getSelectOptionDotClass`.
+  - **Spreadsheet Edit Grid (`apps/web/src/features/records/InlineEditableTable.tsx`, `apps/web/src/routes/record-list.tsx`):** Added opt-in **Edit grid** toggle in the Table toolbar (shown when `model.permissions.update` is true and not grouped; default Table mode unchanged), single-click inline editing for scalar types (`text`, `number`, `decimal`, `boolean`, `date`, `select`) with `Tab`/`Shift+Tab`/`Enter`/`Escape` navigation, read-only enforcement via `isInlineCellEditable` (non-scalar fields, workflow state field, M32 `writableRoles`/`readonly`, archived records, workflow-locked records), Lunar Indigo dirty-cell highlighting, and sticky batch bar with **Save all** (`updateRecord` + `If-Match`) and **Discard**.
+  - **Modern Kanban (`apps/web/src/features/records/KanbanBoardView.tsx`):** Added numeric subtotal field switcher (`number`/`decimal` or count-only) with right-aligned `tabular-nums` column totals, rich Lunar cards (optional `image` attachment thumbnail, `getRecordDisplayLabel`, color-coded select badges, summary fields), quick **+ Add** at column bottom when `canCreate` (respecting workflow `initialState`), and pointer/touch DnD (`onPointerDown`/`Move`/`Up`/`Cancel`, 6px threshold, `data-kanban-col` hit-testing) alongside HTML5 DnD and accessible **Move to…** menu.
+  - **Modern Calendar (`apps/web/src/features/records/CalendarMonthView.tsx`, `apps/web/src/routes/record-list.tsx`):** Added segmented `Month | Week | Day` switcher preserving existing test IDs (`calendar-view`, `calendar-prev-month`, `calendar-today`, `calendar-next-month`), clickable `+N more` day-agenda dialog with status badges/links/quick-create, color-coded status pills via `select-colors.ts`, and day `+` quick-create pre-filling `activeDateField` (`YYYY-MM-DD` or `YYYY-MM-DDT09:00:00.000Z` for `datetime`).
+  - **i18n, Gate Tests & Registry (`en.json`, `ar.json`, `apps/web/src/test/m36.kanban-calendar-grid.gate.test.tsx`, `apps/web/e2e/m36.kanban-calendar-grid.spec.ts`, `scripts/verify-gate.mjs`):** Added 100% EN/AR parity under `views.*` and `grid.*`; registered `V205`–`V210` and `M159`–`M164` (`1085/1085` scenarios).
+- **Verified:**
+  - `./node_modules/.bin/prettier --check .` (`All matched files use Prettier code style!`)
+  - `node scripts/verify-gate.mjs` (`1085/1085`, `0` violations)
+  - `./node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` (`0` errors)
+  - `./node_modules/.bin/eslint` on all touched/new web files (`0` errors, `0` warnings)
+  - `(cd apps/web && ./node_modules/.bin/vitest run)` (`51/51` files, `222/222` tests passed)
+- **Deferred:** None.

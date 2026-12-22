@@ -25,6 +25,15 @@ export const SELECT_COLOR_PILL_ACTIVE_CLASSES: Record<SelectOptionColor, string>
   destructive: "border-red-700 bg-red-700 text-white dark:bg-red-600",
 };
 
+export const SELECT_COLOR_DOT_CLASSES: Record<SelectOptionColor, string> = {
+  default: "bg-primary",
+  secondary: "bg-muted-foreground",
+  success: "bg-emerald-600 dark:bg-emerald-400",
+  warning: "bg-amber-500 dark:bg-amber-400",
+  info: "bg-sky-600 dark:bg-sky-400",
+  destructive: "bg-red-600 dark:bg-red-400",
+};
+
 export function getSelectOptionColorClass(
   color: SelectOptionColor | undefined,
   kind: "badge" | "pillActive" = "badge",
@@ -33,6 +42,10 @@ export function getSelectOptionColorClass(
   return kind === "pillActive"
     ? SELECT_COLOR_PILL_ACTIVE_CLASSES[key]
     : SELECT_COLOR_BADGE_CLASSES[key];
+}
+
+export function getSelectOptionDotClass(color: SelectOptionColor | undefined): string {
+  return SELECT_COLOR_DOT_CLASSES[color ?? "default"];
 }
 
 export function getCurrencySymbol(code: string | undefined, fallback: string): string {
