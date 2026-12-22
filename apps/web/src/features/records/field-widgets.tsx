@@ -8,7 +8,7 @@ import {
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { ExternalLink, Mail, Phone, Plus, X } from "lucide-react";
+import { ExternalLink, Mail, Phone, Plus, Star, X } from "lucide-react";
 import { type ReactElement, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -16,15 +16,17 @@ import { Input } from "@/components/ui/input";
 import { fetchRecordList, fetchRelationOptions } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
-import { localInputToUtcIso } from "./datetime";
+import { DatePickerPopoverField } from "./date-picker-popover";
 import { getRecordDisplayLabel } from "./display-field";
 import { getDynamicDomainFromField, getStaticDomainFromField } from "./dynamic-overrides";
 import { getFieldStyleClasses, getFieldWidget } from "./form-layout-helpers";
 import { shortenId } from "./format";
 import { ManyToManyTagsWidget } from "./ManyToManyTagsWidget";
+import { FileFieldWidget, ImageFieldWidget } from "./media-field-widgets";
 import { OneToManyTableWidget } from "./OneToManyTableWidget";
 import { canQuickCreateTarget, RelationQuickCreateModal } from "./RelationQuickCreateModal";
 import { RichTextEditorWidget } from "./RichTextEditorWidget";
+import { getCurrencySymbol, getSelectOptionColorClass } from "./select-colors";
 
 export interface FieldWidgetProps {
   id: string;
@@ -356,6 +358,67 @@ function renderProgressBar(value: string): ReactElement {
   );
 }
 
+function renderRatingStars(props: {
+  id: string;
+  field: CatalogField;
+  value: string;
+  onChange: (nextValue: string) => void;
+  onBlur: () => void;
+  disabled: boolean;
+  hasError: boolean;
+  ariaDescribedBy?: string;
+  t: TFunction;
+}): ReactElement {
+  const { id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t } = props;
+  const num = Number.parseFloat(value);
+  const currentRating = Number.isFinite(num) ? Math.min(5, Math.max(0, Math.round(num))) : 0;
+  return (
+    <div
+      id={id}
+      role="radiogroup"
+      aria-label={field.label}
+      aria-invalid={hasError}
+      aria-describedby={ariaDescribedBy}
+      data-testid={`widget-${field.apiName}`}
+      className="flex h-9 items-center gap-1"
+    >
+      {[1, 2, 3, 4, 5].map((star) => {
+        const active = star <= currentRating;
+        return (
+          <button
+            key={star}
+            type="button"
+            role="radio"
+            aria-checked={currentRating === star}
+            aria-label={t("widgets.rating.starLabel", { count: star })}
+            data-testid={`rating-star-${field.apiName}-${star}`}
+            disabled={disabled}
+            onClick={() => {
+              const next = currentRating === star && !field.required ? "" : String(star);
+              onChange(next);
+              onBlur();
+            }}
+            className="rounded p-0.5 text-amber-500 transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Star
+              className={cn(
+                "h-5 w-5",
+                active ? "fill-amber-400 text-amber-500" : "text-muted-foreground/40",
+              )}
+              aria-hidden="true"
+            />
+          </button>
+        );
+      })}
+      {currentRating > 0 && (
+        <span className="ms-1.5 font-mono text-xs tabular-nums text-muted-foreground">
+          {t("widgets.rating.starLabel", { count: currentRating })}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
   text: (props) => {
     const { id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t } = props;
@@ -525,9 +588,22 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
     );
   },
 
-  number: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy }) => {
+  number: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t }) => {
     const widget = getFieldWidget(field);
     const { fontSizeClass } = getFieldStyleClasses(field);
+    if (widget === "rating") {
+      return renderRatingStars({
+        id,
+        field,
+        value,
+        onChange,
+        onBlur,
+        disabled,
+        hasError,
+        ariaDescribedBy,
+        t,
+      });
+    }
     const inputEl = (
       <Input
         id={id}
@@ -540,9 +616,27 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
         disabled={disabled}
         aria-invalid={hasError}
         aria-describedby={ariaDescribedBy}
-        className={cn("font-mono", fontSizeClass, hasError && "border-destructive")}
+        className={cn(
+          "font-mono",
+          widget === "percentage" && "pe-8",
+          fontSizeClass,
+          hasError && "border-destructive",
+        )}
       />
     );
+    if (widget === "percentage") {
+      return (
+        <div className="space-y-1.5">
+          <div className="relative flex items-center">
+            {inputEl}
+            <span className="pointer-events-none absolute end-3 text-sm text-muted-foreground">
+              {t("widgets.percentage.symbol")}
+            </span>
+          </div>
+          {renderProgressBar(value)}
+        </div>
+      );
+    }
     if (widget === "progress") {
       return (
         <div className="space-y-1.5">
@@ -557,11 +651,27 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
   decimal: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t }) => {
     const widget = getFieldWidget(field);
     const { fontSizeClass } = getFieldStyleClasses(field);
+    if (widget === "rating") {
+      return renderRatingStars({
+        id,
+        field,
+        value,
+        onChange,
+        onBlur,
+        disabled,
+        hasError,
+        ariaDescribedBy,
+        t,
+      });
+    }
     if (widget === "currency") {
+      const currencyCode =
+        typeof field.config.currencyCode === "string" ? field.config.currencyCode : undefined;
+      const symbol = getCurrencySymbol(currencyCode, t("widgets.currency.symbol"));
       return (
         <div className="relative flex items-center">
-          <span className="pointer-events-none absolute start-3 text-sm text-muted-foreground">
-            {t("widgets.currency.symbol")}
+          <span className="pointer-events-none absolute start-3 text-sm font-medium text-muted-foreground">
+            {symbol}
           </span>
           <Input
             id={id}
@@ -574,7 +684,12 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
             disabled={disabled}
             aria-invalid={hasError}
             aria-describedby={ariaDescribedBy}
-            className={cn("ps-7 font-mono", fontSizeClass, hasError && "border-destructive")}
+            className={cn(
+              symbol.length > 2 ? "ps-12" : "ps-8",
+              "font-mono tabular-nums",
+              fontSizeClass,
+              hasError && "border-destructive",
+            )}
           />
         </div>
       );
@@ -591,9 +706,27 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
         disabled={disabled}
         aria-invalid={hasError}
         aria-describedby={ariaDescribedBy}
-        className={cn("font-mono", fontSizeClass, hasError && "border-destructive")}
+        className={cn(
+          "font-mono",
+          widget === "percentage" && "pe-8",
+          fontSizeClass,
+          hasError && "border-destructive",
+        )}
       />
     );
+    if (widget === "percentage") {
+      return (
+        <div className="space-y-1.5">
+          <div className="relative flex items-center">
+            {inputEl}
+            <span className="pointer-events-none absolute end-3 text-sm text-muted-foreground">
+              {t("widgets.percentage.symbol")}
+            </span>
+          </div>
+          {renderProgressBar(value)}
+        </div>
+      );
+    }
     if (widget === "progress") {
       return (
         <div className="space-y-1.5">
@@ -665,41 +798,35 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
     );
   },
 
-  date: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy }) => (
-    <Input
+  date: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t }) => (
+    <DatePickerPopoverField
       id={id}
-      type="date"
-      data-testid={`widget-${field.apiName}`}
+      fieldApiName={field.apiName}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
+      onChange={onChange}
       onBlur={onBlur}
       disabled={disabled}
-      aria-invalid={hasError}
-      aria-describedby={ariaDescribedBy}
-      className={cn(hasError && "border-destructive")}
+      hasError={hasError}
+      ariaDescribedBy={ariaDescribedBy}
+      mode="date"
+      t={t}
     />
   ),
 
-  datetime: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy }) => {
-    const utcResult = value ? localInputToUtcIso(value) : null;
-    const utcTooltip = utcResult?.ok ? utcResult.value : undefined;
-    return (
-      <Input
-        id={id}
-        type="datetime-local"
-        step="1"
-        title={utcTooltip}
-        data-testid={`widget-${field.apiName}`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-        disabled={disabled}
-        aria-invalid={hasError}
-        aria-describedby={ariaDescribedBy}
-        className={cn(hasError && "border-destructive")}
-      />
-    );
-  },
+  datetime: ({ id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t }) => (
+    <DatePickerPopoverField
+      id={id}
+      fieldApiName={field.apiName}
+      value={value}
+      onChange={onChange}
+      onBlur={onBlur}
+      disabled={disabled}
+      hasError={hasError}
+      ariaDescribedBy={ariaDescribedBy}
+      mode="datetime"
+      t={t}
+    />
+  ),
 
   select: ({
     id,
@@ -782,7 +909,7 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
                 className={cn(
                   "rounded-full border px-3 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
                   isSelected
-                    ? "border-primary bg-primary text-primary-foreground"
+                    ? getSelectOptionColorClass(opt.color, "pillActive")
                     : "border-input bg-background text-foreground hover:bg-muted",
                 )}
               >
@@ -825,7 +952,13 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
         <div className="flex items-center gap-2">
           {selectEl}
           {selectedOpt && (
-            <Badge variant="secondary" className="shrink-0">
+            <Badge
+              variant="outline"
+              className={cn(
+                "shrink-0 border",
+                getSelectOptionColorClass(selectedOpt.color, "badge"),
+              )}
+            >
               {selectedOpt.label}
             </Badge>
           )}
@@ -836,6 +969,8 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
     return selectEl;
   },
 
+  image: (props) => <ImageFieldWidget {...props} />,
+  file: (props) => <FileFieldWidget {...props} />,
   many_to_one: (props) => <RelationFormPicker {...props} />,
   one_to_many: (props) => {
     const widget = getFieldWidget(props.field);

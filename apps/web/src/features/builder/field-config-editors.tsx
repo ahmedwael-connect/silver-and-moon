@@ -10,6 +10,8 @@ import {
   type FilterOperator,
   type ModelScope,
   type OverviewAppDto,
+  SELECT_OPTION_COLORS,
+  type SelectOptionColor,
   type SequenceDto,
   WIDGETS_BY_FIELD_TYPE,
 } from "@erp/shared";
@@ -94,6 +96,25 @@ function DecimalConfigEditor({ field, errors, onChange }: FieldConfigEditorProps
       <p className="font-mono text-xs text-muted-foreground">
         {t("builder.fieldEditor.decimal.example", { example })}
       </p>
+
+      {field.widget === "currency" && (
+        <div className="space-y-1.5">
+          <Label htmlFor="field-currency-code">
+            {t("builder.fieldEditor.decimal.currencyCode")}
+          </Label>
+          <Input
+            id="field-currency-code"
+            type="text"
+            maxLength={3}
+            placeholder="USD"
+            value={field.currencyCode ?? ""}
+            onChange={(e) =>
+              onChange({ currencyCode: e.target.value.toUpperCase().slice(0, 3) || undefined })
+            }
+            className="w-28 font-mono uppercase"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -110,6 +131,17 @@ function SelectConfigEditor({
     const next = field.selectOptions.map((opt, idx) =>
       idx === index ? { ...opt, [key]: value } : opt,
     );
+    onChange({ selectOptions: next });
+  };
+
+  const updateOptionColor = (index: number, color: SelectOptionColor | ""): void => {
+    const next = field.selectOptions.map((opt, idx) => {
+      if (idx !== index) return opt;
+      if (color === "") {
+        return { value: opt.value, label: opt.label };
+      }
+      return { ...opt, color };
+    });
     onChange({ selectOptions: next });
   };
 
@@ -176,6 +208,20 @@ function SelectConfigEditor({
                 className="min-w-[120px] flex-1"
                 onChange={(e) => updateOption(idx, "label", e.target.value)}
               />
+              <select
+                value={opt.color ?? ""}
+                aria-label={t("builder.fieldEditor.select.colorLabel")}
+                data-testid={`select-option-color-${idx}`}
+                onChange={(e) => updateOptionColor(idx, e.target.value as SelectOptionColor | "")}
+                className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">{t("builder.fieldEditor.select.colors.none")}</option>
+                {SELECT_OPTION_COLORS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`builder.fieldEditor.select.colors.${c}`)}
+                  </option>
+                ))}
+              </select>
               <Button
                 type="button"
                 variant="ghost"
@@ -834,6 +880,70 @@ function ManyToManyConfigEditor({
   );
 }
 
+function ImageConfigEditor({ field, onChange }: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="field-image-shape">{t("builder.fieldEditor.media.shape")}</Label>
+          <select
+            id="field-image-shape"
+            value={field.imageShape ?? "square"}
+            onChange={(e) => onChange({ imageShape: e.target.value as "square" | "circle" })}
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="square">{t("builder.fieldEditor.media.shapeSquare")}</option>
+            <option value="circle">{t("builder.fieldEditor.media.shapeCircle")}</option>
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="field-image-max-size">{t("builder.fieldEditor.media.maxSizeMb")}</Label>
+          <Input
+            id="field-image-max-size"
+            type="number"
+            min={1}
+            max={25}
+            value={field.maxSizeBytes ? String(Math.round(field.maxSizeBytes / (1024 * 1024))) : ""}
+            placeholder="10"
+            onChange={(e) => {
+              const mb = Number(e.target.value);
+              onChange({
+                maxSizeBytes: Number.isFinite(mb) && mb > 0 ? mb * 1024 * 1024 : undefined,
+              });
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FileConfigEditor({ field, onChange }: FieldConfigEditorProps): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+      <div className="space-y-1.5">
+        <Label htmlFor="field-file-max-size">{t("builder.fieldEditor.media.maxSizeMb")}</Label>
+        <Input
+          id="field-file-max-size"
+          type="number"
+          min={1}
+          max={50}
+          value={field.maxSizeBytes ? String(Math.round(field.maxSizeBytes / (1024 * 1024))) : ""}
+          placeholder="10"
+          onChange={(e) => {
+            const mb = Number(e.target.value);
+            onChange({
+              maxSizeBytes: Number.isFinite(mb) && mb > 0 ? mb * 1024 * 1024 : undefined,
+            });
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 const EmptyConfigEditor = (): null => null;
 
 export type FieldConfigEditorComponent = (props: FieldConfigEditorProps) => ReactElement | null;
@@ -846,6 +956,8 @@ export const FIELD_CONFIG_EDITORS: Record<FieldType, FieldConfigEditorComponent>
   date: EmptyConfigEditor,
   datetime: EmptyConfigEditor,
   select: SelectConfigEditor,
+  image: ImageConfigEditor,
+  file: FileConfigEditor,
   many_to_one: RelationConfigEditor,
   one_to_many: OneToManyConfigEditor,
   many_to_many: ManyToManyConfigEditor,

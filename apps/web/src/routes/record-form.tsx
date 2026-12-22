@@ -65,6 +65,7 @@ import { getRecordDisplayLabel } from "@/features/records/display-field";
 import { pushRecentRecord } from "@/lib/workbench-prefs";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
+import { SmartStatButtonsBar } from "@/features/records/SmartStatButtonsBar";
 import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
 import { isRecordArchived, isRecordFormReadOnly } from "@/features/records/history-helpers";
 import { evaluateFormUiRules } from "@/features/records/ui-rules";
@@ -1348,6 +1349,17 @@ function RecordFormEditor({
 
       <div className="xl:flex xl:items-start xl:gap-5">
         <div className="mx-auto w-full max-w-5xl min-w-0 flex-1 space-y-6">
+          {!isCreateMode && initialRecord && (
+            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+              <SmartStatButtonsBar
+                companyCode={companyCode}
+                companyId={companyId}
+                app={appApiName}
+                model={model.apiName}
+                recordId={initialRecord.id}
+              />
+            </div>
+          )}
           <form
             noValidate
             onSubmit={(e) => {

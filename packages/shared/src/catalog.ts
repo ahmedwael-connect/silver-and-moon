@@ -71,6 +71,33 @@ export const CatalogFormLayoutSchema = z.object({
 });
 export type CatalogFormLayout = z.infer<typeof CatalogFormLayoutSchema>;
 
+export const StatButtonSchema = z.object({
+  key: z.string(),
+  app: z.string(),
+  model: z.string(),
+  filterField: z.string(),
+  label: z.string(),
+  icon: z.string().optional(),
+  position: z.number().int().optional(),
+});
+export type StatButton = z.infer<typeof StatButtonSchema>;
+
+export const RecordStatItemSchema = z.object({
+  key: z.string(),
+  app: z.string(),
+  model: z.string(),
+  filterField: z.string(),
+  label: z.string(),
+  icon: z.string().optional(),
+  count: z.number().int().min(0),
+});
+export type RecordStatItem = z.infer<typeof RecordStatItemSchema>;
+
+export const RecordStatsResponseSchema = z.object({
+  stats: z.array(RecordStatItemSchema),
+});
+export type RecordStatsResponse = z.infer<typeof RecordStatsResponseSchema>;
+
 export const CatalogModelSchema = z.object({
   apiName: z.string(),
   label: z.string(),
@@ -80,6 +107,7 @@ export const CatalogModelSchema = z.object({
   defaultColumns: z.array(z.string()).nullable().optional(),
   softDelete: z.boolean().optional(),
   formLayout: CatalogFormLayoutSchema.nullable().optional(),
+  statButtons: z.array(StatButtonSchema).optional(),
   permissions: CatalogPermissionsSchema,
   fields: z.array(CatalogFieldSchema),
   uiRules: z.array(CatalogUiRuleSchema).optional(),

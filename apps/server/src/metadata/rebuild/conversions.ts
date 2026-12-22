@@ -204,6 +204,8 @@ export function getRegisteredConversionPairs(): Record<FieldType, FieldType[]> {
     date: [],
     datetime: [],
     select: [],
+    image: [],
+    file: [],
     many_to_one: [],
     one_to_many: [],
     many_to_many: [],

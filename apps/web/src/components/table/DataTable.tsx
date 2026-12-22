@@ -47,6 +47,9 @@ export interface DataTableProps {
   onToggleAllSelection?: (rowIds: readonly string[], checked: boolean) => void;
   density?: "comfortable" | "compact";
   focusedRowIndex?: number | null;
+  companyId?: string | null;
+  appApiName?: string;
+  modelApiName?: string;
 }
 
 function renderSystemCell(
@@ -95,6 +98,9 @@ export function DataTable({
   onToggleAllSelection,
   density = "comfortable",
   focusedRowIndex = null,
+  companyId,
+  appApiName,
+  modelApiName,
 }: DataTableProps): ReactElement {
   const { t } = useTranslation();
   const selectAllRef = useRef<HTMLInputElement | null>(null);
@@ -124,6 +130,9 @@ export function DataTable({
             value: record[colSpec.field.apiName],
             field: colSpec.field,
             record,
+            companyId,
+            appApiName,
+            modelApiName,
             resolveTargetModel,
             t,
           });
@@ -134,7 +143,7 @@ export function DataTable({
         return <span className="text-muted-foreground">{t("list.emptyCell")}</span>;
       },
     }));
-  }, [columns, resolveTargetModel, t]);
+  }, [columns, companyId, appApiName, modelApiName, resolveTargetModel, t]);
 
   const table = useReactTable({
     data: rows as DataRecord[],

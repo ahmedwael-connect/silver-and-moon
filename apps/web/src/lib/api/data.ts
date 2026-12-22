@@ -6,6 +6,8 @@ import {
   ListDataResponseSchema,
   type RecordHistoryListResponse,
   RecordHistoryListResponseSchema,
+  type RecordStatsResponse,
+  RecordStatsResponseSchema,
   type RelationOptionsRequest,
   type RelationOptionsResponse,
   RelationOptionsResponseSchema,
@@ -231,6 +233,25 @@ export async function fetchRelationOptions(
     companyId: params.companyId,
     body: params.body ?? {},
     schema: RelationOptionsResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export interface FetchRecordStatsParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  id: string;
+}
+
+export async function fetchRecordStats(
+  params: FetchRecordStatsParams,
+  signal?: AbortSignal,
+): Promise<RecordStatsResponse> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/${encodeURIComponent(params.id)}/stats`;
+  return apiRequest<RecordStatsResponse>(path, {
+    companyId: params.companyId,
+    schema: RecordStatsResponseSchema,
     ...(signal ? { signal } : {}),
   });
 }

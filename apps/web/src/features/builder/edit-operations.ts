@@ -439,6 +439,8 @@ export function validateBackfillValue(
         ? { ok: true, value: res.value }
         : { ok: false, message: t("form.validation.invalidUuid") };
     }
+    case "image":
+    case "file":
     case "one_to_many":
     case "many_to_many":
       return { ok: true, value: undefined };

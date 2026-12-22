@@ -15,6 +15,8 @@ export const FIELD_CONVERSIONS: Record<FieldType, readonly FieldType[]> = {
   date: ["text", "datetime"],
   datetime: ["date"],
   select: ["text"],
+  image: [],
+  file: [],
   many_to_one: [],
   one_to_many: [],
   many_to_many: [],

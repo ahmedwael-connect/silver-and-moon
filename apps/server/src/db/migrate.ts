@@ -37,6 +37,7 @@ import { versionCompatibilityMigration } from "./migrations/031_version_compatib
 import { appGalleryLifecycleMigration } from "./migrations/032_app_gallery_lifecycle.js";
 import { rlsHookHelpersMigration } from "./migrations/033_rls_hook_helpers.js";
 import { recordRulesAndFieldAclMigration } from "./migrations/034_record_rules_and_field_acl.js";
+import { fieldAttachmentsMigration } from "./migrations/035_field_attachments.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -73,6 +74,7 @@ const migrations: Record<string, Migration> = {
   "032_app_gallery_lifecycle": appGalleryLifecycleMigration,
   "033_rls_hook_helpers": rlsHookHelpersMigration,
   "034_record_rules_and_field_acl": recordRulesAndFieldAclMigration,
+  "035_field_attachments": fieldAttachmentsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

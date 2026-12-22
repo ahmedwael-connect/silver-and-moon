@@ -18,11 +18,13 @@ import {
   type CatalogWorkflow,
   type CatalogWorkflowTransition,
   DEFAULT_ACTIVITY_TYPES,
+  type StatButtonOverride,
   type WorkflowTransition,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
 import { canReadField, canWriteField } from "./field-acl.js";
+import { resolveStatButtonsBatch } from "./stat-buttons.js";
 import { buildMenuTree } from "../menus/service.js";
 import { parseStoredIconConfig } from "../metadata/app-icon.js";
 import { parseStoredSettings } from "../metadata/repository.js";
@@ -356,6 +358,25 @@ export class CatalogService {
       fieldsByModel.set(f.model_id, list);
     }
 
+    const visibleModelIds: string[] = [];
+    const overridesByModelId = new Map<string, readonly StatButtonOverride[] | undefined>();
+    for (const m of activeModels) {
+      const perms = modelPermissions.get(m.id);
+      if (perms) {
+        visibleModelIds.push(m.id);
+        const ps = parseStoredSettings(m.settings);
+        if (ps.statButtons) {
+          overridesByModelId.set(m.id, ps.statButtons);
+        }
+      }
+    }
+    const statButtonsByModel = await resolveStatButtonsBatch(this.db, {
+      modelIds: visibleModelIds,
+      user,
+      overridesByModelId,
+      readableModelIds,
+    });
+
     const modelsByApp = new Map<string, CatalogModel[]>();
     for (const m of activeModels) {
       const perms = modelPermissions.get(m.id);
@@ -511,6 +532,7 @@ export class CatalogService {
         defaultColumns,
         softDelete: Boolean(parsedSettings.softDelete),
         formLayout,
+        statButtons: statButtonsByModel.get(m.id) ?? [],
         permissions: perms,
         fields: fieldsByModel.get(m.id) ?? [],
         uiRules: Array.isArray(m.ui_rules) ? m.ui_rules : [],

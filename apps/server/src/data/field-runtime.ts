@@ -180,6 +180,40 @@ export const FIELD_RUNTIME_REGISTRY: Record<FieldType, FieldRuntime> = {
     },
   },
 
+  image: {
+    type: "image",
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.image,
+    validateInput(value) {
+      return toFailure(validateUuid(value));
+    },
+    toDb(value) {
+      return value;
+    },
+    selectExpr(col) {
+      return `"${col}"`;
+    },
+    fromDb(raw) {
+      return raw === null || raw === undefined ? null : String(raw);
+    },
+  },
+
+  file: {
+    type: "file",
+    allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.file,
+    validateInput(value) {
+      return toFailure(validateUuid(value));
+    },
+    toDb(value) {
+      return value;
+    },
+    selectExpr(col) {
+      return `"${col}"`;
+    },
+    fromDb(raw) {
+      return raw === null || raw === undefined ? null : String(raw);
+    },
+  },
+
   many_to_one: {
     type: "many_to_one",
     allowedFilterOps: FILTER_OPERATORS_BY_FIELD_TYPE.many_to_one,

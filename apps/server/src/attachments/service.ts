@@ -4,11 +4,13 @@ import {
   type AttachmentDto,
   type AuthUser,
   DEFAULT_ALLOWED_ATTACHMENT_MIMES,
+  DEFAULT_ALLOWED_IMAGE_MIMES,
   DEFAULT_ATTACHMENT_MAX_BYTES,
   validateUuid,
 } from "@erp/shared";
 import type { Selectable } from "kysely";
 import { DataError } from "../data/errors.js";
+import { canReadField, canWriteField } from "../data/field-acl.js";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { RecordService } from "../data/service.js";
@@ -50,6 +52,7 @@ function toDto(row: Selectable<SysAttachmentsTable>): AttachmentDto {
     appId: row.app_id,
     modelId: row.model_id,
     recordId: row.record_id,
+    ...(row.field_api_name ? { fieldApiName: row.field_api_name } : {}),
     filename: row.filename,
     mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
@@ -58,6 +61,45 @@ function toDto(row: Selectable<SysAttachmentsTable>): AttachmentDto {
     createdAt:
       row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
   };
+}
+
+/**
+ * Verifies leading magic bytes for common image and PDF MIME types so a renamed
+ * executable or HTML payload cannot masquerade as an image/document.
+ */
+function matchesMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  if (mimeType === "image/png") {
+    return (
+      buffer.byteLength >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+  if (mimeType === "image/jpeg") {
+    return buffer.byteLength >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === "image/gif") {
+    if (buffer.byteLength < 6) return false;
+    const header = buffer.subarray(0, 6).toString("ascii");
+    return header === "GIF87a" || header === "GIF89a";
+  }
+  if (mimeType === "image/webp") {
+    return (
+      buffer.byteLength >= 12 &&
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  if (mimeType === "application/pdf") {
+    return buffer.byteLength >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+  return true;
 }
 
 function assertValidUuidOrThrow(id: string, label: string): void {
@@ -393,5 +435,213 @@ export class AttachmentService {
 
     await this.storage.delete(deleted.storage_key);
     return { deleted: true, id: deleted.id };
+  }
+
+  async uploadFieldAttachment(
+    appApiName: string,
+    modelApiName: string,
+    fieldApiName: string,
+    companyId: string | null,
+    authUser: AuthUser,
+    input: UploadAttachmentInput,
+  ): Promise<AttachmentDto> {
+    const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+    }
+
+    await this.permissions.assertAnyPermission(authUser, runtime.modelId, ["create", "update"]);
+
+    if (runtime.scope === "company" && !companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    const field = runtime.fields.find((f) => f.apiName === fieldApiName);
+    if (!field || (field.type !== "image" && field.type !== "file")) {
+      throw new AttachmentError(
+        "INVALID_INPUT",
+        `Field "${fieldApiName}" is not an image or file field on "${appApiName}.${modelApiName}"`,
+      );
+    }
+
+    if (!canWriteField(authUser, field)) {
+      throw new DataError(
+        "PERMISSION_DENIED",
+        `You do not have write permission for field "${fieldApiName}"`,
+      );
+    }
+
+    const configuredMax =
+      typeof field.config.maxSizeBytes === "number" && field.config.maxSizeBytes > 0
+        ? field.config.maxSizeBytes
+        : this.maxBytes;
+    const effectiveMaxBytes = Math.min(configuredMax, this.maxBytes);
+    const sizeBytes = input.buffer.byteLength;
+    if (sizeBytes > effectiveMaxBytes) {
+      throw new AttachmentError(
+        "ATTACHMENT_TOO_LARGE",
+        `File exceeds maximum allowed size of ${effectiveMaxBytes} bytes`,
+      );
+    }
+
+    const normalizedMime = (input.mimeType.split(";")[0] ?? "").trim().toLowerCase();
+    if (!normalizedMime) {
+      throw new AttachmentError("ATTACHMENT_TYPE_NOT_ALLOWED", "File MIME type is required");
+    }
+
+    const configuredMimes = Array.isArray(field.config.allowedMimeTypes)
+      ? field.config.allowedMimeTypes
+          .filter((m): m is string => typeof m === "string")
+          .map((m) => m.trim().toLowerCase())
+          .filter(Boolean)
+      : null;
+
+    if (field.type === "image") {
+      if (!normalizedMime.startsWith("image/")) {
+        throw new AttachmentError(
+          "ATTACHMENT_TYPE_NOT_ALLOWED",
+          `Image field "${fieldApiName}" requires an image/* MIME type (got "${normalizedMime}")`,
+        );
+      }
+      const allowedImageSet = new Set<string>(
+        configuredMimes && configuredMimes.length > 0
+          ? configuredMimes
+          : DEFAULT_ALLOWED_IMAGE_MIMES,
+      );
+      if (!allowedImageSet.has(normalizedMime)) {
+        throw new AttachmentError(
+          "ATTACHMENT_TYPE_NOT_ALLOWED",
+          `Image MIME type "${normalizedMime}" is not allowed for field "${fieldApiName}"`,
+        );
+      }
+    } else {
+      const allowedFileSet = new Set<string>(
+        configuredMimes && configuredMimes.length > 0 ? configuredMimes : this.allowedMimes,
+      );
+      if (!allowedFileSet.has(normalizedMime)) {
+        throw new AttachmentError(
+          "ATTACHMENT_TYPE_NOT_ALLOWED",
+          `File MIME type "${normalizedMime}" is not allowed for field "${fieldApiName}"`,
+        );
+      }
+    }
+
+    if (!matchesMagicBytes(input.buffer, normalizedMime)) {
+      throw new AttachmentError(
+        "ATTACHMENT_TYPE_NOT_ALLOWED",
+        `File content does not match declared MIME type "${normalizedMime}"`,
+      );
+    }
+
+    const safeFilename = sanitizeFilename(input.filename);
+    const scanResult = await this.scanner.scan({
+      buffer: input.buffer,
+      filename: safeFilename,
+      mimeType: normalizedMime,
+    });
+    if (!scanResult.clean) {
+      throw new AttachmentError(
+        "ATTACHMENT_SCAN_FAILED",
+        scanResult.reason ?? "Attachment failed security scan",
+      );
+    }
+
+    const sha256 = createHash("sha256").update(input.buffer).digest("hex");
+    const attachmentId = randomUUID();
+    const dbName = this.getDbName?.();
+    const storageKey = await this.storage.put(
+      {
+        ...(dbName ? { dbName } : {}),
+        appId: runtime.appId,
+        modelId: runtime.modelId,
+        attachmentId,
+      },
+      input.buffer,
+      normalizedMime,
+    );
+
+    try {
+      const inserted = await this.db
+        .insertInto("_sys_attachments")
+        .values({
+          id: attachmentId,
+          app_id: runtime.appId,
+          model_id: runtime.modelId,
+          record_id: null,
+          field_api_name: fieldApiName,
+          company_id: runtime.scope === "company" ? companyId : null,
+          filename: safeFilename,
+          mime_type: normalizedMime,
+          size_bytes: sizeBytes,
+          sha256,
+          storage_driver: this.storage.driver,
+          storage_key: storageKey,
+          uploaded_by: authUser.id,
+        })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+
+      return toDto(inserted);
+    } catch (err) {
+      await this.storage.delete(storageKey).catch(() => {});
+      throw err;
+    }
+  }
+
+  async downloadFieldAttachment(
+    appApiName: string,
+    modelApiName: string,
+    attachmentId: string,
+    companyId: string | null,
+    authUser: AuthUser,
+  ): Promise<DownloadAttachmentResult> {
+    assertValidUuidOrThrow(attachmentId, "attachment id");
+    const runtime = await this.cache.resolveByApiName(this.db, appApiName, modelApiName);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${appApiName}.${modelApiName}" not found`);
+    }
+
+    await this.permissions.assertPermission(authUser, runtime.modelId, "read");
+
+    if (runtime.scope === "company" && !companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    let query = this.db
+      .selectFrom("_sys_attachments")
+      .selectAll()
+      .where("id", "=", attachmentId)
+      .where("model_id", "=", runtime.modelId);
+
+    if (runtime.scope === "company") {
+      query = query.where("company_id", "=", companyId);
+    }
+
+    const row = await query.executeTakeFirst();
+    if (!row) {
+      throw new AttachmentError("ATTACHMENT_NOT_FOUND", `Attachment "${attachmentId}" not found`);
+    }
+
+    if (row.field_api_name) {
+      const field = runtime.fields.find((f) => f.apiName === row.field_api_name);
+      if (field && !canReadField(authUser, field)) {
+        throw new DataError(
+          "PERMISSION_DENIED",
+          `You do not have read permission for field "${row.field_api_name}"`,
+        );
+      }
+    }
+
+    const stream = await this.storage.getStream(row.storage_key);
+    return {
+      attachment: toDto(row),
+      stream,
+    };
   }
 }

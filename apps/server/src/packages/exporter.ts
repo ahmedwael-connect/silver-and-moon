@@ -304,6 +304,9 @@ export async function exportAppPackage(
     if (rawSettings.softDelete !== undefined) {
       settings.softDelete = rawSettings.softDelete;
     }
+    if (rawSettings.statButtons && rawSettings.statButtons.length > 0) {
+      settings.statButtons = rawSettings.statButtons;
+    }
     if (rawSettings.formLayout) {
       const mapIds = (ids: readonly string[] | undefined): string[] =>
         (ids ?? [])

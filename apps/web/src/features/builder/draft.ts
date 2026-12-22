@@ -11,6 +11,7 @@ import {
   type ModelWithFieldsDto,
   type OnDeleteAction,
   RESERVED_FIELD_NAMES,
+  type SelectOptionColor,
   validateBooleanValue,
   validateCalendarDate,
   validateDecimalString,
@@ -23,6 +24,7 @@ import type { TFunction } from "i18next";
 export interface DraftSelectOption {
   value: string;
   label: string;
+  color?: SelectOptionColor;
 }
 
 export interface DraftField {
@@ -35,6 +37,9 @@ export interface DraftField {
   unique: boolean;
   decimalPrecision: number;
   decimalScale: number;
+  currencyCode?: string;
+  imageShape?: "square" | "circle";
+  maxSizeBytes?: number;
   selectOptions: DraftSelectOption[];
   targetModelId: string;
   onDelete: OnDeleteAction;
@@ -213,6 +218,8 @@ export function parseDraftDefaultValue(
     field.type === "many_to_one" ||
     field.type === "one_to_many" ||
     field.type === "many_to_many" ||
+    field.type === "image" ||
+    field.type === "file" ||
     field.defaultValue === undefined ||
     field.defaultValue === null ||
     field.defaultValue === ""
@@ -267,13 +274,29 @@ export function parseDraftDefaultValue(
 export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
   let config: Record<string, unknown> = {};
   if (field.type === "decimal") {
-    config = { precision: field.decimalPrecision, scale: field.decimalScale };
+    config = {
+      precision: field.decimalPrecision,
+      scale: field.decimalScale,
+      ...(field.currencyCode && field.currencyCode.trim().length === 3
+        ? { currencyCode: field.currencyCode.trim().toUpperCase() }
+        : {}),
+    };
   } else if (field.type === "select") {
     config = {
       options: field.selectOptions.map((o) => ({
         value: o.value.trim(),
         label: o.label.trim(),
+        ...(o.color ? { color: o.color } : {}),
       })),
+    };
+  } else if (field.type === "image") {
+    config = {
+      ...(field.imageShape ? { shape: field.imageShape } : {}),
+      ...(field.maxSizeBytes && field.maxSizeBytes > 0 ? { maxSizeBytes: field.maxSizeBytes } : {}),
+    };
+  } else if (field.type === "file") {
+    config = {
+      ...(field.maxSizeBytes && field.maxSizeBytes > 0 ? { maxSizeBytes: field.maxSizeBytes } : {}),
     };
   } else if (field.type === "many_to_one") {
     config = {

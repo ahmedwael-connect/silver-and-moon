@@ -16,11 +16,19 @@ export const DEFAULT_ALLOWED_ATTACHMENT_MIMES = [
   "application/vnd.ms-excel",
 ] as const;
 
+export const DEFAULT_ALLOWED_IMAGE_MIMES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+] as const;
+
 export const AttachmentDtoSchema = z.object({
   id: z.string().uuid(),
   appId: z.string().min(1),
   modelId: z.string().min(1),
-  recordId: z.string().uuid(),
+  recordId: z.string().uuid().nullable(),
+  fieldApiName: z.string().nullable().optional(),
   filename: z.string().min(1),
   mimeType: z.string().min(1),
   sizeBytes: z.number().int().nonnegative(),

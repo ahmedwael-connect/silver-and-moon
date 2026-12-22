@@ -439,7 +439,8 @@ export interface SysAttachmentsTable {
   id: Generated<string>;
   app_id: string;
   model_id: string;
-  record_id: string;
+  record_id: string | null;
+  field_api_name: string | null;
   company_id: string | null;
   filename: string;
   mime_type: string;

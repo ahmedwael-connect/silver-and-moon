@@ -142,6 +142,8 @@ function validateWizardValues(
           new Set(extractSelectOptions(field.config).map((o) => o.value)),
         );
         break;
+      case "image":
+      case "file":
       case "many_to_one":
         result = validateUuid(raw);
         break;

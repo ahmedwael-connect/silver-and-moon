@@ -7,6 +7,8 @@ import {
   type ModelSettings,
   ModelSettingsSchema,
   type ModelWithFieldsDto,
+  type StatButtonOverride,
+  StatButtonOverrideSchema,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
@@ -39,12 +41,14 @@ export function computeCleanedSettings(
   const existingCols = currentSettings?.defaultColumnIds;
   const existingSoftDelete = currentSettings?.softDelete;
   const existingFormLayout = currentSettings?.formLayout;
+  const existingStatButtons = currentSettings?.statButtons;
 
   if (
     !existingDisplayId &&
     (!existingCols || existingCols.length === 0) &&
     existingSoftDelete === undefined &&
-    !existingFormLayout
+    !existingFormLayout &&
+    (!existingStatButtons || existingStatButtons.length === 0)
   ) {
     return { nextSettings: {}, changed: false, clearSteps: [] };
   }
@@ -142,6 +146,9 @@ export function computeCleanedSettings(
     ...(nextCols !== undefined ? { defaultColumnIds: nextCols } : {}),
     ...(existingSoftDelete !== undefined ? { softDelete: existingSoftDelete } : {}),
     ...(nextFormLayout !== undefined ? { formLayout: nextFormLayout } : {}),
+    ...(existingStatButtons !== undefined && existingStatButtons.length > 0
+      ? { statButtons: existingStatButtons }
+      : {}),
   };
 
   return {
@@ -158,6 +165,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   "defaultColumnIds",
   "softDelete",
   "formLayout",
+  "statButtons",
 ]);
 
 interface ParsedSettingsRequest {
@@ -167,6 +175,8 @@ interface ParsedSettingsRequest {
   softDelete: boolean | undefined;
   hasFormLayoutField: boolean;
   formLayout: FormLayout | null;
+  hasStatButtonsField: boolean;
+  statButtons: StatButtonOverride[] | null;
   preValidationDetails: ErrorDetail[];
 }
 
@@ -321,6 +331,38 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     }
   }
 
+  let hasStatButtonsField = false;
+  let statButtons: StatButtonOverride[] | null = null;
+  if (record.statButtons !== undefined) {
+    hasStatButtonsField = true;
+    if (record.statButtons !== null) {
+      if (!Array.isArray(record.statButtons)) {
+        preValidationDetails.push({
+          field: "statButtons",
+          code: "SETTINGS_INVALID",
+          message: "statButtons must be an array or null",
+        });
+      } else {
+        const parsedButtons: StatButtonOverride[] = [];
+        for (const item of record.statButtons) {
+          const parsedBtn = StatButtonOverrideSchema.safeParse(item);
+          if (!parsedBtn.success) {
+            preValidationDetails.push({
+              field: "statButtons",
+              code: "SETTINGS_INVALID",
+              message: `Invalid statButtons entry: ${parsedBtn.error.issues.map((i) => i.message).join("; ")}`,
+            });
+          } else {
+            parsedButtons.push(parsedBtn.data);
+          }
+        }
+        if (parsedButtons.length === record.statButtons.length) {
+          statButtons = parsedButtons;
+        }
+      }
+    }
+  }
+
   return {
     baseRevision: baseRevRaw,
     displayFieldId,
@@ -328,6 +370,8 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     softDelete,
     hasFormLayoutField,
     formLayout,
+    hasStatButtonsField,
+    statButtons,
     preValidationDetails,
   };
 }
@@ -415,12 +459,18 @@ export async function updateModelSettings(
     const resolvedFormLayout = parsed.hasFormLayoutField
       ? parsed.formLayout
       : (currentModel.settings?.formLayout ?? null);
+    const resolvedStatButtons = parsed.hasStatButtonsField
+      ? parsed.statButtons
+      : (currentModel.settings?.statButtons ?? null);
 
     const nextSettings: ModelSettings = ModelSettingsSchema.parse({
       ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
       ...(parsed.defaultColumnIds !== null ? { defaultColumnIds: parsed.defaultColumnIds } : {}),
       ...(parsed.softDelete !== undefined ? { softDelete: parsed.softDelete } : {}),
       ...(resolvedFormLayout !== null ? { formLayout: resolvedFormLayout } : {}),
+      ...(resolvedStatButtons !== null && resolvedStatButtons.length > 0
+        ? { statButtons: resolvedStatButtons }
+        : {}),
     });
 
     const targetRevision = currentModel.revision + 1;

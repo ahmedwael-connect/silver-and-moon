@@ -446,7 +446,9 @@
         "select": "قائمة اختيار",
         "many_to_one": "علاقة (متعدد إلى واحد)",
         "one_to_many": "جدول بنود (واحد إلى متعدد)",
-        "many_to_many": "وسوم (متعدد إلى متعدد)"
+        "many_to_many": "وسوم (متعدد إلى متعدد)",
+        "image": "صورة",
+        "file": "ملف"
       },
       "hints": {
         "text": "قيمة نصية من سطر واحد",
@@ -463,13 +465,24 @@
       "decimal": {
         "precision": "الدقة (إجمالي الخانات، 1–38)",
         "scale": "المنازل العشرية (0–الدقة)",
-        "example": "مثال: {{example}}"
+        "example": "مثال: {{example}}",
+        "currencyCode": "رمز العملة (ISO 4217)"
       },
       "select": {
         "optionsLabel": "الخيارات",
         "addOption": "إضافة خيار",
         "valuePlaceholder": "القيمة (مثال: open)",
-        "labelPlaceholder": "التسمية (مثال: مفتوح)"
+        "labelPlaceholder": "التسمية (مثال: مفتوح)",
+        "colorLabel": "لون الشارة",
+        "colors": {
+          "none": "افتراضي",
+          "default": "أساسي",
+          "secondary": "محايد",
+          "success": "نجاح",
+          "warning": "تحذير",
+          "info": "معلومات",
+          "destructive": "خطر"
+        }
       },
       "relation": {
         "targetLabel": "النموذج الهدف",
@@ -578,6 +591,12 @@
           "tags": "وسوم",
           "checkboxes": "قائمة مربعات اختيار"
         }
+      },
+      "media": {
+        "shape": "شكل الصورة",
+        "shapeSquare": "مربع",
+        "shapeCircle": "دائري (صورة رمزية)",
+        "maxSizeMb": "الحد الأقصى للحجم (ميجابايت)"
       }
     },
     "modelDetail": {
@@ -2605,6 +2624,41 @@
     },
     "currency": {
       "symbol": "$"
+    },
+    "percentage": {
+      "symbol": "%"
+    },
+    "rating": {
+      "starLabel": "{{count}} من 5 نجوم"
+    },
+    "statButtons": {
+      "ariaLabel": "عدادات السجلات المرتبطة"
+    },
+    "media": {
+      "uploadImage": "رفع صورة",
+      "replaceImage": "استبدال الصورة",
+      "uploadFile": "رفع ملف",
+      "replaceFile": "استبدال الملف",
+      "downloadFile": "تنزيل الملف",
+      "remove": "إزالة",
+      "uploadFailed": "فشل الرفع. يرجى المحاولة مرة أخرى."
+    },
+    "date": {
+      "openCalendar": "فتح التقويم",
+      "calendarDialog": "منتقي التاريخ",
+      "prevMonth": "الشهر السابق",
+      "nextMonth": "الشهر التالي",
+      "today": "اليوم",
+      "clear": "مسح",
+      "weekdays": {
+        "sun": "أح",
+        "mon": "إث",
+        "tue": "ثل",
+        "wed": "أر",
+        "thu": "خم",
+        "fri": "جم",
+        "sat": "سب"
+      }
     }
   },
   "bulk": {

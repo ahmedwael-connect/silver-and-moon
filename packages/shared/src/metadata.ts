@@ -8,6 +8,8 @@ export const FIELD_TYPES = [
   "date",
   "datetime",
   "select",
+  "image",
+  "file",
   "many_to_one",
   "one_to_many",
   "many_to_many",
@@ -147,9 +149,25 @@ export const UpdateAppInputSchema = z
   });
 export type UpdateAppInput = z.infer<typeof UpdateAppInputSchema>;
 
+export const SELECT_OPTION_COLORS = [
+  "default",
+  "success",
+  "warning",
+  "info",
+  "destructive",
+  "secondary",
+] as const;
+export const SelectOptionColorSchema = z.enum(SELECT_OPTION_COLORS);
+export type SelectOptionColor = z.infer<typeof SelectOptionColorSchema>;
+
+export const IMAGE_FIELD_SHAPES = ["square", "circle"] as const;
+export const ImageFieldShapeSchema = z.enum(IMAGE_FIELD_SHAPES);
+export type ImageFieldShape = z.infer<typeof ImageFieldShapeSchema>;
+
 export const SelectOptionSchema = z.object({
   value: z.string().trim().min(1, "Option value is required").max(80),
   label: z.string().trim().min(1, "Option label is required").max(120),
+  color: SelectOptionColorSchema.optional(),
 });
 export type SelectOption = z.infer<typeof SelectOptionSchema>;
 
@@ -234,6 +252,8 @@ export const FIELD_WIDGETS = [
   "color",
   "number",
   "progress",
+  "percentage",
+  "rating",
   "decimal",
   "currency",
   "checkbox",
@@ -244,6 +264,8 @@ export const FIELD_WIDGETS = [
   "radio",
   "pills",
   "badge",
+  "image",
+  "file",
   "many_to_one",
   "table",
   "cards",
@@ -256,12 +278,14 @@ export type FieldWidget = z.infer<typeof FieldWidgetSchema>;
 
 export const WIDGETS_BY_FIELD_TYPE: Record<FieldType, readonly FieldWidget[]> = {
   text: ["text", "textarea", "richtext", "email", "url", "phone", "color"],
-  number: ["number", "progress"],
-  decimal: ["decimal", "currency", "progress"],
+  number: ["number", "progress", "percentage", "rating"],
+  decimal: ["decimal", "currency", "progress", "percentage", "rating"],
   boolean: ["checkbox", "switch"],
   date: ["date"],
   datetime: ["datetime"],
   select: ["select", "radio", "pills", "badge"],
+  image: ["image"],
+  file: ["file"],
   many_to_one: ["many_to_one"],
   one_to_many: ["table", "cards"],
   many_to_many: ["tags", "checkboxes"],
@@ -313,6 +337,19 @@ export const FormLayoutSchema = z
   .strict();
 export type FormLayout = z.infer<typeof FormLayoutSchema>;
 
+export const StatButtonOverrideSchema = z
+  .object({
+    appApiName: ApiNameSchema,
+    modelApiName: ApiNameSchema,
+    filterFieldApiName: ApiNameSchema,
+    label: z.string().trim().min(1).max(80).optional(),
+    icon: z.string().trim().min(1).max(60).optional(),
+    hidden: z.boolean().optional(),
+    position: z.number().int().min(0).max(1000).optional(),
+  })
+  .strict();
+export type StatButtonOverride = z.infer<typeof StatButtonOverrideSchema>;
+
 export const MAX_DEFAULT_COLUMNS = 12;
 
 export const ModelSettingsSchema = z
@@ -321,6 +358,7 @@ export const ModelSettingsSchema = z
     defaultColumnIds: z.array(z.string().min(1)).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
     softDelete: z.boolean().optional(),
     formLayout: FormLayoutSchema.optional(),
+    statButtons: z.array(StatButtonOverrideSchema).max(20).optional(),
   })
   .strict();
 export type ModelSettings = z.infer<typeof ModelSettingsSchema>;
@@ -332,6 +370,7 @@ export const UpdateModelSettingsInputSchema = z
     defaultColumnIds: z.array(z.string().min(1)).nullable().optional(),
     softDelete: z.boolean().optional(),
     formLayout: FormLayoutSchema.nullable().optional(),
+    statButtons: z.array(StatButtonOverrideSchema).max(20).nullable().optional(),
   })
   .strict();
 export type UpdateModelSettingsInput = z.input<typeof UpdateModelSettingsInputSchema>;

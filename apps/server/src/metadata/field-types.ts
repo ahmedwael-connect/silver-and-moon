@@ -3,6 +3,7 @@ import {
   type FieldType,
   type FieldWidget,
   FieldWidgetSchema,
+  ImageFieldShapeSchema,
   ManyToManyFieldConfigSchema,
   ManyToOneFieldConfigSchema,
   type OnDeleteAction,
@@ -124,12 +125,48 @@ const decimalConfigSchema = z
     scale: z.number().int().min(0).max(38),
     defaultValue: z.unknown().optional(),
     widget: FieldWidgetSchema.optional(),
+    currencyCode: z
+      .string()
+      .trim()
+      .regex(/^[A-Z]{3}$/, "currencyCode must be a 3-letter uppercase ISO 4217 code")
+      .optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
   })
   .strict()
   .refine((c) => c.scale <= c.precision, {
     message: "scale must be less than or equal to precision",
   });
+
+const imageConfigSchema = z
+  .object({
+    shape: ImageFieldShapeSchema.optional(),
+    maxSizeBytes: z
+      .number()
+      .int()
+      .min(1)
+      .max(25 * 1024 * 1024)
+      .optional(),
+    allowedMimeTypes: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+  })
+  .strict()
+  .default({});
+
+const fileConfigSchema = z
+  .object({
+    maxSizeBytes: z
+      .number()
+      .int()
+      .min(1)
+      .max(50 * 1024 * 1024)
+      .optional(),
+    allowedMimeTypes: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+  })
+  .strict()
+  .default({});
 
 const selectConfigSchema = z
   .object({
@@ -255,6 +292,34 @@ export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
           field.apiName,
           "select",
           validateSelectOption(config.defaultValue, allowed),
+        );
+      }
+    },
+  }),
+
+  image: defineFieldType({
+    type: "image",
+    configSchema: imageConfigSchema,
+    sqlType: () => "uuid",
+    validateFlags: (field) => {
+      if (field.unique) {
+        throw new MetadataError(
+          "INVALID_FIELD_CONFIG",
+          `Field "${field.apiName}" (image) cannot be unique`,
+        );
+      }
+    },
+  }),
+
+  file: defineFieldType({
+    type: "file",
+    configSchema: fileConfigSchema,
+    sqlType: () => "uuid",
+    validateFlags: (field) => {
+      if (field.unique) {
+        throw new MetadataError(
+          "INVALID_FIELD_CONFIG",
+          `Field "${field.apiName}" (file) cannot be unique`,
         );
       }
     },

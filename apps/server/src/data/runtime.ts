@@ -4,6 +4,7 @@ import type {
   ModelScope,
   OnDeleteAction,
   RelationKind,
+  StatButtonOverride,
   WorkflowTransition,
 } from "@erp/shared";
 import { physicalColumnName, physicalSchemaName, physicalTableName } from "../metadata/ids.js";
@@ -72,6 +73,7 @@ export interface ModelRuntime {
   revision: number;
   softDelete: boolean;
   displayFieldId: string | null;
+  statButtons?: readonly StatButtonOverride[];
   workflow: RuntimeWorkflow | null;
   physicalSchema: string;
   physicalTable: string;
@@ -237,6 +239,7 @@ export class ModelRuntimeCache {
       revision: full.revision,
       softDelete: Boolean(full.settings?.softDelete),
       displayFieldId: full.settings?.displayFieldId ?? null,
+      ...(full.settings?.statButtons ? { statButtons: full.settings.statButtons } : {}),
       workflow,
       physicalSchema,
       physicalTable,

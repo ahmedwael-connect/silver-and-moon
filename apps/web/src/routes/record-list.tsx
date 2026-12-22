@@ -1264,6 +1264,9 @@ function RecordListView({
       ) : (
         <DataTable
           model={model}
+          companyId={companyId}
+          appApiName={appApiName}
+          modelApiName={model.apiName}
           columns={tableColumns}
           rows={rows}
           pageMeta={listQuery.data?.page}

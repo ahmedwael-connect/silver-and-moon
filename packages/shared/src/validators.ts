@@ -19,11 +19,22 @@ export function isRealCalendarDate(year: number, month: number, day: number): bo
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
 }
 
+import type { SelectOptionColor } from "./metadata.js";
+
+const VALID_SELECT_COLORS = new Set<string>([
+  "default",
+  "success",
+  "warning",
+  "info",
+  "destructive",
+  "secondary",
+]);
+
 export function extractSelectOptions(
   config: Record<string, unknown>,
-): Array<{ value: string; label: string }> {
+): Array<{ value: string; label: string; color?: SelectOptionColor }> {
   const rawOptions = config.options;
-  const result: Array<{ value: string; label: string }> = [];
+  const result: Array<{ value: string; label: string; color?: SelectOptionColor }> = [];
   if (!Array.isArray(rawOptions)) {
     return result;
   }
@@ -39,7 +50,13 @@ export function extractSelectOptions(
         "label" in item && typeof (item as { label: unknown }).label === "string"
           ? (item as { label: string }).label
           : value;
-      result.push({ value, label });
+      const rawColor =
+        "color" in item && typeof (item as { color: unknown }).color === "string"
+          ? (item as { color: string }).color
+          : undefined;
+      const color =
+        rawColor && VALID_SELECT_COLORS.has(rawColor) ? (rawColor as SelectOptionColor) : undefined;
+      result.push(color ? { value, label, color } : { value, label });
     }
   }
   return result;

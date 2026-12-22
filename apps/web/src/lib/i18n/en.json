@@ -446,7 +446,9 @@
         "select": "Select",
         "many_to_one": "Relation (many-to-one)",
         "one_to_many": "Lines table (one-to-many)",
-        "many_to_many": "Tags (many-to-many)"
+        "many_to_many": "Tags (many-to-many)",
+        "image": "Image",
+        "file": "File"
       },
       "hints": {
         "text": "Single-line text value",
@@ -463,13 +465,24 @@
       "decimal": {
         "precision": "Precision (total digits, 1–38)",
         "scale": "Scale (decimal places, 0–precision)",
-        "example": "Example: {{example}}"
+        "example": "Example: {{example}}",
+        "currencyCode": "Currency code (ISO 4217)"
       },
       "select": {
         "optionsLabel": "Options",
         "addOption": "Add option",
         "valuePlaceholder": "Value (e.g. open)",
-        "labelPlaceholder": "Label (e.g. Open)"
+        "labelPlaceholder": "Label (e.g. Open)",
+        "colorLabel": "Badge color",
+        "colors": {
+          "none": "Default",
+          "default": "Primary",
+          "secondary": "Neutral",
+          "success": "Success",
+          "warning": "Warning",
+          "info": "Info",
+          "destructive": "Danger"
+        }
       },
       "relation": {
         "targetLabel": "Target model",
@@ -578,6 +591,12 @@
           "tags": "Tag chips",
           "checkboxes": "Checkbox list"
         }
+      },
+      "media": {
+        "shape": "Image shape",
+        "shapeSquare": "Square",
+        "shapeCircle": "Circle (Avatar)",
+        "maxSizeMb": "Max size (MB)"
       }
     },
     "modelDetail": {
@@ -2605,6 +2624,41 @@
     },
     "currency": {
       "symbol": "$"
+    },
+    "percentage": {
+      "symbol": "%"
+    },
+    "rating": {
+      "starLabel": "{{count}} out of 5 stars"
+    },
+    "statButtons": {
+      "ariaLabel": "Related record counters"
+    },
+    "media": {
+      "uploadImage": "Upload image",
+      "replaceImage": "Replace image",
+      "uploadFile": "Upload file",
+      "replaceFile": "Replace file",
+      "downloadFile": "Download file",
+      "remove": "Remove",
+      "uploadFailed": "Upload failed. Please try again."
+    },
+    "date": {
+      "openCalendar": "Open calendar",
+      "calendarDialog": "Calendar date picker",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "today": "Today",
+      "clear": "Clear",
+      "weekdays": {
+        "sun": "Su",
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa"
+      }
     }
   },
   "bulk": {

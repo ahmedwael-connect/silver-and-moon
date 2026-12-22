@@ -19,6 +19,7 @@ import {
   ModelScopeSchema,
   OnDeleteSchema,
   RelationKindSchema,
+  StatButtonOverrideSchema,
 } from "./metadata.js";
 import {
   PrintDirectionSchema,
@@ -165,6 +166,7 @@ export const SmappModelSettingsSchema = z.object({
   defaultColumnApiNames: z.array(ApiNameSchema).min(1).max(MAX_DEFAULT_COLUMNS).optional(),
   softDelete: z.boolean().optional(),
   formLayout: SmappFormLayoutSchema.optional(),
+  statButtons: z.array(StatButtonOverrideSchema).max(20).optional(),
 });
 export type SmappModelSettings = z.infer<typeof SmappModelSettingsSchema>;
 

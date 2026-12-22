@@ -230,6 +230,8 @@ export function validateAndNormalizeConditionValue(
       }
       return { valid: true, value: rawValue };
     }
+    case "image":
+    case "file":
     case "one_to_many":
     case "many_to_many":
       return { valid: false };

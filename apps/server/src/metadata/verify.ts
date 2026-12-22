@@ -70,6 +70,8 @@ function expectedColumnSpec(field: FieldDto): {
       return { dataType: "date" };
     case "datetime":
       return { dataType: "timestamp with time zone" };
+    case "image":
+    case "file":
     case "many_to_one":
       return { dataType: "uuid" };
     case "one_to_many":

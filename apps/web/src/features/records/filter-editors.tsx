@@ -263,6 +263,8 @@ export const FILTER_VALUE_EDITORS: Record<FieldType, FilterValueEditor> = {
     );
   },
 
+  image: () => <span />,
+  file: () => <span />,
   many_to_one: (props) => <RelationRecordPicker {...props} />,
   one_to_many: () => <span />,
   many_to_many: () => <span />,

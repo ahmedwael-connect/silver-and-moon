@@ -6,6 +6,7 @@ import {
   FieldChangeInputSchema,
   MAX_CSV_IMPORT_BYTES,
   OnLoadInputSchema,
+  type RecordStatItem,
   RelationOptionsRequestSchema,
   UpdateSavedViewInputSchema,
   WizardSubmitInputSchema,
@@ -23,6 +24,7 @@ import { type DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import { queryRelationOptions } from "../data/relations.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
+import { resolveStatButtonsForModel } from "../data/stat-buttons.js";
 import { GlobalSearchService } from "../data/search.js";
 import { parseIfMatchHeader, RecordService } from "../data/service.js";
 import { SavedViewsService } from "../data/views.js";
@@ -746,6 +748,63 @@ export async function registerDataRoutes(
         correlationId: request.id,
       });
       return reply.status(200).send(res);
+    },
+  );
+
+  app.get<{ Params: { app: string; model: string; id: string } }>(
+    "/data/:app/:model/:id/stats",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const { runtime, authUser, companyId } = await resolveAndAuthorize(
+        request,
+        request.params.app,
+        request.params.model,
+        "read",
+      );
+
+      // Verify parent record exists and is visible under company scope.
+      await records.getRecord(
+        request.params.app,
+        request.params.model,
+        request.params.id,
+        runtime,
+        companyId,
+      );
+
+      const statButtons = await resolveStatButtonsForModel(db, {
+        modelId: runtime.modelId,
+        user: authUser,
+        overrides: runtime.statButtons,
+      });
+
+      const stats: RecordStatItem[] = [];
+      for (const btn of statButtons) {
+        const listRes = await queries.listRecords(
+          btn.app,
+          btn.model,
+          {
+            filter: JSON.stringify({ field: btn.filterField, op: "eq", value: request.params.id }),
+            limit: 1,
+            offset: 0,
+            withTotal: true,
+          },
+          (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
+          undefined,
+          companyId,
+          authUser,
+        );
+        stats.push({
+          key: btn.key,
+          app: btn.app,
+          model: btn.model,
+          filterField: btn.filterField,
+          label: btn.label,
+          ...(btn.icon ? { icon: btn.icon } : {}),
+          count: listRes.page.total ?? 0,
+        });
+      }
+
+      return reply.status(200).send({ stats });
     },
   );
 }

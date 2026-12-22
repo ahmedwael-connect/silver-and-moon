@@ -154,3 +154,55 @@ export async function downloadAttachment(
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+export interface FieldFileScopeParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+}
+
+export function getFieldFileUrl(
+  params: FieldFileScopeParams & { attachmentId: string; inline?: boolean },
+): string {
+  const base = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/field-file/${encodeURIComponent(params.attachmentId)}`;
+  return params.inline ? `${base}?inline=1` : base;
+}
+
+export async function uploadFieldFile(
+  params: FieldFileScopeParams & { fieldApiName: string; file: File },
+): Promise<AttachmentDto> {
+  const formData = new FormData();
+  formData.append("file", params.file);
+
+  const headers: Record<string, string> = {};
+  if (params.companyId) {
+    headers["X-Company-Id"] = params.companyId;
+  }
+
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/field-upload/${encodeURIComponent(params.fieldApiName)}`;
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: formData,
+    });
+  } catch {
+    throw new NetworkError();
+  }
+
+  if (!response.ok) {
+    return parseErrorResponse(response);
+  }
+
+  const json: unknown = await response.json().catch(() => {
+    throw new NonJsonResponseError(response.status);
+  });
+  const parsed = AttachmentDtoSchema.safeParse(json);
+  if (!parsed.success) {
+    throw new ContractError(parsed.error.message);
+  }
+  return parsed.data;
+}
