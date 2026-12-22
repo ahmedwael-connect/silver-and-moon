@@ -18,6 +18,7 @@ import { listScripts } from "@/lib/api/scripts";
 import { deleteModelWorkflow, getModelWorkflow, upsertModelWorkflow } from "@/lib/api/workflows";
 import { ApiError } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
+import { WorkflowPipelineEditor } from "./WorkflowPipelineEditor";
 import { WorkflowTransitionDialog } from "./WorkflowTransitionDialog";
 
 export interface ModelWorkflowCardProps {
@@ -251,6 +252,20 @@ export function ModelWorkflowCard({
                 </label>
               </div>
             </div>
+
+            {options.length > 0 && (
+              <WorkflowPipelineEditor
+                options={options}
+                fields={fields}
+                actionScripts={actionScripts}
+                initialState={initialState}
+                lockedStates={lockedStates}
+                transitions={transitions}
+                onChangeInitialState={setInitialState}
+                onToggleLockedState={handleToggleLocked}
+                onChangeTransitions={setTransitions}
+              />
+            )}
 
             {options.length > 0 && (
               <div className="space-y-2">

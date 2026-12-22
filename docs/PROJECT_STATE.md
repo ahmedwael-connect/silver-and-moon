@@ -138,3 +138,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M34` — Smart Stat Buttons, First-Class `image` & `file` Fields & Modern Widgets (`035_field_attachments.ts`, `1059/1059` gate scenarios, `D211`–`D216`, `V195`–`V200`, `M151`–`M154`)
 - `M35` — Relational Intelligence, Group-By Subtotals, 2D Pivot & Split Preview (zero DB migrations, `1073/1073` gate scenarios, `D217`–`D222`, `V201`–`V204`, `M155`–`M158`)
 - `M36` — Modern Kanban & Calendar Overhaul + Spreadsheet Edit Grid (zero DB migrations, `1085/1085` gate scenarios, `V205`–`V210`, `M159`–`M164`)
+- `M37` — Visual Form Studio & Visual Workflow Pipeline Editor (zero DB migrations, `1095/1095` gate scenarios, `V211`–`V215`, `M165`–`M169`)

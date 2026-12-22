@@ -2786,3 +2786,17 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - `./node_modules/.bin/eslint` on all touched/new web files (`0` errors, `0` warnings)
   - `(cd apps/web && ./node_modules/.bin/vitest run)` (`51/51` files, `222/222` tests passed)
 - **Deferred:** None.
+
+## M37 — Visual Form Studio & Visual Workflow Pipeline Editor — 2026-12-22
+
+- **Built:**
+  - **Visual Form Studio (`apps/web/src/features/builder/VisualFormStudio.tsx`, `FormLayoutBuilderCard.tsx`):** Replaced the flat list form layout editor with a live 2-column Lunar Form Sheet canvas while preserving all existing test IDs and save semantics (`updateModelSettings` + query invalidation). Added searchable left unplaced-field palette (drag handle, `apiName`, widget badge, quick `+` add), Header drop zone with chips/Move Up/Down/Remove, Sections zone with 2-column grid, realistic widget previews, drag-and-drop across zones, keyboard reorder, **1-col / 2-col** width toggle, Tabs zone with interactive tab switcher and per-tab drop target, plus dirty badge and **Discard** button.
+  - **Visual Workflow Pipeline Editor (`apps/web/src/features/builder/automation/WorkflowPipelineEditor.tsx`, `ModelWorkflowCard.tsx`):** Integrated horizontal state-pipeline designer into the model's Workflow Builder section (preserving all existing CRUD and test IDs). Added live runtime status-stepper preview above the diagram, RTL-aware state chips with **Initial** and **Locked** badges, crisp SVG transition arrows (`from → to`), clickable transition chips, side inspector panel for editing state (`Initial` / `Locked`, connected transitions) or transitions (`name`, `label`, `fromStates`, `toState`, `allowedRoles`, `guardExpr`, `confirmMessage`, `scriptId`, delete), and inline validation (initial state, unique/valid names, valid endpoints).
+  - **i18n, Gate Tests & Registry (`en.json`, `ar.json`, `apps/web/src/test/m37.visual-studio.gate.test.tsx`, `apps/web/e2e/m37.visual-studio.spec.ts`, `scripts/verify-gate.mjs`):** Added 100% EN/AR parity under `builder.formStudio.*` and `builder.workflowPipeline.*` using logical Tailwind utilities only; registered `V211`–`V215` and `M165`–`M169` (`1095/1095` scenarios).
+- **Verified:**
+  - `./node_modules/.bin/prettier --check .` (`All matched files use Prettier code style!`)
+  - `node scripts/verify-gate.mjs` (`1095/1095`, `0` violations)
+  - `./node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` (`0` errors)
+  - `./node_modules/.bin/eslint` on all touched/new web files (`0` errors, `0` warnings)
+  - `(cd apps/web && ./node_modules/.bin/vitest run)` (`52/52` files, `227/227` tests passed)
+- **Deferred:** None.
