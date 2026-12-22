@@ -11,6 +11,7 @@ import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchRelationOptions } from "@/lib/api/data";
+import { cn } from "@/lib/utils";
 import { queryKeys } from "@/lib/query-keys";
 import { localInputToUtcIso, utcIsoToLocalInput } from "./datetime";
 import { getRecordDisplayLabel } from "./display-field";
@@ -589,7 +590,12 @@ export function OneToManyTableWidget({
                       data-testid={
                         isSummable ? `o2m-sum-${field.apiName}-${col.apiName}` : undefined
                       }
-                      className="px-3 py-2 text-start text-xs text-foreground"
+                      className={cn(
+                        "px-3 py-2 text-xs text-foreground",
+                        col.type === "number" || col.type === "decimal" || isSummable
+                          ? "text-end font-mono tabular-nums"
+                          : "text-start",
+                      )}
                     >
                       {isSummable
                         ? computeOneToManyColumnSum(

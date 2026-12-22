@@ -670,6 +670,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerHealthRoutes(app, routableDb);
   await registerDbManagerRoutes(app, dbManager);
   await registerMeRoutes(app, authPreHandler, authedCsrfPreHandlers, {
+    db: routableDb,
     sessionService,
     userService,
     throttleService,

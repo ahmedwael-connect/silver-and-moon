@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { ExternalLink, Mail, Phone, Plus, X } from "lucide-react";
 import { type ReactElement, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { fetchRecordList, fetchRelationOptions } from "@/lib/api/data";
@@ -203,6 +204,17 @@ function RelationFormPicker({
           }}
           className={cn(hasError && "border-destructive")}
         />
+        {value && relation && relation.targetReadable && (
+          <Link
+            to={`/c/${companyCode}/apps/${relation.app}/${relation.model}/${value}`}
+            aria-label={t("form.openLinkedRecord")}
+            title={t("form.openLinkedRecord")}
+            data-testid={`open-relation-${field.apiName}`}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <ExternalLink className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+          </Link>
+        )}
         {value && !disabled && (
           <button
             type="button"
@@ -619,8 +631,8 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
           >
             <span
               className={cn(
-                "pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm",
-                checked ? "translate-x-5" : "translate-x-0",
+                "pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm transition-transform",
+                checked ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0",
               )}
             />
           </button>

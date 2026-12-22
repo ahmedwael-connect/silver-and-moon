@@ -106,7 +106,9 @@
     "homeDescription": "اختر تطبيقًا أدناه للبدء."
   },
   "launcher": {
-    "regionLabel": "مشغّل التطبيقات الدائري"
+    "regionLabel": "مشغّل التطبيقات الدائري",
+    "filterPlaceholder": "تصفية التطبيقات...",
+    "noMatchingApps": "لا توجد تطبيقات مطابقة."
   },
   "shell": {
     "appLauncher": "مشغّل التطبيقات",
@@ -207,7 +209,8 @@
       "select_eq": "هو",
       "select_ne": "ليس",
       "boolean_eq": "هو"
-    }
+    },
+    "createFirstRecord": "إنشاء أول سجل"
   },
   "form": {
     "createTitle": "{{model}} جديد",
@@ -296,7 +299,10 @@
       "otherFields": "حقول أخرى"
     },
     "moreActions": "المزيد من الإجراءات",
-    "duplicateRecord": "تكرار السجل"
+    "duplicateRecord": "تكرار السجل",
+    "openLinkedRecord": "فتح السجل المرتبط",
+    "unsavedPillLabel": "تغييرات غير محفوظة",
+    "pagerStatus": "{{current}} / {{total}}"
   },
   "builder": {
     "title": "المُنشئ",
@@ -2759,5 +2765,60 @@
     "createdToast": "تم إنشاء تعريف الإعداد.",
     "deletedToast": "تم حذف تعريف الإعداد.",
     "emptyState": "لا توجد تعريفات إعدادات بعد."
+  },
+  "breadcrumbs": {
+    "label": "مسار التنقل",
+    "separator": "/"
+  },
+  "workspace": {
+    "heading": "مساحة عملي",
+    "myActivities": "أنشطتي المفتوحة",
+    "myActivitiesDesc": "المهام الموكلة إليك في هذه الشركة",
+    "noActivities": "لا توجد أنشطة مفتوحة موكلة إليك.",
+    "recentRecords": "المعروضة مؤخراً",
+    "recentRecordsDesc": "العودة السريعة إلى السجلات التي فتحتها مؤخراً",
+    "noRecentRecords": "لا توجد سجلات معروضة مؤخراً بعد.",
+    "pinnedViews": "العروض المثبتة",
+    "pinnedViewsDesc": "وصول سريع إلى عروض القوائم المفضلة",
+    "noPinnedViews": "ثبّت عرضاً محفوظاً من أي قائمة ليظهر هنا.",
+    "activityMeta": "{{type}} · {{model}}",
+    "recentMeta": "{{app}} / {{model}}"
+  },
+  "omnibar": {
+    "optionsButton": "التصفية والعرض",
+    "optionsLabel": "عوامل التصفية والعروض المحفوظة وخيارات العرض",
+    "filtersHeading": "التصفية",
+    "presetMyRecords": "سجلاتي",
+    "presetCreatedToday": "أُنشئت اليوم",
+    "presetThisMonth": "هذا الشهر",
+    "customFilter": "إضافة تصفية مخصصة",
+    "savedViewsHeading": "العروض المحفوظة",
+    "pinView": "تثبيت العرض في الرئيسية",
+    "unpinView": "إلغاء تثبيت العرض",
+    "clearView": "إزالة العرض النشط",
+    "displayHeading": "العرض",
+    "densityComfortable": "مريح",
+    "densityCompact": "مضغوط",
+    "reset": "إعادة ضبط"
+  },
+  "shortcuts": {
+    "title": "اختصارات لوحة المفاتيح",
+    "description": "تسريع العمل اليومي في القوائم والنماذج.",
+    "focusSearch": "التركيز على شريط البحث",
+    "newRecord": "إنشاء سجل جديد",
+    "navigateRows": "تحريك التركيز للأسفل / للأعلى",
+    "openFocused": "فتح السجل المحدد",
+    "selectFocused": "تحديد أو إلغاء تحديد الصف",
+    "commandPalette": "فتح لوحة الأوامر",
+    "saveRecord": "حفظ السجل",
+    "saveAndNew": "حفظ وإنشاء جديد",
+    "showHelp": "عرض اختصارات لوحة المفاتيح"
+  },
+  "palette": {
+    "title": "لوحة الأوامر",
+    "placeholder": "انتقل إلى إجراء أو تطبيق أو نموذج أو ابحث في السجلات...",
+    "quickActions": "إجراءات سريعة",
+    "appsAndModels": "التطبيقات والنماذج",
+    "recentRecords": "السجلات الأخيرة"
   }
 }

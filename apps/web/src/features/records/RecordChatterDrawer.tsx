@@ -36,6 +36,7 @@ import {
 import { getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { loadChatterOpen, saveChatterOpen } from "@/lib/workbench-prefs";
 import {
   type ActiveMentionQuery,
   detectActiveMention,
@@ -87,7 +88,14 @@ export function RecordChatterDrawer({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(() => loadChatterOpen());
+  const setOpenPersisted = (next: boolean | ((prev: boolean) => boolean)): void => {
+    setOpen((prev) => {
+      const value = typeof next === "function" ? next(prev) : next;
+      saveChatterOpen(value);
+      return value;
+    });
+  };
   const [activeTab, setActiveTab] = useState<ChatterTab>("log");
   const [isPulsing, setIsPulsing] = useState(false);
   const prevUpdatedAtRef = useRef<string>(recordUpdatedAt);
@@ -300,9 +308,10 @@ export function RecordChatterDrawer({
         data-testid="chatter-drawer-toggle"
         data-pulse={isPulsing ? "true" : "false"}
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpenPersisted((v) => !v)}
         className={cn(
-          "fixed end-0 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1.5 rounded-s-lg border border-e-0 border-border bg-background/95 px-2 py-3 shadow-md backdrop-blur transition-all hover:bg-accent",
+          "fixed end-0 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1.5 rounded-s-lg border border-e-0 border-border bg-card/95 px-2 py-3 shadow-md backdrop-blur transition-all hover:bg-accent",
+          open && "xl:hidden",
           isPulsing && "ring-2 ring-primary animate-pulse",
         )}
       >
@@ -324,12 +333,12 @@ export function RecordChatterDrawer({
         </Badge>
       </button>
 
-      {/* Expanded side panel */}
+      {/* Expanded side panel (docked side-by-side on xl:, overlay drawer on < xl) */}
       {open && (
         <aside
           data-testid="chatter-drawer-panel"
           aria-label={t("chatter.drawerLabel")}
-          className="fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s border-border bg-background/95 shadow-2xl backdrop-blur"
+          className="fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s border-border bg-card/98 shadow-2xl backdrop-blur xl:sticky xl:inset-y-auto xl:end-auto xl:top-4 xl:z-10 xl:h-[calc(100vh-7rem)] xl:w-96 xl:max-w-none xl:shrink-0 xl:rounded-xl xl:border xl:shadow-xs"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-sm font-semibold">{t("chatter.title")}</h2>
@@ -339,7 +348,7 @@ export function RecordChatterDrawer({
               size="icon"
               data-testid="chatter-drawer-close"
               aria-label={t("common.close")}
-              onClick={() => setOpen(false)}
+              onClick={() => setOpenPersisted(false)}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>

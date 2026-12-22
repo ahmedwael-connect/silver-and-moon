@@ -1,9 +1,24 @@
 import {
   type ChangeOwnPasswordInput,
+  type MyOpenActivityListResponse,
+  MyOpenActivityListResponseSchema,
   type UserSessionListResponse,
   UserSessionListResponseSchema,
 } from "@erp/shared";
 import { apiRequest } from "@/lib/api/client";
+
+export async function listMyOpenActivities(
+  companyId: string | null,
+  limit = 8,
+  signal?: AbortSignal,
+): Promise<MyOpenActivityListResponse> {
+  const qs = new URLSearchParams({ limit: String(limit) });
+  return apiRequest(`/me/activities?${qs.toString()}`, {
+    companyId,
+    schema: MyOpenActivityListResponseSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
 
 export async function listMySessions(): Promise<UserSessionListResponse> {
   return apiRequest("/me/sessions", {

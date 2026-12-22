@@ -106,7 +106,9 @@
     "homeDescription": "Select an application below to get started."
   },
   "launcher": {
-    "regionLabel": "Circular application launcher"
+    "regionLabel": "Circular application launcher",
+    "filterPlaceholder": "Filter apps...",
+    "noMatchingApps": "No apps match your filter."
   },
   "shell": {
     "appLauncher": "App Launcher",
@@ -207,7 +209,8 @@
       "select_eq": "is",
       "select_ne": "is not",
       "boolean_eq": "is"
-    }
+    },
+    "createFirstRecord": "Create first record"
   },
   "form": {
     "createTitle": "New {{model}}",
@@ -296,7 +299,10 @@
       "otherFields": "Other fields"
     },
     "moreActions": "More actions",
-    "duplicateRecord": "Duplicate Record"
+    "duplicateRecord": "Duplicate Record",
+    "openLinkedRecord": "Open linked record",
+    "unsavedPillLabel": "Unsaved changes",
+    "pagerStatus": "{{current}} / {{total}}"
   },
   "builder": {
     "title": "Builder",
@@ -2759,5 +2765,60 @@
     "createdToast": "Setting definition created.",
     "deletedToast": "Setting definition deleted.",
     "emptyState": "No setting definitions yet."
+  },
+  "breadcrumbs": {
+    "label": "Breadcrumb",
+    "separator": "/"
+  },
+  "workspace": {
+    "heading": "My Workspace",
+    "myActivities": "My Open Activities",
+    "myActivitiesDesc": "Tasks assigned to you in this company",
+    "noActivities": "No open activities assigned to you.",
+    "recentRecords": "Recently Viewed",
+    "recentRecordsDesc": "Jump back into records you opened recently",
+    "noRecentRecords": "No recently viewed records yet.",
+    "pinnedViews": "Pinned Views",
+    "pinnedViewsDesc": "Quick access to your favorite list views",
+    "noPinnedViews": "Pin a saved view from any list to keep it here.",
+    "activityMeta": "{{type}} · {{model}}",
+    "recentMeta": "{{app}} / {{model}}"
+  },
+  "omnibar": {
+    "optionsButton": "Filters & View",
+    "optionsLabel": "Filters, saved views, and display options",
+    "filtersHeading": "Filters",
+    "presetMyRecords": "My Records",
+    "presetCreatedToday": "Created Today",
+    "presetThisMonth": "This Month",
+    "customFilter": "Add Custom Filter",
+    "savedViewsHeading": "Saved Views",
+    "pinView": "Pin view to Home",
+    "unpinView": "Unpin view from Home",
+    "clearView": "Clear active view",
+    "displayHeading": "Display",
+    "densityComfortable": "Comfortable",
+    "densityCompact": "Compact",
+    "reset": "Reset"
+  },
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "description": "Speed up daily work across lists and forms.",
+    "focusSearch": "Focus search bar",
+    "newRecord": "Create new record",
+    "navigateRows": "Move focus down / up rows",
+    "openFocused": "Open focused record",
+    "selectFocused": "Toggle row selection",
+    "commandPalette": "Open command palette",
+    "saveRecord": "Save record",
+    "saveAndNew": "Save and create new",
+    "showHelp": "Show keyboard shortcuts"
+  },
+  "palette": {
+    "title": "Command Palette",
+    "placeholder": "Jump to an action, app, model, or search records...",
+    "quickActions": "Quick Actions",
+    "appsAndModels": "Apps & Models",
+    "recentRecords": "Recent Records"
   }
 }

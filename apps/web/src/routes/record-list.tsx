@@ -9,7 +9,7 @@ import {
   UI_SYSTEM_COLUMN_NAMES,
   type UiSystemColumnName,
 } from "@erp/shared";
-import { Calendar, Download, Info, Kanban, Plus, Table2, Upload, X } from "lucide-react";
+import { Calendar, Download, Info, Kanban, Keyboard, Plus, Table2, Upload, X } from "lucide-react";
 import {
   type ReactElement,
   useCallback,
@@ -45,7 +45,15 @@ import {
 import { ColumnChooser } from "@/features/records/ColumnChooser";
 import { CalendarMonthView } from "@/features/records/CalendarMonthView";
 import { KanbanBoardView } from "@/features/records/KanbanBoardView";
-import { SavedViewsBar } from "@/features/records/SavedViewsBar";
+import { ListOmnibar } from "@/features/records/ListOmnibar";
+import { KeyboardShortcutsDialog } from "@/features/records/KeyboardShortcutsDialog";
+import {
+  loadListDensity,
+  loadPinnedViews,
+  saveListDensity,
+  togglePinnedView,
+  type ListDensity,
+} from "@/lib/workbench-prefs";
 import { SaveViewDialog } from "@/features/records/SaveViewDialog";
 import {
   clearSavedColumnIds,
@@ -57,7 +65,6 @@ import {
 } from "@/features/records/column-preferences";
 import { CsvImportDialog } from "@/features/records/CsvImportDialog";
 import { getDisplayField } from "@/features/records/display-field";
-import { FilterBar } from "@/features/records/FilterBar";
 import {
   buildCombinedFilterAst,
   decodeListUrlState,
@@ -137,6 +144,7 @@ export function RecordListPage(): ReactElement {
       companyCode={company.code}
       companyId={company.id}
       appApiName={appApiName}
+      appLabel={foundApp?.label ?? appApiName}
       model={foundModel}
       catalogApps={catalogQuery.data?.apps ?? []}
       searchParams={searchParams}
@@ -157,6 +165,7 @@ interface RecordListViewProps {
   companyCode: string;
   companyId: string | null;
   appApiName: string;
+  appLabel: string;
   model: CatalogModel;
   catalogApps: ReadonlyArray<{ apiName: string; models: CatalogModel[] }>;
   searchParams: URLSearchParams;
@@ -170,6 +179,7 @@ function RecordListView({
   companyCode,
   companyId,
   appApiName,
+  appLabel,
   model,
   catalogApps,
   searchParams,
@@ -195,8 +205,14 @@ function RecordListView({
   const [bulkError, setBulkError] = useState<BulkErrorState | null>(null);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const [density, setDensity] = useState<ListDensity>(() => loadListDensity());
+  const [pinnedViews, setPinnedViews] = useState(() => loadPinnedViews(companyCode));
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [focusedRowIndex, setFocusedRowIndex] = useState<number | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const appliedDefaultRef = useRef(false);
   const isAdmin = userRoles.includes("admin");
+  const pinnedViewIds = useMemo(() => new Set(pinnedViews.map((v) => v.id)), [pinnedViews]);
 
   // Sync visible columns if model revision changes (dropping any removed fields)
   const prevRevisionRef = useRef(model.revision);
@@ -777,8 +793,82 @@ function RecordListView({
   }
 
   function handleRowActivate(record: DataRecord): void {
-    navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`);
+    const pagerIds = rows.map((r) => r.id);
+    const pagerIndex = pagerIds.indexOf(record.id);
+    navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`, {
+      state: {
+        pagerIds,
+        pagerIndex,
+        pagerBasePath: `/c/${companyCode}/apps/${appApiName}/${model.apiName}`,
+      },
+    });
   }
+
+  function handleDensityChange(next: ListDensity): void {
+    setDensity(next);
+    saveListDensity(next);
+  }
+
+  function handleTogglePinView(view: SavedViewDto): void {
+    const params = savedViewConfigToUrlParams(view.config, model);
+    const qs = params.toString();
+    const next = togglePinnedView(companyCode, {
+      id: view.id,
+      appApiName,
+      modelApiName: model.apiName,
+      modelLabel: model.label,
+      name: view.name,
+      search: qs ? `?${qs}` : "",
+    });
+    setPinnedViews(next);
+  }
+
+  const rowsRef = useRef<DataRecord[]>([]);
+  const rows = listQuery.data?.data ?? [];
+  rowsRef.current = rows;
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent): void {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "n" && model.permissions.create) {
+        e.preventDefault();
+        navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`);
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setShortcutsOpen(true);
+      } else if (e.key === "j" && rowsRef.current.length > 0) {
+        e.preventDefault();
+        setFocusedRowIndex((prev) =>
+          prev === null ? 0 : Math.min(rowsRef.current.length - 1, prev + 1),
+        );
+      } else if (e.key === "k" && rowsRef.current.length > 0) {
+        e.preventDefault();
+        setFocusedRowIndex((prev) => (prev === null ? 0 : Math.max(0, prev - 1)));
+      } else if (e.key === "x" && focusedRowIndex !== null) {
+        const focused = rowsRef.current[focusedRowIndex];
+        if (focused) {
+          e.preventDefault();
+          handleToggleRowSelection(focused.id);
+        }
+      } else if (e.key === "Enter" && focusedRowIndex !== null && tag === "body") {
+        const focused = rowsRef.current[focusedRowIndex];
+        if (focused) {
+          e.preventDefault();
+          handleRowActivate(focused);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [companyCode, appApiName, model.apiName, model.permissions.create, focusedRowIndex, navigate]);
 
   async function handleExportCsv(): Promise<void> {
     setIsExporting(true);
@@ -801,7 +891,6 @@ function RecordListView({
     }
   }
 
-  const rows = listQuery.data?.data ?? [];
   const hasActiveFilterOrSearch =
     decoded.q.trim().length > 0 ||
     decoded.filter.conditions.length > 0 ||
@@ -811,9 +900,22 @@ function RecordListView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-semibold tracking-tight">{model.label}</h1>
-          <Badge variant="outline">{t("shell.scopeLabel", { scope: model.scope })}</Badge>
+        <div className="space-y-0.5">
+          <nav
+            aria-label={t("breadcrumbs.label")}
+            data-testid="list-breadcrumbs"
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
+          >
+            <Link to={`/c/${companyCode}`} className="hover:text-foreground">
+              {appLabel}
+            </Link>
+            <span aria-hidden="true">{t("breadcrumbs.separator")}</span>
+            <span className="font-medium text-foreground">{model.label}</span>
+          </nav>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight">{model.label}</h1>
+            <Badge variant="outline">{t("shell.scopeLabel", { scope: model.scope })}</Badge>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -943,6 +1045,18 @@ function RecordListView({
               <span>{t("csv.importCsv")}</span>
             </Button>
           )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("shortcuts.title")}
+            title={t("shortcuts.title")}
+            data-testid="keyboard-shortcuts-btn"
+            onClick={() => setShortcutsOpen(true)}
+            className="h-8 w-8 text-muted-foreground"
+          >
+            <Keyboard className="h-4 w-4" aria-hidden="true" />
+          </Button>
           {model.permissions.create && (
             <Button asChild size="sm" data-testid="new-record-btn" className="gap-1.5">
               <Link to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`}>
@@ -1017,27 +1131,32 @@ function RecordListView({
         </div>
       )}
 
-      <SavedViewsBar
-        views={savedViewsQuery.data ?? []}
-        activeViewId={activeViewId}
-        userId={userId}
-        isAdmin={isAdmin}
-        onSelectView={handleSelectSavedView}
-        onOpenSaveDialog={() => setSaveViewOpen(true)}
-        onSetDefault={(view) => setDefaultViewMutation.mutate(view)}
-        onDeleteView={(view) => deleteViewMutation.mutate(view)}
-      />
-
-      <FilterBar
+      <ListOmnibar
         model={model}
         companyCode={companyCode}
         companyId={companyId}
+        userId={userId}
+        isAdmin={isAdmin}
         q={decoded.q}
         filter={decoded.filter}
         inlineFilterError={listQuery.inlineFilterError}
+        views={savedViewsQuery.data ?? []}
+        activeViewId={activeViewId}
+        pinnedViewIds={pinnedViewIds}
+        visibleColumnIds={activeColumnIds}
+        density={density}
+        searchInputRef={searchInputRef}
         onQuickSearchChange={handleQuickSearchChange}
         onFilterChange={handleFilterChange}
         onClearAllFilters={handleClearAllFilters}
+        onSelectView={handleSelectSavedView}
+        onOpenSaveDialog={() => setSaveViewOpen(true)}
+        onSetDefaultView={(view) => setDefaultViewMutation.mutate(view)}
+        onDeleteView={(view) => deleteViewMutation.mutate(view)}
+        onTogglePinView={handleTogglePinView}
+        onToggleColumn={handleToggleColumn}
+        onResetColumns={handleResetColumns}
+        onDensityChange={handleDensityChange}
         resolveTargetModel={resolveTargetModel}
       />
 
@@ -1110,6 +1229,21 @@ function RecordListView({
             <EmptyState
               title={t("list.emptyNoRecordsTitle", { model: model.label })}
               description={t("list.emptyNoRecordsDescription")}
+              action={
+                model.permissions.create ? (
+                  <Button
+                    asChild
+                    size="sm"
+                    data-testid="empty-create-first-btn"
+                    className="gap-1.5"
+                  >
+                    <Link to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span>{t("list.createFirstRecord")}</span>
+                    </Link>
+                  </Button>
+                ) : undefined
+              }
             />
           </div>
         )
@@ -1145,6 +1279,8 @@ function RecordListView({
           selectedIds={selectedIds}
           onToggleRowSelection={handleToggleRowSelection}
           onToggleAllSelection={handleToggleAllSelection}
+          density={density}
+          focusedRowIndex={focusedRowIndex}
         />
       )}
 
@@ -1179,6 +1315,8 @@ function RecordListView({
         appApiName={appApiName}
         model={model}
       />
+
+      <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </div>
   );
 }

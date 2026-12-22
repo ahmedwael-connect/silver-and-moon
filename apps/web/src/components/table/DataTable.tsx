@@ -45,6 +45,8 @@ export interface DataTableProps {
   selectedIds?: ReadonlySet<string>;
   onToggleRowSelection?: (recordId: string) => void;
   onToggleAllSelection?: (rowIds: readonly string[], checked: boolean) => void;
+  density?: "comfortable" | "compact";
+  focusedRowIndex?: number | null;
 }
 
 function renderSystemCell(
@@ -91,6 +93,8 @@ export function DataTable({
   selectedIds,
   onToggleRowSelection,
   onToggleAllSelection,
+  density = "comfortable",
+  focusedRowIndex = null,
 }: DataTableProps): ReactElement {
   const { t } = useTranslation();
   const selectAllRef = useRef<HTMLInputElement | null>(null);
@@ -156,11 +160,12 @@ export function DataTable({
         aria-label={t("list.tableRegionLabel", { model: model.label })}
         tabIndex={0}
         data-testid="table-scroll-region"
-        className="w-full overflow-x-auto rounded-md border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+        data-density={density}
+        className="w-full overflow-x-auto rounded-xl border border-border bg-card shadow-xs focus:outline-none focus:ring-2 focus:ring-ring"
       >
         <table className="w-full border-collapse text-start text-sm">
           <caption className="sr-only">{t("list.tableCaption", { model: model.label })}</caption>
-          <thead className="border-b border-border bg-muted/50">
+          <thead className="sticky top-0 z-10 border-b border-border bg-muted/85 backdrop-blur-sm">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {selectedIds !== undefined && (
@@ -266,69 +271,79 @@ export function DataTable({
                     ))}
                   </tr>
                 ))
-              : table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    tabIndex={0}
-                    data-testid="record-row"
-                    data-record-id={row.original.id}
-                    data-archived={typeof row.original.archivedAt === "string" ? "true" : undefined}
-                    onClick={() => onRowActivate?.(row.original)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && e.target === e.currentTarget) {
-                        e.preventDefault();
-                        onRowActivate?.(row.original);
+              : table.getRowModel().rows.map((row, rowIndex) => {
+                  const isFocused = focusedRowIndex === rowIndex;
+                  const cellPadY = density === "compact" ? "py-1.5" : "py-2.5";
+                  return (
+                    <tr
+                      key={row.id}
+                      tabIndex={0}
+                      data-testid="record-row"
+                      data-record-id={row.original.id}
+                      data-archived={
+                        typeof row.original.archivedAt === "string" ? "true" : undefined
                       }
-                    }}
-                    className={cn(
-                      "cursor-pointer transition-colors hover:bg-muted/40 focus:bg-accent/50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring",
-                      typeof row.original.archivedAt === "string" && "opacity-75",
-                    )}
-                  >
-                    {selectedIds !== undefined && (
-                      <td
-                        className="w-10 px-3 py-2.5 align-middle"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          aria-label={t("bulk.selectRow", { id: row.original.id })}
-                          data-testid={`bulk-select-row-${row.original.id}`}
-                          checked={selectedIds.has(row.original.id)}
-                          onChange={() => onToggleRowSelection?.(row.original.id)}
-                          className="h-4 w-4 rounded border-input align-middle"
-                        />
-                      </td>
-                    )}
-                    {row.getVisibleCells().map((cell, cellIdx) => {
-                      const colSpec = columns.find((c) => c.id === cell.column.id);
-                      const isRight =
-                        colSpec?.field !== undefined && isRightAlignedFieldType(colSpec.field.type);
-                      const isRowArchived = typeof row.original.archivedAt === "string";
-                      return (
+                      data-focused={isFocused ? "true" : undefined}
+                      onClick={() => onRowActivate?.(row.original)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && e.target === e.currentTarget) {
+                          e.preventDefault();
+                          onRowActivate?.(row.original);
+                        }
+                      }}
+                      className={cn(
+                        "cursor-pointer transition-colors hover:bg-accent/55 focus:bg-accent/70 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring",
+                        isFocused && "bg-accent/65 ring-2 ring-inset ring-primary/50",
+                        typeof row.original.archivedAt === "string" && "opacity-75",
+                      )}
+                    >
+                      {selectedIds !== undefined && (
                         <td
-                          key={cell.id}
-                          data-column-id={cell.column.id}
-                          className={cn(
-                            "px-3 py-2.5 align-middle",
-                            isRight ? "text-end" : "text-start",
-                          )}
+                          className={cn("w-10 px-3 align-middle", cellPadY)}
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          {cellIdx === 0 && isRowArchived && (
-                            <Badge
-                              variant="secondary"
-                              data-testid="archived-row-badge"
-                              className="ms-2"
-                            >
-                              {t("records.archivedBadge")}
-                            </Badge>
-                          )}
+                          <input
+                            type="checkbox"
+                            aria-label={t("bulk.selectRow", { id: row.original.id })}
+                            data-testid={`bulk-select-row-${row.original.id}`}
+                            checked={selectedIds.has(row.original.id)}
+                            onChange={() => onToggleRowSelection?.(row.original.id)}
+                            className="h-4 w-4 rounded border-input align-middle"
+                          />
                         </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                      )}
+                      {row.getVisibleCells().map((cell, cellIdx) => {
+                        const colSpec = columns.find((c) => c.id === cell.column.id);
+                        const isRight =
+                          colSpec?.field !== undefined &&
+                          isRightAlignedFieldType(colSpec.field.type);
+                        const isRowArchived = typeof row.original.archivedAt === "string";
+                        return (
+                          <td
+                            key={cell.id}
+                            data-column-id={cell.column.id}
+                            className={cn(
+                              "px-3 align-middle",
+                              cellPadY,
+                              isRight ? "text-end font-mono tabular-nums" : "text-start",
+                            )}
+                          >
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            {cellIdx === 0 && isRowArchived && (
+                              <Badge
+                                variant="secondary"
+                                data-testid="archived-row-badge"
+                                className="ms-2"
+                              >
+                                {t("records.archivedBadge")}
+                              </Badge>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
           </tbody>
         </table>
       </div>
@@ -367,7 +382,7 @@ export function DataTable({
               onClick={() => onPageChange(page - 1)}
               data-testid="page-prev-btn"
             >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               <span>{t("list.previousPage")}</span>
             </Button>
             <Button
@@ -379,7 +394,7 @@ export function DataTable({
               data-testid="page-next-btn"
             >
               <span>{t("list.nextPage")}</span>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             </Button>
           </div>
         </div>

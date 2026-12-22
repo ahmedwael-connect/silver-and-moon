@@ -1,7 +1,9 @@
 import {
   type AuthUser,
   ChangeOwnPasswordInputSchema,
+  type MyOpenActivityListResponse,
   type UserSessionListResponse,
+  validateUuid,
 } from "@erp/shared";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import { z } from "zod";
@@ -11,12 +13,19 @@ import { SESSION_COOKIE_NAME } from "../auth/provider.js";
 import { deriveSessionId, type SessionService } from "../auth/sessions.js";
 import type { LoginThrottleService } from "../auth/throttle.js";
 import type { UserService } from "../auth/users.js";
+import { resolveActiveCompany } from "../data/company-context.js";
+import type { DbClient } from "../db/client.js";
 
 const SessionParamsSchema = z.object({
   sessionId: z.string().min(1).max(128),
 });
 
+const MyActivitiesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+
 export interface MeRoutesDeps {
+  db?: DbClient;
   sessionService: SessionService;
   userService: UserService;
   throttleService: LoginThrottleService;
@@ -36,6 +45,61 @@ export async function registerMeRoutes(
     }
     return request.user;
   });
+
+  app.get(
+    "/me/activities",
+    { preHandler: authPreHandler },
+    async (request): Promise<MyOpenActivityListResponse> => {
+      if (!request.user) {
+        throw new Error("Authenticated user missing on request");
+      }
+      if (!deps.db || !validateUuid(request.user.id).ok) {
+        return { data: [] };
+      }
+      const query = MyActivitiesQuerySchema.parse(request.query);
+      const activeCompany = await resolveActiveCompany(deps.db, request);
+      if (!activeCompany) {
+        return { data: [] };
+      }
+
+      const rows = await deps.db
+        .selectFrom("_sys_record_activities as a")
+        .innerJoin("_sys_apps as app", "app.id", "a.app_id")
+        .innerJoin("_sys_models as m", "m.id", "a.model_id")
+        .select([
+          "a.id",
+          "a.record_id",
+          "a.activity_type_label",
+          "a.summary",
+          "a.due_date",
+          "app.api_name as app_api_name",
+          "app.label as app_label",
+          "m.api_name as model_api_name",
+          "m.label as model_label",
+        ])
+        .where("a.company_id", "=", activeCompany.id)
+        .where("a.assigned_to", "=", request.user.id)
+        .where("a.status", "=", "open")
+        .orderBy("a.due_date", "asc")
+        .orderBy("a.created_at", "desc")
+        .limit(query.limit)
+        .execute();
+
+      return {
+        data: rows.map((row) => ({
+          id: row.id,
+          appApiName: row.app_api_name,
+          appLabel: row.app_label,
+          modelApiName: row.model_api_name,
+          modelLabel: row.model_label,
+          recordId: row.record_id,
+          activityTypeLabel: row.activity_type_label,
+          summary: row.summary,
+          dueDate: String(row.due_date).slice(0, 10),
+        })),
+      };
+    },
+  );
 
   app.get(
     "/me/sessions",

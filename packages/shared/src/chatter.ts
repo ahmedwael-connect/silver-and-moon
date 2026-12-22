@@ -216,3 +216,21 @@ export const UpdateRoleCapabilitiesInputSchema = z.object({
   canUseDevMode: z.boolean(),
 });
 export type UpdateRoleCapabilitiesInput = z.infer<typeof UpdateRoleCapabilitiesInputSchema>;
+
+export const MyOpenActivityDtoSchema = z.object({
+  id: z.string().uuid(),
+  appApiName: z.string(),
+  appLabel: z.string(),
+  modelApiName: z.string(),
+  modelLabel: z.string(),
+  recordId: z.string().uuid(),
+  activityTypeLabel: z.string(),
+  summary: z.string(),
+  dueDate: z.string(),
+});
+export type MyOpenActivityDto = z.infer<typeof MyOpenActivityDtoSchema>;
+
+export const MyOpenActivityListResponseSchema = z.object({
+  data: z.array(MyOpenActivityDtoSchema),
+});
+export type MyOpenActivityListResponse = z.infer<typeof MyOpenActivityListResponseSchema>;

@@ -88,9 +88,9 @@ function getDefaultValueForFieldType(fieldType: FieldType, field?: CatalogField)
     case "boolean":
       return true;
     case "date":
-      return "2026-03-15";
+      return new Date().toISOString().slice(0, 10);
     case "datetime":
-      return "2026-03-15T10:00:00.000Z";
+      return new Date().toISOString();
     case "select": {
       const rawOptions = field?.config.options;
       if (Array.isArray(rawOptions) && rawOptions.length > 0) {
