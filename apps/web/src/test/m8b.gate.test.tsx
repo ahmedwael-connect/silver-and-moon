@@ -121,7 +121,10 @@ describe("M8b Web Unit Gate (V113-V116)", () => {
     expect(sig.requiresLicense).toBe(true);
 
     const payloadJson = getSmappSigningPayload(parsedPkg);
-    expect(payloadJson).not.toContain('"signature"');
+    expect(payloadJson).not.toContain('"signatureBase64"');
+    expect(payloadJson).toContain('"signature"');
+    expect(payloadJson).toContain('"locked": true');
+    expect(payloadJson).toContain('"requiresLicense": true');
 
     // Sealed script validation
     expect(

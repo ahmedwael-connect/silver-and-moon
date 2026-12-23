@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type AuthUser, type DataRecord, validateIsoDatetime } from "@erp/shared";
+import { type AuthUser, type DataRecord, validateIsoDatetime, validateUuid } from "@erp/shared";
 import { CompiledQuery, type Kysely } from "kysely";
 import type { Database, DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
@@ -166,6 +166,48 @@ export async function withRebuildRetry<T>(
       }
       throw mapPgError(retryErr, fresh, operation, logError);
     }
+  }
+}
+
+async function linkFieldAttachments(
+  exec: DbExecutor,
+  rt: ModelRuntime,
+  recordId: string,
+  record: DataRecord,
+  companyId: string | null,
+): Promise<void> {
+  const mediaFields = rt.fields.filter((f) => f.type === "image" || f.type === "file");
+  if (mediaFields.length === 0) return;
+
+  for (const field of mediaFields) {
+    const val = record[field.apiName];
+    let attachmentId: string | null = null;
+    if (typeof val === "string" && validateUuid(val)) {
+      attachmentId = val;
+    } else if (
+      typeof val === "object" &&
+      val !== null &&
+      !Array.isArray(val) &&
+      typeof (val as { id?: unknown }).id === "string" &&
+      validateUuid((val as { id: string }).id)
+    ) {
+      attachmentId = (val as { id: string }).id;
+    }
+    if (!attachmentId) continue;
+
+    let upd = exec
+      .updateTable("_sys_attachments")
+      .set({ record_id: recordId })
+      .where("id", "=", attachmentId)
+      .where("model_id", "=", rt.modelId)
+      .where("field_api_name", "=", field.apiName)
+      .where("record_id", "is", null);
+
+    if (rt.scope === "company") {
+      upd = upd.where("company_id", "=", companyId);
+    }
+
+    await upd.execute();
   }
 }
 
@@ -350,6 +392,7 @@ export class RecordService {
             throw new DataError("INTERNAL_ERROR", "Insert did not return a row");
           }
           const created = serializeRow(row, rt);
+          await linkFieldAttachments(exec, rt, created.id, created, companyId);
           const authorizeModel = relationActor?.authorizeModel;
           await applyRelationMutations({
             trx: exec,
@@ -369,6 +412,7 @@ export class RecordService {
             authorizeRead: authorizeModel
               ? (targetId) => authorizeModel(targetId, "read")
               : undefined,
+            user,
           });
           await insertRecordHistory(exec, {
             appId: rt.appId,
@@ -591,6 +635,7 @@ export class RecordService {
 
           const before = serializeRow(existingRow, rt);
           const after = serializeRow(row, rt);
+          await linkFieldAttachments(exec, rt, id, after, companyId);
           const authorizeModel = relationActor?.authorizeModel;
           await applyRelationMutations({
             trx: exec,
@@ -610,6 +655,7 @@ export class RecordService {
             authorizeRead: authorizeModel
               ? (targetId) => authorizeModel(targetId, "read")
               : undefined,
+            user,
           });
           await insertRecordHistory(exec, {
             appId: rt.appId,
@@ -766,7 +812,7 @@ export class RecordService {
       companyId: rt.scope === "company" ? companyId : null,
       record: archived,
     });
-    return archived;
+    return user ? stripUnreadableRecord(user, rt, archived) : archived;
   }
 
   async archiveRecord(
@@ -777,6 +823,7 @@ export class RecordService {
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
     ifMatch: Date | null = null,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -799,7 +846,7 @@ export class RecordService {
             dataDb: this.dataDb,
             companyId: rt.scope === "company" ? companyId : null,
           },
-          (trx) => this.archiveInTrx(trx, rt, id, userId, companyId, ifMatch),
+          (trx) => this.archiveInTrx(trx, rt, id, userId, companyId, ifMatch, user),
         );
       },
       this.logError,
@@ -814,6 +861,7 @@ export class RecordService {
     preResolvedRuntime?: ModelRuntime,
     companyId: string | null = null,
     ifMatch: Date | null = null,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -837,7 +885,7 @@ export class RecordService {
             dataDb: this.dataDb,
             companyId: rt.scope === "company" ? companyId : null,
           },
-          (trx) => this.restoreInTrx(trx, rt, id, userId, companyId, ifMatch),
+          (trx) => this.restoreInTrx(trx, rt, id, userId, companyId, ifMatch, user),
         );
       },
       this.logError,
@@ -851,6 +899,7 @@ export class RecordService {
     userId: string | null,
     companyId: string | null,
     ifMatch: Date | null,
+    user?: AuthUser,
   ): Promise<DataRecord> {
     if (!rt.softDelete) {
       throw new DataError(
@@ -858,9 +907,25 @@ export class RecordService {
         `Soft delete is not enabled for model "${rt.appApiName}.${rt.modelApiName}"`,
       );
     }
+    let existCondSql = '"id" = $1';
+    const existCondParams: unknown[] = [id];
+    if (user) {
+      const ruleCond = await compileRecordRuleCondition(
+        exec,
+        rt,
+        user,
+        "update",
+        companyId,
+        existCondParams.length,
+      );
+      if (ruleCond) {
+        existCondSql = `${existCondSql} AND (${ruleCond.sql})`;
+        existCondParams.push(...ruleCond.params);
+      }
+    }
     const existScope = applyCompanyScope(rt, companyId, {
-      sql: '"id" = $1',
-      params: [id],
+      sql: existCondSql,
+      params: existCondParams,
     });
     const existRes = await exec.executeQuery<Record<string, unknown>>(
       CompiledQuery.raw(
@@ -920,7 +985,7 @@ export class RecordService {
       companyId: rt.scope === "company" ? companyId : null,
       record: restored,
     });
-    return restored;
+    return user ? stripUnreadableRecord(user, rt, restored) : restored;
   }
 
   async deleteRecord(
@@ -948,12 +1013,22 @@ export class RecordService {
             return;
           }
 
+          const deleteRuleCond = user
+            ? await compileRecordRuleCondition(exec, rt, user, "delete", companyId, 1)
+            : null;
+
           if (rt.workflow) {
             const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
             if (wfField) {
+              let lockCondSql = '"id" = $1';
+              const lockCondParams: unknown[] = [id];
+              if (deleteRuleCond) {
+                lockCondSql = `${lockCondSql} AND (${deleteRuleCond.sql})`;
+                lockCondParams.push(...deleteRuleCond.params);
+              }
               const lockScope = applyCompanyScope(rt, companyId, {
-                sql: '"id" = $1',
-                params: [id],
+                sql: lockCondSql,
+                params: lockCondParams,
               });
               const lockRes = await exec.executeQuery<Record<string, unknown>>(
                 CompiledQuery.raw(
@@ -1010,9 +1085,15 @@ export class RecordService {
           );
           if (result.rows.length === 0) {
             if (ifMatch !== null) {
+              let existCondSql = '"id" = $1';
+              const existCondParams: unknown[] = [id];
+              if (deleteRuleCond) {
+                existCondSql = `${existCondSql} AND (${deleteRuleCond.sql})`;
+                existCondParams.push(...deleteRuleCond.params);
+              }
               const existScope = applyCompanyScope(rt, companyId, {
-                sql: '"id" = $1',
-                params: [id],
+                sql: existCondSql,
+                params: existCondParams,
               });
               const existRes = await exec.executeQuery<{ id: string }>(
                 CompiledQuery.raw(

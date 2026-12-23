@@ -658,6 +658,7 @@ export class ScriptDispatcher {
         undefined,
         runtime,
         params.companyId,
+        params.actor,
       );
 
       let currentBody = await evaluateModelRules({
@@ -795,6 +796,7 @@ export class ScriptDispatcher {
         undefined,
         runtime,
         params.companyId,
+        params.actor,
       );
 
       const beforeHooks = await this.loadHooks(trx, runtime.modelId, "before_delete");

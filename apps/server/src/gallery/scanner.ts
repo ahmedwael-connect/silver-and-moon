@@ -199,6 +199,7 @@ function normalizeFolderManifestToRawPackage(
     },
     models: Array.isArray(obj.models) ? obj.models : [],
     rules: Array.isArray(obj.rules) ? obj.rules : [],
+    ...(Array.isArray(obj.recordRules) ? { recordRules: obj.recordRules } : {}),
     actions: Array.isArray(obj.actions) ? obj.actions : [],
     scripts: [...scriptByName.values()],
     sequences: Array.isArray(obj.sequences) ? obj.sequences : [],
@@ -211,6 +212,7 @@ function normalizeFolderManifestToRawPackage(
     menus: Array.isArray(obj.menus) ? obj.menus : [],
     settingDefinitions: Array.isArray(obj.settingDefinitions) ? obj.settingDefinitions : [],
     activityTypes: Array.isArray(obj.activityTypes) ? obj.activityTypes : [],
+    ...(Array.isArray(obj.savedViews) ? { savedViews: obj.savedViews } : {}),
   };
 }
 

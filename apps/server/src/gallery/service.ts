@@ -496,7 +496,7 @@ export async function uninstallGalleryApp(
   );
 
   // Also check _sys_relations for active cross-app FK references pointing into this app
-  const fkRefRows = await db
+  let fkRefQuery = db
     .selectFrom("_sys_relations as r")
     .innerJoin("_sys_models as tm", "tm.id", "r.target_model_id")
     .innerJoin("_sys_fields as sf", "sf.id", "r.field_id")
@@ -506,9 +506,11 @@ export async function uninstallGalleryApp(
     .where("tm.app_id", "=", target.id)
     .where("sm.app_id", "!=", target.id)
     .where("sm.status", "=", "active")
-    .where("sf.status", "=", "active")
-    .distinct()
-    .execute();
+    .where("sf.status", "=", "active");
+  if (mode === "safe") {
+    fkRefQuery = fkRefQuery.where("sa.installed_state", "=", "installed");
+  }
+  const fkRefRows = await fkRefQuery.distinct().execute();
 
   for (const row of fkRefRows) {
     dependentSet.add(row.source_app_api_name);

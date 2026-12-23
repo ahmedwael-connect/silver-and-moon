@@ -7,6 +7,7 @@ import {
 } from "@erp/shared";
 import { type DbExecutor, parseStoredSettings } from "../metadata/repository.js";
 import { DataError } from "./errors.js";
+import { canReadField } from "./field-acl.js";
 import { PermissionService } from "./permissions.js";
 import type { QueryService } from "./query.js";
 import {
@@ -38,13 +39,16 @@ export function buildTextSearchClause(
   startParamIndex: number,
   tableAlias?: string,
   extraTargets?: readonly ExtraSearchTarget[],
+  user?: AuthUser,
 ): CompiledTextSearch | null {
   const norm = normalizeSearchText(rawQuery);
   if (norm.length === 0) {
     return null;
   }
 
-  const textFields = runtime.fields.filter((f) => f.type === "text");
+  const textFields = runtime.fields.filter(
+    (f) => f.type === "text" && (!user || canReadField(user, f)),
+  );
   const extra = extraTargets ?? [];
   if (textFields.length === 0 && extra.length === 0) {
     return {
@@ -224,7 +228,7 @@ export class GlobalSearchService {
         continue;
       }
 
-      const textFields = runtime.fields.filter((f) => f.type === "text");
+      const textFields = runtime.fields.filter((f) => f.type === "text" && canReadField(user, f));
       if (textFields.length === 0) {
         continue;
       }
@@ -238,6 +242,7 @@ export class GlobalSearchService {
           undefined,
           runtime,
           companyId,
+          user,
         );
       } catch (err) {
         if (
@@ -253,9 +258,13 @@ export class GlobalSearchService {
       }
 
       const settings = parseStoredSettings(model.settings);
-      const displayField = settings.displayFieldId
-        ? runtime.fieldsById.get(settings.displayFieldId)?.apiName
+      const displayFieldRuntime = settings.displayFieldId
+        ? runtime.fieldsById.get(settings.displayFieldId)
         : undefined;
+      const displayField =
+        displayFieldRuntime && canReadField(user, displayFieldRuntime)
+          ? displayFieldRuntime.apiName
+          : undefined;
 
       for (const record of result.data) {
         let displayLabel = record.id;

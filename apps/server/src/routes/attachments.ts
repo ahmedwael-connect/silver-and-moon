@@ -137,7 +137,7 @@ export async function registerAttachmentRoutes(
 
   app.get<{
     Params: { app: string; model: string; attachmentId: string };
-    Querystring: { inline?: string };
+    Querystring: { inline?: string; companyId?: string };
   }>(
     "/data/:app/:model/field-file/:attachmentId",
     { preHandler: authPreHandler },
@@ -146,7 +146,11 @@ export async function registerAttachmentRoutes(
       if (!user) {
         throw new DataError("PERMISSION_DENIED", "Authentication required");
       }
-      const activeCompany = await resolveActiveCompany(db, request);
+      const queryCompanyId =
+        typeof request.query.companyId === "string" && request.query.companyId.trim().length > 0
+          ? request.query.companyId.trim()
+          : undefined;
+      const activeCompany = await resolveActiveCompany(db, request, queryCompanyId);
       const { attachment, stream } = await service.downloadFieldAttachment(
         request.params.app,
         request.params.model,

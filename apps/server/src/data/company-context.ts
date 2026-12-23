@@ -17,13 +17,14 @@ export interface ActiveCompany {
 export async function resolveActiveCompany(
   db: DbClient,
   request: FastifyRequest,
+  companyIdOverride?: string,
 ): Promise<ActiveCompany | null> {
   const user = request.user;
   if (!user) {
     return null;
   }
 
-  const rawHeader = request.headers["x-company-id"];
+  const rawHeader = request.headers["x-company-id"] ?? companyIdOverride;
   if (rawHeader !== undefined) {
     if (typeof rawHeader !== "string" || !UUID_PATTERN.test(rawHeader.trim())) {
       throw new DataError("INVALID_COMPANY_ID", "Invalid X-Company-Id header");

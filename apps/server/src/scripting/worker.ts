@@ -195,10 +195,13 @@ async function runInvocation(
       fn.dispose();
     }
 
-    // 3. Inject abort(code, message, fieldErrors?)
+    // 3. Inject abort(code, message, fieldErrors?) — also tolerates 1-arg abort(message)
     const abortFn = vm.newFunction("abort", (codeH, msgH, fieldErrorsH) => {
-      const code = String(vm.dump(codeH) ?? "SCRIPT_ABORTED");
-      const message = String(vm.dump(msgH) ?? "Script aborted");
+      const firstVal = vm.dump(codeH);
+      const secondVal = msgH ? vm.dump(msgH) : undefined;
+      const hasMessage = secondVal !== undefined && secondVal !== null;
+      const code = hasMessage ? String(firstVal ?? "SCRIPT_ABORTED") : "SCRIPT_ABORTED";
+      const message = hasMessage ? String(secondVal) : String(firstVal ?? "Script aborted");
       const fieldErrors = fieldErrorsH ? (vm.dump(fieldErrorsH) as unknown) : undefined;
       const payload = JSON.stringify({
         code,
@@ -857,12 +860,14 @@ async function runInvocation(
       privSdkBuilderRes.error.dispose();
       throw new Error(`Failed to initialize secrets/http SDK: ${JSON.stringify(errDump)}`);
     }
+    const triggerNameHandle = vm.newString(triggerName);
     const privSdkCallRes = vm.callFunction(privSdkBuilderRes.value, vm.undefined, [
       dbObj,
       allowSecretsAndHttp ? vm.true : vm.false,
       isDryRun ? vm.true : vm.false,
-      vm.newString(triggerName),
+      triggerNameHandle,
     ]);
+    triggerNameHandle.dispose();
     privSdkBuilderRes.value.dispose();
     if (privSdkCallRes.error) {
       const errDump = vm.dump(privSdkCallRes.error);

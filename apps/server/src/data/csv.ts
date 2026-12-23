@@ -4,6 +4,7 @@ import {
   CSV_UTF8_BOM,
   type CsvImportResult,
   type CsvImportRowError,
+  type FilterNode,
   FilterNodeSchema,
   formatCsvRow,
   type ImportColumnMapping,
@@ -24,12 +25,14 @@ import { DataError } from "./errors.js";
 import {
   assertFilterFieldsReadable,
   assertSortFieldsReadable,
+  canReadField,
   canWriteField,
   getUnreadableFieldNames,
 } from "./field-acl.js";
 import { MAX_LIMIT, parseAndCompileFilter, parseFieldsProjection, parseSort } from "./filter.js";
 import { PermissionService } from "./permissions.js";
 import { type ListQueryInput, QueryService } from "./query.js";
+import { compileRecordRuleCondition } from "./record-rules.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
 import { buildXlsxBuffer, parseXlsxBuffer } from "./xlsx.js";
@@ -258,12 +261,29 @@ async function parseTabularBuffer(
   return { format: "csv", headers: headerRow, rows: dataRows };
 }
 
+function filterHasDotPath(node: FilterNode): boolean {
+  if ("field" in node) {
+    return node.field.includes(".");
+  }
+  if ("and" in node) {
+    return node.and.some(filterHasDotPath);
+  }
+  if ("or" in node) {
+    return node.or.some(filterHasDotPath);
+  }
+  if ("not" in node) {
+    return filterHasDotPath(node.not);
+  }
+  return false;
+}
+
 async function findExistingRecordIdByUpsertKey(
   trx: DbExecutor,
   runtime: ModelRuntime,
   companyId: string | null,
   upsertKey: string,
   keyValue: unknown,
+  actor?: AuthUser,
 ): Promise<string | null> {
   if (keyValue === undefined || keyValue === null || keyValue === "") {
     return null;
@@ -280,12 +300,34 @@ async function findExistingRecordIdByUpsertKey(
     if (!field) {
       return null;
     }
+    if (actor && !canReadField(actor, field)) {
+      throw new DataError(
+        "FIELD_ACCESS_DENIED",
+        `You do not have read access to upsert key field "${upsertKey}"`,
+      );
+    }
     condSql = `"${field.physicalColumn}" = $1`;
+  }
+
+  const condParams: unknown[] = [typeof keyValue === "string" ? keyValue.trim() : keyValue];
+  if (actor) {
+    const ruleCond = await compileRecordRuleCondition(
+      trx,
+      runtime,
+      actor,
+      "update",
+      companyId,
+      condParams.length,
+    );
+    if (ruleCond) {
+      condSql = `${condSql} AND (${ruleCond.sql})`;
+      condParams.push(...ruleCond.params);
+    }
   }
 
   const scoped = applyCompanyScope(runtime, companyId, {
     sql: condSql,
-    params: [typeof keyValue === "string" ? keyValue.trim() : keyValue],
+    params: condParams,
   });
   const tableRef = `"${runtime.physicalSchema}"."${runtime.physicalTable}"`;
   const whereClause = scoped.sql.length > 0 ? `WHERE ${scoped.sql}` : "";
@@ -307,23 +349,32 @@ export class CsvService {
     query: ListQueryInput,
     user?: AuthUser,
   ): string[] {
-    if (user && query.filter !== undefined && query.filter !== "") {
+    let hasDotPathFilter = false;
+    if (query.filter !== undefined && query.filter !== "") {
+      let parsedJson: unknown;
       try {
-        const parsedJson = JSON.parse(query.filter) as unknown;
-        const parsedAst = FilterNodeSchema.safeParse(parsedJson);
-        if (parsedAst.success) {
-          assertFilterFieldsReadable(user, runtime, parsedAst.data);
-        }
-      } catch (err) {
-        if (err instanceof DataError) {
-          throw err;
-        }
+        parsedJson = JSON.parse(query.filter) as unknown;
+      } catch {
+        throw new DataError("FILTER_INVALID", "Invalid JSON in filter parameter");
       }
+      const parsedAst = FilterNodeSchema.safeParse(parsedJson);
+      if (!parsedAst.success) {
+        throw new DataError(
+          "FILTER_INVALID",
+          parsedAst.error.issues.map((i) => i.message).join("; "),
+        );
+      }
+      if (user) {
+        assertFilterFieldsReadable(user, runtime, parsedAst.data);
+      }
+      hasDotPathFilter = filterHasDotPath(parsedAst.data);
     }
     if (user) {
       assertSortFieldsReadable(user, runtime, query.sort);
     }
-    parseAndCompileFilter(runtime, query.filter, 0);
+    if (!hasDotPathFilter) {
+      parseAndCompileFilter(runtime, query.filter, 0);
+    }
     parseSort(runtime, query.sort);
     const selectedFields = parseFieldsProjection(runtime, query.fields);
     const unreadable = user ? getUnreadableFieldNames(user, runtime) : new Set<string>();
@@ -362,6 +413,7 @@ export class CsvService {
           runtime.modelApiName,
           {
             filter: query.filter,
+            q: query.q,
             sort: query.sort,
             fields: query.fields,
             archived: query.archived,
@@ -704,6 +756,7 @@ export class CsvService {
                       companyId,
                       upsertKey,
                       upsertKey === "id" ? rowIdValue : body[upsertKey],
+                      actor,
                     )
                   : null;
 

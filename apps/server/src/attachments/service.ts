@@ -8,12 +8,14 @@ import {
   DEFAULT_ATTACHMENT_MAX_BYTES,
   validateUuid,
 } from "@erp/shared";
-import type { Selectable } from "kysely";
+import { CompiledQuery, type Selectable } from "kysely";
 import { DataError } from "../data/errors.js";
 import { canReadField, canWriteField } from "../data/field-acl.js";
 import { PermissionService } from "../data/permissions.js";
+import { compileRecordRuleCondition } from "../data/record-rules.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
-import { RecordService } from "../data/service.js";
+import { applyCompanyScope } from "../data/scope.js";
+import { RecordService, tableRefSql } from "../data/service.js";
 import type { DbClient, SysAttachmentsTable } from "../db/client.js";
 import { AttachmentError } from "./errors.js";
 import { type MalwareScanner, NoopMalwareScanner } from "./scanner.js";
@@ -191,6 +193,33 @@ export class AttachmentService {
       runtime,
       companyId,
     );
+
+    const ruleAction: "read" | "update" | "delete" = Array.isArray(requiredAction)
+      ? requiredAction[0]
+      : requiredAction;
+    const ruleCond = await compileRecordRuleCondition(
+      this.db,
+      runtime,
+      authUser,
+      ruleAction,
+      companyId,
+      1,
+    );
+    if (ruleCond) {
+      const scoped = applyCompanyScope(runtime, companyId, {
+        sql: `"id" = $1 AND (${ruleCond.sql})`,
+        params: [recordId, ...ruleCond.params],
+      });
+      const checkRes = await this.db.executeQuery<{ id: string }>(
+        CompiledQuery.raw(
+          `SELECT "id" FROM ${tableRefSql(runtime)} WHERE ${scoped.sql} LIMIT 1`,
+          scoped.params,
+        ),
+      );
+      if (checkRes.rows.length === 0) {
+        throw new DataError("RECORD_NOT_FOUND", `Record "${recordId}" not found`);
+      }
+    }
 
     return { runtime, record };
   }
@@ -506,10 +535,13 @@ export class AttachmentService {
           `Image field "${fieldApiName}" requires an image/* MIME type (got "${normalizedMime}")`,
         );
       }
+      const serverAllowedImages = new Set<string>(
+        [...DEFAULT_ALLOWED_IMAGE_MIMES].filter((m) => this.allowedMimes.has(m)),
+      );
       const allowedImageSet = new Set<string>(
         configuredMimes && configuredMimes.length > 0
-          ? configuredMimes
-          : DEFAULT_ALLOWED_IMAGE_MIMES,
+          ? configuredMimes.filter((m) => serverAllowedImages.has(m))
+          : serverAllowedImages,
       );
       if (!allowedImageSet.has(normalizedMime)) {
         throw new AttachmentError(
@@ -519,7 +551,9 @@ export class AttachmentService {
       }
     } else {
       const allowedFileSet = new Set<string>(
-        configuredMimes && configuredMimes.length > 0 ? configuredMimes : this.allowedMimes,
+        configuredMimes && configuredMimes.length > 0
+          ? configuredMimes.filter((m) => this.allowedMimes.has(m))
+          : this.allowedMimes,
       );
       if (!allowedFileSet.has(normalizedMime)) {
         throw new AttachmentError(
@@ -617,24 +651,52 @@ export class AttachmentService {
       .selectFrom("_sys_attachments")
       .selectAll()
       .where("id", "=", attachmentId)
-      .where("model_id", "=", runtime.modelId);
+      .where("model_id", "=", runtime.modelId)
+      .where("field_api_name", "is not", null);
 
     if (runtime.scope === "company") {
       query = query.where("company_id", "=", companyId);
     }
 
     const row = await query.executeTakeFirst();
-    if (!row) {
+    if (!row || !row.field_api_name) {
       throw new AttachmentError("ATTACHMENT_NOT_FOUND", `Attachment "${attachmentId}" not found`);
     }
 
-    if (row.field_api_name) {
-      const field = runtime.fields.find((f) => f.apiName === row.field_api_name);
-      if (field && !canReadField(authUser, field)) {
-        throw new DataError(
-          "PERMISSION_DENIED",
-          `You do not have read permission for field "${row.field_api_name}"`,
+    const field = runtime.fields.find((f) => f.apiName === row.field_api_name);
+    if (field && !canReadField(authUser, field)) {
+      throw new DataError(
+        "PERMISSION_DENIED",
+        `You do not have read permission for field "${row.field_api_name}"`,
+      );
+    }
+
+    if (row.record_id) {
+      const ruleCond = await compileRecordRuleCondition(
+        this.db,
+        runtime,
+        authUser,
+        "read",
+        companyId,
+        1,
+      );
+      if (ruleCond) {
+        const scoped = applyCompanyScope(runtime, companyId, {
+          sql: `"id" = $1 AND (${ruleCond.sql})`,
+          params: [row.record_id, ...ruleCond.params],
+        });
+        const checkRes = await this.db.executeQuery<{ id: string }>(
+          CompiledQuery.raw(
+            `SELECT "id" FROM ${tableRefSql(runtime)} WHERE ${scoped.sql} LIMIT 1`,
+            scoped.params,
+          ),
         );
+        if (checkRes.rows.length === 0) {
+          throw new AttachmentError(
+            "ATTACHMENT_NOT_FOUND",
+            `Attachment "${attachmentId}" not found`,
+          );
+        }
       }
     }
 

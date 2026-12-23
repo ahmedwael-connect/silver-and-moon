@@ -1320,11 +1320,11 @@ export async function applyAppPackage(
       const existingDash = await trx
         .selectFrom("_sys_dashboards")
         .select(["id", "app_id", "revision"])
+        .where("app_id", "=", appId)
         .where("name", "=", d.name)
         .executeTakeFirst();
 
       if (existingDash) {
-        if (existingDash.app_id !== appId) continue;
         await trx
           .updateTable("_sys_dashboards")
           .set({
@@ -1391,12 +1391,25 @@ export async function applyAppPackage(
         visitMenu(mn);
       }
 
-      // Preserve customer-added (package_managed = false) menus on upgrade
-      await trx
-        .deleteFrom("_sys_app_menus")
-        .where("app_id", "=", appId)
-        .where("package_managed", "=", true)
-        .execute();
+      // Preserve customer-added (package_managed = false) menus on upgrade.
+      // For locked packages, replace package-managed rows cleanly.
+      // For unlocked packages, upsert/deduplicate existing rows so upgrades never duplicate menus.
+      if (markManaged) {
+        await trx
+          .deleteFrom("_sys_app_menus")
+          .where("app_id", "=", appId)
+          .where("package_managed", "=", true)
+          .execute();
+      }
+
+      const existingMenus = !markManaged
+        ? await trx
+            .selectFrom("_sys_app_menus")
+            .select(["id", "parent_id", "kind", "label", "model_id", "dashboard_id", "target_url"])
+            .where("app_id", "=", appId)
+            .execute()
+        : [];
+      const consumedExistingIds = new Set<string>();
 
       const dashNames = [
         ...new Set(
@@ -1410,6 +1423,7 @@ export async function applyAppPackage(
         const dashRows = await trx
           .selectFrom("_sys_dashboards")
           .select(["id", "name"])
+          .where("app_id", "=", appId)
           .where("name", "in", dashNames)
           .execute();
         for (const d of dashRows) {
@@ -1419,28 +1433,62 @@ export async function applyAppPackage(
 
       const keyToDbId = new Map<string, string>();
       for (const mn of orderedMenus) {
-        const dbId = generateId();
-        keyToDbId.set(mn.key, dbId);
         const parentId = mn.parentKey ? (keyToDbId.get(mn.parentKey) ?? null) : null;
         const modelId = mn.modelApiName ? (modelApiToId.get(mn.modelApiName) ?? null) : null;
         const dashboardId = mn.dashboardName ? (dashNameToId.get(mn.dashboardName) ?? null) : null;
-        await trx
-          .insertInto("_sys_app_menus")
-          .values({
-            id: dbId,
-            app_id: appId,
-            parent_id: parentId,
-            kind: mn.kind,
-            label: mn.label,
-            label_ar: mn.labelAr ?? null,
-            icon: mn.icon ?? null,
-            model_id: modelId,
-            dashboard_id: dashboardId,
-            target_url: mn.targetUrl ?? null,
-            sequence: mn.sequence,
-            package_managed: markManaged,
-          })
-          .execute();
+
+        const match = !markManaged
+          ? existingMenus.find(
+              (em) =>
+                !consumedExistingIds.has(em.id) &&
+                em.kind === mn.kind &&
+                em.parent_id === parentId &&
+                ((mn.kind === "model" && em.model_id === modelId) ||
+                  (mn.kind === "dashboard" && em.dashboard_id === dashboardId) ||
+                  (mn.kind === "link" && em.target_url === (mn.targetUrl ?? null)) ||
+                  (mn.kind === "folder" && em.label === mn.label)),
+            )
+          : undefined;
+
+        if (match) {
+          consumedExistingIds.add(match.id);
+          keyToDbId.set(mn.key, match.id);
+          await trx
+            .updateTable("_sys_app_menus")
+            .set({
+              parent_id: parentId,
+              kind: mn.kind,
+              label: mn.label,
+              label_ar: mn.labelAr ?? null,
+              icon: mn.icon ?? null,
+              model_id: modelId,
+              dashboard_id: dashboardId,
+              target_url: mn.targetUrl ?? null,
+              sequence: mn.sequence,
+            })
+            .where("id", "=", match.id)
+            .execute();
+        } else {
+          const dbId = generateId();
+          keyToDbId.set(mn.key, dbId);
+          await trx
+            .insertInto("_sys_app_menus")
+            .values({
+              id: dbId,
+              app_id: appId,
+              parent_id: parentId,
+              kind: mn.kind,
+              label: mn.label,
+              label_ar: mn.labelAr ?? null,
+              icon: mn.icon ?? null,
+              model_id: modelId,
+              dashboard_id: dashboardId,
+              target_url: mn.targetUrl ?? null,
+              sequence: mn.sequence,
+              package_managed: markManaged,
+            })
+            .execute();
+        }
       }
     }
 

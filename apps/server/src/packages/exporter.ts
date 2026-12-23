@@ -4,6 +4,8 @@ import {
   type ExportPackageInput,
   ExportPackageInputSchema,
   type ExportPackageResponse,
+  type FilterNode,
+  FilterNodeSchema,
   type OnDeleteAction,
   PrintDirectionSchema,
   PrintOrientationSchema,
@@ -53,7 +55,11 @@ function sanitizeFieldConfig(
         k === "onDelete" ||
         k === "inverseFieldId" ||
         k === "columns" ||
-        k === "sumColumns")
+        k === "sumColumns" ||
+        k === "domain" ||
+        k === "allowLinkExisting" ||
+        k === "allowCreateNew" ||
+        k === "allowReassign")
     ) {
       continue;
     }
@@ -188,6 +194,10 @@ export async function exportAppPackage(
       inverseFieldApiName?: string;
       columns?: string[];
       sumColumns?: string[];
+      domain?: FilterNode | null;
+      allowLinkExisting?: boolean;
+      allowCreateNew?: boolean;
+      allowReassign?: boolean;
     }
   >();
   const dependencyMap = new Map<string, Set<string>>();
@@ -203,6 +213,16 @@ export async function exportAppPackage(
     const sumCols = Array.isArray(fCfg.sumColumns)
       ? fCfg.sumColumns.filter((c): c is string => typeof c === "string")
       : undefined;
+    const parsedDomain =
+      fCfg.domain !== undefined && fCfg.domain !== null
+        ? FilterNodeSchema.safeParse(fCfg.domain)
+        : null;
+    const domain = parsedDomain?.success ? parsedDomain.data : undefined;
+    const allowLinkExisting =
+      typeof fCfg.allowLinkExisting === "boolean" ? fCfg.allowLinkExisting : undefined;
+    const allowCreateNew =
+      typeof fCfg.allowCreateNew === "boolean" ? fCfg.allowCreateNew : undefined;
+    const allowReassign = typeof fCfg.allowReassign === "boolean" ? fCfg.allowReassign : undefined;
     relationByFieldId.set(rel.field_id, {
       targetAppApiName: rel.target_app_api_name,
       targetModelApiName: rel.target_model_api_name,
@@ -211,6 +231,10 @@ export async function exportAppPackage(
       ...(invApiName ? { inverseFieldApiName: invApiName } : {}),
       ...(cols && cols.length > 0 ? { columns: cols } : {}),
       ...(sumCols && sumCols.length > 0 ? { sumColumns: sumCols } : {}),
+      ...(domain !== undefined ? { domain } : {}),
+      ...(allowLinkExisting !== undefined ? { allowLinkExisting } : {}),
+      ...(allowCreateNew !== undefined ? { allowCreateNew } : {}),
+      ...(allowReassign !== undefined ? { allowReassign } : {}),
     });
     if (rel.target_app_api_name !== app.api_name) {
       let set = dependencyMap.get(rel.target_app_api_name);

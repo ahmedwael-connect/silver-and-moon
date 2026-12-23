@@ -58,7 +58,15 @@ export interface SignSmappOptions {
 }
 
 export function signSmappPackage(pkg: SmappPackage, options: SignSmappOptions): SmappPackage {
-  const payload = getSmappSigningPayload(pkg);
+  const sigMeta = {
+    algorithm: "ed25519" as const,
+    keyId: options.keyId,
+    publisher: options.publisher,
+    signedAt: options.signedAt ?? new Date().toISOString(),
+    locked: options.locked ?? false,
+    requiresLicense: options.requiresLicense ?? false,
+  };
+  const payload = getSmappSigningPayload({ ...pkg, signature: sigMeta });
   const signatureBase64 = crypto
     .sign(null, Buffer.from(payload, "utf8"), options.privateKeyPem)
     .toString("base64");
@@ -66,12 +74,7 @@ export function signSmappPackage(pkg: SmappPackage, options: SignSmappOptions): 
   return {
     ...pkg,
     signature: {
-      algorithm: "ed25519",
-      keyId: options.keyId,
-      publisher: options.publisher,
-      signedAt: options.signedAt ?? new Date().toISOString(),
-      locked: options.locked ?? false,
-      requiresLicense: options.requiresLicense ?? false,
+      ...sigMeta,
       signatureBase64,
     },
   };

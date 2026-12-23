@@ -138,6 +138,9 @@ export async function ensureAppUserGrants<DB>(db: Kysely<DB>): Promise<void> {
           GRANT EXECUTE ON FUNCTION "public"."sm_hook_get_record_activity"(uuid, text, uuid, uuid) TO "sm_app_user";
           GRANT EXECUTE ON FUNCTION "public"."sm_hook_complete_record_activity"(uuid, text, timestamptz, text) TO "sm_app_user";
         END IF;
+        IF to_regprocedure('public.sm_hook_list_record_rules(text)') IS NOT NULL THEN
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_list_record_rules"(text) TO "sm_app_user";
+        END IF;
       END
       $$;
     `.execute(db);

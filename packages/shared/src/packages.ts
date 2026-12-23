@@ -456,16 +456,31 @@ export const SmappPackageSchema = z.object({
 export type SmappPackage = z.infer<typeof SmappPackageSchema>;
 
 /**
- * Returns the canonical JSON payload signed by Ed25519 (the package omitting `signature`).
+ * Returns the canonical JSON payload signed by Ed25519 (the package including
+ * `signature` metadata such as `algorithm`, `keyId`, `publisher`, `signedAt`,
+ * `locked`, and `requiresLicense`, omitting only `signatureBase64`).
  */
 export function getSmappSigningPayload(
   pkg: Omit<SmappPackage, "signature"> & { signature?: unknown },
 ): string {
   const rest: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(pkg)) {
-    if (k !== "signature" && v !== undefined) {
-      rest[k] = v;
+    if (v === undefined) continue;
+    if (k === "signature") {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        const sigMeta: Record<string, unknown> = {};
+        for (const [sk, sv] of Object.entries(v as Record<string, unknown>)) {
+          if (sk !== "signatureBase64" && sv !== undefined) {
+            sigMeta[sk] = sv;
+          }
+        }
+        if (Object.keys(sigMeta).length > 0) {
+          rest[k] = sigMeta;
+        }
+      }
+      continue;
     }
+    rest[k] = v;
   }
   return canonicalizeSmappJson(rest);
 }

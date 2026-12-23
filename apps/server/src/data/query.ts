@@ -197,6 +197,7 @@ export class QueryService {
                   baseCondition?.params.length ?? 0,
                   baseAlias,
                   extraSearchTargets,
+                  user,
                 )
               : null;
 
@@ -364,6 +365,7 @@ export class QueryService {
             companyId,
             authorizeRead: authorizeExpandTarget,
             selectedFields,
+            user,
           }),
       );
     }
@@ -486,6 +488,7 @@ export class QueryService {
             companyId,
             authorizeRead: authorizeExpandTarget,
             selectedFields,
+            user,
           }),
       );
     }

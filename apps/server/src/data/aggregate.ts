@@ -22,7 +22,12 @@ import { compileFilterAst } from "./filter.js";
 import { PermissionService } from "./permissions.js";
 import { compileRecordRuleCondition } from "./record-rules.js";
 import { RelationJoinBuilder } from "./relation-joins.js";
-import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "./runtime.js";
+import {
+  isPhysicalField,
+  type ModelRuntime,
+  type ModelRuntimeCache,
+  type RuntimeField,
+} from "./runtime.js";
 import { applyCompanyScope } from "./scope.js";
 import { selectColumnsSql, serializeRow, tableRefSql } from "./service.js";
 
@@ -194,6 +199,12 @@ export class AggregateService {
           `Unknown groupBy field "${g.field}" on model "${rt.modelApiName}".`,
         );
       }
+      if (!isPhysicalField(field)) {
+        throw new DataError(
+          "INVALID_QUERY",
+          `Virtual relation field "${g.field}" (${field.type}) cannot be used in groupBy.`,
+        );
+      }
       assertFieldReadable(user, field, "groupBy");
 
       const col = colOf(field.physicalColumn);
@@ -228,6 +239,12 @@ export class AggregateService {
               `Unknown metric field "${m.field}" on model "${rt.modelApiName}".`,
             );
           }
+          if (!isPhysicalField(field)) {
+            throw new DataError(
+              "INVALID_QUERY",
+              `Virtual relation field "${m.field}" (${field.type}) cannot be used in aggregate metric.`,
+            );
+          }
           assertFieldReadable(user, field, "metric");
           const col = colOf(field.physicalColumn);
           selectParts.push(`COUNT(${col})::int AS "${m.alias}"`);
@@ -245,6 +262,12 @@ export class AggregateService {
         throw new DataError(
           "INVALID_QUERY",
           `Unknown metric field "${m.field}" on model "${rt.modelApiName}".`,
+        );
+      }
+      if (!isPhysicalField(field)) {
+        throw new DataError(
+          "INVALID_QUERY",
+          `Virtual relation field "${m.field}" (${field.type}) cannot be used in aggregate metric.`,
         );
       }
       assertFieldReadable(user, field, "metric");
@@ -436,6 +459,12 @@ export class AggregateService {
         `Unknown pivot row field "${input.row.field}" on model "${rt.modelApiName}".`,
       );
     }
+    if (!isPhysicalField(rowField)) {
+      throw new DataError(
+        "INVALID_QUERY",
+        `Virtual relation field "${input.row.field}" (${rowField.type}) cannot be used as pivot row.`,
+      );
+    }
     assertFieldReadable(user, rowField, "row");
 
     let colField: RuntimeField | undefined;
@@ -445,6 +474,12 @@ export class AggregateService {
         throw new DataError(
           "INVALID_QUERY",
           `Unknown pivot column field "${input.col.field}" on model "${rt.modelApiName}".`,
+        );
+      }
+      if (!isPhysicalField(colField)) {
+        throw new DataError(
+          "INVALID_QUERY",
+          `Virtual relation field "${input.col.field}" (${colField.type}) cannot be used as pivot column.`,
         );
       }
       assertFieldReadable(user, colField, "column");
@@ -457,6 +492,12 @@ export class AggregateService {
       throw new DataError(
         "INVALID_QUERY",
         `Unknown pivot measure field "${input.measure.field}" on model "${rt.modelApiName}".`,
+      );
+    }
+    if (measureField && !isPhysicalField(measureField)) {
+      throw new DataError(
+        "INVALID_QUERY",
+        `Virtual relation field "${input.measure.field}" (${measureField.type}) cannot be used as pivot measure.`,
       );
     }
     if (measureField) {

@@ -267,6 +267,7 @@ export async function registerDataRoutes(
           companyId,
           authorizeModel: (targetModelId, action) =>
             permissions.assertPermission(authUser, targetModelId, action),
+          user: authUser,
         }),
       );
     },
@@ -696,7 +697,7 @@ export async function registerDataRoutes(
     { preHandler: authPreHandler },
     async (request) => {
       const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
-      const { runtime, userId, companyId } = await resolveAndAuthorize(
+      const { runtime, userId, authUser, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
         request.params.model,
@@ -711,6 +712,7 @@ export async function registerDataRoutes(
         runtime,
         companyId,
         ifMatch,
+        authUser,
       );
       return { data: archived };
     },
@@ -721,7 +723,7 @@ export async function registerDataRoutes(
     { preHandler: authPreHandler },
     async (request) => {
       const ifMatch = parseIfMatchHeader(request.headers["if-match"]);
-      const { runtime, userId, companyId } = await resolveAndAuthorize(
+      const { runtime, userId, authUser, companyId } = await resolveAndAuthorize(
         request,
         request.params.app,
         request.params.model,
@@ -736,6 +738,7 @@ export async function registerDataRoutes(
         runtime,
         companyId,
         ifMatch,
+        authUser,
       );
       return { data: restored };
     },
@@ -892,13 +895,16 @@ export async function registerDataRoutes(
         "read",
       );
 
-      // Verify parent record exists and is visible under company scope.
-      await records.getRecord(
+      // Verify parent record exists and is visible under company scope & M32 record rules.
+      await queries.getRecord(
         request.params.app,
         request.params.model,
         request.params.id,
+        undefined,
+        undefined,
         runtime,
         companyId,
+        authUser,
       );
 
       const statButtons = await resolveStatButtonsForModel(db, {
@@ -909,29 +915,43 @@ export async function registerDataRoutes(
 
       const stats: RecordStatItem[] = [];
       for (const btn of statButtons) {
-        const listRes = await queries.listRecords(
-          btn.app,
-          btn.model,
-          {
-            filter: JSON.stringify({ field: btn.filterField, op: "eq", value: request.params.id }),
-            limit: 1,
-            offset: 0,
-            withTotal: true,
-          },
-          (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
-          undefined,
-          companyId,
-          authUser,
-        );
-        stats.push({
-          key: btn.key,
-          app: btn.app,
-          model: btn.model,
-          filterField: btn.filterField,
-          label: btn.label,
-          ...(btn.icon ? { icon: btn.icon } : {}),
-          count: listRes.page.total ?? 0,
-        });
+        try {
+          const listRes = await queries.listRecords(
+            btn.app,
+            btn.model,
+            {
+              filter: JSON.stringify({
+                field: btn.filterField,
+                op: "eq",
+                value: request.params.id,
+              }),
+              limit: 1,
+              offset: 0,
+              withTotal: true,
+            },
+            (targetModelId) => permissions.assertPermission(authUser, targetModelId, "read"),
+            undefined,
+            companyId,
+            authUser,
+          );
+          stats.push({
+            key: btn.key,
+            app: btn.app,
+            model: btn.model,
+            filterField: btn.filterField,
+            label: btn.label,
+            ...(btn.icon ? { icon: btn.icon } : {}),
+            count: listRes.page.total ?? 0,
+          });
+        } catch (err) {
+          if (
+            err instanceof DataError &&
+            (err.code === "FIELD_ACCESS_DENIED" || err.code === "NO_COMPANY_ACCESS")
+          ) {
+            continue;
+          }
+          throw err;
+        }
       }
 
       return reply.status(200).send({ stats });

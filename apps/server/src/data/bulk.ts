@@ -211,11 +211,27 @@ export class BulkService {
                 break;
               }
               case "archive": {
-                await this.records.archiveInTrx(trx, runtime, recordId, actor.id, companyId, null);
+                await this.records.archiveInTrx(
+                  trx,
+                  runtime,
+                  recordId,
+                  actor.id,
+                  companyId,
+                  null,
+                  actor,
+                );
                 break;
               }
               case "restore": {
-                await this.records.restoreInTrx(trx, runtime, recordId, actor.id, companyId, null);
+                await this.records.restoreInTrx(
+                  trx,
+                  runtime,
+                  recordId,
+                  actor.id,
+                  companyId,
+                  null,
+                  actor,
+                );
                 break;
               }
               case "delete": {
@@ -227,6 +243,7 @@ export class BulkService {
                     actor.id,
                     companyId,
                     null,
+                    actor,
                   );
                 } else {
                   await this.dispatcher.deleteRecordWithHooks({

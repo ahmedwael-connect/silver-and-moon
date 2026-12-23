@@ -561,7 +561,13 @@ export function createSdkHostHandlers(
       const app = asNonEmptyString(args.app, "app");
       const model = asNonEmptyString(args.model, "model");
       const runtime = await resolveAndAuthorize(app, model, "read");
-      return aggregateService.aggregateInExecutor(trx, runtime, companyId, args.options ?? {});
+      return aggregateService.aggregateInExecutor(
+        trx,
+        runtime,
+        companyId,
+        args.options ?? {},
+        actor,
+      );
     },
 
     "db.bulkUpdate": async (rawArgs: unknown): Promise<DataRecord[]> => {
@@ -967,6 +973,7 @@ export function createSdkHostHandlers(
 
     "secrets.get": async (rawArgs): Promise<string | null> => {
       assertPrivilegedIntegrationAllowed("secrets.get");
+      recordDbCall();
       if (!appId || !secretsService) {
         throw new ScriptError(
           "INVALID_INPUT",
@@ -984,6 +991,7 @@ export function createSdkHostHandlers(
     },
 
     "settings.get": async (rawArgs): Promise<unknown> => {
+      recordDbCall();
       if (!appId) {
         throw new ScriptError("INVALID_INPUT", "settings.get requires an app context", 400);
       }

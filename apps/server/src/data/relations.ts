@@ -1,4 +1,5 @@
 import {
+  type AuthUser,
   type DataRecord,
   type FilterNode,
   FilterNodeSchema,
@@ -10,7 +11,9 @@ import { CompiledQuery } from "kysely";
 import type { DbExecutor } from "../metadata/repository.js";
 import { physicalJunctionTableName } from "../metadata/ids.js";
 import { DataError } from "./errors.js";
+import { assertFilterFieldsReadable, canReadField, stripUnreadableRecord } from "./field-acl.js";
 import { compileFilterAst } from "./filter.js";
+import { compileRecordRuleCondition } from "./record-rules.js";
 import {
   isPhysicalField,
   type ModelRuntime,
@@ -119,22 +122,29 @@ export async function assertIdsSatisfyDomain(params: {
 
 function getDisplayFieldColumn(
   runtime: ModelRuntime,
+  user?: AuthUser,
 ): { apiName: string; physicalColumn: string } | null {
   if (runtime.displayFieldId) {
     const df = runtime.fieldsById.get(runtime.displayFieldId);
-    if (df && isPhysicalField(df)) {
+    if (df && isPhysicalField(df) && (!user || canReadField(user, df))) {
       return { apiName: df.apiName, physicalColumn: df.physicalColumn };
     }
   }
-  const firstText = runtime.fields.find((f) => f.type === "text" && isPhysicalField(f));
+  const firstText = runtime.fields.find(
+    (f) => f.type === "text" && isPhysicalField(f) && (!user || canReadField(user, f)),
+  );
   if (firstText) {
     return { apiName: firstText.apiName, physicalColumn: firstText.physicalColumn };
   }
   return null;
 }
 
-function extractDisplayLabel(row: Record<string, unknown>, runtime: ModelRuntime): string {
-  const df = getDisplayFieldColumn(runtime);
+function extractDisplayLabel(
+  row: Record<string, unknown>,
+  runtime: ModelRuntime,
+  user?: AuthUser,
+): string {
+  const df = getDisplayFieldColumn(runtime, user);
   if (df) {
     const val = row[df.physicalColumn];
     if (val !== null && val !== undefined && String(val).trim().length > 0) {
@@ -566,13 +576,15 @@ export async function hydrateRecordRelations(params: {
   companyId: string | null;
   authorizeRead?: (targetModelId: string) => Promise<void>;
   selectedFields?: Set<string> | null;
+  user?: AuthUser;
 }): Promise<void> {
-  const { trx, cache, runtime, record, companyId, authorizeRead, selectedFields } = params;
+  const { trx, cache, runtime, record, companyId, authorizeRead, selectedFields, user } = params;
 
   for (const field of runtime.fields) {
     if (isPhysicalField(field)) continue;
     if (selectedFields && !selectedFields.has(field.apiName)) continue;
     if (!field.relation) continue;
+    if (user && !canReadField(user, field)) continue;
 
     const readable = await canReadModel(field.relation.targetModelId, authorizeRead);
     if (!readable) {
@@ -591,6 +603,20 @@ export async function hydrateRecordRelations(params: {
         condParams.push(childRuntime.modelId);
         condSql += ` AND NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${condParams.length} AND _ra."record_id" = "id")`;
       }
+      if (user) {
+        const ruleCond = await compileRecordRuleCondition(
+          trx,
+          childRuntime,
+          user,
+          "read",
+          companyId,
+          condParams.length,
+        );
+        if (ruleCond) {
+          condSql += ` AND (${ruleCond.sql})`;
+          condParams.push(...ruleCond.params);
+        }
+      }
       const scoped = applyCompanyScope(childRuntime, companyId, {
         sql: condSql,
         params: condParams,
@@ -601,7 +627,10 @@ export async function hydrateRecordRelations(params: {
           scoped.params,
         ),
       );
-      const children = res.rows.map((r) => serializeRow(r, childRuntime));
+      const children = res.rows.map((r) => {
+        const serialized = serializeRow(r, childRuntime);
+        return user ? stripUnreadableRecord(user, childRuntime, serialized) : serialized;
+      });
 
       // Expand many_to_one labels on child rows
       if (children.length > 0) {
@@ -612,6 +641,7 @@ export async function hydrateRecordRelations(params: {
           children,
           companyId,
           authorizeRead,
+          user,
         );
       }
 
@@ -627,6 +657,7 @@ export async function hydrateRecordRelations(params: {
         targetRuntime,
         [record.id],
         companyId,
+        user,
       );
       record[field.apiName] = items.get(record.id) ?? [];
     }
@@ -640,9 +671,10 @@ async function attachChildRelationLabels(
   children: DataRecord[],
   companyId: string | null,
   authorizeRead?: (targetModelId: string) => Promise<void>,
+  user?: AuthUser,
 ): Promise<void> {
   const m2oFields = childRuntime.fields.filter(
-    (f) => f.type === "many_to_one" && f.relation !== undefined,
+    (f) => f.type === "many_to_one" && f.relation !== undefined && (!user || canReadField(user, f)),
   );
   if (m2oFields.length === 0) return;
 
@@ -668,11 +700,27 @@ async function attachChildRelationLabels(
     );
     if (ids.length === 0) continue;
 
-    const df = getDisplayFieldColumn(targetRt);
+    const df = getDisplayFieldColumn(targetRt, user);
     const selectExpr = df ? `"id", "${df.physicalColumn}"` : '"id"';
+    let condSql = '"id" = ANY($1::uuid[])';
+    const condParams: unknown[] = [ids];
+    if (user) {
+      const ruleCond = await compileRecordRuleCondition(
+        trx,
+        targetRt,
+        user,
+        "read",
+        companyId,
+        condParams.length,
+      );
+      if (ruleCond) {
+        condSql += ` AND (${ruleCond.sql})`;
+        condParams.push(...ruleCond.params);
+      }
+    }
     const scoped = applyCompanyScope(targetRt, companyId, {
-      sql: '"id" = ANY($1::uuid[])',
-      params: [ids],
+      sql: condSql,
+      params: condParams,
     });
     const res = await trx.executeQuery<Record<string, unknown>>(
       CompiledQuery.raw(
@@ -682,7 +730,7 @@ async function attachChildRelationLabels(
     );
     const labelMap = new Map<string, string>();
     for (const row of res.rows) {
-      labelMap.set(String(row.id), extractDisplayLabel(row, targetRt));
+      labelMap.set(String(row.id), extractDisplayLabel(row, targetRt, user));
     }
 
     for (const child of children) {
@@ -714,13 +762,14 @@ async function fetchManyToManyItemsBatch(
   targetRuntime: ModelRuntime,
   parentIds: string[],
   companyId: string | null,
+  user?: AuthUser,
 ): Promise<Map<string, ManyToManyItem[]>> {
   const out = new Map<string, ManyToManyItem[]>();
   if (parentIds.length === 0) return out;
 
   const junctionRef = `"${parentRuntime.physicalSchema}"."${physicalJunctionTableName(field.id)}"`;
   const targetRef = tableRefSql(targetRuntime);
-  const df = getDisplayFieldColumn(targetRuntime);
+  const df = getDisplayFieldColumn(targetRuntime, user);
   const labelCol = df ? `t."${df.physicalColumn}"` : 't."id"::text';
 
   const whereParts: string[] = ['j."source_id" = ANY($1::uuid[])'];
@@ -738,6 +787,21 @@ async function fetchManyToManyItemsBatch(
     whereParts.push(
       `NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${params.length} AND _ra."record_id" = t."id")`,
     );
+  }
+  if (user) {
+    const ruleCond = await compileRecordRuleCondition(
+      trx,
+      targetRuntime,
+      user,
+      "read",
+      companyId,
+      params.length,
+      "t",
+    );
+    if (ruleCond) {
+      whereParts.push(`(${ruleCond.sql})`);
+      params.push(...ruleCond.params);
+    }
   }
 
   const sqlText = `SELECT j."source_id" AS parent_id, t."id" AS target_id, ${labelCol} AS target_label FROM ${junctionRef} j INNER JOIN ${targetRef} t ON t."id" = j."target_id" WHERE ${whereParts.join(" AND ")} ORDER BY target_label ASC, t."id" ASC`;
@@ -772,8 +836,9 @@ export async function hydrateListRelations(params: {
   companyId: string | null;
   authorizeRead?: (targetModelId: string) => Promise<void>;
   selectedFields?: Set<string> | null;
+  user?: AuthUser;
 }): Promise<void> {
-  const { trx, cache, runtime, records, companyId, authorizeRead, selectedFields } = params;
+  const { trx, cache, runtime, records, companyId, authorizeRead, selectedFields, user } = params;
   if (records.length === 0) return;
 
   const parentIds = records.map((r) => r.id);
@@ -782,6 +847,7 @@ export async function hydrateListRelations(params: {
     if (isPhysicalField(field)) continue;
     if (selectedFields && !selectedFields.has(field.apiName)) continue;
     if (!field.relation) continue;
+    if (user && !canReadField(user, field)) continue;
 
     const readable = await canReadModel(field.relation.targetModelId, authorizeRead);
     if (!readable) {
@@ -799,6 +865,20 @@ export async function hydrateListRelations(params: {
       if (childRuntime.softDelete) {
         condParams.push(childRuntime.modelId);
         condSql += ` AND NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${condParams.length} AND _ra."record_id" = "id")`;
+      }
+      if (user) {
+        const ruleCond = await compileRecordRuleCondition(
+          trx,
+          childRuntime,
+          user,
+          "read",
+          companyId,
+          condParams.length,
+        );
+        if (ruleCond) {
+          condSql += ` AND (${ruleCond.sql})`;
+          condParams.push(...ruleCond.params);
+        }
       }
       const scoped = applyCompanyScope(childRuntime, companyId, {
         sql: condSql,
@@ -828,6 +908,7 @@ export async function hydrateListRelations(params: {
         targetRuntime,
         parentIds,
         companyId,
+        user,
       );
       for (const rec of records) {
         rec[field.apiName] = itemsMap.get(rec.id) ?? [];
@@ -847,8 +928,9 @@ export async function queryRelationOptions(params: {
     modelId: string,
     action: "read" | "create" | "update" | "delete",
   ) => Promise<void>;
+  user?: AuthUser;
 }): Promise<RelationOptionsResponse> {
-  const { db, cache, runtime, fieldApiName, request, companyId, authorizeModel } = params;
+  const { db, cache, runtime, fieldApiName, request, companyId, authorizeModel, user } = params;
   const field = runtime.fields.find((f) => f.apiName === fieldApiName);
   if (
     !field ||
@@ -858,6 +940,13 @@ export async function queryRelationOptions(params: {
     throw new DataError(
       "INVALID_QUERY",
       `Field "${fieldApiName}" is not a relation field on "${runtime.modelApiName}"`,
+    );
+  }
+
+  if (user && !canReadField(user, field)) {
+    throw new DataError(
+      "FIELD_ACCESS_DENIED",
+      `You do not have read access to relation field "${fieldApiName}"`,
     );
   }
 
@@ -879,6 +968,9 @@ export async function queryRelationOptions(params: {
     request.dynamicDomain === undefined || request.dynamicDomain === null
       ? null
       : (request.dynamicDomain as FilterNode);
+  if (user && dynamicDomain) {
+    assertFilterFieldsReadable(user, targetRuntime, dynamicDomain);
+  }
   const effectiveDomain = resolveEffectiveRelationDomain(staticDomain, dynamicDomain);
 
   const condParts: string[] = [];
@@ -898,10 +990,32 @@ export async function queryRelationOptions(params: {
   }
 
   if (request.q && request.q.trim().length > 0) {
-    const textSearch = buildTextSearchClause(targetRuntime, request.q.trim(), condParams.length);
+    const textSearch = buildTextSearchClause(
+      targetRuntime,
+      request.q.trim(),
+      condParams.length,
+      undefined,
+      undefined,
+      user,
+    );
     if (textSearch) {
       condParts.push(`(${textSearch.sql})`);
       condParams.push(...textSearch.params);
+    }
+  }
+
+  if (user) {
+    const ruleCond = await compileRecordRuleCondition(
+      db,
+      targetRuntime,
+      user,
+      "read",
+      companyId,
+      condParams.length,
+    );
+    if (ruleCond) {
+      condParts.push(`(${ruleCond.sql})`);
+      condParams.push(...ruleCond.params);
     }
   }
 
@@ -947,11 +1061,14 @@ export async function queryRelationOptions(params: {
     ),
   );
 
-  const items = dataRes.rows.map((row) => ({
-    id: String(row.id),
-    label: extractDisplayLabel(row, targetRuntime),
-    record: serializeRow(row, targetRuntime),
-  }));
+  const items = dataRes.rows.map((row) => {
+    const serialized = serializeRow(row, targetRuntime);
+    return {
+      id: String(row.id),
+      label: extractDisplayLabel(row, targetRuntime, user),
+      record: user ? stripUnreadableRecord(user, targetRuntime, serialized) : serialized,
+    };
+  });
 
   return {
     items,
