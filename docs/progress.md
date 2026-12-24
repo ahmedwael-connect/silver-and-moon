@@ -2966,3 +2966,25 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/server/test/m45.formulas-ui-conditions.gate.test.ts` (`D242`–`D245`).
   - Added `apps/web/src/test/m45.formulas-ui-conditions.gate.test.tsx` (`V237`–`V240`).
   - Updated `scripts/verify-gate.mjs` (`D` end `245`, `V` end `240` → `1159` total scenarios).
+
+## M46 — Live Interactive App ER Relationship Diagram & Builder Studio Polish (`2026-12-24`)
+
+### Built
+
+- **Pure Graph & Layout Engine (`apps/web/src/features/builder/er-diagram.ts`):**
+  - Zero React dependencies. Types: `ErNode`, `ErEdge`, `ErCardinality` (`"N:1" | "1:N" | "N:M"`), `ErPosition`, `ErLayoutMap`, `ErGraph`.
+  - `buildErGraph(appModels, overviewApps)`: builds primary model nodes (reusing `isFormulaField` and `isSequenceFieldReadonly` from `@erp/shared`), resolves cross-app targets into dashed ghost nodes, deduplicates paired `one_to_many` + inverse `many_to_one` fields into a single `1:N` edge, flags self-relations, and captures `onDelete` / `hasDomainFilter` metadata.
+  - `computeAutoLayout(graph)`: deterministic connectivity-ordered grid for primary nodes with cross-app ghost nodes aligned in an outer column.
+  - `loadErLayout`, `saveErLayout`, `clearErLayout`: resilient `localStorage` helpers under `erp:erLayout:${appId}` with corrupt JSON recovery.
+  - `computeEdgePath`: smooth cubic Bézier SVG path + midpoint pill coordinates (including self-loop arcs).
+- **Interactive ER Diagram Component (`apps/web/src/features/builder/AppErDiagram.tsx`):**
+  - Uses TanStack Query `useQueries` calling existing `fetchModelDetail(m.id)` (zero new server endpoints, zero DB migrations, zero new dependencies).
+  - Toolbar with search/highlight filter, zoom (`50%`–`175%`), **Fit to View**, **Auto-arrange** (resets `localStorage` layout), optional parent-model selector, and **"+ Add Relation"** launching `OneToManyWizardDialog` with live refresh on completion.
+  - Interactive `dir="ltr"` pan/zoom SVG + HTML card canvas with pointer-draggable model card headers (persisted to `erp:erLayout:${app.id}`), compact `fx` / `SEQ` / relation badges, `+N more` overflow indicator, **"Open Studio"** links, clickable cross-app ghost nodes, and clickable edges revealing an accessible **Edge Details bar**.
+- **App Detail Page & i18n (`apps/web/src/routes/builder-models.tsx`, `en.json`, `ar.json`):**
+  - Added segmented **"Models | ER Diagram"** toggle (`data-testid="app-view-grid-btn"` / `data-testid="app-view-diagram-btn"`, default `"grid"`) when `currentApp.models.length > 0`.
+  - Added 100% EN/AR i18n parity keys under `builder.erDiagram`.
+- **Gate Tests & Registry (`1167` Total):**
+  - Added `apps/web/src/test/m46.er-diagram.gate.test.tsx` (`V241`–`V244`).
+  - Added `apps/web/e2e/m46.er-diagram.spec.ts` (`M186`–`M189`).
+  - Updated `scripts/verify-gate.mjs` (`V` end `244`, `M` end `189` → `1167` total scenarios).

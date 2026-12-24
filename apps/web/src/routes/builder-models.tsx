@@ -1,6 +1,6 @@
 import { API_NAME_PATTERN, type AppIconConfig } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Lock, Palette, Pencil, Plus } from "lucide-react";
+import { GitFork, LayoutGrid, Lock, Palette, Pencil, Plus } from "lucide-react";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppIconStudio } from "@/features/builder/AppIconStudio";
 import { AppCompatibilityCard } from "@/features/builder/AppCompatibilityCard";
+import { AppErDiagram } from "@/features/builder/AppErDiagram";
 import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
 import { AppMenuTreeEditor } from "@/features/builder/AppMenuTreeEditor";
 import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
@@ -44,6 +45,7 @@ export function BuilderModelsPage(): ReactElement {
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"grid" | "diagram">("grid");
   const [label, setLabel] = useState("");
   const [apiName, setApiName] = useState("");
   const [editLabel, setEditLabel] = useState("");
@@ -216,32 +218,76 @@ export function BuilderModelsPage(): ReactElement {
           description={t("builder.models.emptyDescription")}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {currentApp.models.map((modelItem) => (
-            <Link
-              key={modelItem.id}
-              to={`/builder/apps/${currentApp.apiName}/models/${modelItem.apiName}`}
-              data-testid={`model-card-${modelItem.apiName}`}
-              className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-muted-foreground">
+              {t("builder.models.heading")}
+            </h2>
+            <div
+              role="group"
+              aria-label={t("builder.erDiagram.viewToggleLabel")}
+              className="inline-flex items-center gap-1 rounded-md border bg-muted/40 p-1"
             >
-              <Card className="h-full transition-colors hover:border-primary/50">
-                <CardHeader>
-                  <CardTitle className="flex items-center justify-between gap-2 text-lg">
-                    <span className="truncate">{modelItem.label}</span>
-                    <Badge variant="secondary">
-                      {modelItem.scope === "company"
-                        ? t("builder.models.scopeCompany")
-                        : t("builder.models.scopeShared")}
-                    </Badge>
-                  </CardTitle>
-                  <CardDescription className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs">{modelItem.apiName}</span>
-                    <span>{t("builder.models.fieldCount", { count: modelItem.fieldCount })}</span>
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            </Link>
-          ))}
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "grid" ? "default" : "ghost"}
+                aria-pressed={viewMode === "grid"}
+                data-testid="app-view-grid-btn"
+                onClick={() => setViewMode("grid")}
+                className="h-7 px-2.5 text-xs"
+              >
+                <LayoutGrid className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("builder.erDiagram.viewModels")}</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "diagram" ? "default" : "ghost"}
+                aria-pressed={viewMode === "diagram"}
+                data-testid="app-view-diagram-btn"
+                onClick={() => setViewMode("diagram")}
+                className="h-7 px-2.5 text-xs"
+              >
+                <GitFork className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("builder.erDiagram.viewDiagram")}</span>
+              </Button>
+            </div>
+          </div>
+
+          {viewMode === "diagram" ? (
+            <AppErDiagram app={currentApp} overviewApps={overviewQuery.data?.apps ?? []} />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {currentApp.models.map((modelItem) => (
+                <Link
+                  key={modelItem.id}
+                  to={`/builder/apps/${currentApp.apiName}/models/${modelItem.apiName}`}
+                  data-testid={`model-card-${modelItem.apiName}`}
+                  className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Card className="h-full transition-colors hover:border-primary/50">
+                    <CardHeader>
+                      <CardTitle className="flex items-center justify-between gap-2 text-lg">
+                        <span className="truncate">{modelItem.label}</span>
+                        <Badge variant="secondary">
+                          {modelItem.scope === "company"
+                            ? t("builder.models.scopeCompany")
+                            : t("builder.models.scopeShared")}
+                        </Badge>
+                      </CardTitle>
+                      <CardDescription className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs">{modelItem.apiName}</span>
+                        <span>
+                          {t("builder.models.fieldCount", { count: modelItem.fieldCount })}
+                        </span>
+                      </CardDescription>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
