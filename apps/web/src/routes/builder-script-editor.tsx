@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Lock, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, Lock, Save, Trash2 } from "lucide-react";
 import {
   lazy,
   type ReactElement,
@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/features/auth/AuthContext";
+import type { MonacoEditorHandle } from "@/features/builder/scripts/MonacoCodeEditor";
 import {
   appendSnippetToSource,
   buildOrmSnippet,
@@ -37,10 +40,12 @@ import {
   parseWatchFieldsInput,
 } from "@/features/builder/scripts/script-editor-helpers";
 import { ScriptLogsPanel } from "@/features/builder/scripts/ScriptLogsPanel";
+import { ScriptRecipePalette } from "@/features/builder/scripts/ScriptRecipePalette";
 import { ScriptTestPanel } from "@/features/builder/scripts/ScriptTestPanel";
 import { ScriptVersionsPanel } from "@/features/builder/scripts/ScriptVersionsPanel";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
+import { fetchModelDetail } from "@/lib/api/meta";
 import { deleteScript, fetchScriptTypes, getScript, updateScript } from "@/lib/api/scripts";
 import { ApiError } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
@@ -63,7 +68,9 @@ export function BuilderScriptEditorPage(): ReactElement {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const overviewQuery = useMetaOverview();
+  const { user } = useAuth();
   const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
+  const editorHandleRef = useRef<MonacoEditorHandle | null>(null);
 
   const scriptQuery = useQuery({
     queryKey: queryKeys.meta.script(scriptId),
@@ -91,6 +98,12 @@ export function BuilderScriptEditorPage(): ReactElement {
     enabled: Boolean(savedScript),
   });
 
+  const modelDetailQuery = useQuery({
+    queryKey: queryKeys.meta.model(savedScript?.modelId ?? ""),
+    queryFn: ({ signal }) => fetchModelDetail(savedScript?.modelId ?? "", signal),
+    enabled: Boolean(savedScript?.modelId),
+  });
+
   const [label, setLabel] = useState("");
   const [sourceTs, setSourceTs] = useState("");
   const [enabled, setEnabled] = useState(true);
@@ -102,6 +115,7 @@ export function BuilderScriptEditorPage(): ReactElement {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [selectedSnippet, setSelectedSnippet] = useState<"" | OrmSnippetKind>("");
+  const [recipesOpen, setRecipesOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<EditorTab>("test");
 
   useEffect(() => {
@@ -245,6 +259,17 @@ export function BuilderScriptEditorPage(): ReactElement {
     ? appInfo?.models.find((m) => m.id === savedScript.modelId)
     : undefined;
   const isLockedScript = Boolean(savedScript.packageManaged) || Boolean(savedScript.sealed);
+  const defaultCompanyId =
+    user?.companies?.find((c) => c.isDefault)?.id ?? user?.companies?.[0]?.id ?? null;
+
+  const insertCodeIntoEditor = (snippet: string, toastLabel: string): void => {
+    if (editorHandleRef.current) {
+      editorHandleRef.current.insertTextAtCursor(snippet);
+    } else {
+      setSourceTs((prev) => appendSnippetToSource(prev, snippet));
+    }
+    toast.info(t("builder.scripts.editor.snippets.insertedToast", { label: toastLabel }));
+  };
 
   return (
     <div className="space-y-6">
@@ -391,6 +416,16 @@ export function BuilderScriptEditorPage(): ReactElement {
           <CardTitle className="text-base">{t("builder.scripts.editor.sourceHeading")}</CardTitle>
           {!isLockedScript && (
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant={recipesOpen ? "default" : "outline"}
+                size="sm"
+                data-testid="toggle-recipes-btn"
+                onClick={() => setRecipesOpen((prev) => !prev)}
+              >
+                <BookOpen className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                {t("builder.scripts.recipes.toggleButton")}
+              </Button>
               <select
                 aria-label={t("builder.scripts.editor.snippets.label")}
                 data-testid="orm-snippet-select"
@@ -418,11 +453,9 @@ export function BuilderScriptEditorPage(): ReactElement {
                     appInfo?.apiName ?? "app",
                     modelInfo?.apiName,
                   );
-                  setSourceTs((prev) => appendSnippetToSource(prev, snippet));
-                  toast.info(
-                    t("builder.scripts.editor.snippets.insertedToast", {
-                      label: t(`builder.scripts.editor.snippets.${selectedSnippet}`),
-                    }),
+                  insertCodeIntoEditor(
+                    snippet,
+                    t(`builder.scripts.editor.snippets.${selectedSnippet}`),
                   );
                   setSelectedSnippet("");
                 }}
@@ -432,7 +465,16 @@ export function BuilderScriptEditorPage(): ReactElement {
             </div>
           )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {recipesOpen && (
+            <ScriptRecipePalette
+              modelDetail={modelDetailQuery.data}
+              appApiName={appInfo?.apiName}
+              modelApiName={modelInfo?.apiName}
+              readOnly={isLockedScript}
+              onInsertRecipe={(code, title) => insertCodeIntoEditor(code, title)}
+            />
+          )}
           <Suspense
             fallback={
               <div className="flex h-[420px] items-center justify-center rounded-md border border-border text-sm text-muted-foreground">
@@ -444,8 +486,12 @@ export function BuilderScriptEditorPage(): ReactElement {
               value={sourceTs}
               onChange={setSourceTs}
               dts={typesQuery.data?.dts}
+              modelDetail={modelDetailQuery.data}
               readOnly={isLockedScript}
               onSaveShortcut={() => void handleSave()}
+              onEditorReady={(handle) => {
+                editorHandleRef.current = handle;
+              }}
             />
           </Suspense>
         </CardContent>
@@ -477,7 +523,14 @@ export function BuilderScriptEditorPage(): ReactElement {
         </CardHeader>
         <CardContent>
           {activeTab === "test" && (
-            <ScriptTestPanel scriptId={savedScript.id} sourceTs={sourceTs} />
+            <ScriptTestPanel
+              scriptId={savedScript.id}
+              sourceTs={sourceTs}
+              modelDetail={modelDetailQuery.data}
+              appApiName={appInfo?.apiName}
+              modelApiName={modelInfo?.apiName}
+              companyId={defaultCompanyId}
+            />
           )}
           {activeTab === "versions" && (
             <ScriptVersionsPanel

@@ -1034,6 +1034,94 @@
         "colStatus": "الحالة",
         "colDuration": "المدة",
         "colOutput": "المخرجات"
+      },
+      "recipes": {
+        "toggleButton": "الوصفات",
+        "searchLabel": "البحث في الوصفات",
+        "searchPlaceholder": "ابحث في وصفات LunarScript v4...",
+        "categoryGroupLabel": "تصنيفات الوصفات",
+        "emptyState": "لا توجد وصفات مطابقة لبحثك.",
+        "insertButton": "إدراج عند المؤشر",
+        "copyButton": "نسخ",
+        "copiedButton": "تم النسخ",
+        "copiedToast": "تم نسخ الوصفة إلى الحافظة.",
+        "copyFailedToast": "تعذر نسخ الوصفة.",
+        "categories": {
+          "all": "الكل",
+          "relations": "العلاقات",
+          "ui": "الواجهة",
+          "math": "العمليات الحسابية",
+          "workflow": "سير العمل",
+          "documents": "المستندات"
+        },
+        "items": {
+          "resolveM2o": {
+            "title": "جلب علاقة متعدد إلى واحد",
+            "description": "تحميل السجل المرتبط عبر rel(field) ونسخ قيمة العرض الخاصة به."
+          },
+          "sumO2mLines": {
+            "title": "جمع بنود واحد إلى متعدد",
+            "description": "تجميع الصفوف التابعة باستخدام lines(field) و calc.sum() و calc.pct()."
+          },
+          "dynamicUiChain": {
+            "title": "سلسلة الواجهة الديناميكية",
+            "description": "تسلسل ui.hide() و ui.readonly() و ui.require() و ui.toast() حسب الحالة."
+          },
+          "chatterNote": {
+            "title": "تسجيل ملاحظة ونشاط",
+            "description": "إضافة ملاحظة تدقيق وجدولة نشاط متابعة على السجل."
+          },
+          "workflowTransition": {
+            "title": "انتقال سير العمل والتنبيه",
+            "description": "نقل السجل عبر workflow.go() وإرسال إشعار للمستخدم الحالي."
+          },
+          "renderPdfAttachment": {
+            "title": "إنشاء مرفق PDF",
+            "description": "توليد ملف PDF من قالب الطباعة الافتراضي وإظهار إشعار."
+          },
+          "exportExcelAttachment": {
+            "title": "تصدير مرفق Excel",
+            "description": "تصدير سجلات النموذج إلى ملف Excel كمرفق."
+          },
+          "ormUpsert": {
+            "title": "إدراج أو تحديث سجل عبر ORM",
+            "description": "إنشاء سجل أو تحديثه باستخدام env.<app>.<model>.upsert()."
+          },
+          "httpWebhookSecret": {
+            "title": "استدعاء Webhook موثق",
+            "description": "قراءة سر عبر secrets.get() وإرسال طلب POST إلى نطاق HTTPS مسموح."
+          },
+          "decimalDiscountCheck": {
+            "title": "حساب الخصم العشري والتحقق",
+            "description": "إجراء حساب خصم عشري دقيق وإلغاء العملية إذا كان الإجمالي سالباً."
+          }
+        }
+      },
+      "debugger": {
+        "autofillButton": "تعبئة تلقائية من المخطط",
+        "loadRecordLabel": "تحميل سجل فعلي",
+        "loadRecordPlaceholder": "تحميل سجل فعلي...",
+        "loadingRecords": "جارٍ تحميل السجلات...",
+        "noRecordsFound": "لا توجد سجلات متاحة",
+        "historyHeading": "سجل تشغيلات الجلسة",
+        "durationShort": "{{ms}} مللي ثانية",
+        "diffHeading": "مقارنة الحقول (قبل ← بعد)",
+        "diffColField": "الحقل",
+        "diffColChange": "التغيير",
+        "diffColBefore": "قبل",
+        "diffColAfter": "بعد",
+        "diffKinds": {
+          "added": "مضاف",
+          "changed": "معدل",
+          "removed": "محذوف"
+        },
+        "logFilterLabel": "تصفية السجلات حسب المستوى",
+        "logLevels": {
+          "all": "الكل",
+          "info": "معلومات",
+          "warn": "تحذير",
+          "error": "خطأ"
+        }
       }
     },
     "integrations": {

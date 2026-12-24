@@ -3014,3 +3014,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/server/test/m47.lunarscript-v4.gate.test.ts` (`T84`–`T89`).
   - Added `apps/web/src/test/m47.lunarscript-v4.gate.test.tsx` (`V245`–`V246`).
   - Updated `scripts/verify-gate.mjs` (`T` end `89`, `V` end `246` → `1175` total scenarios).
+
+## M48 — Live Schema-Aware Monaco IntelliSense, Recipe Snippet Palette & Interactive Dry-Run Debugger (`2026-12-24`)
+
+### Built
+
+- **Pure Recipes, Schema Sample Generator & Diff Helpers (`apps/web/src/features/builder/scripts/lunarscript-recipes.ts`):**
+  - Zero React dependencies.
+  - Added `LUNARSCRIPT_RECIPES` (10 curated LunarScript v4 recipes across `relations`, `ui`, `math`, `workflow`, `documents`).
+  - Added `renderRecipeSource(recipe, modelDetailOrContext?)` substituting live `many_to_one`, `one_to_many`, `decimal`/`number`, `text`, and `select` field names with clean fallbacks.
+  - Added `buildSampleRecordFromModel(modelDetail)` skipping formula fields (reusing `isFormulaField` from `@erp/shared`) and `one_to_many`/`many_to_many`/`image`/`file`.
+  - Added `computeRecordDiff(inputRecord, outputResult)` returning `{ field, kind: "added" | "changed" | "removed", before, after }[]`.
+- **Schema-Aware Monaco IntelliSense & Cursor Insertion (`monaco-setup.ts`, `MonacoCodeEditor.tsx`):**
+  - Added `registerLunarScriptCompletions(modelDetail?)` registering snippet completions for `rel(...)`, `lines(...)`, `ui.*`, `calc.*`, `chatter.*`, `workflow.*`, `pdf.render(...)`, and `excel.export(...)` enriched with live model field names.
+  - Added `onEditorReady` handle with `insertTextAtCursor(text)` on `MonacoCodeEditor.tsx` (with fallback append in `builder-script-editor.tsx`).
+- **Collapsible Recipe Snippet Palette (`ScriptRecipePalette.tsx`):**
+  - Search input, category filter chips (`All`, `Relations`, `UI`, `Math`, `Workflow`, `Documents`), trigger badges, rendered code preview, **Insert at Cursor**, and **Copy** buttons.
+- **Upgraded Interactive Dry-Run Debugger (`ScriptTestPanel.tsx`):**
+  - Added **Auto-fill from Schema** (`script-test-autofill-btn`), optional read-only **Load Real Record** picker (`script-test-load-record-select` via `fetchRecordList`), **Before → After Field Diff Table** (`script-test-diff-table`), **Log Level Filter** (`all`/`info`/`warn`/`error`), and **Session Run History** (last 10 runs with 1-click restore), while preserving M47 `fieldOverrides` and `uiEffects`.
+- **Script Editor Integration & i18n (`builder-script-editor.tsx`, `en.json`, `ar.json`):**
+  - Wired `fetchModelDetail(savedScript.modelId)`, active company ID from `useAuth()`, collapsible **Recipes** toggle, cursor insertion, and 100% EN/AR parity for `builder.scripts.recipes.*` and `builder.scripts.debugger.*`.
+- **Gate Tests & Registry (`1183` Total):**
+  - Added `apps/web/src/test/m48.script-studio.gate.test.tsx` (`V247`–`V250`).
+  - Added `apps/web/e2e/m48.script-studio.spec.ts` (`M190`–`M193`).
+  - Updated `scripts/verify-gate.mjs` (`V` end `250`, `M` end `193` → `1183` total scenarios).

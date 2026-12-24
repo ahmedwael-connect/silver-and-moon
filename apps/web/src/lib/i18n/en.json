@@ -1034,6 +1034,94 @@
         "colStatus": "Status",
         "colDuration": "Duration",
         "colOutput": "Output"
+      },
+      "recipes": {
+        "toggleButton": "Recipes",
+        "searchLabel": "Search recipes",
+        "searchPlaceholder": "Search LunarScript v4 recipes...",
+        "categoryGroupLabel": "Recipe categories",
+        "emptyState": "No recipes match your search.",
+        "insertButton": "Insert at Cursor",
+        "copyButton": "Copy",
+        "copiedButton": "Copied",
+        "copiedToast": "Recipe copied to clipboard.",
+        "copyFailedToast": "Failed to copy recipe.",
+        "categories": {
+          "all": "All",
+          "relations": "Relations",
+          "ui": "UI",
+          "math": "Math",
+          "workflow": "Workflow",
+          "documents": "Documents"
+        },
+        "items": {
+          "resolveM2o": {
+            "title": "Resolve Many-to-One Relation",
+            "description": "Load a linked parent record via rel(field) and copy its display value."
+          },
+          "sumO2mLines": {
+            "title": "Sum One-to-Many Lines",
+            "description": "Aggregate child line rows with lines(field), calc.sum(), and calc.pct()."
+          },
+          "dynamicUiChain": {
+            "title": "Dynamic UI Chain",
+            "description": "Chain ui.hide(), ui.readonly(), ui.require(), and ui.toast() based on status."
+          },
+          "chatterNote": {
+            "title": "Log Chatter Note & Activity",
+            "description": "Post an audit note and schedule a follow-up activity on the record."
+          },
+          "workflowTransition": {
+            "title": "Workflow Transition & Notify",
+            "description": "Advance the record workflow with workflow.go() and alert the active user."
+          },
+          "renderPdfAttachment": {
+            "title": "Render PDF Attachment",
+            "description": "Generate a PDF from the default print template and show a toast."
+          },
+          "exportExcelAttachment": {
+            "title": "Export Excel Attachment",
+            "description": "Export model records into an Excel workbook attachment."
+          },
+          "ormUpsert": {
+            "title": "ORM Upsert Record",
+            "description": "Create or update a record via env.<app>.<model>.upsert()."
+          },
+          "httpWebhookSecret": {
+            "title": "Authenticated Webhook Call",
+            "description": "Read a secret with secrets.get() and POST to an allowlisted HTTPS endpoint."
+          },
+          "decimalDiscountCheck": {
+            "title": "Decimal Discount & Guard",
+            "description": "Compute exact decimal discount math and abort if the total is negative."
+          }
+        }
+      },
+      "debugger": {
+        "autofillButton": "Auto-fill from Schema",
+        "loadRecordLabel": "Load Real Record",
+        "loadRecordPlaceholder": "Load real record...",
+        "loadingRecords": "Loading records...",
+        "noRecordsFound": "No records available",
+        "historyHeading": "Session Run History",
+        "durationShort": "{{ms}}ms",
+        "diffHeading": "Before → After Field Diff",
+        "diffColField": "Field",
+        "diffColChange": "Change",
+        "diffColBefore": "Before",
+        "diffColAfter": "After",
+        "diffKinds": {
+          "added": "Added",
+          "changed": "Changed",
+          "removed": "Removed"
+        },
+        "logFilterLabel": "Filter logs by level",
+        "logLevels": {
+          "all": "All",
+          "info": "info",
+          "warn": "warn",
+          "error": "error"
+        }
       }
     },
     "integrations": {
