@@ -1,5 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { type AuthUser, type DataRecord, validateIsoDatetime, validateUuid } from "@erp/shared";
+import {
+  type AuthUser,
+  type DataRecord,
+  type ErrorDetail,
+  evaluateFilterNodeOnRecord,
+  evaluateModelFormulas,
+  getFieldUiConditions,
+  isFormulaField,
+  validateIsoDatetime,
+  validateUuid,
+} from "@erp/shared";
 import { CompiledQuery, type Kysely } from "kysely";
 import type { Database, DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
@@ -53,6 +63,31 @@ export function parseIfMatchHeader(rawHeader: string | string[] | undefined): Da
     throw new DataError("INVALID_QUERY", "Malformed If-Match timestamp");
   }
   return new Date(check.value);
+}
+
+function collectRequiredWhenErrors(
+  fields: readonly RuntimeField[],
+  record: Record<string, unknown>,
+): ErrorDetail[] {
+  const errors: ErrorDetail[] = [];
+  for (const field of fields) {
+    if (!isPhysicalField(field)) continue;
+    const conditions = getFieldUiConditions(field);
+    if (!conditions?.requiredWhen) continue;
+    const isRequired = evaluateFilterNodeOnRecord(conditions.requiredWhen, record);
+    if (!isRequired) continue;
+    const val = record[field.apiName];
+    const isEmpty =
+      val === null || val === undefined || (typeof val === "string" && val.trim() === "");
+    if (isEmpty) {
+      errors.push({
+        field: field.apiName,
+        code: "REQUIRED",
+        message: `Field "${field.apiName}" is required`,
+      });
+    }
+  }
+  return errors;
 }
 
 export function selectColumnsSql(runtime: ModelRuntime, tableAlias?: string): string {
@@ -346,22 +381,43 @@ export class RecordService {
 
         const runInsert = async (exec: DbExecutor): Promise<DataRecord> => {
           let payload: unknown = bodyWithDefaults;
-          if (sequenceFields.length > 0 && bodyObj) {
-            const seqService = new SequenceService(exec as DbClient);
+          if (bodyObj) {
             const nextObj: Record<string, unknown> = { ...bodyObj };
-            for (const f of sequenceFields) {
-              nextObj[f.apiName] = await seqService.nextValue(exec as Kysely<Database>, {
-                appId: rt.appId,
-                sequenceId: f.config.sequenceId as string,
-                companyId,
-              });
+            if (sequenceFields.length > 0) {
+              const seqService = new SequenceService(exec as DbClient);
+              for (const f of sequenceFields) {
+                nextObj[f.apiName] = await seqService.nextValue(exec as Kysely<Database>, {
+                  appId: rt.appId,
+                  sequenceId: f.config.sequenceId as string,
+                  companyId,
+                });
+              }
             }
-            payload = nextObj;
+            const hasFormulas = rt.fields.some((f) => isFormulaField(f));
+            payload = hasFormulas ? evaluateModelFormulas(rt.fields, nextObj) : nextObj;
           }
 
           const validation = validateCreatePayload(rt, payload);
           if (!validation.ok) {
             throw new DataError("VALIDATION_FAILED", "Validation failed", validation.errors);
+          }
+
+          // Enforce conditional requiredWhen on post-formula record values
+          const postFormulaRecord: Record<string, unknown> = {};
+          for (const field of rt.fields) {
+            if (!isPhysicalField(field)) continue;
+            if (validation.dbValues.has(field)) {
+              postFormulaRecord[field.apiName] = FIELD_RUNTIME_REGISTRY[field.type].fromDb(
+                validation.dbValues.get(field),
+                field,
+              );
+            } else {
+              postFormulaRecord[field.apiName] = null;
+            }
+          }
+          const requiredErrors = collectRequiredWhenErrors(rt.fields, postFormulaRecord);
+          if (requiredErrors.length > 0) {
+            throw new DataError("VALIDATION_FAILED", "Validation failed", requiredErrors);
           }
 
           await this.validateCompanyRelations(validation.dbValues, companyId, exec);
@@ -595,6 +651,50 @@ export class RecordService {
             }
           }
 
+          const effectiveDbValues = new Map(validation.dbValues);
+          const hasFormulas = rt.fields.some((f) => isFormulaField(f));
+          const hasRequiredWhen = rt.fields.some(
+            (f) => getFieldUiConditions(f)?.requiredWhen != null,
+          );
+          if (hasFormulas || hasRequiredWhen) {
+            const mergedRecord: Record<string, unknown> = {};
+            for (const field of rt.fields) {
+              if (!isPhysicalField(field)) continue;
+              if (effectiveDbValues.has(field) && !isFormulaField(field)) {
+                mergedRecord[field.apiName] = FIELD_RUNTIME_REGISTRY[field.type].fromDb(
+                  effectiveDbValues.get(field),
+                  field,
+                );
+              } else {
+                mergedRecord[field.apiName] = FIELD_RUNTIME_REGISTRY[field.type].fromDb(
+                  existingRow[field.physicalColumn],
+                  field,
+                );
+              }
+            }
+            const evaluated = hasFormulas
+              ? evaluateModelFormulas(rt.fields, mergedRecord)
+              : mergedRecord;
+            if (hasFormulas) {
+              for (const field of rt.fields) {
+                if (!isPhysicalField(field) || !isFormulaField(field)) continue;
+                const val = evaluated[field.apiName];
+                effectiveDbValues.set(
+                  field,
+                  val === null || val === undefined
+                    ? null
+                    : FIELD_RUNTIME_REGISTRY[field.type].toDb(val, field),
+                );
+              }
+            }
+            if (hasRequiredWhen) {
+              const requiredErrors = collectRequiredWhenErrors(rt.fields, evaluated);
+              if (requiredErrors.length > 0) {
+                throw new DataError("VALIDATION_FAILED", "Validation failed", requiredErrors);
+              }
+            }
+          }
+
           const params: unknown[] = [userId];
           // Monotonic updated_at guarantees rapid same-millisecond writes never collide
           const sets = [
@@ -602,7 +702,7 @@ export class RecordService {
             '"updated_by" = $1',
           ];
 
-          for (const [field, val] of validation.dbValues.entries()) {
+          for (const [field, val] of effectiveDbValues.entries()) {
             params.push(val);
             sets.push(`"${field.physicalColumn}" = $${params.length}`);
           }

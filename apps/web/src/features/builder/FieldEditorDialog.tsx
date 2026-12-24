@@ -34,7 +34,9 @@ import {
   FieldAppearanceEditor,
   FieldDefaultsEditor,
 } from "@/features/builder/field-config-editors";
+import { FieldLogicEditor } from "@/features/builder/FieldLogicEditor";
 import { slugifyApiName } from "@/features/builder/slugify";
+import type { DomainFieldOption } from "@/features/builder/VisualDomainBuilder";
 import { listSequences } from "@/lib/api/sequences";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -47,6 +49,7 @@ export interface FieldEditorDialogProps {
   originalField?: FieldDto | null;
   modelScope: ModelScope;
   existingApiNames: string[];
+  siblingFields?: readonly DomainFieldOption[];
   overviewApps: OverviewAppDto[];
   appId?: string;
   currentModelId?: string;
@@ -64,6 +67,7 @@ export function FieldEditorDialog({
   originalField = null,
   modelScope,
   existingApiNames,
+  siblingFields,
   overviewApps,
   appId,
   currentModelId,
@@ -396,6 +400,14 @@ export function FieldEditorDialog({
           {!hideDefaultsAndSequences && (
             <FieldAppearanceEditor
               field={draft}
+              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+            />
+          )}
+
+          {!hideDefaultsAndSequences && (
+            <FieldLogicEditor
+              field={draft}
+              siblingFields={siblingFields ?? []}
               onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
             />
           )}

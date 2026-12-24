@@ -3,6 +3,9 @@ import {
   type CatalogModel,
   type DataRecord,
   type DynamicFieldOverride,
+  evaluateFieldUiConditions,
+  evaluateModelFormulas,
+  isFormulaField,
   isSequenceFieldReadonly,
   validateUuid,
 } from "@erp/shared";
@@ -517,6 +520,23 @@ function RecordFormEditor({
     () => evaluateFormUiRules(model.uiRules, watchedValues),
     [model.uiRules, watchedValues],
   );
+
+  // Evaluate no-code formulas live and derive per-field conditional UI states
+  const evaluatedFormRecord = useMemo(() => {
+    const hasFormulas = model.fields.some((f) => isFormulaField(f));
+    if (!hasFormulas) {
+      return watchedValues as Record<string, unknown>;
+    }
+    return evaluateModelFormulas(model.fields, watchedValues as Record<string, unknown>);
+  }, [model.fields, watchedValues]);
+
+  const fieldConditionsByApiName = useMemo(() => {
+    const map = new Map<string, { visible: boolean; readonly: boolean; required: boolean }>();
+    for (const field of model.fields) {
+      map.set(field.apiName, evaluateFieldUiConditions(field, evaluatedFormRecord));
+    }
+    return map;
+  }, [model.fields, evaluatedFormRecord]);
 
   const dirtyInfo = useMemo(() => {
     if (isReadOnly) {
@@ -1400,14 +1420,23 @@ function RecordFormEditor({
             {(() => {
               const renderFieldCell = (field: CatalogField): ReactElement | null => {
                 const override = dynamicOverrides[field.apiName];
-                if (uiRuleState.hiddenFields.has(field.apiName) || override?.hidden === true) {
+                const condState = fieldConditionsByApiName.get(field.apiName);
+                if (
+                  uiRuleState.hiddenFields.has(field.apiName) ||
+                  override?.hidden === true ||
+                  condState?.visible === false
+                ) {
                   return null;
                 }
                 const effectiveField = applyDynamicOverrideToField(field, override);
+                const isFormula = isFormulaField(field);
+                const isFieldRequired = effectiveField.required || condState?.required === true;
                 const isFieldReadOnly =
                   field.readonly === true ||
+                  isFormula ||
                   isSequenceFieldReadonly(field) ||
                   uiRuleState.readonlyFields.has(field.apiName) ||
+                  condState?.readonly === true ||
                   override?.readOnly === true ||
                   isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);
                 const highlightMsg = highlightedFields[field.apiName];
@@ -1445,7 +1474,16 @@ function RecordFormEditor({
                       }
                     >
                       <span>{effectiveField.label}</span>
-                      {effectiveField.required && (
+                      {isFormula && (
+                        <span
+                          data-testid={`formula-badge-${effectiveField.apiName}`}
+                          title={t("builder.fieldLogic.formulaReadonlyTitle")}
+                          className="ms-1 rounded border border-primary/40 bg-primary/5 px-1 font-mono text-[10px] text-primary"
+                        >
+                          {t("builder.fieldLogic.formulaReadonlyBadge")}
+                        </span>
+                      )}
+                      {isFieldRequired && (
                         <>
                           <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
                           <span className="sr-only">{t("form.requiredMarker")}</span>
@@ -1468,7 +1506,13 @@ function RecordFormEditor({
                         <Widget
                           id={inputId}
                           field={effectiveField}
-                          value={rhfField.value ?? ""}
+                          value={
+                            isFormula
+                              ? evaluatedFormRecord[field.apiName] == null
+                                ? ""
+                                : String(evaluatedFormRecord[field.apiName])
+                              : (rhfField.value ?? "")
+                          }
                           onChange={(nextVal) => {
                             rhfField.onChange(nextVal);
                             scheduleFieldChange(field.apiName, nextVal);
@@ -1536,7 +1580,8 @@ function RecordFormEditor({
                     const sectionFields = sec.fields.filter(
                       (f) =>
                         !uiRuleState.hiddenFields.has(f.apiName) &&
-                        dynamicOverrides[f.apiName]?.hidden !== true,
+                        dynamicOverrides[f.apiName]?.hidden !== true &&
+                        fieldConditionsByApiName.get(f.apiName)?.visible !== false,
                     );
                     if (sectionFields.length === 0) {
                       return null;

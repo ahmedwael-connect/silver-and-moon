@@ -3,6 +3,7 @@ import {
   type CatalogModel,
   type DataRecord,
   extractSelectOptions,
+  isFormulaField,
   isSequenceFieldReadonly,
 } from "@erp/shared";
 import { useQueryClient } from "@tanstack/react-query";
@@ -81,7 +82,7 @@ export function isInlineCellEditable(
   if (model.workflow && model.workflow.fieldApiName === field.apiName) {
     return false;
   }
-  if (field.readonly || isSequenceFieldReadonly(field)) {
+  if (field.readonly || isFormulaField(field) || isSequenceFieldReadonly(field)) {
     return false;
   }
   const isAdmin = userRoles.includes("admin");

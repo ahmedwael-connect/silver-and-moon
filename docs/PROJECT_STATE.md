@@ -145,3 +145,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M42` — Frontend, Builder, Views, Widgets & Lunar OS Stabilization (15 Track 2 fixes from `AUDIT-V2.2.md`, zero DB migrations, `1133/1133` gate scenarios, `V225`–`V228`)
 - `M43` — Zero-Friction `one_to_many` Wizard, Visual Domain Builder & Inline Readonly Sequences (zero DB migrations, `1143/1143` gate scenarios, `D239`–`D241`, `V229`–`V232`, `M179`–`M181`)
 - `M44` — Split-Screen Builder Studio UI/UX + Field Presets & Quick-Duplicate (zero DB migrations, zero server changes, `1151/1151` gate scenarios, `V233`–`V236`, `M182`–`M185`)
+- `M45` — No-Code Formula / Computed Fields & Conditional UI Rules (`visibleWhen`, `readonlyWhen`, `requiredWhen`) (zero DB migrations, `1159/1159` gate scenarios, `D242`–`D245`, `V237`–`V240`)

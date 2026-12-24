@@ -1,4 +1,12 @@
-import { formatDisplayTemplate, type FormLayout, isSequenceFieldReadonly } from "@erp/shared";
+import {
+  evaluateFieldUiConditions,
+  evaluateModelFormulas,
+  type FieldLogicDescriptor,
+  formatDisplayTemplate,
+  type FormLayout,
+  isFormulaField,
+  isSequenceFieldReadonly,
+} from "@erp/shared";
 import { FileText, FlaskConical, Image as ImageIcon, Lock, Paperclip, Table2 } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -102,6 +110,23 @@ function formatNumericSample(field: DraftField, value: unknown, fallbackCurrency
   return numStr;
 }
 
+function draftFieldToLogicDescriptor(field: DraftField): FieldLogicDescriptor {
+  return {
+    apiName: field.apiName,
+    type: field.type,
+    required: field.required,
+    config: {
+      ...(field.type === "decimal"
+        ? { precision: field.decimalPrecision, scale: field.decimalScale }
+        : {}),
+      ...(field.formula && field.formula.trim().length > 0
+        ? { formula: field.formula.trim() }
+        : {}),
+      ...(field.uiConditions ? { uiConditions: field.uiConditions } : {}),
+    },
+  };
+}
+
 export function ModelLivePreviewPane({
   modelLabel,
   modelApiName,
@@ -161,13 +186,18 @@ export function ModelLivePreviewPane({
     return tabs[0] ?? null;
   }, [tabs, activeTabId]);
 
+  const logicDescriptors = useMemo(
+    () => fields.map((entry) => draftFieldToLogicDescriptor(entry.field)),
+    [fields],
+  );
+
   const sampleRecord = useMemo(() => {
     const rec: Record<string, unknown> = {};
     for (const entry of fields) {
       rec[entry.field.apiName] = getFieldSampleRecordValue(entry, 0);
     }
-    return rec;
-  }, [fields]);
+    return evaluateModelFormulas(logicDescriptors, rec);
+  }, [fields, logicDescriptors]);
 
   const sandboxRecord = useMemo(() => {
     const rec: Record<string, unknown> = {};
@@ -179,8 +209,14 @@ export function ModelLivePreviewPane({
         rec[apiName] = getFieldSampleRecordValue(entry, 0);
       }
     }
-    return rec;
-  }, [fields, sandboxValues]);
+    return evaluateModelFormulas(logicDescriptors, rec);
+  }, [fields, sandboxValues, logicDescriptors]);
+
+  const evaluateEntryConditions = (
+    entry: LivePreviewField,
+    record: Record<string, unknown>,
+  ): { visible: boolean; readonly: boolean; required: boolean } =>
+    evaluateFieldUiConditions(draftFieldToLogicDescriptor(entry.field), record);
 
   const resolveHeaderTitle = (record: Record<string, unknown>): string => {
     if (displayTemplate && displayTemplate.trim().length > 0) {
@@ -206,15 +242,22 @@ export function ModelLivePreviewPane({
   const renderFieldPreviewControl = (
     entry: LivePreviewField,
     interactive: boolean,
-  ): ReactElement => {
+  ): ReactElement | null => {
     const { field } = entry;
+    const activeRecord = interactive ? sandboxRecord : sampleRecord;
+    const descriptor = draftFieldToLogicDescriptor(field);
+    const uiState = evaluateFieldUiConditions(descriptor, activeRecord);
+    if (!uiState.visible) {
+      return null;
+    }
+    const isFormula = isFormulaField(descriptor);
     const isSeqReadonly = isFieldReadonlySequence(field);
-    const val = interactive
-      ? (sandboxValues[field.apiName] ?? getFieldSampleRecordValue(entry, 0))
-      : getFieldSampleRecordValue(entry, 0);
+    const isFieldLocked = isSeqReadonly || uiState.readonly;
+    const val = activeRecord[field.apiName];
     const stringVal = val === null || val === undefined ? "" : String(val);
 
     const setVal = (next: string | boolean): void => {
+      if (isFieldLocked) return;
       setSandboxValues((prev) => ({ ...prev, [field.apiName]: next }));
     };
 
@@ -226,6 +269,8 @@ export function ModelLivePreviewPane({
         key={entry.id}
         data-testid={`preview-field-${field.apiName}`}
         data-span={fieldSpans[entry.id] === 2 ? "2" : "1"}
+        data-readonly={isFieldLocked ? "true" : "false"}
+        data-required={uiState.required ? "true" : "false"}
         className={`space-y-1.5 rounded-md border border-border/70 bg-background/80 p-2.5 ${
           fieldSpans[entry.id] === 2 ? "sm:col-span-2" : "sm:col-span-1"
         }`}
@@ -233,8 +278,12 @@ export function ModelLivePreviewPane({
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <Label htmlFor={inputId} className="flex items-center gap-1 text-xs font-medium">
             <span>{field.label || field.apiName}</span>
-            {field.required && (
-              <span className="text-destructive" aria-hidden="true">
+            {uiState.required && (
+              <span
+                data-testid={`preview-required-${field.apiName}`}
+                className="text-destructive"
+                aria-hidden="true"
+              >
                 {t("builder.splitStudio.requiredMark")}
               </span>
             )}
@@ -243,6 +292,16 @@ export function ModelLivePreviewPane({
             {entry.isNew && (
               <Badge variant="secondary" className="text-[10px]">
                 {t("builder.editMode.newBadge")}
+              </Badge>
+            )}
+            {isFormula && (
+              <Badge
+                variant="outline"
+                data-testid={`preview-formula-badge-${field.apiName}`}
+                title={t("builder.fieldLogic.formulaReadonlyTitle")}
+                className="border-primary/40 bg-primary/5 font-mono text-[10px] text-primary"
+              >
+                {t("builder.fieldLogic.formulaReadonlyBadge")}
               </Badge>
             )}
             {isSeqReadonly && (
@@ -351,7 +410,7 @@ export function ModelLivePreviewPane({
               id={inputId}
               rows={2}
               value={stringVal}
-              readOnly={isSeqReadonly}
+              readOnly={isFieldLocked}
               onChange={(e) => setVal(e.target.value)}
               className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
             />
@@ -377,12 +436,12 @@ export function ModelLivePreviewPane({
                     : "text"
               }
               value={stringVal}
-              readOnly={isSeqReadonly}
+              readOnly={isFieldLocked}
               onChange={(e) => setVal(e.target.value)}
               className={`h-8 text-xs ${
                 field.type === "decimal" && field.widget === "currency" ? "ps-7" : ""
               } ${field.type === "decimal" && field.widget === "percentage" ? "pe-7" : ""} ${
-                isSeqReadonly ? "bg-muted/40 font-mono text-muted-foreground" : ""
+                isFieldLocked ? "bg-muted/40 font-mono text-muted-foreground" : ""
               }`}
             />
             {field.type === "decimal" && field.widget === "percentage" && (
@@ -441,7 +500,8 @@ export function ModelLivePreviewPane({
         {sections.map((section) => {
           const secFields = section.fieldIds
             .map((id) => fieldsById.get(id))
-            .filter((f): f is LivePreviewField => Boolean(f));
+            .filter((f): f is LivePreviewField => Boolean(f))
+            .filter((entry) => evaluateEntryConditions(entry, record).visible);
           if (secFields.length === 0) return null;
           return (
             <div key={section.id} className="space-y-2 rounded-md border border-border/80 p-3">

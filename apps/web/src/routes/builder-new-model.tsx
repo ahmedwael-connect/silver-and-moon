@@ -653,6 +653,23 @@ export function CreateModelWizardPage(): ReactElement {
         isEditing={editingIndex !== null}
         modelScope={draft.scope}
         existingApiNames={existingApiNamesForEditor}
+        siblingFields={draft.fields
+          .filter((_, idx) => idx !== editingIndex)
+          .map((f) => ({
+            apiName: f.apiName,
+            label: f.label,
+            type: f.type,
+            config: {
+              ...(f.formula ? { formula: f.formula } : {}),
+              ...(f.type === "select"
+                ? {
+                    options: f.selectOptions
+                      .filter((o) => o.value.trim().length > 0)
+                      .map((o) => ({ value: o.value, label: o.label, color: o.color })),
+                  }
+                : {}),
+            },
+          }))}
         overviewApps={overviewApps}
         appId={currentApp.id}
         onSave={handleSaveField}

@@ -20,7 +20,11 @@ import {
   planCreateModel,
 } from "./ddl.js";
 import { MetadataError } from "./errors.js";
-import { validateFieldDefinition, verifyFieldSequences } from "./field-types.js";
+import {
+  assertValidModelFormulas,
+  validateFieldDefinition,
+  verifyFieldSequences,
+} from "./field-types.js";
 import { generateId, physicalJunctionTableName } from "./ids.js";
 import { validateApiName } from "./names.js";
 import {
@@ -235,6 +239,14 @@ export class MetadataService {
         position,
       };
     });
+
+    assertValidModelFormulas(
+      validatedFields.map((f) => ({
+        apiName: f.input.apiName,
+        type: f.validated.type,
+        config: f.validated.config,
+      })),
+    );
 
     return this.db.transaction().execute(async (trx) => {
       await acquireDdlLock(trx);

@@ -1,6 +1,8 @@
 import {
   FieldDisplayStyleSchema,
+  FieldFormulaSchema,
   type FieldType,
+  FieldUiConditionsSchema,
   type FieldWidget,
   FieldWidgetSchema,
   ImageFieldShapeSchema,
@@ -17,6 +19,7 @@ import {
   validateCalendarDate,
   validateDecimalString,
   validateIsoDatetime,
+  validateModelFormulas,
   validateSafeInteger,
   validateSelectOption,
   validateTextValue,
@@ -101,13 +104,30 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
   };
 }
 
-const textConfigSchema = TextFieldConfigSchema.default({});
+const textConfigSchema = TextFieldConfigSchema.extend({
+  formula: FieldFormulaSchema.nullable().optional(),
+  uiConditions: FieldUiConditionsSchema.nullable().optional(),
+})
+  .strict()
+  .default({});
 
 const defaultOnlyConfigSchema = z
   .object({
     defaultValue: z.unknown().optional(),
     widget: FieldWidgetSchema.optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
+    uiConditions: FieldUiConditionsSchema.nullable().optional(),
+  })
+  .strict()
+  .default({});
+
+const formulaCapableDefaultConfigSchema = z
+  .object({
+    defaultValue: z.unknown().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+    formula: FieldFormulaSchema.nullable().optional(),
+    uiConditions: FieldUiConditionsSchema.nullable().optional(),
   })
   .strict()
   .default({});
@@ -124,6 +144,8 @@ const decimalConfigSchema = z
       .regex(/^[A-Z]{3}$/, "currencyCode must be a 3-letter uppercase ISO 4217 code")
       .optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
+    formula: FieldFormulaSchema.nullable().optional(),
+    uiConditions: FieldUiConditionsSchema.nullable().optional(),
   })
   .strict()
   .refine((c) => c.scale <= c.precision, {
@@ -142,6 +164,7 @@ const imageConfigSchema = z
     allowedMimeTypes: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
     widget: FieldWidgetSchema.optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
+    uiConditions: FieldUiConditionsSchema.nullable().optional(),
   })
   .strict()
   .default({});
@@ -157,6 +180,7 @@ const fileConfigSchema = z
     allowedMimeTypes: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
     widget: FieldWidgetSchema.optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
+    uiConditions: FieldUiConditionsSchema.nullable().optional(),
   })
   .strict()
   .default({});
@@ -173,14 +197,21 @@ const selectConfigSchema = z
     defaultValue: z.unknown().optional(),
     widget: FieldWidgetSchema.optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
+    uiConditions: FieldUiConditionsSchema.nullable().optional(),
   })
   .strict();
 
-const manyToOneConfigSchema = ManyToOneFieldConfigSchema;
+const manyToOneConfigSchema = ManyToOneFieldConfigSchema.extend({
+  uiConditions: FieldUiConditionsSchema.nullable().optional(),
+}).strict();
 
-const oneToManyConfigSchema = OneToManyFieldConfigSchema;
+const oneToManyConfigSchema = OneToManyFieldConfigSchema.extend({
+  uiConditions: FieldUiConditionsSchema.nullable().optional(),
+}).strict();
 
-const manyToManyConfigSchema = ManyToManyFieldConfigSchema;
+const manyToManyConfigSchema = ManyToManyFieldConfigSchema.extend({
+  uiConditions: FieldUiConditionsSchema.nullable().optional(),
+}).strict();
 
 export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
   text: defineFieldType({
@@ -206,7 +237,7 @@ export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
 
   number: defineFieldType({
     type: "number",
-    configSchema: defaultOnlyConfigSchema,
+    configSchema: formulaCapableDefaultConfigSchema,
     sqlType: () => "bigint",
     validateFlags: (field, config) => {
       if (config.defaultValue !== undefined && config.defaultValue !== null) {
@@ -235,7 +266,7 @@ export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
 
   boolean: defineFieldType({
     type: "boolean",
-    configSchema: defaultOnlyConfigSchema,
+    configSchema: formulaCapableDefaultConfigSchema,
     sqlType: () => "boolean",
     validateFlags: (field, config) => {
       if (config.defaultValue !== undefined && config.defaultValue !== null) {
@@ -379,6 +410,32 @@ export const FIELD_TYPE_REGISTRY: Record<FieldType, FieldTypeEntry> = {
 
 export function validateFieldDefinition(field: ParsedCreateFieldInput): ValidatedFieldSpec {
   return FIELD_TYPE_REGISTRY[field.type].validateAndPlan(field);
+}
+
+/**
+ * Validates all formula definitions across a model's field list (syntax, unknown field refs,
+ * and dependency cycles). Throws `400 VALIDATION_FAILED` if any formula issue is found.
+ */
+export function assertValidModelFormulas(
+  fields: ReadonlyArray<{
+    apiName: string;
+    type: FieldType;
+    config?: Record<string, unknown>;
+  }>,
+): void {
+  const result = validateModelFormulas(fields);
+  if (!result.valid) {
+    const firstMsg = result.issues[0]?.message ?? "Invalid formula definition";
+    throw new MetadataError(
+      "VALIDATION_FAILED",
+      firstMsg,
+      result.issues.map((issue) => ({
+        field: issue.fieldApiName,
+        code: issue.code,
+        message: issue.message,
+      })),
+    );
+  }
 }
 
 /**

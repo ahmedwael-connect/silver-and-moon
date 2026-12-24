@@ -1376,6 +1376,27 @@ export function BuilderModelDetailPage(): ReactElement {
               !draftModel.removedFieldIds.has(entry.key),
           )
           .map((entry) => entry.field.apiName)}
+        siblingFields={draftModel.fields
+          .filter(
+            (entry) =>
+              entry.key !== fieldDialogState.editingKey &&
+              !draftModel.removedFieldIds.has(entry.key),
+          )
+          .map((entry) => ({
+            apiName: entry.field.apiName,
+            label: entry.field.label,
+            type: entry.field.type,
+            config: {
+              ...(entry.field.formula ? { formula: entry.field.formula } : {}),
+              ...(entry.field.type === "select"
+                ? {
+                    options: entry.field.selectOptions
+                      .filter((o) => o.value.trim().length > 0)
+                      .map((o) => ({ value: o.value, label: o.label, color: o.color })),
+                  }
+                : {}),
+            },
+          }))}
         overviewApps={overviewQuery.data?.apps ?? []}
         appId={model.appId}
         currentModelId={model.id}

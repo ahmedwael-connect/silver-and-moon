@@ -3,6 +3,7 @@ import type { ErrorDetail } from "@erp/shared";
 export type MetadataErrorCode =
   | "INVALID_API_NAME"
   | "RESERVED_FIELD_NAME"
+  | "VALIDATION_FAILED"
   | "INVALID_FIELD_CONFIG"
   | "INVALID_INPUT"
   | "APP_NAME_TAKEN"
@@ -30,6 +31,7 @@ export type MetadataErrorCode =
 export const ERROR_HTTP_STATUS: Record<MetadataErrorCode, number> = {
   INVALID_API_NAME: 400,
   RESERVED_FIELD_NAME: 400,
+  VALIDATION_FAILED: 400,
   INVALID_FIELD_CONFIG: 400,
   INVALID_INPUT: 400,
   RELATION_TARGET_NOT_FOUND: 400,

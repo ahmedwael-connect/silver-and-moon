@@ -2942,3 +2942,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/web/src/test/m44.builder-studio.gate.test.tsx` (`V233`–`V236`).
   - Added `apps/web/e2e/m44.builder-studio.spec.ts` (`M182`–`M185`).
   - Updated `scripts/verify-gate.mjs` (`V` end `236`, `M` end `185` → `1151` total scenarios).
+
+## M45 — No-Code Formula / Computed Fields & Conditional UI Rules (`2026-12-24`)
+
+### Built
+
+- **Shared Engine (`packages/shared/src/field-logic.ts`, `index.ts`):**
+  - Added `FieldFormulaSchema` (max `2000` chars), `FieldUiConditionsSchema` (`visibleWhen`, `readonlyWhen`, `requiredWhen` reusing canonical `FilterNodeSchema`), `FORMULA_FIELD_TYPES`, `supportsFormulaFieldType`, `getFieldFormula`, `isFormulaField`, and `getFieldUiConditions`.
+  - Added `validateModelFormulas(fields)` (reusing `parseExpression` & `extractExpressionFieldRefs` for syntax, unknown field reference, unsupported type, and topological cycle detection).
+  - Added `evaluateModelFormulas(fields, record)` (topological order, exact `Decimal` precision via `evaluateExpression`, coercion/rounding for `number`, `decimal` with `scale`, `text`, `boolean`, graceful `null` handling on partial drafts).
+  - Added `evaluateFilterNodeOnRecord(node, record)` and `evaluateFieldUiConditions(field, record)` (formula fields default to readonly).
+- **Server Validation & Authoritative Enforcement (`apps/server/src/`):**
+  - Extended `metadata/errors.ts` with `VALIDATION_FAILED: 400`.
+  - Extended `metadata/field-types.ts` to allow optional `formula` (on `text`, `number`, `decimal`, `boolean`) and `uiConditions` (on all field types), and exported `assertValidModelFormulas`.
+  - Wired `assertValidModelFormulas` into `metadata/service.ts` (`createModel`) and `metadata/rebuild/spec.ts` (`validateDesiredModelSpec` — covers both plan and apply).
+  - Wired server-authoritative formula recomputation and `uiConditions.requiredWhen` enforcement (`400 VALIDATION_FAILED` with `{ field, code: "REQUIRED" }`) into `data/service.ts` (`createRecord` and `updateRecord` with locked row merge).
+- **Builder & Runtime Web UI (`apps/web/src/`):**
+  - Added `apps/web/src/features/builder/FieldLogicEditor.tsx` with formula textarea, clickable sibling-field pills, quick example chips, live syntax/unknown-ref/cycle feedback, and `Visible when` / `Read-only when` / `Required when` tabs reusing `VisualDomainBuilder`.
+  - Wired `FieldLogicEditor` into `FieldEditorDialog.tsx`, `draft.ts`, `edit-operations.ts`, `builder-model-detail.tsx`, and `builder-new-model.tsx`.
+  - Wired live formula evaluation, readonly `fx` badge, and conditional `visibleWhen`/`readonlyWhen`/`requiredWhen` into `ModelLivePreviewPane.tsx` (Sandbox & Form modes), `routes/record-form.tsx` (including hiding sections whose visible fields are all hidden), and `InlineEditableTable.tsx` (readonly guard for formula fields).
+  - Added 100% EN/AR i18n parity keys under `builder.fieldLogic` in `en.json` and `ar.json`.
+- **Gate Tests & Registry (`1159` Total):**
+  - Added `apps/server/test/m45.formulas-ui-conditions.gate.test.ts` (`D242`–`D245`).
+  - Added `apps/web/src/test/m45.formulas-ui-conditions.gate.test.tsx` (`V237`–`V240`).
+  - Updated `scripts/verify-gate.mjs` (`D` end `245`, `V` end `240` → `1159` total scenarios).

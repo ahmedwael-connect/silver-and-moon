@@ -42,6 +42,7 @@ export * from "./db-manager.js";
 export * from "./decimal.js";
 export * from "./errors.js";
 export * from "./expression.js";
+export * from "./field-logic.js";
 export * from "./gallery.js";
 export * from "./integrations.js";
 export * from "./jobs.js";

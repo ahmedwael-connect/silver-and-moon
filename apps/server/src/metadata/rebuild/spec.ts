@@ -7,7 +7,11 @@ import {
 } from "@erp/shared";
 import { createHash } from "node:crypto";
 import { MetadataError } from "../errors.js";
-import { type ValidatedFieldSpec, validateFieldDefinition } from "../field-types.js";
+import {
+  assertValidModelFormulas,
+  type ValidatedFieldSpec,
+  validateFieldDefinition,
+} from "../field-types.js";
 import { validateApiName } from "../names.js";
 
 /**
@@ -126,6 +130,14 @@ export function validateDesiredModelSpec(
       validated,
     };
   });
+
+  assertValidModelFormulas(
+    fields.map((f) => ({
+      apiName: f.input.apiName,
+      type: f.validated.type,
+      config: f.validated.config,
+    })),
+  );
 
   return {
     kind: "update",

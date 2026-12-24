@@ -5,6 +5,7 @@ import {
   type DesiredModelSpec,
   type FieldDisplayStyle,
   type FieldType,
+  type FieldUiConditions,
   type FieldWidget,
   type FilterNode,
   type ModelScope,
@@ -12,6 +13,7 @@ import {
   type OnDeleteAction,
   RESERVED_FIELD_NAMES,
   type SelectOptionColor,
+  supportsFormulaFieldType,
   validateBooleanValue,
   validateCalendarDate,
   validateDecimalString,
@@ -55,6 +57,8 @@ export interface DraftField {
   sequenceReadonly?: boolean;
   widget?: FieldWidget;
   displayStyle?: FieldDisplayStyle;
+  formula?: string;
+  uiConditions?: FieldUiConditions | null;
   readableRoles?: string[] | null;
   writableRoles?: string[] | null;
 }
@@ -339,6 +343,25 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
 
   if (field.widget) {
     config.widget = field.widget;
+  }
+  if (
+    supportsFormulaFieldType(field.type) &&
+    typeof field.formula === "string" &&
+    field.formula.trim().length > 0
+  ) {
+    config.formula = field.formula.trim();
+  }
+  if (
+    field.uiConditions &&
+    (field.uiConditions.visibleWhen ||
+      field.uiConditions.readonlyWhen ||
+      field.uiConditions.requiredWhen)
+  ) {
+    config.uiConditions = {
+      ...(field.uiConditions.visibleWhen ? { visibleWhen: field.uiConditions.visibleWhen } : {}),
+      ...(field.uiConditions.readonlyWhen ? { readonlyWhen: field.uiConditions.readonlyWhen } : {}),
+      ...(field.uiConditions.requiredWhen ? { requiredWhen: field.uiConditions.requiredWhen } : {}),
+    };
   }
   if (
     field.displayStyle &&

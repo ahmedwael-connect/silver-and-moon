@@ -6,6 +6,7 @@ import {
   type FieldDisplayStyle,
   type FieldDto,
   type FieldType,
+  FieldUiConditionsSchema,
   type FieldWidget,
   FilterNodeSchema,
   type ModelWithFieldsDto,
@@ -107,6 +108,16 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       ? FilterNodeSchema.safeParse(field.config.domain)
       : null;
 
+  const formula =
+    typeof field.config.formula === "string" && field.config.formula.trim().length > 0
+      ? field.config.formula.trim()
+      : undefined;
+
+  const parsedUiConditions =
+    field.config.uiConditions !== undefined && field.config.uiConditions !== null
+      ? FieldUiConditionsSchema.safeParse(field.config.uiConditions)
+      : null;
+
   return {
     clientKey: field.id,
     label: field.label,
@@ -144,6 +155,10 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     ...(sequenceReadonly !== undefined ? { sequenceReadonly } : {}),
     ...(widget !== undefined ? { widget } : {}),
     ...(displayStyle !== undefined ? { displayStyle } : {}),
+    ...(formula !== undefined ? { formula } : {}),
+    ...(parsedUiConditions && parsedUiConditions.success
+      ? { uiConditions: parsedUiConditions.data }
+      : {}),
     ...(field.readableRoles !== undefined ? { readableRoles: field.readableRoles } : {}),
     ...(field.writableRoles !== undefined ? { writableRoles: field.writableRoles } : {}),
   };
