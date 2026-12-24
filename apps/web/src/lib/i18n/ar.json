@@ -1651,6 +1651,62 @@
       "previewSampleRelation": "سجلات مرتبطة",
       "previewSampleImage": "معاينة صورة"
     },
+    "presets": {
+      "insertButton": "إدراج قالب حقول",
+      "duplicateField": "تكرار الحقل",
+      "dialogTitle": "إدراج قالب حقول جاهز",
+      "dialogDescription": "أضف مجموعة حقول جاهزة. يتم ترقيم أسماء API المكررة تلقائيًا (_2، _3).",
+      "fieldCount": "{{count}} حقول",
+      "previewAction": "معاينة",
+      "insertAction": "إدراج",
+      "insertCountAction": "إدراج {{count}} حقول",
+      "previewHeading": "معاينة: {{name}}",
+      "widgetColumn": "الأداة",
+      "dedupedBadge": "مُعاد تسميته",
+      "insertedToast": "تمت إضافة {{count}} حقول من القالب.",
+      "duplicatedToast": "تم تكرار الحقل باسم {{apiName}}.",
+      "items": {
+        "address_block": {
+          "title": "كتلة العنوان",
+          "description": "عنوان بريدي قياسي: الشارع، المدينة، الولاية/المنطقة، الرمز البريدي، والبلد."
+        },
+        "money_tax_total": {
+          "title": "المبلغ + الضريبة + الإجمالي",
+          "description": "المجموع الفرعي بالعملة، نسبة الضريبة، قيمة الضريبة، والإجمالي النهائي."
+        },
+        "status_owner_due": {
+          "title": "الحالة + المسؤول + تاريخ الاستحقاق",
+          "description": "تتبع سير العمل بأزرار حالة ملونة واسم المسؤول وتاريخ الاستحقاق."
+        },
+        "notes_attachment": {
+          "title": "ملاحظات + مرفق",
+          "description": "مربع نص ملاحظات متعدد الأسطر مع حقل مرفق ملف."
+        }
+      }
+    },
+    "splitStudio": {
+      "toolbarLabel": "استوديو البناء ثنائي الشاشة",
+      "showPreview": "إظهار المعاينة",
+      "hidePreview": "إخفاء المعاينة",
+      "resizeHandleAria": "تغيير حجم لوحتي المحرر والمعاينة",
+      "previewPaneAria": "لوحة المعاينة الحية للنموذج",
+      "previewTitle": "معاينة حية",
+      "liveBadge": "مباشر",
+      "previewModeAria": "وضع المعاينة",
+      "modeForm": "نموذج السجل",
+      "modeList": "جدول القائمة",
+      "modeSandbox": "تجربة تفاعلية",
+      "headerBandLabel": "شريط الترويسة",
+      "otherFieldsLabel": "حقول أخرى",
+      "emptyFieldsHint": "أضف حقولًا لمعاينة تخطيط النموذج هنا.",
+      "sandboxLocalHint": "بيئة تجربة محلية تفاعلية — لا يتم حفظ التغييرات على الخادم.",
+      "listSampleHeading": "معاينة سجلات تجريبية",
+      "visibleColsCount": "{{count}} أعمدة",
+      "sequenceReadonlyBadge": "تلقائي / للقراءة فقط",
+      "sampleFile": "document.pdf",
+      "percentSymbol": "%",
+      "requiredMark": "*"
+    },
     "workflowPipeline": {
       "title": "مخطط سير العمل المرئي",
       "stepperPreviewLabel": "معاينة شريط المراحل المباشر",

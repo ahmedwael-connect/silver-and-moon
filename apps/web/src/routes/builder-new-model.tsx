@@ -1,6 +1,15 @@
 import { API_NAME_PATTERN, type ModelScope } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Layers,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker, useNavigate, useParams } from "react-router-dom";
@@ -28,6 +37,8 @@ import {
   draftModelToCreateInput,
 } from "@/features/builder/draft";
 import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
+import { duplicateDraftField } from "@/features/builder/field-presets";
+import { FieldPresetsDialog } from "@/features/builder/FieldPresetsDialog";
 import { slugifyApiName } from "@/features/builder/slugify";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
@@ -59,6 +70,7 @@ export function CreateModelWizardPage(): ReactElement {
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [presetsOpen, setPresetsOpen] = useState(false);
 
   const allowNavigationRef = useRef(false);
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
@@ -226,6 +238,26 @@ export function CreateModelWizardPage(): ReactElement {
     });
   };
 
+  const handleInsertPresetFields = (fields: DraftField[]): void => {
+    setFieldsError(null);
+    setDraft((prev) => ({ ...prev, fields: [...prev.fields, ...fields] }));
+    toast.success(t("builder.presets.insertedToast", { count: fields.length }));
+  };
+
+  const handleDuplicateField = (index: number): void => {
+    const source = draft.fields[index];
+    if (!source) return;
+    setFieldsError(null);
+    const existingNames = draft.fields.map((f) => f.apiName);
+    const duplicated = duplicateDraftField(source, existingNames);
+    setDraft((prev) => {
+      const next = [...prev.fields];
+      next.splice(index + 1, 0, duplicated);
+      return { ...prev, fields: next };
+    });
+    toast.success(t("builder.presets.duplicatedToast", { apiName: duplicated.apiName }));
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -388,18 +420,30 @@ export function CreateModelWizardPage(): ReactElement {
             >
               {t("builder.wizard.stepFields")}
             </h2>
-            <Button
-              type="button"
-              size="sm"
-              data-testid="wizard-add-field-btn"
-              onClick={() => {
-                setEditingIndex(null);
-                setEditorOpen(true);
-              }}
-            >
-              <Plus className="me-1.5 h-4 w-4" aria-hidden="true" />
-              <span>{t("builder.wizard.addField")}</span>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="wizard-insert-preset-btn"
+                onClick={() => setPresetsOpen(true)}
+              >
+                <Layers className="me-1.5 h-4 w-4" aria-hidden="true" />
+                <span>{t("builder.presets.insertButton")}</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                data-testid="wizard-add-field-btn"
+                onClick={() => {
+                  setEditingIndex(null);
+                  setEditorOpen(true);
+                }}
+              >
+                <Plus className="me-1.5 h-4 w-4" aria-hidden="true" />
+                <span>{t("builder.wizard.addField")}</span>
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             {fieldsError && (
@@ -463,6 +507,16 @@ export function CreateModelWizardPage(): ReactElement {
                         onClick={() => moveField(idx, 1)}
                       >
                         <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`${t("builder.presets.duplicateField")} ${field.label}`}
+                        data-testid={`duplicate-field-${idx}`}
+                        onClick={() => handleDuplicateField(idx)}
+                      >
+                        <Copy className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
@@ -584,6 +638,13 @@ export function CreateModelWizardPage(): ReactElement {
           </CardContent>
         </Card>
       )}
+
+      <FieldPresetsDialog
+        open={presetsOpen}
+        onOpenChange={setPresetsOpen}
+        existingApiNames={draft.fields.map((f) => f.apiName)}
+        onInsertFields={handleInsertPresetFields}
+      />
 
       <FieldEditorDialog
         open={editorOpen}

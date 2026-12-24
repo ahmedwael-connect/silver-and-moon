@@ -12,7 +12,9 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Copy,
   ExternalLink,
+  Layers,
   Lock,
   Pencil,
   Plus,
@@ -62,8 +64,12 @@ import {
   fieldDtoToDraftField,
   summarizeOperations,
 } from "@/features/builder/edit-operations";
+import { BuilderSplitStudio } from "@/features/builder/BuilderSplitStudio";
 import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
+import { duplicateDraftField } from "@/features/builder/field-presets";
+import { FieldPresetsDialog } from "@/features/builder/FieldPresetsDialog";
 import { FormLayoutBuilderCard } from "@/features/builder/FormLayoutBuilderCard";
+import { ModelLivePreviewPane } from "@/features/builder/ModelLivePreviewPane";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { OneToManyWizardDialog } from "@/features/builder/OneToManyWizardDialog";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
@@ -172,6 +178,7 @@ export function BuilderModelDetailPage(): ReactElement {
 
   const [settingsCleanupNotices, setSettingsCleanupNotices] = useState<string[]>([]);
   const [o2mWizardOpen, setO2mWizardOpen] = useState(false);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   useEffect(() => {
     setSettingsCleanupNotices([]);
   }, [modelId]);
@@ -492,6 +499,36 @@ export function BuilderModelDetailPage(): ReactElement {
     setOperations((prev) => [...prev, { id: nextOpId(), kind: "remove_field", fieldId: key }]);
   };
 
+  const handleInsertPresetFields = (fields: DraftField[]): void => {
+    setOperations((prev) => [
+      ...prev,
+      ...fields.map((field) => ({
+        id: nextOpId(),
+        kind: "add_field" as const,
+        clientKey: field.clientKey,
+        field,
+      })),
+    ]);
+    toast.success(t("builder.presets.insertedToast", { count: fields.length }));
+  };
+
+  const handleDuplicateField = (source: DraftField): void => {
+    const existingNames = draftModel.fields
+      .filter((entry) => !draftModel.removedFieldIds.has(entry.key))
+      .map((entry) => entry.field.apiName);
+    const duplicated = duplicateDraftField(source, existingNames);
+    setOperations((prev) => [
+      ...prev,
+      {
+        id: nextOpId(),
+        kind: "add_field",
+        clientKey: duplicated.clientKey,
+        field: duplicated,
+      },
+    ]);
+    toast.success(t("builder.presets.duplicatedToast", { apiName: duplicated.apiName }));
+  };
+
   const handleReviewChanges = (): void => {
     setPlanDialogState({
       open: true,
@@ -638,444 +675,511 @@ export function BuilderModelDetailPage(): ReactElement {
         </div>
       )}
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle>{t("builder.modelDetail.structureHeading")}</CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
-            {!editMode ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="edit-structure-btn"
-                onClick={() => {
-                  setEditingBase(model);
-                  setStaleConflictDetected(false);
-                  setRebaseReport(null);
-                  setEditMode(true);
-                }}
-              >
-                <Pencil className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t("builder.editMode.editStructure")}</span>
-              </Button>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  data-testid="edit-add-field-btn"
-                  onClick={() =>
-                    setFieldDialogState({
-                      open: true,
-                      editingKey: null,
-                      isNew: true,
-                      initialField: null,
-                      originalField: null,
-                    })
-                  }
-                >
-                  <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("builder.editMode.addField")}</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-testid="edit-add-o2m-wizard-btn"
-                  onClick={() => setO2mWizardOpen(true)}
-                >
-                  <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t("builder.o2mWizard.addButton")}</span>
-                </Button>
-                {operations.length === 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="done-editing-btn"
-                    onClick={() => setEditMode(false)}
-                  >
-                    <span>{t("builder.editMode.doneEditing")}</span>
-                  </Button>
-                )}
-              </>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {editMode &&
-            (staleConflictDetected ||
-              (editingBase !== null && model.revision !== editingBase.revision)) && (
-              <div
-                role="alert"
-                data-testid="model-conflict-banner"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
-              >
-                <div className="space-y-0.5">
-                  <div className="font-semibold">{t("builder.rebase.conflictTitle")}</div>
-                  <p className="text-xs">
-                    {t("builder.rebase.conflictBody", { revision: model.revision })}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  data-testid="reload-and-reapply-btn"
-                  onClick={() => void handleReloadAndReapply()}
-                >
-                  {t("builder.rebase.reloadAndReapply")}
-                </Button>
-              </div>
-            )}
-
-          {editMode && rebaseReport && (
-            <div
-              role="status"
-              data-testid="rebase-conflicts-list"
-              className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs"
-            >
-              <div className="font-semibold text-destructive">
-                {t("builder.rebase.conflictsHeading")}
-              </div>
-              <ul className="list-disc space-y-1 ps-5">
-                {rebaseReport.conflicts.map((c) => (
-                  <li key={c.operationId}>
-                    {c.kind === "add_name_taken"
-                      ? t("builder.rebase.conflictAddTaken", { field: c.fieldLabel })
-                      : c.kind === "field_removed"
-                        ? t("builder.rebase.conflictFieldRemoved", { field: c.fieldLabel })
-                        : t("builder.rebase.conflictProperty", { field: c.fieldLabel })}
-                  </li>
-                ))}
-                {rebaseReport.droppedReorder && <li>{t("builder.rebase.droppedReorder")}</li>}
-              </ul>
-            </div>
-          )}
-
-          {editMode && (
-            <div
-              data-testid="pending-changes-bar"
-              className="space-y-3 rounded-md border border-border bg-muted/30 p-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium">{t("builder.editMode.pendingChanges")}</span>
-                  {operations.length === 0 ? (
-                    <span className="text-muted-foreground">{t("builder.editMode.noChanges")}</span>
+      <BuilderSplitStudio
+        editor={
+          <>
+            <Card>
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                <CardTitle>{t("builder.modelDetail.structureHeading")}</CardTitle>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!editMode ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-testid="edit-structure-btn"
+                      onClick={() => {
+                        setEditingBase(model);
+                        setStaleConflictDetected(false);
+                        setRebaseReport(null);
+                        setEditMode(true);
+                      }}
+                    >
+                      <Pencil className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t("builder.editMode.editStructure")}</span>
+                    </Button>
                   ) : (
                     <>
-                      {changeSummary.addedCount > 0 && (
-                        <Badge variant="secondary" data-testid="pending-added-count">
-                          {t("builder.editMode.summaryAdded", { count: changeSummary.addedCount })}
-                        </Badge>
-                      )}
-                      {changeSummary.changedCount > 0 && (
-                        <Badge variant="secondary" data-testid="pending-changed-count">
-                          {t("builder.editMode.summaryChanged", {
-                            count: changeSummary.changedCount,
-                          })}
-                        </Badge>
-                      )}
-                      {changeSummary.removedCount > 0 && (
-                        <Badge
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid="edit-add-field-btn"
+                        onClick={() =>
+                          setFieldDialogState({
+                            open: true,
+                            editingKey: null,
+                            isNew: true,
+                            initialField: null,
+                            originalField: null,
+                          })
+                        }
+                      >
+                        <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t("builder.editMode.addField")}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-testid="edit-insert-preset-btn"
+                        onClick={() => setPresetsOpen(true)}
+                      >
+                        <Layers className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t("builder.presets.insertButton")}</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-testid="edit-add-o2m-wizard-btn"
+                        onClick={() => setO2mWizardOpen(true)}
+                      >
+                        <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t("builder.o2mWizard.addButton")}</span>
+                      </Button>
+                      {operations.length === 0 && (
+                        <Button
+                          type="button"
                           variant="outline"
-                          className="border-destructive/50 bg-destructive/10 text-destructive"
-                          data-testid="pending-removed-count"
+                          size="sm"
+                          data-testid="done-editing-btn"
+                          onClick={() => setEditMode(false)}
                         >
-                          {t("builder.editMode.summaryRemoved", {
-                            count: changeSummary.removedCount,
-                          })}
-                        </Badge>
-                      )}
-                      {changeSummary.reordered && (
-                        <Badge variant="outline" data-testid="pending-reordered-badge">
-                          {t("builder.editMode.summaryReordered")}
-                        </Badge>
+                          <span>{t("builder.editMode.doneEditing")}</span>
+                        </Button>
                       )}
                     </>
                   )}
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="discard-all-btn"
-                    onClick={handleDiscardAll}
-                  >
-                    {t("builder.editMode.discardAll")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    data-testid="review-changes-btn"
-                    disabled={operations.length === 0}
-                    onClick={handleReviewChanges}
-                  >
-                    {t("builder.editMode.reviewChanges")}
-                  </Button>
-                </div>
-              </div>
-
-              {changeSummary.items.length > 0 && (
-                <ul data-testid="pending-changes-list" className="space-y-1.5 text-xs">
-                  {changeSummary.items.map((item) => (
-                    <li
-                      key={item.operationId}
-                      data-testid={`pending-item-${item.operationId}`}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-border/60 bg-background px-2.5 py-1.5"
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {editMode &&
+                  (staleConflictDetected ||
+                    (editingBase !== null && model.revision !== editingBase.revision)) && (
+                    <div
+                      role="alert"
+                      data-testid="model-conflict-banner"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
                     >
-                      <span>
-                        <span className="font-medium">{item.label}</span>
-                        {item.changedProps && item.changedProps.length > 0 && (
-                          <span className="ms-2 text-muted-foreground">
-                            {item.changedProps.join(", ")}
-                          </span>
-                        )}
-                      </span>
+                      <div className="space-y-0.5">
+                        <div className="font-semibold">{t("builder.rebase.conflictTitle")}</div>
+                        <p className="text-xs">
+                          {t("builder.rebase.conflictBody", { revision: model.revision })}
+                        </p>
+                      </div>
                       <Button
                         type="button"
-                        variant="ghost"
                         size="sm"
-                        data-testid={`undo-op-${item.operationId}`}
-                        onClick={() => handleUndoOperation(item.operationId)}
+                        data-testid="reload-and-reapply-btn"
+                        onClick={() => void handleReloadAndReapply()}
                       >
-                        <Undo2 className="me-1 h-3 w-3" aria-hidden="true" />
-                        <span>{t("builder.editMode.undo")}</span>
+                        {t("builder.rebase.reloadAndReapply")}
                       </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-start text-sm">
-              <thead>
-                <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                  <th className="py-2 pe-4 font-medium">
-                    {t("builder.modelDetail.columns.label")}
-                  </th>
-                  <th className="py-2 pe-4 font-medium">
-                    {t("builder.modelDetail.columns.apiName")}
-                  </th>
-                  <th className="py-2 pe-4 font-medium">{t("builder.modelDetail.columns.type")}</th>
-                  <th className="py-2 pe-4 font-medium">
-                    {t("builder.modelDetail.columns.required")}
-                  </th>
-                  <th className="py-2 pe-4 font-medium">
-                    {t("builder.modelDetail.columns.unique")}
-                  </th>
-                  <th className="py-2 pe-4 font-medium">
-                    {t("builder.modelDetail.columns.config")}
-                  </th>
-                  <th className="py-2 pe-4 font-medium">
-                    {t("builder.modelDetail.columns.target")}
-                  </th>
-                  {editMode && (
-                    <th className="py-2 font-medium">{t("builder.editMode.actionsColumn")}</th>
+                    </div>
                   )}
-                </tr>
-              </thead>
-              <tbody>
-                {(editMode
-                  ? draftModel.fields
-                  : model.fields.map((f) => ({
-                      key: f.id,
-                      isNew: false,
-                      original: f,
-                      field: fieldDtoToDraftField(f),
-                    }))
-                ).map((entry, idx, arr) => {
-                  const isRemoved = !entry.isNew && draftModel.removedFieldIds.has(entry.key);
-                  const isModified =
-                    !entry.isNew &&
-                    !isRemoved &&
-                    operations.some((op) => op.kind === "edit_field" && op.fieldId === entry.key);
-                  const origField = entry.original;
-                  const configSummary = entry.isNew
-                    ? entry.field.type === "decimal"
-                      ? `${entry.field.decimalPrecision}, ${entry.field.decimalScale}`
-                      : entry.field.type === "select"
-                        ? `${entry.field.selectOptions.length}`
-                        : entry.field.type === "many_to_one"
-                          ? entry.field.onDelete
-                          : "—"
-                    : origField
-                      ? formatFieldConfigSummary(origField)
-                      : "—";
 
-                  return (
-                    <tr
-                      key={entry.key}
-                      data-testid={`structure-field-row-${entry.field.apiName}`}
-                      className={`border-b border-border/60 last:border-b-0 ${
-                        isRemoved ? "bg-destructive/5 opacity-65" : ""
-                      }`}
-                    >
-                      <td className="py-2.5 pe-4 font-medium">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={isRemoved ? "line-through" : ""}>
-                            {entry.field.label}
+                {editMode && rebaseReport && (
+                  <div
+                    role="status"
+                    data-testid="rebase-conflicts-list"
+                    className="space-y-1.5 rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs"
+                  >
+                    <div className="font-semibold text-destructive">
+                      {t("builder.rebase.conflictsHeading")}
+                    </div>
+                    <ul className="list-disc space-y-1 ps-5">
+                      {rebaseReport.conflicts.map((c) => (
+                        <li key={c.operationId}>
+                          {c.kind === "add_name_taken"
+                            ? t("builder.rebase.conflictAddTaken", { field: c.fieldLabel })
+                            : c.kind === "field_removed"
+                              ? t("builder.rebase.conflictFieldRemoved", { field: c.fieldLabel })
+                              : t("builder.rebase.conflictProperty", { field: c.fieldLabel })}
+                        </li>
+                      ))}
+                      {rebaseReport.droppedReorder && <li>{t("builder.rebase.droppedReorder")}</li>}
+                    </ul>
+                  </div>
+                )}
+
+                {editMode && (
+                  <div
+                    data-testid="pending-changes-bar"
+                    className="space-y-3 rounded-md border border-border bg-muted/30 p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="font-medium">{t("builder.editMode.pendingChanges")}</span>
+                        {operations.length === 0 ? (
+                          <span className="text-muted-foreground">
+                            {t("builder.editMode.noChanges")}
                           </span>
-                          {origField?.packageManaged && (
-                            <Badge variant="outline" className="text-xs">
-                              <Lock className="me-1 h-3 w-3" aria-hidden="true" />
-                              {t("builder.packages.vendorManagedBadge")}
-                            </Badge>
-                          )}
-                          {entry.isNew && (
-                            <Badge variant="secondary">{t("builder.editMode.newBadge")}</Badge>
-                          )}
-                          {isModified && (
-                            <Badge variant="outline">{t("builder.editMode.modifiedBadge")}</Badge>
-                          )}
-                          {isRemoved && (
-                            <Badge
-                              variant="outline"
-                              className="border-destructive/50 bg-destructive/10 text-destructive"
-                            >
-                              {t("builder.editMode.willBeArchived")}
-                            </Badge>
-                          )}
-                        </div>
-                        {isRemoved && (
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            {t("builder.editMode.archiveExplain")}
-                          </p>
-                        )}
-                      </td>
-                      <td
-                        className={`py-2.5 pe-4 font-mono text-xs ${isRemoved ? "line-through" : ""}`}
-                      >
-                        {entry.field.apiName}
-                      </td>
-                      <td className="py-2.5 pe-4">
-                        {t(`builder.fieldEditor.types.${entry.field.type}`)}
-                      </td>
-                      <td className="py-2.5 pe-4">
-                        {entry.field.required ? t("common.yes") : t("common.no")}
-                      </td>
-                      <td className="py-2.5 pe-4">
-                        {entry.field.unique ? t("common.yes") : t("common.no")}
-                      </td>
-                      <td className="py-2.5 pe-4 font-mono text-xs">{configSummary}</td>
-                      <td className="py-2.5 pe-4">
-                        {origField?.relation?.targetAppApiName &&
-                        origField?.relation?.targetModelApiName &&
-                        entry.field.type === "many_to_one" ? (
-                          <Link
-                            to={`/builder/apps/${origField.relation.targetAppApiName}/models/${origField.relation.targetModelApiName}`}
-                            className="text-primary underline-offset-4 hover:underline"
-                          >
-                            {origField.relation.targetModelLabel ??
-                              origField.relation.targetModelApiName}
-                          </Link>
                         ) : (
-                          <span className="text-muted-foreground">{t("form.booleanEmpty")}</span>
+                          <>
+                            {changeSummary.addedCount > 0 && (
+                              <Badge variant="secondary" data-testid="pending-added-count">
+                                {t("builder.editMode.summaryAdded", {
+                                  count: changeSummary.addedCount,
+                                })}
+                              </Badge>
+                            )}
+                            {changeSummary.changedCount > 0 && (
+                              <Badge variant="secondary" data-testid="pending-changed-count">
+                                {t("builder.editMode.summaryChanged", {
+                                  count: changeSummary.changedCount,
+                                })}
+                              </Badge>
+                            )}
+                            {changeSummary.removedCount > 0 && (
+                              <Badge
+                                variant="outline"
+                                className="border-destructive/50 bg-destructive/10 text-destructive"
+                                data-testid="pending-removed-count"
+                              >
+                                {t("builder.editMode.summaryRemoved", {
+                                  count: changeSummary.removedCount,
+                                })}
+                              </Badge>
+                            )}
+                            {changeSummary.reordered && (
+                              <Badge variant="outline" data-testid="pending-reordered-badge">
+                                {t("builder.editMode.summaryReordered")}
+                              </Badge>
+                            )}
+                          </>
                         )}
-                      </td>
-                      {editMode && (
-                        <td className="py-2.5">
-                          {isRemoved ? (
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          data-testid="discard-all-btn"
+                          onClick={handleDiscardAll}
+                        >
+                          {t("builder.editMode.discardAll")}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          data-testid="review-changes-btn"
+                          disabled={operations.length === 0}
+                          onClick={handleReviewChanges}
+                        >
+                          {t("builder.editMode.reviewChanges")}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {changeSummary.items.length > 0 && (
+                      <ul data-testid="pending-changes-list" className="space-y-1.5 text-xs">
+                        {changeSummary.items.map((item) => (
+                          <li
+                            key={item.operationId}
+                            data-testid={`pending-item-${item.operationId}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded border border-border/60 bg-background px-2.5 py-1.5"
+                          >
+                            <span>
+                              <span className="font-medium">{item.label}</span>
+                              {item.changedProps && item.changedProps.length > 0 && (
+                                <span className="ms-2 text-muted-foreground">
+                                  {item.changedProps.join(", ")}
+                                </span>
+                              )}
+                            </span>
                             <Button
                               type="button"
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
-                              data-testid={`undo-remove-${entry.field.apiName}`}
-                              onClick={() => handleUndoRemoveByFieldId(entry.key)}
+                              data-testid={`undo-op-${item.operationId}`}
+                              onClick={() => handleUndoOperation(item.operationId)}
                             >
-                              <Undo2 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                              <Undo2 className="me-1 h-3 w-3" aria-hidden="true" />
                               <span>{t("builder.editMode.undo")}</span>
                             </Button>
-                          ) : (
-                            <div className="flex items-center gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                disabled={idx === 0}
-                                aria-label={`${t("builder.wizard.moveUp")} ${entry.field.label}`}
-                                data-testid={`field-move-up-${entry.field.apiName}`}
-                                onClick={() => handleMoveField(idx, -1)}
-                              >
-                                <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                disabled={idx === arr.length - 1}
-                                aria-label={`${t("builder.wizard.moveDown")} ${entry.field.label}`}
-                                data-testid={`field-move-down-${entry.field.apiName}`}
-                                onClick={() => handleMoveField(idx, 1)}
-                              >
-                                <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={Boolean(origField?.packageManaged)}
-                                data-testid={`field-edit-${entry.field.apiName}`}
-                                onClick={() =>
-                                  setFieldDialogState({
-                                    open: true,
-                                    editingKey: entry.key,
-                                    isNew: entry.isNew,
-                                    initialField: entry.field,
-                                    originalField: entry.original,
-                                  })
-                                }
-                              >
-                                {t("builder.wizard.editField")}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={Boolean(origField?.packageManaged)}
-                                className="text-destructive hover:text-destructive"
-                                data-testid={`field-remove-${entry.field.apiName}`}
-                                onClick={() => handleRemoveField(entry.key, entry.isNew)}
-                              >
-                                {t("builder.wizard.removeField")}
-                              </Button>
-                            </div>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
 
-      {model.status === "active" && (
-        <>
-          <ModelSettingsPanel
-            model={model}
-            disabled={hasPendingChanges}
-            cleanupDescriptions={settingsCleanupNotices}
-            onDismissCleanup={() => setSettingsCleanupNotices([])}
-            onReloadModel={async () => {
-              await detailQuery.refetch();
-            }}
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-start text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-xs uppercase text-muted-foreground">
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.label")}
+                        </th>
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.apiName")}
+                        </th>
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.type")}
+                        </th>
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.required")}
+                        </th>
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.unique")}
+                        </th>
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.config")}
+                        </th>
+                        <th className="py-2 pe-4 font-medium">
+                          {t("builder.modelDetail.columns.target")}
+                        </th>
+                        {editMode && (
+                          <th className="py-2 font-medium">
+                            {t("builder.editMode.actionsColumn")}
+                          </th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(editMode
+                        ? draftModel.fields
+                        : model.fields.map((f) => ({
+                            key: f.id,
+                            isNew: false,
+                            original: f,
+                            field: fieldDtoToDraftField(f),
+                          }))
+                      ).map((entry, idx, arr) => {
+                        const isRemoved = !entry.isNew && draftModel.removedFieldIds.has(entry.key);
+                        const isModified =
+                          !entry.isNew &&
+                          !isRemoved &&
+                          operations.some(
+                            (op) => op.kind === "edit_field" && op.fieldId === entry.key,
+                          );
+                        const origField = entry.original;
+                        const configSummary = entry.isNew
+                          ? entry.field.type === "decimal"
+                            ? `${entry.field.decimalPrecision}, ${entry.field.decimalScale}`
+                            : entry.field.type === "select"
+                              ? `${entry.field.selectOptions.length}`
+                              : entry.field.type === "many_to_one"
+                                ? entry.field.onDelete
+                                : "—"
+                          : origField
+                            ? formatFieldConfigSummary(origField)
+                            : "—";
+
+                        return (
+                          <tr
+                            key={entry.key}
+                            data-testid={`structure-field-row-${entry.field.apiName}`}
+                            className={`border-b border-border/60 last:border-b-0 ${
+                              isRemoved ? "bg-destructive/5 opacity-65" : ""
+                            }`}
+                          >
+                            <td className="py-2.5 pe-4 font-medium">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={isRemoved ? "line-through" : ""}>
+                                  {entry.field.label}
+                                </span>
+                                {origField?.packageManaged && (
+                                  <Badge variant="outline" className="text-xs">
+                                    <Lock className="me-1 h-3 w-3" aria-hidden="true" />
+                                    {t("builder.packages.vendorManagedBadge")}
+                                  </Badge>
+                                )}
+                                {entry.isNew && (
+                                  <Badge variant="secondary">
+                                    {t("builder.editMode.newBadge")}
+                                  </Badge>
+                                )}
+                                {isModified && (
+                                  <Badge variant="outline">
+                                    {t("builder.editMode.modifiedBadge")}
+                                  </Badge>
+                                )}
+                                {isRemoved && (
+                                  <Badge
+                                    variant="outline"
+                                    className="border-destructive/50 bg-destructive/10 text-destructive"
+                                  >
+                                    {t("builder.editMode.willBeArchived")}
+                                  </Badge>
+                                )}
+                              </div>
+                              {isRemoved && (
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                  {t("builder.editMode.archiveExplain")}
+                                </p>
+                              )}
+                            </td>
+                            <td
+                              className={`py-2.5 pe-4 font-mono text-xs ${isRemoved ? "line-through" : ""}`}
+                            >
+                              {entry.field.apiName}
+                            </td>
+                            <td className="py-2.5 pe-4">
+                              {t(`builder.fieldEditor.types.${entry.field.type}`)}
+                            </td>
+                            <td className="py-2.5 pe-4">
+                              {entry.field.required ? t("common.yes") : t("common.no")}
+                            </td>
+                            <td className="py-2.5 pe-4">
+                              {entry.field.unique ? t("common.yes") : t("common.no")}
+                            </td>
+                            <td className="py-2.5 pe-4 font-mono text-xs">{configSummary}</td>
+                            <td className="py-2.5 pe-4">
+                              {origField?.relation?.targetAppApiName &&
+                              origField?.relation?.targetModelApiName &&
+                              entry.field.type === "many_to_one" ? (
+                                <Link
+                                  to={`/builder/apps/${origField.relation.targetAppApiName}/models/${origField.relation.targetModelApiName}`}
+                                  className="text-primary underline-offset-4 hover:underline"
+                                >
+                                  {origField.relation.targetModelLabel ??
+                                    origField.relation.targetModelApiName}
+                                </Link>
+                              ) : (
+                                <span className="text-muted-foreground">
+                                  {t("form.booleanEmpty")}
+                                </span>
+                              )}
+                            </td>
+                            {editMode && (
+                              <td className="py-2.5">
+                                {isRemoved ? (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    data-testid={`undo-remove-${entry.field.apiName}`}
+                                    onClick={() => handleUndoRemoveByFieldId(entry.key)}
+                                  >
+                                    <Undo2 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>{t("builder.editMode.undo")}</span>
+                                  </Button>
+                                ) : (
+                                  <div className="flex items-center gap-1">
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      disabled={idx === 0}
+                                      aria-label={`${t("builder.wizard.moveUp")} ${entry.field.label}`}
+                                      data-testid={`field-move-up-${entry.field.apiName}`}
+                                      onClick={() => handleMoveField(idx, -1)}
+                                    >
+                                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      disabled={idx === arr.length - 1}
+                                      aria-label={`${t("builder.wizard.moveDown")} ${entry.field.label}`}
+                                      data-testid={`field-move-down-${entry.field.apiName}`}
+                                      onClick={() => handleMoveField(idx, 1)}
+                                    >
+                                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon"
+                                      disabled={Boolean(origField?.packageManaged)}
+                                      aria-label={`${t("builder.presets.duplicateField")} ${entry.field.label}`}
+                                      data-testid={`field-duplicate-${entry.field.apiName}`}
+                                      onClick={() => handleDuplicateField(entry.field)}
+                                    >
+                                      <Copy className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={Boolean(origField?.packageManaged)}
+                                      data-testid={`field-edit-${entry.field.apiName}`}
+                                      onClick={() =>
+                                        setFieldDialogState({
+                                          open: true,
+                                          editingKey: entry.key,
+                                          isNew: entry.isNew,
+                                          initialField: entry.field,
+                                          originalField: entry.original,
+                                        })
+                                      }
+                                    >
+                                      {t("builder.wizard.editField")}
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={Boolean(origField?.packageManaged)}
+                                      className="text-destructive hover:text-destructive"
+                                      data-testid={`field-remove-${entry.field.apiName}`}
+                                      onClick={() => handleRemoveField(entry.key, entry.isNew)}
+                                    >
+                                      {t("builder.wizard.removeField")}
+                                    </Button>
+                                  </div>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+
+            {model.status === "active" && (
+              <>
+                <ModelSettingsPanel
+                  model={model}
+                  disabled={hasPendingChanges}
+                  cleanupDescriptions={settingsCleanupNotices}
+                  onDismissCleanup={() => setSettingsCleanupNotices([])}
+                  onReloadModel={async () => {
+                    await detailQuery.refetch();
+                  }}
+                />
+                <FormLayoutBuilderCard
+                  model={model}
+                  disabled={hasPendingChanges}
+                  onReloadModel={async () => {
+                    await detailQuery.refetch();
+                  }}
+                />
+              </>
+            )}
+          </>
+        }
+        preview={
+          <ModelLivePreviewPane
+            modelLabel={model.label}
+            modelApiName={model.apiName}
+            fields={(editMode
+              ? draftModel.fields.filter((entry) => !draftModel.removedFieldIds.has(entry.key))
+              : model.fields
+                  .filter((f) => f.status === "active")
+                  .map((f) => ({
+                    key: f.id,
+                    isNew: false,
+                    original: f,
+                    field: fieldDtoToDraftField(f),
+                  }))
+            ).map((entry) => ({
+              id: entry.key,
+              field: entry.field,
+              isNew: entry.isNew,
+            }))}
+            formLayout={model.settings?.formLayout ?? null}
+            displayTemplate={model.settings?.displayTemplate ?? null}
+            displayFieldId={model.settings?.displayFieldId ?? null}
           />
-          <FormLayoutBuilderCard
-            model={model}
-            disabled={hasPendingChanges}
-            onReloadModel={async () => {
-              await detailQuery.refetch();
-            }}
-          />
-        </>
-      )}
+        }
+      />
 
       <Card id="change-log-panel" data-testid="change-log-panel">
         <CardHeader>
@@ -1247,6 +1351,15 @@ export function BuilderModelDetailPage(): ReactElement {
           </form>
         </DialogContent>
       </Dialog>
+
+      <FieldPresetsDialog
+        open={presetsOpen}
+        onOpenChange={setPresetsOpen}
+        existingApiNames={draftModel.fields
+          .filter((entry) => !draftModel.removedFieldIds.has(entry.key))
+          .map((entry) => entry.field.apiName)}
+        onInsertFields={handleInsertPresetFields}
+      />
 
       <FieldEditorDialog
         open={fieldDialogState.open}

@@ -2924,3 +2924,21 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/web/src/test/m43.builder-relations-seq.gate.test.tsx` (`V229`–`V232`).
   - Added `apps/web/e2e/m43.builder-relations-seq.spec.ts` (`M179`–`M181`).
   - Updated `scripts/verify-gate.mjs` (`D` end `241`, `V` end `232`, `M` end `181` → `1143` total scenarios).
+
+## M44 — Split-Screen Builder Studio UI/UX + Field Presets & Quick-Duplicate (`2026-12-24`)
+
+### Built
+
+- **Field Presets & Quick-Duplicate (zero DB migrations, zero server changes):**
+  - Added `apps/web/src/features/builder/field-presets.ts` with 4 built-in preset blocks (`address_block`, `money_tax_total`, `status_owner_due`, `notes_attachment`), conflict-safe `resolveUniqueApiName` / `instantiateFieldPreset` (`_2`, `_3`, ...), and `duplicateDraftField` (`<apiName>_copy`, `<Label> (Copy)`, deep cloning options/styles, resetting `unique: false`).
+  - Added `apps/web/src/features/builder/FieldPresetsDialog.tsx` displaying all 4 preset cards with resolved field badges, preview-before-insert panel with `renamed` badges on deduped names, and one-click Insert buttons.
+  - Wired **"+ Insert preset"** and per-row **Duplicate** buttons into both `apps/web/src/routes/builder-new-model.tsx` and `apps/web/src/routes/builder-model-detail.tsx`.
+- **Resizable 2-Pane Split-Screen Builder Studio:**
+  - Added `apps/web/src/features/builder/BuilderSplitStudio.tsx` with draggable vertical divider (clamped `40%`–`75%`, persisted in `localStorage` under `erp:builderSplitRatio`), keyboard resize support (`ArrowLeft`/`ArrowRight`/`Home`/`End`), RTL-aware pointer deltas, and **Show Preview / Hide Preview** toggle button.
+  - Added `apps/web/src/features/builder/ModelLivePreviewPane.tsx` with segmented **Form Sheet | List Table | Sandbox** switcher: live Lunar Form Sheet with `formLayout` (header, sections, tabs, `fieldSpans`), widgets, `displayTemplate`, and readonly sequence badges (`isSequenceFieldReadonly`); List Table preview with 3 sample rows and numeric/status cell renderers; local-only interactive Sandbox updating `displayTemplate` with zero server writes.
+  - Wired into `apps/web/src/routes/builder-model-detail.tsx` preserving all existing test IDs, editors, and modals.
+- **i18n & Gate Tests (`1151` Total):**
+  - Added 100% EN/AR parity keys under `builder.presets` and `builder.splitStudio` in `apps/web/src/lib/i18n/en.json` and `ar.json`.
+  - Added `apps/web/src/test/m44.builder-studio.gate.test.tsx` (`V233`–`V236`).
+  - Added `apps/web/e2e/m44.builder-studio.spec.ts` (`M182`–`M185`).
+  - Updated `scripts/verify-gate.mjs` (`V` end `236`, `M` end `185` → `1151` total scenarios).

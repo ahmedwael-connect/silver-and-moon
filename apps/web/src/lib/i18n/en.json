@@ -1651,6 +1651,62 @@
       "previewSampleRelation": "Related records",
       "previewSampleImage": "Image preview"
     },
+    "presets": {
+      "insertButton": "Insert preset",
+      "duplicateField": "Duplicate field",
+      "dialogTitle": "Insert field preset",
+      "dialogDescription": "Add a ready-made block of fields. Duplicate API names are automatically suffixed (_2, _3).",
+      "fieldCount": "{{count}} fields",
+      "previewAction": "Preview",
+      "insertAction": "Insert",
+      "insertCountAction": "Insert {{count}} fields",
+      "previewHeading": "Preview: {{name}}",
+      "widgetColumn": "Widget",
+      "dedupedBadge": "renamed",
+      "insertedToast": "Added {{count}} fields from preset.",
+      "duplicatedToast": "Duplicated field as {{apiName}}.",
+      "items": {
+        "address_block": {
+          "title": "Address Block",
+          "description": "Standard mailing address: street, city, state, postal code, and country."
+        },
+        "money_tax_total": {
+          "title": "Money + Tax + Total",
+          "description": "Currency subtotal, tax rate percentage, tax amount, and grand total."
+        },
+        "status_owner_due": {
+          "title": "Status + Owner + Due Date",
+          "description": "Workflow tracking with colored status pills, owner name, and due date."
+        },
+        "notes_attachment": {
+          "title": "Notes + Attachment",
+          "description": "Multi-line notes textarea paired with a file attachment field."
+        }
+      }
+    },
+    "splitStudio": {
+      "toolbarLabel": "Split-Screen Builder Studio",
+      "showPreview": "Show Preview",
+      "hidePreview": "Hide Preview",
+      "resizeHandleAria": "Resize editor and preview panes",
+      "previewPaneAria": "Live model preview pane",
+      "previewTitle": "Live Preview",
+      "liveBadge": "Live",
+      "previewModeAria": "Preview mode",
+      "modeForm": "Form Sheet",
+      "modeList": "List Table",
+      "modeSandbox": "Sandbox",
+      "headerBandLabel": "Header band",
+      "otherFieldsLabel": "Other fields",
+      "emptyFieldsHint": "Add fields to preview your model layout here.",
+      "sandboxLocalHint": "Interactive local sandbox — changes are not saved to the server.",
+      "listSampleHeading": "Sample records preview",
+      "visibleColsCount": "{{count}} columns",
+      "sequenceReadonlyBadge": "Auto / Read-only",
+      "sampleFile": "document.pdf",
+      "percentSymbol": "%",
+      "requiredMark": "*"
+    },
     "workflowPipeline": {
       "title": "Visual workflow pipeline",
       "stepperPreviewLabel": "Live status stepper preview",
