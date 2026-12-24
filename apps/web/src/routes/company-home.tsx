@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useCatalog } from "@/features/catalog/useCatalog";
@@ -134,6 +135,24 @@ export function CompanyHomePage(): ReactElement {
             <CardContent className="flex-1 pt-0">
               {activitiesQuery.isPending ? (
                 <p className="py-3 text-xs text-muted-foreground">{t("common.loading")}</p>
+              ) : activitiesQuery.isError ? (
+                <div
+                  role="alert"
+                  data-testid="workspace-activities-error"
+                  className="flex flex-col items-start gap-2 py-3 text-xs text-destructive"
+                >
+                  <p>{t("workspace.activitiesError")}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="workspace-activities-retry"
+                    onClick={() => void activitiesQuery.refetch()}
+                    className="h-7 text-xs"
+                  >
+                    {t("common.retry")}
+                  </Button>
+                </div>
               ) : activities.length === 0 ? (
                 <p
                   className="py-3 text-xs text-muted-foreground"

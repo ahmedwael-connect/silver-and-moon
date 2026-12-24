@@ -86,7 +86,6 @@ import { CsvImportDialog } from "@/features/records/CsvImportDialog";
 import { getDisplayField } from "@/features/records/display-field";
 import {
   buildCombinedFilterAst,
-  buildUiFilterAst,
   decodeListUrlState,
   encodeListUrlState,
   isSortableColumn,
@@ -227,6 +226,7 @@ function RecordListView({
   const [editGridEnabled, setEditGridEnabled] = useState(false);
   const [splitPreviewEnabled, setSplitPreviewEnabled] = useState(false);
   const [previewRecord, setPreviewRecord] = useState<DataRecord | null>(null);
+  const [groupedRefreshKey, setGroupedRefreshKey] = useState(0);
   const [bulkError, setBulkError] = useState<BulkErrorState | null>(null);
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
@@ -879,6 +879,8 @@ function RecordListView({
   const rowsRef = useRef<DataRecord[]>([]);
   const rows = listQuery.data?.data ?? [];
   rowsRef.current = rows;
+  const handleRowActivateRef = useRef(handleRowActivate);
+  handleRowActivateRef.current = handleRowActivate;
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent): void {
@@ -915,7 +917,7 @@ function RecordListView({
         const focused = rowsRef.current[focusedRowIndex];
         if (focused) {
           e.preventDefault();
-          handleRowActivate(focused);
+          handleRowActivateRef.current(focused);
         }
       }
     }
@@ -1344,7 +1346,7 @@ function RecordListView({
           model={model}
           appApiName={appApiName}
           companyId={companyId}
-          filter={buildUiFilterAst(decoded.filter)}
+          filter={buildCombinedFilterAst(decoded.filter, decoded.q, model)}
           archived={decoded.archived}
           onDrillDown={(drillFilter: FilterNode) => {
             const extractLeaves = (node: FilterNode): UiFilterState["conditions"] => {
@@ -1462,8 +1464,9 @@ function RecordListView({
               visibleColumns={tableColumns
                 .map((c) => c.field)
                 .filter((f): f is CatalogField => f !== undefined)}
-              filter={buildUiFilterAst(decoded.filter)}
+              filter={buildCombinedFilterAst(decoded.filter, decoded.q, model)}
               archived={decoded.archived}
+              refreshKey={groupedRefreshKey}
               onRowClick={handleRowActivate}
               onPreviewRow={(rec) => setPreviewRecord(rec)}
             />
@@ -1475,6 +1478,7 @@ function RecordListView({
               model={model}
               appApiName={appApiName}
               companyId={companyId}
+              userRoles={userRoles}
               onClose={() => setPreviewRecord(null)}
               onOpenFullSheet={(rec) => {
                 setPreviewRecord(null);
@@ -1482,6 +1486,7 @@ function RecordListView({
               }}
               onSaved={(updated) => {
                 setPreviewRecord(updated);
+                setGroupedRefreshKey((k) => k + 1);
                 void listQuery.refetch();
               }}
             />
@@ -1533,6 +1538,7 @@ function RecordListView({
               model={model}
               appApiName={appApiName}
               companyId={companyId}
+              userRoles={userRoles}
               onClose={() => setPreviewRecord(null)}
               onOpenFullSheet={(rec) => {
                 setPreviewRecord(null);

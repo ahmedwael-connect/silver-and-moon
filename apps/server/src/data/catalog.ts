@@ -411,6 +411,15 @@ export class CatalogService {
             .map((id) => idMap.get(id)?.apiName)
             .filter((name): name is string => name !== undefined);
         const rawLayout = parsedSettings.formLayout;
+        const mappedFieldSpans: Record<string, 1 | 2> = {};
+        if (rawLayout.fieldSpans) {
+          for (const [fid, span] of Object.entries(rawLayout.fieldSpans)) {
+            const apiName = idMap.get(fid)?.apiName;
+            if (apiName && (span === 1 || span === 2)) {
+              mappedFieldSpans[apiName] = span;
+            }
+          }
+        }
         formLayout = {
           ...(rawLayout.headerFieldIds !== undefined
             ? { headerFields: mapIds(rawLayout.headerFieldIds) }
@@ -434,6 +443,7 @@ export class CatalogService {
                 })),
               }
             : {}),
+          ...(Object.keys(mappedFieldSpans).length > 0 ? { fieldSpans: mappedFieldSpans } : {}),
         };
       }
 

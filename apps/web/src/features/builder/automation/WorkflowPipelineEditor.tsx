@@ -5,7 +5,7 @@ import {
   type WorkflowTransition,
 } from "@erp/shared";
 import { ArrowRight, Check, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
-import { type ReactElement, useMemo, useState } from "react";
+import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,6 +142,26 @@ export function WorkflowPipelineEditor({
   });
   const [draftError, setDraftError] = useState<string | null>(null);
 
+  const optionsKey = useMemo(() => options.map((o) => o.value).join("\0"), [options]);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  useEffect(() => {
+    const currentOptions = optionsRef.current;
+    setSelection({ kind: "none" });
+    setDraftError(null);
+    setDraft({
+      name: "",
+      label: "",
+      fromStates: currentOptions[0] ? [currentOptions[0].value] : [],
+      toState: currentOptions[1]?.value ?? currentOptions[0]?.value ?? "",
+      allowedRolesText: "",
+      guardExpr: "",
+      confirmMessage: "",
+      scriptId: NO_SCRIPT_VALUE,
+    });
+  }, [optionsKey]);
+
   const labelByState = useMemo(() => new Map(options.map((o) => [o.value, o.label])), [options]);
 
   const indexByState = useMemo(() => new Map(options.map((o, idx) => [o.value, idx])), [options]);
@@ -200,6 +220,10 @@ export function WorkflowPipelineEditor({
     }
     if (draft.fromStates.length === 0) {
       setDraftError(t("builder.workflowPipeline.validationEmptyFrom", { name: cleanName }));
+      return;
+    }
+    if (!draft.toState || !options.some((o) => o.value === draft.toState)) {
+      setDraftError(t("builder.workflowPipeline.validationInvalidTo", { name: cleanName }));
       return;
     }
 

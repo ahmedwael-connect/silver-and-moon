@@ -68,6 +68,7 @@ export const CatalogFormLayoutSchema = z.object({
   headerFields: z.array(z.string()).optional(),
   sections: z.array(CatalogFormLayoutSectionSchema).optional(),
   tabs: z.array(CatalogFormLayoutTabSchema).optional(),
+  fieldSpans: z.record(z.string().min(1), z.union([z.literal(1), z.literal(2)])).optional(),
 });
 export type CatalogFormLayout = z.infer<typeof CatalogFormLayoutSchema>;
 

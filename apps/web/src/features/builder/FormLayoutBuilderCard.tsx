@@ -26,8 +26,12 @@ function serializeLayout(
   headerFieldIds: readonly string[],
   sections: ReadonlyArray<FormLayoutSection>,
   tabs: ReadonlyArray<FormLayoutTab>,
+  fieldSpans: Readonly<Record<string, 1 | 2>>,
 ): string {
-  return JSON.stringify({ headerFieldIds, sections, tabs });
+  const sortedSpans = Object.fromEntries(
+    Object.entries(fieldSpans).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  return JSON.stringify({ headerFieldIds, sections, tabs, fieldSpans: sortedSpans });
 }
 
 export function FormLayoutBuilderCard({
@@ -50,16 +54,24 @@ export function FormLayoutBuilderCard({
   const savedHeader = model.settings?.formLayout?.headerFieldIds ?? [];
   const savedSections = model.settings?.formLayout?.sections ?? [];
   const savedTabs = model.settings?.formLayout?.tabs ?? [];
+  const savedFieldSpans = useMemo<Record<string, 1 | 2>>(
+    () => model.settings?.formLayout?.fieldSpans ?? {},
+    [model.settings?.formLayout?.fieldSpans],
+  );
 
   const [headerFieldIds, setHeaderFieldIds] = useState<string[]>(() => [...savedHeader]);
   const [sections, setSections] = useState<FormLayoutSection[]>(() => [...savedSections]);
   const [tabs, setTabs] = useState<FormLayoutTab[]>(() => [...savedTabs]);
+  const [fieldSpans, setFieldSpans] = useState<Record<string, 1 | 2>>(() => ({
+    ...savedFieldSpans,
+  }));
 
   useEffect(() => {
     const layout = model.settings?.formLayout;
     setHeaderFieldIds(layout?.headerFieldIds ?? []);
     setSections(layout?.sections ?? []);
     setTabs(layout?.tabs ?? []);
+    setFieldSpans(layout?.fieldSpans ? { ...layout.fieldSpans } : {});
   }, [model.id, model.revision, model.settings?.formLayout]);
 
   const placedIds = useMemo(() => {
@@ -80,9 +92,18 @@ export function FormLayoutBuilderCard({
 
   const isDirty = useMemo(
     () =>
-      serializeLayout(headerFieldIds, sections, tabs) !==
-      serializeLayout(savedHeader, savedSections, savedTabs),
-    [headerFieldIds, sections, tabs, savedHeader, savedSections, savedTabs],
+      serializeLayout(headerFieldIds, sections, tabs, fieldSpans) !==
+      serializeLayout(savedHeader, savedSections, savedTabs, savedFieldSpans),
+    [
+      headerFieldIds,
+      sections,
+      tabs,
+      fieldSpans,
+      savedHeader,
+      savedSections,
+      savedTabs,
+      savedFieldSpans,
+    ],
   );
 
   const saveMutation = useMutation({
@@ -109,12 +130,14 @@ export function FormLayoutBuilderCard({
   });
 
   function handleSave(): void {
-    const hasAny = headerFieldIds.length > 0 || sections.length > 0 || tabs.length > 0;
+    const hasSpans = Object.keys(fieldSpans).length > 0;
+    const hasAny = headerFieldIds.length > 0 || sections.length > 0 || tabs.length > 0 || hasSpans;
     const payload: FormLayout | null = hasAny
       ? {
           ...(headerFieldIds.length > 0 ? { headerFieldIds } : {}),
           ...(sections.length > 0 ? { sections } : {}),
           ...(tabs.length > 0 ? { tabs } : {}),
+          ...(hasSpans ? { fieldSpans } : {}),
         }
       : null;
     saveMutation.mutate(payload);
@@ -124,6 +147,7 @@ export function FormLayoutBuilderCard({
     setHeaderFieldIds([...savedHeader]);
     setSections([...savedSections]);
     setTabs([...savedTabs]);
+    setFieldSpans({ ...savedFieldSpans });
   }
 
   return (
@@ -149,10 +173,12 @@ export function FormLayoutBuilderCard({
           headerFieldIds={headerFieldIds}
           sections={sections}
           tabs={tabs}
+          fieldSpans={fieldSpans}
           disabled={disabled}
           onChangeHeader={setHeaderFieldIds}
           onChangeSections={setSections}
           onChangeTabs={setTabs}
+          onChangeFieldSpans={setFieldSpans}
         />
 
         {/* Live Preview Summary */}

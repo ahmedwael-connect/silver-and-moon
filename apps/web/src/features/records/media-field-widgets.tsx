@@ -1,5 +1,5 @@
 import { FileText, Image as ImageIcon, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
-import { type ReactElement, useRef, useState } from "react";
+import { type ReactElement, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getFieldFileUrl, uploadFieldFile } from "@/lib/api/attachments";
 import { ApiError } from "@/lib/errors";
@@ -24,6 +24,10 @@ export function ImageFieldWidget({
   const [errorText, setErrorText] = useState<string | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
   const isCircle = field.config.shape === "circle";
+
+  useEffect(() => {
+    setFilename(null);
+  }, [value]);
 
   const previewUrl =
     value && parentApp && parentModel
@@ -164,6 +168,10 @@ export function FileFieldWidget({
   const [uploading, setUploading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [filename, setFilename] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFilename(null);
+  }, [value]);
 
   const downloadUrl =
     value && parentApp && parentModel

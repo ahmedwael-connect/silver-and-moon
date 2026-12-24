@@ -135,6 +135,7 @@ export function InlineEditableTable({
   const queryClient = useQueryClient();
 
   const [edits, setEdits] = useState<Record<string, Record<string, unknown>>>({});
+  const editUpdatedAtRef = useRef<Map<string, string | null>>(new Map());
   const [activeCell, setActiveCell] = useState<ActiveCellCoord | null>(null);
   const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -182,6 +183,11 @@ export function InlineEditableTable({
         }
         if (Object.keys(nextRow).length > 0) {
           next[record.id] = nextRow;
+          if (!editUpdatedAtRef.current.has(record.id)) {
+            editUpdatedAtRef.current.set(record.id, record.updatedAt ?? null);
+          }
+        } else {
+          editUpdatedAtRef.current.delete(record.id);
         }
         return next;
       });
@@ -249,6 +255,7 @@ export function InlineEditableTable({
 
   function handleDiscard(): void {
     setEdits({});
+    editUpdatedAtRef.current.clear();
     setRowErrors({});
     setActiveCell(null);
   }
@@ -265,9 +272,11 @@ export function InlineEditableTable({
     const failedErrors: Record<string, string> = {};
     const remainingEdits: Record<string, Record<string, unknown>> = {};
 
+    const nextUpdatedAt = new Map<string, string | null>();
+
     for (const [recordId, patch] of dirtyEntries) {
       const record = rows.find((r) => r.id === recordId);
-      if (!record) continue;
+      const ifMatch = record?.updatedAt ?? editUpdatedAtRef.current.get(recordId) ?? null;
       try {
         await updateRecord({
           companyId,
@@ -275,15 +284,17 @@ export function InlineEditableTable({
           model: model.apiName,
           id: recordId,
           payload: patch,
-          ...(record.updatedAt ? { ifMatch: record.updatedAt } : {}),
+          ...(ifMatch ? { ifMatch } : {}),
         });
         savedCount += 1;
       } catch (err) {
         failedErrors[recordId] = getErrorMessage(t, err);
         remainingEdits[recordId] = patch;
+        nextUpdatedAt.set(recordId, ifMatch);
       }
     }
 
+    editUpdatedAtRef.current = nextUpdatedAt;
     setEdits(remainingEdits);
     setRowErrors(failedErrors);
     setIsSaving(false);

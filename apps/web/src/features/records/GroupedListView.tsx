@@ -8,7 +8,7 @@ import {
   type FilterNode,
 } from "@erp/shared";
 import { ChevronDown, ChevronRight, Eye, Loader2 } from "lucide-react";
-import { type ReactElement, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { runAggregate } from "@/lib/api/analytics";
@@ -25,6 +25,7 @@ export interface GroupedListViewProps {
   visibleColumns: readonly CatalogField[];
   filter?: FilterNode | null;
   archived?: ArchivedFilter;
+  refreshKey?: number;
   onRowClick: (record: DataRecord) => void;
   onPreviewRow?: (record: DataRecord) => void;
 }
@@ -105,10 +106,12 @@ export function GroupedListView({
   visibleColumns,
   filter,
   archived = "active",
+  refreshKey = 0,
   onRowClick,
   onPreviewRow,
 }: GroupedListViewProps): ReactElement {
   const { t } = useTranslation();
+  const loadGenRef = useRef(0);
   const level1Field = groupByFields[0] ?? "";
   const level2Field = groupByFields[1] ?? "";
   const hasLevel2 = Boolean(level2Field && level2Field !== level1Field);
@@ -174,6 +177,7 @@ export function GroupedListView({
   useEffect(() => {
     if (!level1Field) return;
     let cancelled = false;
+    loadGenRef.current += 1;
     setLoading(true);
     setErrorMsg(null);
     setExpandedL1(new Set());
@@ -208,14 +212,27 @@ export function GroupedListView({
     return () => {
       cancelled = true;
     };
-  }, [appApiName, archived, companyId, filter, level1Field, metrics, model.apiName, t, toBuckets]);
+  }, [
+    appApiName,
+    archived,
+    companyId,
+    filter,
+    level1Field,
+    metrics,
+    model.apiName,
+    refreshKey,
+    t,
+    toBuckets,
+  ]);
 
   const loadRows = useCallback(
     async (
       key: string,
       conditions: ReadonlyArray<{ field: string; value: string | number | boolean | null }>,
     ) => {
+      const gen = loadGenRef.current;
       setLoadingKeys((prev) => new Set(prev).add(key));
+      setErrorMsg(null);
       try {
         const res = await fetchRecordList({
           companyId,
@@ -227,16 +244,22 @@ export function GroupedListView({
           withTotal: false,
           archived,
         });
+        if (gen !== loadGenRef.current) return;
         setRowsByKey((prev) => ({ ...prev, [key]: res.data }));
+      } catch (err: unknown) {
+        if (gen !== loadGenRef.current) return;
+        setErrorMsg(err instanceof Error ? err.message : t("groupedList.loadError"));
       } finally {
-        setLoadingKeys((prev) => {
-          const next = new Set(prev);
-          next.delete(key);
-          return next;
-        });
+        if (gen === loadGenRef.current) {
+          setLoadingKeys((prev) => {
+            const next = new Set(prev);
+            next.delete(key);
+            return next;
+          });
+        }
       }
     },
-    [appApiName, archived, companyId, filter, model.apiName],
+    [appApiName, archived, companyId, filter, model.apiName, t],
   );
 
   const toggleL1 = async (bucket: GroupBucket): Promise<void> => {
@@ -251,7 +274,9 @@ export function GroupedListView({
 
     if (hasLevel2) {
       if (level2ByL1[bucket.key]) return;
+      const gen = loadGenRef.current;
       setLoadingKeys((prev) => new Set(prev).add(bucket.key));
+      setErrorMsg(null);
       try {
         const res = await runAggregate(
           appApiName,
@@ -267,16 +292,22 @@ export function GroupedListView({
           },
           companyId,
         );
+        if (gen !== loadGenRef.current) return;
         setLevel2ByL1((prev) => ({
           ...prev,
           [bucket.key]: toBuckets(res.rows, level2Field, bucket.key),
         }));
+      } catch (err: unknown) {
+        if (gen !== loadGenRef.current) return;
+        setErrorMsg(err instanceof Error ? err.message : t("groupedList.loadError"));
       } finally {
-        setLoadingKeys((prev) => {
-          const next = new Set(prev);
-          next.delete(bucket.key);
-          return next;
-        });
+        if (gen === loadGenRef.current) {
+          setLoadingKeys((prev) => {
+            const next = new Set(prev);
+            next.delete(bucket.key);
+            return next;
+          });
+        }
       }
     } else if (!rowsByKey[bucket.key]) {
       await loadRows(bucket.key, [{ field: level1Field, value: bucket.rawValue }]);
@@ -410,7 +441,7 @@ export function GroupedListView({
                     />
                   ) : (
                     <ChevronRight
-                      className="h-4 w-4 shrink-0 text-muted-foreground"
+                      className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180"
                       aria-hidden="true"
                     />
                   )}
@@ -463,7 +494,7 @@ export function GroupedListView({
                               />
                             ) : (
                               <ChevronRight
-                                className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                                className="h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:rotate-180"
                                 aria-hidden="true"
                               />
                             )}

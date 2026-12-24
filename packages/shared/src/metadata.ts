@@ -335,6 +335,7 @@ export const FormLayoutSchema = z
     headerFieldIds: z.array(z.string().min(1)).max(20).optional(),
     sections: z.array(FormLayoutSectionSchema).max(30).optional(),
     tabs: z.array(FormLayoutTabSchema).max(20).optional(),
+    fieldSpans: z.record(z.string().min(1), z.union([z.literal(1), z.literal(2)])).optional(),
   })
   .strict();
 export type FormLayout = z.infer<typeof FormLayoutSchema>;

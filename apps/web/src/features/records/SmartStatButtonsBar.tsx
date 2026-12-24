@@ -25,10 +25,11 @@ export interface SmartStatButtonsBarProps {
 
 function buildDrillDownUrl(companyCode: string, recordId: string, stat: RecordStatItem): string {
   const filterJson = JSON.stringify({
-    and: [{ field: stat.filterField, op: "eq", value: recordId }],
+    match: "all",
+    conditions: [{ field: stat.filterField, op: "eq", value: recordId }],
   });
   const base = `/c/${encodeURIComponent(companyCode)}/apps/${encodeURIComponent(stat.app)}/${encodeURIComponent(stat.model)}`;
-  return `${base}?filter=${encodeURIComponent(filterJson)}`;
+  return `${base}?f=${encodeURIComponent(filterJson)}`;
 }
 
 export function SmartStatButtonsBar({

@@ -138,10 +138,12 @@ describe("M37 — Visual Form Studio & Visual Workflow Pipeline Editor", () => {
         headerFieldIds={[]}
         sections={[{ id: "sec-1", title: "General", collapsed: false, fieldIds: [] }]}
         tabs={[{ id: "tab-1", title: "Details", fieldIds: [] }]}
+        fieldSpans={{}}
         disabled={false}
         onChangeHeader={onChangeHeader}
         onChangeSections={onChangeSections}
         onChangeTabs={onChangeTabs}
+        onChangeFieldSpans={vi.fn()}
       />,
     );
 
@@ -165,10 +167,12 @@ describe("M37 — Visual Form Studio & Visual Workflow Pipeline Editor", () => {
         headerFieldIds={["f-title"]}
         sections={[{ id: "sec-1", title: "General", collapsed: false, fieldIds: ["f-amount"] }]}
         tabs={[{ id: "tab-1", title: "Details", fieldIds: ["f-active"] }]}
+        fieldSpans={{}}
         disabled={false}
         onChangeHeader={onChangeHeader}
         onChangeSections={onChangeSections}
         onChangeTabs={onChangeTabs}
+        onChangeFieldSpans={vi.fn()}
       />,
     );
 
@@ -194,6 +198,7 @@ describe("M37 — Visual Form Studio & Visual Workflow Pipeline Editor", () => {
         formLayout: {
           headerFieldIds: ["f-title"],
           sections: [{ id: "sec-1", title: "Main", collapsed: false, fieldIds: ["f-amount"] }],
+          fieldSpans: { "f-title": 2 },
         },
       },
     });
@@ -258,6 +263,7 @@ describe("M37 — Visual Form Studio & Visual Workflow Pipeline Editor", () => {
         formLayout: {
           headerFieldIds: ["f-title"],
           sections: [{ id: "sec-1", title: "Main", collapsed: false, fieldIds: ["f-amount"] }],
+          fieldSpans: { "f-title": 2 },
         },
       });
     });

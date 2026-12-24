@@ -165,7 +165,15 @@ export function getFieldFileUrl(
   params: FieldFileScopeParams & { attachmentId: string; inline?: boolean },
 ): string {
   const base = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/field-file/${encodeURIComponent(params.attachmentId)}`;
-  return params.inline ? `${base}?inline=1` : base;
+  const search = new URLSearchParams();
+  if (params.inline) {
+    search.set("inline", "1");
+  }
+  if (params.companyId) {
+    search.set("companyId", params.companyId);
+  }
+  const qs = search.toString();
+  return qs ? `${base}?${qs}` : base;
 }
 
 export async function uploadFieldFile(

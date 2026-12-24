@@ -209,28 +209,28 @@ export function togglePinnedApp(
 
 /**
  * Resolves which apps should be pinned on the Lunar Desktop:
- * 1. If a user override exists for an app, it wins.
- * 2. Else if any app has an explicit admin `iconConfig.pinned === true` OR any user override exists,
- *    fall back to `app.iconConfig?.pinned === true`.
- * 3. If neither admin defaults nor user overrides are configured at all, default cleanly to the first 4 apps.
+ * 1. Compute baseline pinned set independently of user overrides:
+ *    if any app has explicit admin `iconConfig.pinned === true`, use those;
+ *    otherwise default cleanly to the first 4 apps.
+ * 2. Apply user `overrides[app.apiName]` per app on top of that baseline.
  */
 export function resolvePinnedApps<T extends PinnableAppRef>(
   apps: readonly T[],
   overrides: Readonly<Record<string, boolean>>,
 ): T[] {
-  const hasAnyOverride = Object.keys(overrides).length > 0;
   const hasAnyAdminPin = apps.some((a) => a.iconConfig?.pinned === true);
-
-  if (!hasAnyOverride && !hasAnyAdminPin) {
-    return apps.slice(0, DEFAULT_PINNED_APP_COUNT);
-  }
+  const baselineSet = new Set<string>(
+    hasAnyAdminPin
+      ? apps.filter((a) => a.iconConfig?.pinned === true).map((a) => a.apiName)
+      : apps.slice(0, DEFAULT_PINNED_APP_COUNT).map((a) => a.apiName),
+  );
 
   return apps.filter((app) => {
     const userOverride = overrides[app.apiName];
     if (typeof userOverride === "boolean") {
       return userOverride;
     }
-    return app.iconConfig?.pinned === true;
+    return baselineSet.has(app.apiName);
   });
 }
 

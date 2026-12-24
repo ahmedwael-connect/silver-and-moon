@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,7 @@ export function DatePickerPopoverField({
   mode,
   t,
 }: DatePopoverProps): ReactElement {
+  const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const parsed = parseYmd(value);
   const now = new Date();
@@ -82,15 +84,24 @@ export function DatePickerPopoverField({
         setOpen(false);
       }
     };
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") {
+        setOpen(false);
+      }
+    };
     document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [open]);
 
   const utcResult = mode === "datetime" && value ? localInputToUtcIso(value) : null;
   const utcTooltip = utcResult?.ok ? utcResult.value : undefined;
 
   const grid = getMonthGrid(viewYear, viewMonth);
-  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString(undefined, {
+  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString(i18n.language, {
     month: "long",
     year: "numeric",
   });

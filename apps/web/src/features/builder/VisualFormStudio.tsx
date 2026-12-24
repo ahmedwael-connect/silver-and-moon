@@ -51,10 +51,12 @@ export interface VisualFormStudioProps {
   headerFieldIds: readonly string[];
   sections: ReadonlyArray<FormLayoutSection>;
   tabs: ReadonlyArray<FormLayoutTab>;
+  fieldSpans: Readonly<Record<string, 1 | 2>>;
   disabled: boolean;
   onChangeHeader: (next: string[]) => void;
   onChangeSections: (next: FormLayoutSection[]) => void;
   onChangeTabs: (next: FormLayoutTab[]) => void;
+  onChangeFieldSpans: (next: Record<string, 1 | 2>) => void;
 }
 
 function moveItem<T>(items: readonly T[], index: number, delta: -1 | 1): T[] {
@@ -203,10 +205,12 @@ export function VisualFormStudio({
   headerFieldIds,
   sections,
   tabs,
+  fieldSpans,
   disabled,
   onChangeHeader,
   onChangeSections,
   onChangeTabs,
+  onChangeFieldSpans,
 }: VisualFormStudioProps): ReactElement {
   const { t } = useTranslation();
 
@@ -223,9 +227,9 @@ export function VisualFormStudio({
     return { kind: "header" };
   });
   const [dragOverZoneKey, setDragOverZoneKey] = useState<string | null>(null);
-  const [fieldSpans, setFieldSpans] = useState<Record<string, 1 | 2>>(() =>
-    getInitialSpanMap(activeFields),
-  );
+  const initialSpanMap = useMemo(() => getInitialSpanMap(activeFields), [activeFields]);
+  const getFieldSpan = (fieldId: string): 1 | 2 =>
+    fieldSpans[fieldId] ?? initialSpanMap[fieldId] ?? 1;
 
   const filteredPalette = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -345,10 +349,11 @@ export function VisualFormStudio({
   }
 
   function toggleSpan(fieldId: string): void {
-    setFieldSpans((prev) => ({
-      ...prev,
-      [fieldId]: (prev[fieldId] ?? 1) === 2 ? 1 : 2,
-    }));
+    const current = getFieldSpan(fieldId);
+    onChangeFieldSpans({
+      ...fieldSpans,
+      [fieldId]: current === 2 ? 1 : 2,
+    });
   }
 
   const activeTargetKey = getZoneKey(effectiveTargetZone);
@@ -724,7 +729,7 @@ export function VisualFormStudio({
                   ) : (
                     sec.fieldIds.map((fid, fIdx) => {
                       const field = fieldsById.get(fid);
-                      const span = fieldSpans[fid] ?? 1;
+                      const span = getFieldSpan(fid);
                       return (
                         <div
                           key={fid}
@@ -1038,7 +1043,7 @@ export function VisualFormStudio({
                       ) : (
                         tab.fieldIds.map((fid, fIdx) => {
                           const field = fieldsById.get(fid);
-                          const span = fieldSpans[fid] ?? 1;
+                          const span = getFieldSpan(fid);
                           return (
                             <div
                               key={fid}

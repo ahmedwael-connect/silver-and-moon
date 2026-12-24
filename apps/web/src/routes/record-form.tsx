@@ -310,9 +310,17 @@ function RecordFormEditor({
   const inFlightRef = useRef(false);
   const staleHandledRef = useRef(false);
 
+  function buildCreateInitialValues(model: CatalogModel): FormValues {
+    const base = recordToFormValues(model, null);
+    if (model.workflow) {
+      base[model.workflow.fieldApiName] = model.workflow.initialState;
+    }
+    return base;
+  }
+
   const initialFormValues = useMemo(() => {
-    const base = recordToFormValues(model, loadedRecord);
     if (isCreateMode) {
+      const base = buildCreateInitialValues(model);
       const routeState = location.state as { duplicateFrom?: Record<string, string> } | null;
       if (routeState?.duplicateFrom && typeof routeState.duplicateFrom === "object") {
         Object.assign(base, routeState.duplicateFrom);
@@ -320,8 +328,9 @@ function RecordFormEditor({
       if (model.workflow) {
         base[model.workflow.fieldApiName] = model.workflow.initialState;
       }
+      return base;
     }
-    return base;
+    return recordToFormValues(model, loadedRecord);
   }, [model, loadedRecord, isCreateMode, location.state]);
 
   const formResolver: Resolver<FormValues> = useCallback(
@@ -647,7 +656,7 @@ function RecordFormEditor({
       });
       if (saveAndNewRef.current) {
         saveAndNewRef.current = false;
-        reset(recordToFormValues(model, null));
+        reset(buildCreateInitialValues(model));
         setFormDirty(false);
         setBannerError(null);
         setHighlightedFields({});
@@ -696,6 +705,13 @@ function RecordFormEditor({
       pendingAfterSaveRef.current = null;
       if (followUp) {
         followUp();
+        return;
+      }
+      if (saveAndNewRef.current) {
+        saveAndNewRef.current = false;
+        allowNavigationRef.current = true;
+        setFormDirty(false);
+        navigate(`${listPath}/new`);
       }
     },
     onError: (err) => {
@@ -1396,7 +1412,14 @@ function RecordFormEditor({
                 const errMessage =
                   typeof fieldErr?.message === "string" ? fieldErr.message : undefined;
                 const Widget = FIELD_WIDGETS[field.type];
-                const { colSpanClass } = getFieldStyleClasses(effectiveField);
+                const layoutSpan = model.formLayout?.fieldSpans?.[field.apiName];
+                const { colSpanClass: styleColSpanClass } = getFieldStyleClasses(effectiveField);
+                const colSpanClass =
+                  layoutSpan === 2
+                    ? "md:col-span-2"
+                    : layoutSpan === 1
+                      ? "md:col-span-1"
+                      : styleColSpanClass;
 
                 return (
                   <div
@@ -1505,7 +1528,9 @@ function RecordFormEditor({
                   {resolvedLayout.sections.map((sec) => {
                     const isCollapsed = Boolean(collapsedSections[sec.id]);
                     const sectionFields = sec.fields.filter(
-                      (f) => !uiRuleState.hiddenFields.has(f.apiName),
+                      (f) =>
+                        !uiRuleState.hiddenFields.has(f.apiName) &&
+                        dynamicOverrides[f.apiName]?.hidden !== true,
                     );
                     if (sectionFields.length === 0) {
                       return null;
@@ -1528,7 +1553,7 @@ function RecordFormEditor({
                           <span>{sec.title}</span>
                           {isCollapsed ? (
                             <ChevronRight
-                              className="h-4 w-4 text-muted-foreground"
+                              className="h-4 w-4 text-muted-foreground rtl:rotate-180"
                               aria-hidden="true"
                             />
                           ) : (

@@ -20,7 +20,14 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type FormEvent, type ReactElement, type RefObject, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  type ReactElement,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -119,6 +126,7 @@ export function ListOmnibar({
   const { t } = useTranslation();
   const [searchInput, setSearchInput] = useState(q);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const omnibarContainerRef = useRef<HTMLDivElement>(null);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [matchMode, setMatchMode] = useState<"all" | "any">(filter.match);
   const [relationLabels, setRelationLabels] = useState<Record<string, string>>({});
@@ -138,6 +146,26 @@ export function ListOmnibar({
   useEffect(() => {
     setMatchMode(filter.match);
   }, [filter.match]);
+
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const onOutside = (ev: MouseEvent): void => {
+      if (omnibarContainerRef.current && !omnibarContainerRef.current.contains(ev.target as Node)) {
+        setPopoverOpen(false);
+      }
+    };
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") {
+        setPopoverOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [popoverOpen]);
 
   const activeView = views.find((v) => v.id === activeViewId) ?? null;
   const activeTarget = getAllowedUiOperatorsForTarget(model, draftField);
@@ -256,7 +284,10 @@ export function ListOmnibar({
 
   return (
     <div className="space-y-2.5" data-testid="filter-bar">
-      <div className="relative flex flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 shadow-xs focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-ring/30">
+      <div
+        ref={omnibarContainerRef}
+        className="relative flex flex-wrap items-center gap-1.5 rounded-xl border border-input bg-card px-2.5 py-1.5 shadow-xs focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-ring/30"
+      >
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 
         {activeView && (

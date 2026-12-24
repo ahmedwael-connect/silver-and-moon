@@ -223,7 +223,7 @@ describe("M34 Smart Stat Buttons & Modern Widgets (V195–V200)", () => {
     );
     expect(container.querySelector("img")).toHaveAttribute(
       "src",
-      "/data/crm/contact/field-file/11111111-1111-1111-1111-111111111111?inline=1",
+      "/data/crm/contact/field-file/11111111-1111-1111-1111-111111111111?inline=1&companyId=c1",
     );
     expect(screen.getByText("£ 99.50")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "hello@example.com" })).toHaveAttribute(
@@ -253,6 +253,14 @@ describe("M34 Smart Stat Buttons & Modern Widgets (V195–V200)", () => {
     const btn = await screen.findByTestId("stat-button-order-customer");
     expect(btn).toBeInTheDocument();
     expect(screen.getByTestId("stat-button-count-order-customer")).toHaveTextContent("5");
-    expect(btn.getAttribute("href")).toContain("/c/MAIN/apps/crm/order?filter=");
+    const href = btn.getAttribute("href") ?? "";
+    expect(href).toContain("/c/MAIN/apps/crm/order?f=");
+    const parsedUrl = new URL(href, "http://localhost");
+    const fParam = parsedUrl.searchParams.get("f");
+    expect(fParam).toBeTruthy();
+    expect(JSON.parse(fParam ?? "{}")).toEqual({
+      match: "all",
+      conditions: [{ field: "customer", op: "eq", value: "00000000-0000-0000-0000-000000000099" }],
+    });
   });
 });

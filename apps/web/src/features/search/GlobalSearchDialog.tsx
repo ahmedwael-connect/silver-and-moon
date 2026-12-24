@@ -165,14 +165,16 @@ export function GlobalSearchDialog(): ReactElement {
         to: `/c/${company.code}/apps/${r.appApiName}/${r.modelApiName}/${r.recordId}`,
       });
     }
-    for (const hit of hits) {
-      out.push({
-        id: `hit-${hit.modelApiName}-${hit.recordId}`,
-        to: `/c/${company.code}/apps/${hit.appApiName}/${hit.modelApiName}/${hit.recordId}`,
-      });
+    for (const group of groups) {
+      for (const hit of group.hits) {
+        out.push({
+          id: `hit-${hit.modelApiName}-${hit.recordId}`,
+          to: `/c/${company.code}/apps/${hit.appApiName}/${hit.modelApiName}/${hit.recordId}`,
+        });
+      }
     }
     return out;
-  }, [quickActions, modelItems, recentItems, hits, company.code]);
+  }, [quickActions, modelItems, recentItems, groups, company.code]);
 
   useEffect(() => {
     setActiveIndex(0);

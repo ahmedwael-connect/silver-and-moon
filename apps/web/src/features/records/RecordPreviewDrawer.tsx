@@ -1,4 +1,9 @@
-import { type CatalogField, type CatalogModel, type DataRecord } from "@erp/shared";
+import {
+  type CatalogField,
+  type CatalogModel,
+  type DataRecord,
+  extractSelectOptions,
+} from "@erp/shared";
 import { ExternalLink, Loader2, Save, X } from "lucide-react";
 import { type ReactElement, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { updateRecord } from "@/lib/api/data";
 import { getRecordDisplayLabel } from "./display-field";
+import { isInlineCellEditable } from "./InlineEditableTable";
 
 export interface RecordPreviewDrawerProps {
   open: boolean;
@@ -13,12 +19,14 @@ export interface RecordPreviewDrawerProps {
   model: CatalogModel;
   appApiName: string;
   companyId: string | null;
+  userRoles?: readonly string[];
   onClose: () => void;
   onOpenFullSheet: (record: DataRecord) => void;
   onSaved?: (updated: DataRecord) => void;
 }
 
 const EDITABLE_TYPES = new Set(["text", "number", "decimal", "boolean", "date", "select"]);
+const EMPTY_PLACEHOLDER = "—";
 
 export function RecordPreviewDrawer({
   open,
@@ -26,6 +34,7 @@ export function RecordPreviewDrawer({
   model,
   appApiName,
   companyId,
+  userRoles = [],
   onClose,
   onOpenFullSheet,
   onSaved,
@@ -58,9 +67,17 @@ export function RecordPreviewDrawer({
     setErrorMsg(null);
     const patch: Record<string, unknown> = {};
     for (const f of keyFields) {
-      if (!EDITABLE_TYPES.has(f.type) || f.readonly) continue;
+      if (!isInlineCellEditable(model, f, record, userRoles)) continue;
       if (draft[f.apiName] !== record[f.apiName]) {
-        patch[f.apiName] = draft[f.apiName];
+        const raw = draft[f.apiName];
+        if (
+          raw === "" &&
+          (f.type === "date" || f.type === "decimal" || f.type === "select" || f.type === "number")
+        ) {
+          patch[f.apiName] = null;
+        } else {
+          patch[f.apiName] = raw;
+        }
       }
     }
     if (Object.keys(patch).length === 0) {
@@ -126,7 +143,10 @@ export function RecordPreviewDrawer({
 
         {keyFields.map((field) => {
           const val = draft[field.apiName];
-          const isEditable = canEdit && !field.readonly && EDITABLE_TYPES.has(field.type);
+          const isEditable =
+            canEdit &&
+            EDITABLE_TYPES.has(field.type) &&
+            isInlineCellEditable(model, field, record, userRoles);
 
           return (
             <div key={field.apiName} className="space-y-1">
@@ -149,6 +169,24 @@ export function RecordPreviewDrawer({
                     className="h-4 w-4 rounded border-input"
                   />
                 </div>
+              ) : isEditable && field.type === "select" ? (
+                <select
+                  id={`preview-field-${field.apiName}`}
+                  data-testid={`preview-input-${field.apiName}`}
+                  value={val === null || val === undefined ? "" : String(val)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value === "" ? null : e.target.value;
+                    setDraft((prev) => ({ ...prev, [field.apiName]: nextVal }));
+                  }}
+                  className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="">{EMPTY_PLACEHOLDER}</option>
+                  {extractSelectOptions(field.config).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               ) : isEditable ? (
                 <input
                   id={`preview-field-${field.apiName}`}
@@ -163,7 +201,10 @@ export function RecordPreviewDrawer({
                         ? e.target.value === ""
                           ? null
                           : Number(e.target.value)
-                        : e.target.value;
+                        : (field.type === "date" || field.type === "decimal") &&
+                            e.target.value === ""
+                          ? null
+                          : e.target.value;
                     setDraft((prev) => ({ ...prev, [field.apiName]: nextVal }));
                   }}
                   className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"

@@ -2962,6 +2962,7 @@
     "myActivities": "My Open Activities",
     "myActivitiesDesc": "Tasks assigned to you in this company",
     "noActivities": "No open activities assigned to you.",
+    "activitiesError": "Failed to load open activities.",
     "recentRecords": "Recently Viewed",
     "recentRecordsDesc": "Jump back into records you opened recently",
     "noRecentRecords": "No recently viewed records yet.",

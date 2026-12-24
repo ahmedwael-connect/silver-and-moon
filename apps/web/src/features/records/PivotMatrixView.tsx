@@ -241,10 +241,12 @@ export function PivotMatrixView({
     const conds: FilterNode[] = [];
     if (filter) conds.push(filter);
     if (rowFieldMeta?.type !== "date" && rowFieldMeta?.type !== "datetime") {
+      const coercedRowValue: string | boolean =
+        rowFieldMeta?.type === "boolean" ? rowKey === "true" : rowKey;
       conds.push(
         rowKey === UNASSIGNED_KEY
           ? { field: rowField, op: "isnull", value: true }
-          : { field: rowField, op: "eq", value: rowKey },
+          : { field: rowField, op: "eq", value: coercedRowValue },
       );
     }
     if (
@@ -253,10 +255,12 @@ export function PivotMatrixView({
       colFieldMeta?.type !== "date" &&
       colFieldMeta?.type !== "datetime"
     ) {
+      const coercedColValue: string | boolean =
+        colFieldMeta?.type === "boolean" ? colKey === "true" : colKey;
       conds.push(
         colKey === UNASSIGNED_KEY
           ? { field: colField, op: "isnull", value: true }
-          : { field: colField, op: "eq", value: colKey },
+          : { field: colField, op: "eq", value: coercedColValue },
       );
     }
     if (conds.length === 1 && conds[0]) {

@@ -685,6 +685,9 @@ export function KanbanBoardView({
                                     value={record[sf.apiName]}
                                     field={sf}
                                     record={record}
+                                    companyId={companyId}
+                                    appApiName={appApiName}
+                                    modelApiName={model.apiName}
                                     resolveTargetModel={resolveTargetModel}
                                     t={t}
                                   />
