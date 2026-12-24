@@ -28,6 +28,8 @@ const sidebars: SidebarsConfig = {
         "platform/menus-and-app-settings",
         "platform/app-gallery-and-db-manager",
         "platform/lunar-workbench-v22",
+        "platform/builder-studio-v23",
+        "platform/formulas-and-ui-conditions",
       ],
     },
     {
@@ -43,6 +45,7 @@ const sidebars: SidebarsConfig = {
         "scripting/recipes",
         "scripting/fluent-orm-v3",
         "scripting/version-compatibility",
+        "scripting/lunarscript-v4",
       ],
     },
     {

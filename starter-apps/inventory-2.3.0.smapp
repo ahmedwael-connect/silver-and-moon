@@ -88,11 +88,18 @@
       }
     ],
     "description": "Official Inventory starter app with warehouses, stock levels, auto-numbered stock moves, strict delivery stock enforcement, low-stock admin alerts, adjustment wizard, and inventory overview dashboard.",
-    "exportedAt": "2026-12-22T00:00:00.000Z",
+    "exportedAt": "2026-12-24T00:00:00.000Z",
     "label": "Inventory",
-    "minPlatformVersion": "2.2.0",
+    "minPlatformVersion": "2.3.0",
     "sdkVersion": "2.0",
-    "version": "2.2.0"
+    "version": "2.3.0",
+    "iconConfig": {
+      "kind": "preset",
+      "icon": "Package",
+      "color": "#ffffff",
+      "bgColor": "#10b981",
+      "pinned": false
+    }
   },
   "models": [
     {
@@ -255,7 +262,10 @@
       "fields": [
         {
           "apiName": "move_number",
-          "config": {},
+          "config": {
+            "sequenceName": "stock_move_seq",
+            "sequenceReadonly": true
+          },
           "label": "Move Number",
           "required": false,
           "type": "text",
@@ -361,7 +371,15 @@
         },
         {
           "apiName": "reference",
-          "config": {},
+          "config": {
+            "uiConditions": {
+              "visibleWhen": {
+                "field": "move_type",
+                "op": "ne",
+                "value": "internal"
+              }
+            }
+          },
           "label": "Reference",
           "required": false,
           "type": "text",
@@ -548,6 +566,14 @@
       "sourceTs": "const recordId = (ctx as unknown as { recordId?: string }).recordId;\nif (!recordId) {\n  abort(\"VALIDATION_ERROR\", \"Stock level ID is required\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst newQty = Number(wiz.new_qty ?? -1);\nconst reason = String(wiz.reason ?? \"\").trim();\nif (!Number.isInteger(newQty) || newQty < 0) {\n  abort(\"VALIDATION_ERROR\", \"New quantity must be a non-negative integer\");\n}\nif (!reason) {\n  abort(\"VALIDATION_ERROR\", \"Adjustment reason is required\");\n}\nconst level = db.get(\"inventory\", \"stock_level\", String(recordId));\nif (!level) {\n  abort(\"NOT_FOUND\", \"Stock level not found\");\n}\nconst today = new Date().toISOString().slice(0, 10);\nif (newQty > 0) {\n  db.create(\"inventory\", \"stock_move\", {\n    move_type: \"adjustment\",\n    product_id: level.product_id,\n    warehouse_id: level.warehouse_id,\n    quantity: newQty,\n    move_date: today,\n    reference: \"ADJ\",\n    notes: reason,\n  });\n}\nconst updated = db.update(\"inventory\", \"stock_level\", String(recordId), {\n  qty_on_hand: newQty,\n});\nui.toast(\"Adjusted stock to \" + String(newQty), \"success\");\nui.refresh();\nreturn { stockLevelId: updated.id, qtyOnHand: updated.qty_on_hand };\n",
       "trigger": "action",
       "watchFields": null
+    },
+    {
+      "name": "log_move_summary_v4",
+      "label": "Log Move Summary (LunarScript v4)",
+      "trigger": "action",
+      "modelApiName": "stock_move",
+      "enabled": true,
+      "sourceTs": "const product = rel(\"product_id\");\nconst warehouse = rel(\"warehouse_id\");\nconst pName = product && typeof product.name === \"string\" ? product.name : \"Product\";\nconst wName = warehouse && typeof warehouse.name === \"string\" ? warehouse.name : \"Warehouse\";\nchatter.note(`Stock move ${String(record.move_number ?? \"\")} — ${pName} @ ${wName}`);\nui.toast(\"Move summary logged\", \"info\").refresh();"
     }
   ],
   "sequences": [

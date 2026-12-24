@@ -32,7 +32,7 @@ import {
   VisualDomainBuilder,
 } from "@/features/builder/VisualDomainBuilder";
 import { fetchModelDetail, runOneToManyWizard } from "@/lib/api/meta";
-import { getErrorMessage } from "@/lib/errors";
+import { ApiError, getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 
 export interface OneToManyWizardDialogProps {
@@ -233,7 +233,16 @@ export function OneToManyWizardDialog({
       onOpenChange(false);
     },
     onError: (err) => {
-      setErrorMsg(getErrorMessage(t, err));
+      const baseMsg = getErrorMessage(t, err);
+      if (
+        err instanceof ApiError &&
+        err.message.trim().length > 0 &&
+        err.message.trim() !== baseMsg
+      ) {
+        setErrorMsg(`${baseMsg} — ${err.message.trim()}`);
+      } else {
+        setErrorMsg(baseMsg);
+      }
     },
   });
 

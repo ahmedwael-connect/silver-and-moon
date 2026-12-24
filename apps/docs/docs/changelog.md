@@ -6,6 +6,23 @@ sidebar_position: 6
 
 # Changelog & Documentation Versioning
 
+## Release `2.3.0` (2026-12-24) — "Builder Studio & LunarScript v4"
+
+### Highlights (`M40`–`M49`)
+
+- **Pinned App Dock Defaults (`M40`):** Support `manifest.iconConfig.pinned` on preset and uploaded app icons so curated starter apps pin to the dock by default.
+- **Audit Stabilization (`M41`):** Deep dot-path print template interpolation (`{{record.customer_id.full_name}}`), Gallery `installed_state = "installed"` FK verification, and explicit `VALIDATION_ERROR` wizard aborts on missing dependencies.
+- **Split-Screen Builder Studio (`M42`):** Dual-pane model/field/layout/script editing workspace with live preview and instant validation feedback.
+- **Guided O2M Wizard & Readonly Sequences (`M43`):** One-step parent-child (`many_to_one` + `one_to_many`) relation wizard and readonly auto-sequence fields (`config.sequenceReadonly`).
+- **Interactive ER Diagram (`M44`):** Visual schema relationship graph inside Builder Studio.
+- **No-Code Formulas & Conditional UI Rules (`M45`):** Server-evaluated `config.formula` expressions with topological ordering and cycle detection, plus dynamic `config.uiConditions` (`visibleWhen`, `readonlyWhen`, `requiredWhen`).
+- **Server-Side PDF & Excel in Scripts (`M46`):** `pdf.render(templateKey, opts?)` and `excel.export(modelRef, opts?)` script SDK calls producing record attachments.
+- **LunarScript v4 Ergonomic Globals (`M47`):** First-class `rel()`, `lines()`, `relOf()`, decimal-safe `calc.*`, `chatter.*`, `workflow.*`, and chainable `ui.*` APIs.
+- **Visual Script Studio & Debugger (`M48`):** Side-by-side Monaco authoring, live type-checking, dry-run execution, and trace logs.
+- **Official `starter-apps/` v2.3 Upgrade, Docs Snapshot & AI Skill Sync (`M49`):** All 4 official starter apps upgraded to `2.3.0` showcasing pinned dock defaults, readonly sequences, formulas, `uiConditions`, and LunarScript v4; `validate-smapp.mjs` extended for v2.3 features; `2.3.0` Docusaurus snapshot; and byte-for-byte AI skill sync.
+
+---
+
 ## Release `2.2.0` (2026-12-22) — "Lunar Workbench"
 
 ### Highlights (`M32`–`M39`)

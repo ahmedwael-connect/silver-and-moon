@@ -3038,3 +3038,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/web/src/test/m48.script-studio.gate.test.tsx` (`V247`–`V250`).
   - Added `apps/web/e2e/m48.script-studio.spec.ts` (`M190`–`M193`).
   - Updated `scripts/verify-gate.mjs` (`V` end `250`, `M` end `193` → `1183` total scenarios).
+
+## M49 — Silver & Moon `v2.3.0` Release (Starter Apps `2.3.0`, Docs `2.3.0` Snapshot & AI Skill Sync) (`2026-12-24`)
+
+### Built
+
+- **Version Bump & Historical Gate Alignment:**
+  - Bumped `PLATFORM_VERSION` from `"2.2.0"` to `"2.3.0"` in `packages/shared/src/compat.ts` and rebuilt `packages/shared`.
+  - Bumped `"version": "2.3.0"` in all 5 `package.json` files (`package.json`, `packages/shared/package.json`, `apps/server/package.json`, `apps/web/package.json`, `apps/docs/package.json`).
+  - Updated pinned `2.2.0` assertions cleanly across `packages/shared/test/smoke.test.ts`, `apps/server/test/smoke.test.ts`, `apps/server/test/m10.launch-hardening.gate.test.ts` (`O08`), `apps/server/test/m27.v2-release.gate.test.ts` (`D177`–`D179`), `apps/server/test/m39.v22-release.gate.test.ts` (`D227`–`D230`), `apps/server/test/m41.audit-stabilization.gate.test.ts`, `apps/web/src/test/m39.v22-release.gate.test.tsx` (`V219`–`V220`), and `apps/web/e2e/m39.v22-release.spec.ts` (`M173`–`M174`).
+- **Official `starter-apps/*-2.3.0.smapp` & Validator (`validate-smapp.mjs`):**
+  - Replaced `starter-apps/*-2.2.0.smapp` with `contacts-2.3.0.smapp`, `sales-2.3.0.smapp`, `inventory-2.3.0.smapp`, and `accounting-2.3.0.smapp` (`version`/`minPlatformVersion`: `"2.3.0"`, `iconConfig.pinned`, `sequenceReadonly`, `config.formula`, `config.uiConditions`, LunarScript v4 scripts).
+  - Extended `skills/silver-and-moon/scripts/validate-smapp.mjs` to validate `manifest.iconConfig.pinned`, `config.uiConditions`, and `config.formula` (using `validateModelFormulas` & `FieldUiConditionsSchema`).
+- **Docusaurus `2.3.0` Docs & Snapshot (`apps/docs/`):**
+  - Added `platform/builder-studio-v23.md`, `platform/formulas-and-ui-conditions.md`, and `scripting/lunarscript-v4.md` and registered them in `apps/docs/sidebars.ts`.
+  - Updated `apps/docs/docs/changelog.md` with `v2.3.0` release notes (`M40`–`M49`).
+  - Snapshotted `apps/docs/versioned_docs/version-2.3.0/` and `apps/docs/versioned_sidebars/version-2.3.0-sidebars.json`.
+  - Updated `apps/docs/versions.json` to `["2.3.0", "2.2.0", "2.0.0", "1.5.0"]` and `apps/docs/docusaurus.config.ts` (`lastVersion: "2.3.0"`).
+- **AI Skill Sync:**
+  - Updated `skills/silver-and-moon/SKILL.md` for `v2.3.0` (keeping `v2.2.0` features documented) and synced byte-for-byte to `~/.gemini/config/skills/silver-and-moon/`.
+- **Gate Tests & Registry (`1189` Total):**
+  - Added `apps/server/test/m49.v23-release.gate.test.ts` (`D246`–`D248`).
+  - Added `apps/web/src/test/m49.v23-release.gate.test.tsx` (`V251`–`V252`).
+  - Added `apps/web/e2e/m49.v23-release.spec.ts` (`M194`).
+  - Updated `scripts/verify-gate.mjs` (`D` end `248`, `V` end `252`, `M` end `194` → `1189` total scenarios).

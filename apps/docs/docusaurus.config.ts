@@ -29,14 +29,17 @@ const config: Config = {
         docs: {
           sidebarPath: "./sidebars.ts",
           routeBasePath: "docs",
-          lastVersion: "2.2.0",
+          lastVersion: "2.3.0",
           versions: {
             current: {
               label: "Next",
               path: "next",
             },
+            "2.3.0": {
+              label: "2.3.0 (Latest)",
+            },
             "2.2.0": {
-              label: "2.2.0 (Latest)",
+              label: "2.2.0",
             },
             "2.0.0": {
               label: "2.0.0",
@@ -126,7 +129,7 @@ const config: Config = {
         },
         {
           title: "Release",
-          items: [{ label: "Changelog (v2.2.0)", to: "/docs/changelog" }],
+          items: [{ label: "Changelog (v2.3.0)", to: "/docs/changelog" }],
         },
       ],
       copyright: `Copyright © ${new Date().getFullYear()} Silver & Moon (AGPL-3.0).`,

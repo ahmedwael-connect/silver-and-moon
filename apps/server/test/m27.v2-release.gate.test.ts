@@ -55,7 +55,7 @@ function listFilesRecursive(dir: string, baseDir = dir): string[] {
 
 describe("M27 v2.0.0 Release, Versioned Docs & AI Skill Sync Gate", () => {
   it("D177: Root and all workspace package.json versions match PLATFORM_VERSION", () => {
-    expect(PLATFORM_VERSION).toBe("2.2.0");
+    expect(PLATFORM_VERSION).toBe("2.3.0");
 
     const pkgPaths = [
       "package.json",
@@ -73,16 +73,17 @@ describe("M27 v2.0.0 Release, Versioned Docs & AI Skill Sync Gate", () => {
     }
   });
 
-  it("D178: apps/docs has immutable 2.0.0 snapshot, includes 2.0.0 & 1.5.0 in versions.json (lastVersion = 2.2.0), and built routes", () => {
+  it("D178: apps/docs has immutable 2.0.0 snapshot, includes 2.2.0, 2.0.0 & 1.5.0 in versions.json (lastVersion = 2.3.0), and built routes", () => {
     const versions = JSON.parse(
       fs.readFileSync(path.join(DOCS_DIR, "versions.json"), "utf8"),
     ) as string[];
+    expect(versions).toContain("2.3.0");
     expect(versions).toContain("2.2.0");
     expect(versions).toContain("2.0.0");
     expect(versions).toContain("1.5.0");
 
     const docusaurusConfig = fs.readFileSync(path.join(DOCS_DIR, "docusaurus.config.ts"), "utf8");
-    expect(docusaurusConfig).toContain('lastVersion: "2.2.0"');
+    expect(docusaurusConfig).toContain('lastVersion: "2.3.0"');
 
     const v200Dir = path.join(DOCS_DIR, "versioned_docs", "version-2.0.0");
     expect(fs.existsSync(v200Dir)).toBe(true);
@@ -116,9 +117,9 @@ describe("M27 v2.0.0 Release, Versioned Docs & AI Skill Sync Gate", () => {
     ).toBe(true);
   });
 
-  it("D179: AI Skill v2.2.0/v2.0.0 integrity & identical sync to ~/.gemini/config/skills/silver-and-moon", () => {
+  it("D179: AI Skill v2.3.0/v2.2.0/v2.0.0 integrity & identical sync to ~/.gemini/config/skills/silver-and-moon", () => {
     const skillMd = fs.readFileSync(path.join(SKILL_DIR, "SKILL.md"), "utf8");
-    expect(skillMd).toMatch(/v2\.(?:0|2)\.0/);
+    expect(skillMd).toMatch(/v2\.(?:0|2|3)\.0/);
     expect(skillMd).toContain("references/scripting-v3-orm.md");
     expect(fs.existsSync(path.join(SKILL_DIR, "references", "scripting-v3-orm.md"))).toBe(true);
 

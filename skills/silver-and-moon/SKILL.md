@@ -1,9 +1,9 @@
 ---
 name: silver-and-moon
-description: Author, review, and validate Silver & Moon v2.2.0 Scripting v2/v3 (env.* Fluent ORM, settings.get), dynamic UI overrides, formatVersion 1 & 2 .smapp packages (including savedViews, displayTemplate, image/file, statButtons), and exploded app folders with local schema + QuickJS compiler validation.
+description: Author, review, and validate Silver & Moon v2.3.0 (and v2.2.0) Scripting v2/v3/LunarScript v4 (env.* Fluent ORM, rel/lines/calc/chatter/workflow/pdf/excel, settings.get), no-code formula & uiConditions, dynamic UI overrides, formatVersion 1 & 2 .smapp packages (including savedViews, displayTemplate, image/file, statButtons, iconConfig.pinned), and exploded app folders with local schema + QuickJS compiler validation.
 ---
 
-# Silver & Moon `v2.2.0` Platform Skill
+# Silver & Moon `v2.3.0` Platform Skill
 
 Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3** code (hooks, actions, wizards, scheduled jobs, `on_load` / `field_change`, `library` modules) or author **`.smapp` (`formatVersion: 1` or `2`)** packages and **exploded app folders** (`manifest.json` + `scripts/*.ts`).
 
@@ -36,6 +36,12 @@ Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3**
    - **Packaged Shared `savedViews`:** Export shared (`scope === "company"`) saved views in `savedViews[]`; installers upsert them idempotently without modifying personal or role views.
    - **1-Hop Dot-Path Filters & Print Templates:** Filter across `many_to_one` fields (e.g., `customer_id.name`) and render 1-hop related fields inside Mustache print templates (`{{customer_id.full_name}}`).
    - **Analytics, Views, Studio & Excel:** Group-By subtotals, 2D Pivot matrix, split preview, Kanban/Calendar overhaul, spreadsheet Edit Grid, Visual Form Studio (`displayStyle`), Visual Workflow Pipeline Editor, and native Excel (`.xlsx`) import/export with column mapping & upsert-by-key.
+7. **Builder Studio & LunarScript v4 (`v2.3.0`) Capabilities:**
+   - **Pinned App Dock Defaults:** Set `manifest.iconConfig.pinned: true` on preset or upload icons to pin starter apps to the home dock by default.
+   - **Split-Screen Builder Studio, O2M Wizard & ER Diagram:** Dual-pane schema/script editing, one-step `many_to_one` + `one_to_many` relation creation, readonly sequence fields (`config.sequenceReadonly`), and interactive ER Diagram visualization.
+   - **No-Code Formulas (`config.formula`) & Conditional UI (`config.uiConditions`):** Server-evaluated formula fields (lowercase functions like `round(a * b, 2)`, topological order, cycle-checked, readonly) and `FilterNode` conditional rules (`visibleWhen`, `readonlyWhen`, `requiredWhen`) using `FILTER_OPERATORS` (`eq`, `ne`, `in`, `nin`, `isnull`, `gt`, `gte`, `lt`, `lte`, `contains`, `startswith`, `endswith`).
+   - **LunarScript v4 Ergonomic Globals & Document Generation:** First-class `rel()`, `lines()`, `relOf()`, decimal-safe `calc.*` (`sum`, `avg`, `min`, `max`, `pct`, `round`, `money`), `chatter.*` (`note`, `log`, `activity`, `schedule`), `workflow.*` (`go`, `transition`), chainable `ui.*` (`ui.toast(...).refresh()`), `pdf.render()`, and `excel.export()`.
+   - **Visual Script Studio & Debugger:** Side-by-side Monaco editor, live type-checking, dry-run execution, and trace output.
 
 ---
 

@@ -116,11 +116,18 @@
       }
     ],
     "description": "Official Sales starter app with products, auto-numbered sales orders, 14% VAT calculation, approval workflows, discount wizard, bilingual tax invoice print template, and executive dashboard.",
-    "exportedAt": "2026-12-22T00:00:00.000Z",
+    "exportedAt": "2026-12-24T00:00:00.000Z",
     "label": "Sales",
-    "minPlatformVersion": "2.2.0",
+    "minPlatformVersion": "2.3.0",
     "sdkVersion": "2.0",
-    "version": "2.2.0"
+    "version": "2.3.0",
+    "iconConfig": {
+      "kind": "preset",
+      "icon": "ShoppingCart",
+      "color": "#ffffff",
+      "bgColor": "#0ea5e9",
+      "pinned": true
+    }
   },
   "models": [
     {
@@ -261,7 +268,10 @@
       "fields": [
         {
           "apiName": "order_number",
-          "config": {},
+          "config": {
+            "sequenceName": "sales_order_seq",
+            "sequenceReadonly": true
+          },
           "label": "Order Number",
           "required": false,
           "type": "text",
@@ -415,7 +425,18 @@
             "defaultValue": "0.00",
             "precision": 5,
             "scale": 2,
-            "widget": "percentage"
+            "widget": "percentage",
+            "uiConditions": {
+              "readonlyWhen": {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  "confirmed",
+                  "invoiced",
+                  "cancelled"
+                ]
+              }
+            }
           },
           "label": "Discount (%)",
           "required": false,
@@ -429,7 +450,8 @@
             "defaultValue": "0.00",
             "precision": 14,
             "scale": 2,
-            "widget": "currency"
+            "widget": "currency",
+            "formula": "round(quantity * unit_price, 2)"
           },
           "label": "Subtotal",
           "required": false,
@@ -456,7 +478,8 @@
             "defaultValue": "0.00",
             "precision": 14,
             "scale": 2,
-            "widget": "currency"
+            "widget": "currency",
+            "formula": "round(subtotal * (tax_rate / 100), 2)"
           },
           "label": "Tax Amount",
           "required": false,
@@ -470,7 +493,8 @@
             "defaultValue": "0.00",
             "precision": 14,
             "scale": 2,
-            "widget": "currency"
+            "widget": "currency",
+            "formula": "round((subtotal - (subtotal * (discount_pct / 100))) + tax_amount, 2)"
           },
           "label": "Total",
           "required": false,
@@ -700,6 +724,14 @@
       "sourceTs": "const recordId = (ctx as unknown as { recordId?: string }).recordId;\nif (!recordId) {\n  abort(\"VALIDATION_ERROR\", \"Sales order ID is required\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst discountPct = String(wiz.discount_pct ?? \"0.00\");\nconst reason = String(wiz.reason ?? \"\").trim();\nconst order = db.get(\"sales\", \"sales_order\", String(recordId));\nif (!order) {\n  abort(\"NOT_FOUND\", \"Sales order not found\");\n}\nconst prevNotes = order.notes ? String(order.notes) + \"\\n\" : \"\";\nconst nextNotes = prevNotes + \"Discount \" + discountPct + \"%: \" + reason;\nconst updated = db.update(\"sales\", \"sales_order\", String(recordId), {\n  discount_pct: discountPct,\n  notes: nextNotes,\n});\nui.toast(\"Applied \" + discountPct + \"% discount\", \"success\");\nui.refresh();\nreturn { orderId: updated.id, total: updated.total };\n",
       "trigger": "action",
       "watchFields": null
+    },
+    {
+      "name": "summarize_order_v4",
+      "label": "Summarize Order (LunarScript v4)",
+      "trigger": "action",
+      "modelApiName": "sales_order",
+      "enabled": true,
+      "sourceTs": "const rows = lines(\"order_lines\");\nconst computedTotal = rows.length > 0 ? calc.sum(rows, \"total\") : calc.round(record.total ?? 0, 2);\nconst customer = rel(\"customer_id\");\nconst customerName = customer && typeof customer.full_name === \"string\" ? customer.full_name : \"Customer\";\nchatter.note(`Order summary for ${customerName}: ${calc.money(computedTotal)}`);\nui.toast(`Total: ${calc.money(computedTotal)}`, \"success\").refresh();"
     }
   ],
   "sequences": [

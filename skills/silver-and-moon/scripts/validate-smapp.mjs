@@ -7,7 +7,9 @@ import { pathToFileURL } from "node:url";
 import { compileScriptSource } from "../../../apps/server/dist/scripting/compiler.js";
 import {
   extractDisplayTemplatePlaceholders,
+  FieldUiConditionsSchema,
   SmappPackageSchema,
+  validateModelFormulas,
   WIDGETS_BY_FIELD_TYPE,
 } from "../../../packages/shared/dist/index.js";
 
@@ -257,6 +259,24 @@ export async function validateSmappFiles(filePaths) {
     entryResult.version = pkg.manifest.version;
     entryResult.scriptCount = pkg.scripts.length;
 
+    // Validate iconConfig.pinned (v2.3.0)
+    if (
+      pkg.manifest.iconConfig &&
+      "pinned" in pkg.manifest.iconConfig &&
+      pkg.manifest.iconConfig.pinned !== undefined &&
+      typeof pkg.manifest.iconConfig.pinned !== "boolean"
+    ) {
+      entryResult.errors.push(`Invalid manifest.iconConfig.pinned (must be boolean)`);
+    }
+
+    // Build declared sequence names set for field config validation
+    const declaredSequences = new Set();
+    for (const seq of pkg.sequences ?? []) {
+      if (typeof seq?.name === "string" && seq.name.length > 0) {
+        declaredSequences.add(seq.name);
+      }
+    }
+
     // Check duplicate model apiNames
     const seenModels = new Set();
     for (const model of pkg.models) {
@@ -273,6 +293,23 @@ export async function validateSmappFiles(filePaths) {
           );
         }
         seenFields.add(field.apiName);
+
+        // Reject deprecated/invalid "sequenceCode" and verify "sequenceName" exists in pkg.sequences
+        if (field.config && "sequenceCode" in field.config) {
+          entryResult.errors.push(
+            `Field "${model.apiName}.${field.apiName}" uses invalid config key "sequenceCode" (must use "sequenceName")`,
+          );
+        }
+        if (field.config?.sequenceName !== undefined) {
+          if (
+            typeof field.config.sequenceName !== "string" ||
+            !declaredSequences.has(field.config.sequenceName)
+          ) {
+            entryResult.errors.push(
+              `Field "${model.apiName}.${field.apiName}" references unknown sequenceName "${String(field.config.sequenceName)}" (not declared in sequences[])`,
+            );
+          }
+        }
 
         // Validate modern widget compatibility (v2.2.0)
         const rawWidget = field.config?.widget;
@@ -292,6 +329,28 @@ export async function validateSmappFiles(filePaths) {
               `Invalid image shape "${String(field.config.shape)}" on "${model.apiName}.${field.apiName}" (allowed: square, circle)`,
             );
           }
+        }
+
+        // Validate conditional UI rules (v2.3.0)
+        if (field.config?.uiConditions !== undefined) {
+          const condParsed = FieldUiConditionsSchema.safeParse(field.config.uiConditions);
+          if (!condParsed.success) {
+            for (const issueMsg of formatZodIssues(condParsed.error.issues)) {
+              entryResult.errors.push(
+                `Invalid uiConditions on "${model.apiName}.${field.apiName}" — ${issueMsg}`,
+              );
+            }
+          }
+        }
+      }
+
+      // Validate no-code formula fields (v2.3.0)
+      const formulaCheck = validateModelFormulas(model.fields);
+      if (!formulaCheck.valid) {
+        for (const issue of formulaCheck.issues) {
+          entryResult.errors.push(
+            `Formula error on "${model.apiName}.${issue.fieldApiName}": ${issue.message}`,
+          );
         }
       }
 

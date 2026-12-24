@@ -23,11 +23,18 @@
     "author": "Silver & Moon",
     "dependencies": [],
     "description": "Official CRM starter app for managing company accounts, contacts, and quick sales order creation.",
-    "exportedAt": "2026-12-22T00:00:00.000Z",
+    "exportedAt": "2026-12-24T00:00:00.000Z",
     "label": "Contacts",
-    "minPlatformVersion": "2.2.0",
+    "minPlatformVersion": "2.3.0",
     "sdkVersion": "2.0",
-    "version": "2.2.0"
+    "version": "2.3.0",
+    "iconConfig": {
+      "kind": "preset",
+      "icon": "Users",
+      "color": "#ffffff",
+      "bgColor": "#6366f1",
+      "pinned": true
+    }
   },
   "models": [
     {
@@ -122,7 +129,20 @@
         },
         {
           "apiName": "tax_registration_number",
-          "config": {},
+          "config": {
+            "uiConditions": {
+              "visibleWhen": {
+                "field": "is_vip",
+                "op": "eq",
+                "value": true
+              },
+              "requiredWhen": {
+                "field": "tier",
+                "op": "eq",
+                "value": "enterprise"
+              }
+            }
+          },
           "label": "Tax Registration Number",
           "required": false,
           "type": "text",
@@ -130,7 +150,15 @@
         },
         {
           "apiName": "commercial_register",
-          "config": {},
+          "config": {
+            "uiConditions": {
+              "visibleWhen": {
+                "field": "industry",
+                "op": "ne",
+                "value": "other"
+              }
+            }
+          },
           "label": "Commercial Register",
           "required": false,
           "type": "text",
@@ -263,7 +291,15 @@
         },
         {
           "apiName": "job_title",
-          "config": {},
+          "config": {
+            "uiConditions": {
+              "visibleWhen": {
+                "field": "account_id",
+                "op": "isnull",
+                "value": false
+              }
+            }
+          },
           "label": "Job Title",
           "required": false,
           "type": "text",

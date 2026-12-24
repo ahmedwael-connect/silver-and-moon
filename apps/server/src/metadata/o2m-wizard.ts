@@ -351,6 +351,7 @@ export async function executeOneToManyWizard(
         targetDesired.fields = [
           ...(targetDesired.fields ?? []),
           {
+            clientKey: `o2m_inv_${input.autoInverse.apiName}`,
             apiName: input.autoInverse.apiName,
             label: input.autoInverse.label,
             type: "many_to_one",
@@ -478,6 +479,7 @@ export async function executeOneToManyWizard(
     parentDesired.fields = [
       ...(parentDesired.fields ?? []),
       {
+        clientKey: `o2m_${input.field.apiName}`,
         apiName: input.field.apiName,
         label: input.field.label,
         type: "one_to_many",

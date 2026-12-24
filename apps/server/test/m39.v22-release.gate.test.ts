@@ -21,10 +21,10 @@ const VALIDATOR_PATH = path.join(
 );
 
 const STARTER_FILES = [
-  "contacts-2.2.0.smapp",
-  "sales-2.2.0.smapp",
-  "inventory-2.2.0.smapp",
-  "accounting-2.2.0.smapp",
+  "contacts-2.3.0.smapp",
+  "sales-2.3.0.smapp",
+  "inventory-2.3.0.smapp",
+  "accounting-2.3.0.smapp",
 ] as const;
 
 function readStarterPackage(fileName: string): SmappPackage {
@@ -78,9 +78,9 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
   });
 
   it("D227: Export/import .smapp formatVersion: 2 round-trip preserves shared savedViews idempotently (does not wipe personal views)", async () => {
-    const contactsPkg = readStarterPackage("contacts-2.2.0.smapp");
+    const contactsPkg = readStarterPackage("contacts-2.3.0.smapp");
 
-    // 1. Install contacts@2.2.0 (includes shared savedViews)
+    // 1. Install contacts@2.3.0 (includes shared savedViews)
     const firstInstall = await applyAppPackage(
       db,
       { package: contactsPkg, confirmWarnings: true },
@@ -112,7 +112,7 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
 
     // 3. Export package and verify only shared views are exported
     const exported = await exportAppPackage(db, firstInstall.install.appId, {
-      version: "2.2.0",
+      version: "2.3.0",
     });
     expect(exported.package.formatVersion).toBe(2);
     expect(exported.package.savedViews).toBeDefined();
@@ -145,12 +145,12 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
     expect(personalRows).toHaveLength(1);
   });
 
-  it("D228: All 4 starter-apps/*-2.2.0.smapp pass SmappPackageSchema validation with version 2.2.0, displayTemplate, widgets, and savedViews", () => {
+  it("D228: All 4 starter-apps/*-2.3.0.smapp pass SmappPackageSchema validation with version 2.3.0, displayTemplate, widgets, and savedViews", () => {
     for (const fileName of STARTER_FILES) {
       const pkg = readStarterPackage(fileName);
       expect(pkg.formatVersion).toBe(2);
-      expect(pkg.manifest.version).toBe("2.2.0");
-      expect(pkg.manifest.minPlatformVersion).toBe("2.2.0");
+      expect(pkg.manifest.version).toBe("2.3.0");
+      expect(pkg.manifest.minPlatformVersion).toBe("2.3.0");
       expect(pkg.models.some((m) => Boolean(m.settings?.displayTemplate))).toBe(true);
       expect(
         pkg.models.some((m) =>
@@ -161,12 +161,12 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
     }
   });
 
-  it("D229: Install all 4 v2.2.0 starter apps cleanly via applyAppPackage into a fresh Postgres database", async () => {
+  it("D229: Install all 4 v2.3.0 starter apps cleanly via applyAppPackage into a fresh Postgres database", async () => {
     // Topological order: contacts (already installed in D227) -> sales -> accounting -> inventory
     const remainingOrder = [
-      "sales-2.2.0.smapp",
-      "accounting-2.2.0.smapp",
-      "inventory-2.2.0.smapp",
+      "sales-2.3.0.smapp",
+      "accounting-2.3.0.smapp",
+      "inventory-2.3.0.smapp",
     ] as const;
 
     for (const fileName of remainingOrder) {
@@ -176,7 +176,7 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
         { package: pkg, confirmWarnings: true },
         { actorId: adminUserId },
       );
-      expect(res.install.packageVersion).toBe("2.2.0");
+      expect(res.install.packageVersion).toBe("2.3.0");
       expect(res.plan.blockers).toEqual([]);
     }
 
@@ -187,12 +187,12 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
       .execute();
     expect(installedApps).toHaveLength(4);
     for (const appRow of installedApps) {
-      expect(appRow.version).toBe("2.2.0");
+      expect(appRow.version).toBe("2.3.0");
     }
   }, 60_000);
 
-  it("D230: PLATFORM_VERSION === '2.2.0' and validate-smapp.mjs passes on all 4 starter apps", async () => {
-    expect(PLATFORM_VERSION).toBe("2.2.0");
+  it("D230: PLATFORM_VERSION === '2.3.0' and validate-smapp.mjs passes on all 4 starter apps", async () => {
+    expect(PLATFORM_VERSION).toBe("2.3.0");
     const fullPaths = STARTER_FILES.map((f) => path.join(STARTER_DIR, f));
     const { stdout } = await execFileAsync(process.execPath, [VALIDATOR_PATH, ...fullPaths]);
     for (const fileName of STARTER_FILES) {
