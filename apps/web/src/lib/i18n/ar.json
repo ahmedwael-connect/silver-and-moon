@@ -1013,7 +1013,9 @@
         "duration": "المدة: {{ms}} مللي ثانية",
         "returnValue": "القيمة المرجعة",
         "logsHeading": "سجلات وحدة التحكم",
-        "noLogs": "لم يتم إصدار أي سجلات."
+        "noLogs": "لم يتم إصدار أي سجلات.",
+        "uiEffectsHeading": "تأثيرات الواجهة",
+        "fieldOverridesHeading": "تعديلات الحقول"
       },
       "versions": {
         "empty": "لا توجد إصدارات محفوظة بعد.",

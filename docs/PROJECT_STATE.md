@@ -147,3 +147,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M44` — Split-Screen Builder Studio UI/UX + Field Presets & Quick-Duplicate (zero DB migrations, zero server changes, `1151/1151` gate scenarios, `V233`–`V236`, `M182`–`M185`)
 - `M45` — No-Code Formula / Computed Fields & Conditional UI Rules (`visibleWhen`, `readonlyWhen`, `requiredWhen`) (zero DB migrations, `1159/1159` gate scenarios, `D242`–`D245`, `V237`–`V240`)
 - `M46` — Live Interactive App ER Relationship Diagram & Builder Studio Polish (zero DB migrations, zero server changes, `1167/1167` gate scenarios, `V241`–`V244`, `M186`–`M189`)
+- `M47` — Scripting v4 ("LunarScript") Runtime & Deep Platform Integration (zero DB migrations, zero new dependencies, `LATEST_SDK_VERSION` kept at `"2.0"`, `1175/1175` gate scenarios, `T84`–`T89`, `V245`–`V246`)

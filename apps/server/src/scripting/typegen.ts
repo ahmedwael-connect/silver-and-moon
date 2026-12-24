@@ -140,18 +140,31 @@ export function generateScriptTypeDefinitions(
     "",
     "declare function abort(code: string, message: string, fieldErrors?: ScriptFieldErrorInput[]): never;",
     "",
-    "declare const ui: {",
-    "  toast(message: string, variant?: 'info' | 'success' | 'warning' | 'error'): void;",
-    "  navigate(path: string): void;",
-    "  refresh(): void;",
-    "  highlightField(field: string, message?: string): void;",
-    "  confirm(title: string, message: string): void;",
-    "  openWizard(wizard: string, initialValues?: Record<string, unknown>): void;",
-    "  setOptions(field: string, options: Array<{ value: string; label: string }>): void;",
-    "  setDomain(field: string, filter: Record<string, unknown> | null): void;",
-    "  setFieldProps(field: string, props: { hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): void;",
-    "  setFieldOverride(field: string, override: { options?: Array<{ value: string; label: string }>; domain?: Record<string, unknown> | null; hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): void;",
-    "};",
+    "interface UiApi {",
+    "  toast(message: string, variant?: 'info' | 'success' | 'warning' | 'error'): UiApi;",
+    "  notify(message: string): UiApi;",
+    "  navigate(path: string): UiApi;",
+    "  redirect(path: string): UiApi;",
+    "  refresh(): UiApi;",
+    "  highlightField(field: string, message?: string): UiApi;",
+    "  confirm(title: string, message: string): UiApi;",
+    "  openWizard(wizard: string, initialValues?: Record<string, unknown>): UiApi;",
+    "  setOptions(field: string, options: Array<{ value: string; label: string }>): UiApi;",
+    "  setDomain(field: string, filter: Record<string, unknown> | null): UiApi;",
+    "  setFieldProps(field: string, props: { hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string; value?: unknown }): UiApi;",
+    "  setFieldOverride(field: string, override: { options?: Array<{ value: string; label: string }>; domain?: Record<string, unknown> | null; hidden?: boolean; readOnly?: boolean; required?: boolean; label?: string }): UiApi;",
+    "  setField(field: string, value: unknown): UiApi;",
+    "  hide(field: string): UiApi;",
+    "  show(field: string): UiApi;",
+    "  readonly(field: string, flag?: boolean): UiApi;",
+    "  editable(field: string): UiApi;",
+    "  require(field: string, flag?: boolean): UiApi;",
+    "  optional(field: string): UiApi;",
+    "  label(field: string, text: string): UiApi;",
+    "  value(field: string, val: unknown): UiApi;",
+    "}",
+    "",
+    "declare const ui: UiApi;",
     "",
     "declare const date: {",
     "  today(): string;",
@@ -216,12 +229,15 @@ export function generateScriptTypeDefinitions(
     "    html?: string;",
     "    dedupeKey?: string;",
     "  }): string;",
+    "  user(userId: string, title: string, body: string, linkPath?: string): number;",
     "};",
     "",
   ];
 
   const usedInterfaceNames = new Set<string>();
   const modelInterfaceByAppModel = new Map<string, string>();
+  const modelInterfaceById = new Map<string, string>();
+  let targetModel: TypegenModelInput | null = null;
   let targetRecordType = "Record<string, unknown>";
 
   const sortedApps = [...apps].sort((a, b) => a.apiName.localeCompare(b.apiName));
@@ -236,8 +252,10 @@ export function generateScriptTypeDefinitions(
       }
       usedInterfaceNames.add(ifaceName);
       modelInterfaceByAppModel.set(`${app.apiName}.${model.apiName}`, ifaceName);
+      modelInterfaceById.set(model.id, ifaceName);
 
       if (targetContext?.modelId && model.id === targetContext.modelId) {
+        targetModel = model;
         targetRecordType = ifaceName;
       }
 
@@ -442,6 +460,137 @@ export function generateScriptTypeDefinitions(
   lines.push("}");
   lines.push("");
   lines.push("declare const ctx: ScriptContext;");
+  lines.push("");
+
+  // LunarScript v4 declarations (rel, lines, relOf, chatter, workflow, pdf, excel, calc)
+  lines.push("type ScriptModelRef = string | OrmModelHandle<Record<string, unknown>>;");
+  lines.push("");
+  lines.push("interface RelLinesOptions {");
+  lines.push("  id?: string;");
+  lines.push("  limit?: number;");
+  lines.push("  filter?: Record<string, unknown>;");
+  lines.push("  sort?: string | string[];");
+  lines.push("  fields?: string[];");
+  lines.push("}");
+  lines.push("");
+  if (targetModel) {
+    for (const field of targetModel.fields) {
+      const rawTargetModelId =
+        typeof field.config.targetModelId === "string"
+          ? field.config.targetModelId
+          : typeof field.config.relation === "object" &&
+              field.config.relation !== null &&
+              "targetModelId" in field.config.relation &&
+              typeof (field.config.relation as { targetModelId?: unknown }).targetModelId ===
+                "string"
+            ? (field.config.relation as { targetModelId: string }).targetModelId
+            : null;
+      const targetIface = rawTargetModelId ? modelInterfaceById.get(rawTargetModelId) : undefined;
+      if (field.type === "many_to_one" && targetIface) {
+        lines.push(
+          `declare function rel(fieldApiName: ${JSON.stringify(field.apiName)}): ${targetIface} | null;`,
+        );
+      }
+      if (field.type === "one_to_many" && targetIface) {
+        lines.push(
+          `declare function lines(fieldApiName: ${JSON.stringify(field.apiName)}, opts?: RelLinesOptions): ${targetIface}[];`,
+        );
+      }
+    }
+  }
+  lines.push("declare function rel(fieldApiName: string): Record<string, unknown> | null;");
+  lines.push(
+    "declare function lines(fieldApiName: string, opts?: RelLinesOptions): Array<Record<string, unknown>>;",
+  );
+  lines.push(
+    "declare function relOf(modelRef: ScriptModelRef, record: Record<string, unknown> | string, fieldApiName: string): Record<string, unknown> | null;",
+  );
+  lines.push("");
+  lines.push("interface ChatterActivityOptions {");
+  lines.push("  type?: string;");
+  lines.push("  note?: string;");
+  lines.push("  dueDays?: number;");
+  lines.push("  dueDate?: string;");
+  lines.push("  assignedTo?: string;");
+  lines.push("  app?: string;");
+  lines.push("  model?: string;");
+  lines.push("  id?: string;");
+  lines.push("}");
+  lines.push("");
+  lines.push("declare const chatter: {");
+  lines.push(
+    "  note(body: string, opts?: { app?: string; model?: string; id?: string }): Record<string, unknown>;",
+  );
+  lines.push(
+    "  log(modelRef: ScriptModelRef, id: string, body: string, opts?: Record<string, unknown>): Record<string, unknown>;",
+  );
+  lines.push(
+    "  activity(summary: string, opts?: ChatterActivityOptions): Record<string, unknown>;",
+  );
+  lines.push(
+    "  schedule(modelRef: ScriptModelRef, id: string, opts: OrmScheduleActivityInput): Record<string, unknown>;",
+  );
+  lines.push("};");
+  lines.push("");
+  lines.push("declare const workflow: {");
+  lines.push("  go(transitionName: string): Record<string, unknown>;");
+  lines.push(
+    "  transition(modelRef: ScriptModelRef, id: string, transitionName: string): Record<string, unknown>;",
+  );
+  lines.push("};");
+  lines.push("");
+  lines.push("interface PdfRenderResult {");
+  lines.push("  attachmentId: string;");
+  lines.push("  fileName: string;");
+  lines.push("  sizeBytes: number;");
+  lines.push("}");
+  lines.push("");
+  lines.push("declare const pdf: {");
+  lines.push(
+    "  render(templateKey: string, opts?: { app?: string; model?: string; recordId?: string; fileName?: string; lang?: 'en' | 'ar' }): PdfRenderResult;",
+  );
+  lines.push("};");
+  lines.push("");
+  lines.push("interface ExcelExportOptions {");
+  lines.push("  filter?: Record<string, unknown>;");
+  lines.push("  sort?: string | string[];");
+  lines.push("  fields?: string[];");
+  lines.push("  limit?: number;");
+  lines.push("  fileName?: string;");
+  lines.push("  sheetName?: string;");
+  lines.push("  attachToApp?: string;");
+  lines.push("  attachToModel?: string;");
+  lines.push("  attachToRecordId?: string;");
+  lines.push("}");
+  lines.push("");
+  lines.push("interface ExcelExportResult {");
+  lines.push("  attachmentId: string;");
+  lines.push("  fileName: string;");
+  lines.push("  sizeBytes: number;");
+  lines.push("  rowCount: number;");
+  lines.push("}");
+  lines.push("");
+  lines.push("declare const excel: {");
+  lines.push("  export(modelRef: ScriptModelRef, opts?: ExcelExportOptions): ExcelExportResult;");
+  lines.push("};");
+  lines.push("");
+  lines.push("declare const calc: {");
+  lines.push(
+    "  sum(rows: ReadonlyArray<Record<string, unknown> | DecimalInput>, field?: string): string;",
+  );
+  lines.push(
+    "  avg(rows: ReadonlyArray<Record<string, unknown> | DecimalInput>, field?: string): string | null;",
+  );
+  lines.push(
+    "  min(rows: ReadonlyArray<Record<string, unknown> | DecimalInput>, field?: string): string | null;",
+  );
+  lines.push(
+    "  max(rows: ReadonlyArray<Record<string, unknown> | DecimalInput>, field?: string): string | null;",
+  );
+  lines.push("  pct(amount: DecimalInput, rate: DecimalInput, scale?: number): string;");
+  lines.push("  round(value: DecimalInput, scale?: number, mode?: DecimalRoundingMode): string;");
+  lines.push("  money(value: DecimalInput): string;");
+  lines.push("};");
   lines.push("");
 
   // Emit ambient module declarations for same-app library scripts

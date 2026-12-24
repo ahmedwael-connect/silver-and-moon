@@ -184,6 +184,36 @@ export function ScriptTestPanel({ scriptId, sourceTs }: ScriptTestPanelProps): R
             </div>
           )}
 
+          {result.fieldOverrides && Object.keys(result.fieldOverrides).length > 0 && (
+            <div className="space-y-1" data-testid="script-test-field-overrides">
+              <div className="text-xs font-medium text-muted-foreground">
+                {t("builder.scripts.test.fieldOverridesHeading")}
+              </div>
+              <pre
+                dir="ltr"
+                className="overflow-x-auto rounded border border-border bg-background p-2 font-mono text-xs"
+              >
+                {JSON.stringify(result.fieldOverrides, null, 2)}
+              </pre>
+            </div>
+          )}
+
+          {result.uiEffects && result.uiEffects.length > 0 && (
+            <div className="space-y-1" data-testid="script-test-ui-effects">
+              <div className="text-xs font-medium text-muted-foreground">
+                {t("builder.scripts.test.uiEffectsHeading")}
+              </div>
+              <ul dir="ltr" className="space-y-1 font-mono text-xs">
+                {result.uiEffects.map((effect, idx) => (
+                  <li key={idx} className="rounded bg-background px-2 py-1">
+                    <span className="font-semibold uppercase">{formatLogTag(effect.type)}</span>{" "}
+                    {JSON.stringify(effect)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="space-y-1">
             <div className="text-xs font-medium text-muted-foreground">
               {t("builder.scripts.test.logsHeading")}

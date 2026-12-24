@@ -9,6 +9,7 @@ import {
   type ScriptTrigger,
   type SdkVersion,
 } from "@erp/shared";
+import type { AttachmentService } from "../attachments/service.js";
 import { recordCompatNotices } from "../compat/service.js";
 import type { RelationActorContext } from "../data/relations.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
@@ -19,6 +20,8 @@ import { applyFieldDefaults } from "../data/validate.js";
 import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import type { PdfRenderer } from "../print/pdf.js";
+import type { PrintTemplateService } from "../print/service.js";
 import { evaluateModelRules } from "../rules/evaluator.js";
 import { ScriptError } from "./errors.js";
 import { scrubScriptLogs, scrubSecrets } from "./redact.js";
@@ -73,6 +76,9 @@ export interface ScriptDispatcherOptions {
   dataDb?: DbClient;
   secretsService?: AppSecretsService;
   httpFetchTransport?: HttpFetchTransport;
+  printService?: PrintTemplateService;
+  attachmentService?: AttachmentService;
+  pdfRenderer?: PdfRenderer;
 }
 
 export interface CreateWithHooksParams {
@@ -191,6 +197,9 @@ export class ScriptDispatcher {
   private readonly dataDb?: DbClient;
   private readonly secretsService?: AppSecretsService;
   private readonly httpFetchTransport?: HttpFetchTransport;
+  private readonly printService?: PrintTemplateService;
+  private readonly attachmentService?: AttachmentService;
+  private readonly pdfRenderer?: PdfRenderer;
 
   constructor(
     private readonly db: DbClient,
@@ -214,6 +223,15 @@ export class ScriptDispatcher {
     }
     if (options?.httpFetchTransport !== undefined) {
       this.httpFetchTransport = options.httpFetchTransport;
+    }
+    if (options?.printService !== undefined) {
+      this.printService = options.printService;
+    }
+    if (options?.attachmentService !== undefined) {
+      this.attachmentService = options.attachmentService;
+    }
+    if (options?.pdfRenderer !== undefined) {
+      this.pdfRenderer = options.pdfRenderer;
     }
   }
 
@@ -331,6 +349,19 @@ export class ScriptDispatcher {
         );
       }
 
+      const hookCtx = buildCtx(i);
+      const ctxApp =
+        typeof hookCtx.app === "string" && hookCtx.app.length > 0 ? hookCtx.app : undefined;
+      const ctxModel =
+        typeof hookCtx.model === "string" && hookCtx.model.length > 0 ? hookCtx.model : undefined;
+      const ctxRecord =
+        typeof hookCtx.record === "object" && hookCtx.record !== null
+          ? (hookCtx.record as Record<string, unknown>)
+          : null;
+      const ctxRecordId =
+        ctxRecord && typeof ctxRecord.id === "string" && ctxRecord.id.length > 0
+          ? ctxRecord.id
+          : undefined;
       const retrievedSecrets = new Set<string>();
       const hostHandlers = createSdkHostHandlers({
         trx,
@@ -348,13 +379,19 @@ export class ScriptDispatcher {
         dryRun: false,
         ...(this.secretsService ? { secretsService: this.secretsService } : {}),
         ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
+        ...(this.printService ? { printService: this.printService } : {}),
+        ...(this.attachmentService ? { attachmentService: this.attachmentService } : {}),
+        ...(this.pdfRenderer ? { pdfRenderer: this.pdfRenderer } : {}),
+        ...(ctxApp ? { defaultAppApiName: ctxApp } : {}),
+        ...(ctxModel ? { defaultModelApiName: ctxModel } : {}),
+        ...(ctxRecordId ? { defaultRecordId: ctxRecordId } : {}),
         onSecretRetrieved: (val) => retrievedSecrets.add(val),
         ...(this.logError ? { logError: this.logError } : {}),
       });
 
       const runRes = await runSandboxedScript({
         compiledJs: script.compiled_js,
-        ctx: buildCtx(i),
+        ctx: hookCtx,
         sdkVersion: script.sdk_version ?? appSdkVersion,
         platformVersion: PLATFORM_VERSION,
         ...(this.timeoutMs !== undefined ? { timeoutMs: this.timeoutMs } : {}),

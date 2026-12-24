@@ -7,6 +7,8 @@ import type {
 } from "@erp/shared";
 import { ORM_MAX_INCLUDE_FIELDS, calendarAddDays, calendarTodayUtc } from "@erp/shared";
 import type { Kysely } from "kysely";
+import { AttachmentService } from "../attachments/service.js";
+import { createAttachmentStorage } from "../attachments/storage.js";
 import { ChatterError } from "../chatter/errors.js";
 import { ChatterService } from "../chatter/service.js";
 import { AggregateService } from "../data/aggregate.js";
@@ -15,11 +17,14 @@ import type { DataAction, PermissionService } from "../data/permissions.js";
 import { type ListQueryInput, QueryService } from "../data/query.js";
 import { hydrateOrmIncludes } from "../data/relations.js";
 import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "../data/runtime.js";
+import { buildXlsxBuffer } from "../data/xlsx.js";
 import type { Database, DbClient } from "../db/client.js";
 import { assertSafeWebhookUrl } from "../integrations/ssrf.js";
 import { JobService } from "../jobs/service.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueEmailJob, sendInAppNotification } from "../notifications/service.js";
+import { ChromiumPdfRenderer, type PdfRenderer } from "../print/pdf.js";
+import { PrintTemplateService } from "../print/service.js";
 import { SequenceService } from "../sequences/service.js";
 import { AppSettingsService } from "../settings/service.js";
 import { WorkflowExecutor } from "../workflows/executor.js";
@@ -34,6 +39,11 @@ const MAX_HTTP_CALLS = 5;
 const MAX_HTTP_TIMEOUT_MS = 5000;
 const MAX_HTTP_RESPONSE_BYTES = 256 * 1024;
 const ALLOWED_HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"]);
+const MAX_PDF_RENDERS = 1;
+const MAX_EXCEL_EXPORTS = 1;
+const MAX_EXCEL_EXPORT_ROWS = 2000;
+const MAX_REL_LINES_LIMIT = 200;
+const XLSX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 export interface HttpFetchRequest {
   url: string;
@@ -117,6 +127,12 @@ export interface CreateSdkHostHandlersOptions {
   dryRun?: boolean;
   secretsService?: AppSecretsService;
   httpFetchTransport?: HttpFetchTransport;
+  printService?: PrintTemplateService;
+  attachmentService?: AttachmentService;
+  pdfRenderer?: PdfRenderer;
+  defaultAppApiName?: string;
+  defaultModelApiName?: string;
+  defaultRecordId?: string;
   onSecretRetrieved?: (secretValue: string) => void;
   logError?: (err: unknown) => void;
 }
@@ -185,6 +201,12 @@ export function createSdkHostHandlers(
     dryRun = false,
     secretsService,
     httpFetchTransport,
+    printService,
+    attachmentService,
+    pdfRenderer,
+    defaultAppApiName,
+    defaultModelApiName,
+    defaultRecordId,
     onSecretRetrieved,
     logError,
   } = options;
@@ -218,11 +240,71 @@ export function createSdkHostHandlers(
     }
   }
 
+  function assertWriteSideEffectAllowed(fnName: string): void {
+    if (dryRun) {
+      throw new ScriptError("SCRIPT_READ_ONLY", `${fnName} is not allowed in dry-run mode`, 403);
+    }
+    if (
+      readOnly ||
+      trigger === "on_load" ||
+      trigger === "field_change" ||
+      trigger === "before_create" ||
+      trigger === "before_update" ||
+      trigger === "before_delete"
+    ) {
+      throw new ScriptError(
+        "SCRIPT_READ_ONLY",
+        `${fnName} is not allowed in read-only trigger '${trigger ?? "unknown"}'`,
+        403,
+      );
+    }
+  }
+
   const queries = new QueryService(trx, cache, logError);
   const aggregateService = new AggregateService(trx as DbClient);
   let dbCallCount = 0;
   let httpCallCount = 0;
+  let pdfRenderCount = 0;
+  let excelExportCount = 0;
   let cachedCurrentAppApiName: string | null = null;
+  let cachedAttachmentService: AttachmentService | null = attachmentService ?? null;
+  let cachedPrintService: PrintTemplateService | null = printService ?? null;
+
+  function getAttachmentService(): AttachmentService {
+    if (!cachedAttachmentService) {
+      cachedAttachmentService = new AttachmentService(
+        trx as DbClient,
+        cache,
+        createAttachmentStorage(),
+        logError ? { logError } : {},
+      );
+    }
+    return cachedAttachmentService;
+  }
+
+  function getPrintService(): PrintTemplateService {
+    if (!cachedPrintService) {
+      const renderer = pdfRenderer ?? new ChromiumPdfRenderer();
+      cachedPrintService = new PrintTemplateService(trx as DbClient, cache, renderer);
+    }
+    return cachedPrintService;
+  }
+
+  function resolveAppAndModelArgs(args: Record<string, unknown>): {
+    app: string;
+    model: string;
+  } {
+    const rawApp =
+      typeof args.app === "string" && args.app.length > 0
+        ? args.app
+        : (defaultAppApiName ?? "__current__");
+    const rawModel =
+      typeof args.model === "string" && args.model.length > 0 ? args.model : defaultModelApiName;
+    if (!rawModel) {
+      throw new ScriptError("INVALID_INPUT", 'Expected non-empty string for "model"', 400);
+    }
+    return { app: rawApp, model: rawModel };
+  }
 
   async function resolveAppApiName(rawApp: string): Promise<string> {
     if (rawApp !== "__current__") {
@@ -709,12 +791,14 @@ export function createSdkHostHandlers(
     },
 
     "orm.logNote": async (rawArgs: unknown) => {
-      assertWritable();
+      assertWriteSideEffectAllowed("chatter.note");
       recordDbCall();
       const args = asRecordObject(rawArgs);
-      const app = asNonEmptyString(args.app, "app");
-      const model = asNonEmptyString(args.model, "model");
-      const id = asNonEmptyString(args.id, "id");
+      const { app, model } = resolveAppAndModelArgs(args);
+      const id =
+        typeof args.id === "string" && args.id.length > 0
+          ? args.id
+          : asNonEmptyString(defaultRecordId, "id");
       const body = asNonEmptyString(args.body, "body");
       const effectiveApp = await resolveAppApiName(app);
       const chatter = new ChatterService({
@@ -726,12 +810,14 @@ export function createSdkHostHandlers(
     },
 
     "orm.scheduleActivity": async (rawArgs: unknown) => {
-      assertWritable();
+      assertWriteSideEffectAllowed("chatter.activity");
       recordDbCall();
       const args = asRecordObject(rawArgs);
-      const app = asNonEmptyString(args.app, "app");
-      const model = asNonEmptyString(args.model, "model");
-      const id = asNonEmptyString(args.id, "id");
+      const { app, model } = resolveAppAndModelArgs(args);
+      const id =
+        typeof args.id === "string" && args.id.length > 0
+          ? args.id
+          : asNonEmptyString(defaultRecordId, "id");
       const inputObj = asRecordObject(args.input);
       const type = asNonEmptyString(inputObj.type, "type");
       const summary = asNonEmptyString(inputObj.summary, "summary");
@@ -776,12 +862,14 @@ export function createSdkHostHandlers(
     },
 
     "orm.transition": async (rawArgs: unknown): Promise<DataRecord> => {
-      assertWritable();
+      assertWriteSideEffectAllowed("workflow.transition");
       recordDbCall();
       const args = asRecordObject(rawArgs);
-      const app = asNonEmptyString(args.app, "app");
-      const model = asNonEmptyString(args.model, "model");
-      const id = asNonEmptyString(args.id, "id");
+      const { app, model } = resolveAppAndModelArgs(args);
+      const id =
+        typeof args.id === "string" && args.id.length > 0
+          ? args.id
+          : asNonEmptyString(defaultRecordId, "id");
       const transitionName = asNonEmptyString(args.transitionName, "transitionName");
       const effectiveApp = await resolveAppApiName(app);
       const workflowExecutor = new WorkflowExecutor(
@@ -910,7 +998,7 @@ export function createSdkHostHandlers(
     },
 
     "notify.send": async (rawArgs) => {
-      assertWritable();
+      assertWriteSideEffectAllowed("notify.send");
       recordDbCall();
       const args = asRecordObject(rawArgs);
       const title = asNonEmptyString(args.title, "title");
@@ -944,7 +1032,7 @@ export function createSdkHostHandlers(
     },
 
     "notify.email": async (rawArgs) => {
-      assertWritable();
+      assertWriteSideEffectAllowed("notify.email");
       recordDbCall();
       const args = asRecordObject(rawArgs);
       const to = asNonEmptyString(args.to, "to");
@@ -1135,6 +1223,338 @@ export function createSdkHostHandlers(
         headers: res.headers,
         text,
         json,
+      };
+    },
+
+    "rel.resolve": async (rawArgs: unknown): Promise<DataRecord | null> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const { app, model } = resolveAppAndModelArgs(args);
+      const field = asNonEmptyString(args.field, "field");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const runtimeField = runtime.fieldsByApiName.get(field);
+      if (!runtimeField || runtimeField.type !== "many_to_one" || !runtimeField.relation) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `Field "${field}" is not a many_to_one relation on "${runtime.modelApiName}"`,
+          400,
+        );
+      }
+
+      let rawFk: unknown;
+      if (typeof args.record === "object" && args.record !== null && !Array.isArray(args.record)) {
+        const rec = args.record as Record<string, unknown>;
+        if (Object.prototype.hasOwnProperty.call(rec, field)) {
+          rawFk = rec[field];
+        } else if (typeof rec.id === "string" && rec.id.length > 0) {
+          const parent = await queries.getRecord(
+            runtime.appApiName,
+            runtime.modelApiName,
+            rec.id,
+            {},
+            assertExpandRead,
+            runtime,
+            companyId,
+            actor,
+          );
+          rawFk = parent[field];
+        }
+      } else {
+        const id =
+          typeof args.id === "string" && args.id.length > 0
+            ? args.id
+            : asNonEmptyString(defaultRecordId, "id");
+        const parent = await queries.getRecord(
+          runtime.appApiName,
+          runtime.modelApiName,
+          id,
+          {},
+          assertExpandRead,
+          runtime,
+          companyId,
+          actor,
+        );
+        rawFk = parent[field];
+      }
+
+      // Always verify caller has read ACL on target model even when FK is null
+      await permissions.assertPermission(actor, runtimeField.relation.targetModelId, "read");
+
+      if (rawFk === null || rawFk === undefined || rawFk === "") {
+        return null;
+      }
+      const fkId = asNonEmptyString(rawFk, field);
+      const targetRuntime = await cache.getById(trx, runtimeField.relation.targetModelId);
+      if (!targetRuntime) {
+        return null;
+      }
+      if (targetRuntime.scope === "company" && !companyId) {
+        throw new DataError(
+          "NO_COMPANY_ACCESS",
+          "An active company membership is required to access this model",
+        );
+      }
+      try {
+        return await queries.getRecord(
+          targetRuntime.appApiName,
+          targetRuntime.modelApiName,
+          fkId,
+          {},
+          assertExpandRead,
+          targetRuntime,
+          companyId,
+          actor,
+        );
+      } catch (err) {
+        if (err instanceof DataError && err.code === "RECORD_NOT_FOUND") {
+          return null;
+        }
+        throw err;
+      }
+    },
+
+    "rel.lines": async (rawArgs: unknown): Promise<DataRecord[]> => {
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const { app, model } = resolveAppAndModelArgs(args);
+      const field = asNonEmptyString(args.field, "field");
+      const parentId =
+        typeof args.id === "string" && args.id.length > 0
+          ? args.id
+          : asNonEmptyString(defaultRecordId, "id");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const runtimeField = runtime.fieldsByApiName.get(field);
+      if (!runtimeField || runtimeField.type !== "one_to_many" || !runtimeField.relation) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `Field "${field}" is not a one_to_many relation on "${runtime.modelApiName}"`,
+          400,
+        );
+      }
+      const { targetModelId, inverseFieldId } = runtimeField.relation;
+      if (!inverseFieldId) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `one_to_many field "${field}" on "${runtime.modelApiName}" is missing an inverse field`,
+          400,
+        );
+      }
+      const targetRuntime = await cache.getById(trx, targetModelId);
+      if (!targetRuntime) {
+        throw new DataError("MODEL_NOT_FOUND", `Target model "${targetModelId}" not found`);
+      }
+      await permissions.assertPermission(actor, targetRuntime.modelId, "read");
+      if (targetRuntime.scope === "company" && !companyId) {
+        throw new DataError(
+          "NO_COMPANY_ACCESS",
+          "An active company membership is required to access this model",
+        );
+      }
+      const inverseField = targetRuntime.fieldsById.get(inverseFieldId);
+      if (!inverseField) {
+        throw new ScriptError(
+          "INVALID_INPUT",
+          `Inverse field "${inverseFieldId}" not found on "${targetRuntime.modelApiName}"`,
+          400,
+        );
+      }
+      const rawLimit = args.limit;
+      const limit =
+        typeof rawLimit === "number" && Number.isFinite(rawLimit) && rawLimit > 0
+          ? Math.min(Math.floor(rawLimit), MAX_REL_LINES_LIMIT)
+          : MAX_REL_LINES_LIMIT;
+      const fkFilter: Record<string, unknown> = {
+        field: inverseField.apiName,
+        op: "eq",
+        value: parentId,
+      };
+      const mergedFilter =
+        args.filter !== undefined && args.filter !== null
+          ? { and: [fkFilter, args.filter] }
+          : fkFilter;
+      const query = normalizeListQuery({
+        filter: mergedFilter,
+        sort: args.sort,
+        fields: args.fields,
+        limit,
+      });
+      const res = await queries.listRecords(
+        targetRuntime.appApiName,
+        targetRuntime.modelApiName,
+        query,
+        assertExpandRead,
+        targetRuntime,
+        companyId,
+        actor,
+      );
+      return res.data;
+    },
+
+    "pdf.render": async (
+      rawArgs: unknown,
+    ): Promise<{ attachmentId: string; fileName: string; sizeBytes: number }> => {
+      assertWriteSideEffectAllowed("pdf.render");
+      pdfRenderCount += 1;
+      if (pdfRenderCount > MAX_PDF_RENDERS) {
+        throw new ScriptError(
+          "SCRIPT_DB_LIMIT",
+          `pdf.render exceeded maximum of ${MAX_PDF_RENDERS} call per script run`,
+          400,
+        );
+      }
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const templateKey = asNonEmptyString(args.templateKey, "templateKey");
+      const { app, model } = resolveAppAndModelArgs(args);
+      const recordId =
+        typeof args.recordId === "string" && args.recordId.length > 0
+          ? args.recordId
+          : asNonEmptyString(defaultRecordId, "recordId");
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const lang = args.lang === "ar" ? "ar" : "en";
+      const rendered = await getPrintService().renderRecord({
+        app: runtime.appApiName,
+        model: runtime.modelApiName,
+        recordId,
+        templateName: templateKey,
+        format: "pdf",
+        lang,
+        companyId,
+        user: actor,
+      });
+      if (rendered.format !== "pdf") {
+        throw new ScriptError("SCRIPT_RUNTIME_ERROR", "Expected PDF render output", 500);
+      }
+      const rawFileName =
+        typeof args.fileName === "string" && args.fileName.trim().length > 0
+          ? args.fileName.trim()
+          : rendered.filename;
+      const finalFileName = rawFileName.toLowerCase().endsWith(".pdf")
+        ? rawFileName
+        : `${rawFileName}.pdf`;
+      const attachment = await getAttachmentService().uploadAttachment(
+        runtime.appApiName,
+        runtime.modelApiName,
+        recordId,
+        companyId,
+        actor,
+        {
+          filename: finalFileName,
+          mimeType: "application/pdf",
+          buffer: rendered.buffer,
+        },
+      );
+      return {
+        attachmentId: attachment.id,
+        fileName: attachment.filename,
+        sizeBytes: attachment.sizeBytes,
+      };
+    },
+
+    "excel.export": async (
+      rawArgs: unknown,
+    ): Promise<{ attachmentId: string; fileName: string; sizeBytes: number; rowCount: number }> => {
+      assertWriteSideEffectAllowed("excel.export");
+      excelExportCount += 1;
+      if (excelExportCount > MAX_EXCEL_EXPORTS) {
+        throw new ScriptError(
+          "SCRIPT_DB_LIMIT",
+          `excel.export exceeded maximum of ${MAX_EXCEL_EXPORTS} call per script run`,
+          400,
+        );
+      }
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const { app, model } = resolveAppAndModelArgs(args);
+
+      let limit = MAX_EXCEL_EXPORT_ROWS;
+      if (args.limit !== undefined && args.limit !== null) {
+        if (
+          typeof args.limit !== "number" ||
+          !Number.isFinite(args.limit) ||
+          !Number.isInteger(args.limit) ||
+          args.limit < 1 ||
+          args.limit > MAX_EXCEL_EXPORT_ROWS
+        ) {
+          throw new ScriptError(
+            "INVALID_INPUT",
+            `excel.export limit must be an integer between 1 and ${MAX_EXCEL_EXPORT_ROWS}`,
+            400,
+          );
+        }
+        limit = args.limit;
+      }
+
+      const runtime = await resolveAndAuthorize(app, model, "read");
+      const query = normalizeListQuery({
+        filter: args.filter,
+        sort: args.sort,
+        fields: args.fields,
+        limit,
+      });
+      const res = await queries.listRecords(
+        runtime.appApiName,
+        runtime.modelApiName,
+        query,
+        assertExpandRead,
+        runtime,
+        companyId,
+        actor,
+      );
+
+      const columns =
+        Array.isArray(args.fields) && args.fields.length > 0
+          ? args.fields.map((f) => String(f))
+          : ["id", ...runtime.fields.map((f) => f.apiName)];
+      const rows = res.data.map((record) => columns.map((col) => record[col] ?? null));
+      const buffer = await buildXlsxBuffer({
+        columns,
+        rows,
+        sheetName:
+          typeof args.sheetName === "string" && args.sheetName.trim().length > 0
+            ? args.sheetName.trim()
+            : runtime.modelApiName,
+      });
+
+      const attachApp =
+        typeof args.attachToApp === "string" && args.attachToApp.length > 0
+          ? args.attachToApp
+          : runtime.appApiName;
+      const attachModel =
+        typeof args.attachToModel === "string" && args.attachToModel.length > 0
+          ? args.attachToModel
+          : (defaultModelApiName ?? runtime.modelApiName);
+      const attachRecordId =
+        typeof args.attachToRecordId === "string" && args.attachToRecordId.length > 0
+          ? args.attachToRecordId
+          : asNonEmptyString(defaultRecordId, "attachToRecordId");
+      const attachRuntime = await resolveAndAuthorize(attachApp, attachModel, "update");
+
+      const rawFileName =
+        typeof args.fileName === "string" && args.fileName.trim().length > 0
+          ? args.fileName.trim()
+          : `${runtime.modelApiName}-export.xlsx`;
+      const finalFileName = rawFileName.toLowerCase().endsWith(".xlsx")
+        ? rawFileName
+        : `${rawFileName}.xlsx`;
+
+      const attachment = await getAttachmentService().uploadAttachment(
+        attachRuntime.appApiName,
+        attachRuntime.modelApiName,
+        attachRecordId,
+        companyId,
+        actor,
+        {
+          filename: finalFileName,
+          mimeType: XLSX_MIME_TYPE,
+          buffer,
+        },
+      );
+      return {
+        attachmentId: attachment.id,
+        fileName: attachment.filename,
+        sizeBytes: attachment.sizeBytes,
+        rowCount: res.data.length,
       };
     },
   };

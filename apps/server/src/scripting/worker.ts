@@ -544,10 +544,24 @@ async function runInvocation(
       if (typeof typed.label === "string" && typed.label.trim().length > 0) {
         patch.label = typed.label.trim();
       }
+      if ("value" in typed) {
+        patch.value = typed.value;
+      }
       mergeFieldOverride(field, patch);
     });
     vm.setProp(uiObj, "setFieldProps", uiSetFieldPropsFn);
     uiSetFieldPropsFn.dispose();
+
+    const uiSetFieldFn = vm.newFunction("setField", (fieldH, valueH) => {
+      const field = String(vm.dump(fieldH) ?? "").trim();
+      const val = valueH ? (vm.dump(valueH) as unknown) : null;
+      if (!field) {
+        return;
+      }
+      mergeFieldOverride(field, { value: val });
+    });
+    vm.setProp(uiObj, "setField", uiSetFieldFn);
+    uiSetFieldFn.dispose();
 
     const uiSetFieldOverrideFn = vm.newFunction("setFieldOverride", (fieldH, overrideH) => {
       const field = String(vm.dump(fieldH) ?? "").trim();
@@ -587,12 +601,107 @@ async function runInvocation(
     vm.setProp(uiObj, "setFieldOverride", uiSetFieldOverrideFn);
     uiSetFieldOverrideFn.dispose();
 
-    const freezeUiRes = vm.evalCode("(function(o) { return Object.freeze(o); })", "freeze-ui.js");
+    const freezeUiRes = vm.evalCode(
+      `
+      (function(baseUi) {
+        "use strict";
+        var api = {
+          toast: function(msg, variant) {
+            baseUi.toast(msg, variant);
+            return api;
+          },
+          notify: function(msg) {
+            baseUi.toast(msg, "info");
+            return api;
+          },
+          navigate: function(path) {
+            baseUi.navigate(path);
+            return api;
+          },
+          redirect: function(path) {
+            baseUi.navigate(path);
+            return api;
+          },
+          refresh: function() {
+            baseUi.refresh();
+            return api;
+          },
+          highlightField: function(field, message) {
+            baseUi.highlightField(field, message);
+            return api;
+          },
+          confirm: function(title, message) {
+            baseUi.confirm(title, message);
+            return api;
+          },
+          openWizard: function(wizard, initialValues) {
+            baseUi.openWizard(wizard, initialValues);
+            return api;
+          },
+          setOptions: function(field, options) {
+            baseUi.setOptions(field, options);
+            return api;
+          },
+          setDomain: function(field, filter) {
+            baseUi.setDomain(field, filter);
+            return api;
+          },
+          setFieldProps: function(field, props) {
+            baseUi.setFieldProps(field, props);
+            return api;
+          },
+          setFieldOverride: function(field, override) {
+            baseUi.setFieldOverride(field, override);
+            return api;
+          },
+          setField: function(field, value) {
+            baseUi.setField(field, value);
+            return api;
+          },
+          hide: function(field) {
+            baseUi.setFieldProps(field, { hidden: true });
+            return api;
+          },
+          show: function(field) {
+            baseUi.setFieldProps(field, { hidden: false });
+            return api;
+          },
+          readonly: function(field, flag) {
+            baseUi.setFieldProps(field, { readOnly: flag === undefined ? true : Boolean(flag) });
+            return api;
+          },
+          editable: function(field) {
+            baseUi.setFieldProps(field, { readOnly: false });
+            return api;
+          },
+          require: function(field, flag) {
+            baseUi.setFieldProps(field, { required: flag === undefined ? true : Boolean(flag) });
+            return api;
+          },
+          optional: function(field) {
+            baseUi.setFieldProps(field, { required: false });
+            return api;
+          },
+          label: function(field, text) {
+            baseUi.setFieldProps(field, { label: String(text) });
+            return api;
+          },
+          value: function(field, val) {
+            baseUi.setField(field, val);
+            return api;
+          }
+        };
+        return Object.freeze(api);
+      })
+      `,
+      "ui-chain.js",
+    );
+    let uiChainObj = uiObj;
     if (!freezeUiRes.error) {
       const frozenRes = vm.callFunction(freezeUiRes.value, vm.undefined, [uiObj]);
       freezeUiRes.value.dispose();
       if (!frozenRes.error) {
-        frozenRes.value.dispose();
+        uiChainObj = frozenRes.value;
       } else {
         frozenRes.error.dispose();
       }
@@ -739,6 +848,16 @@ async function runInvocation(
               throwReadOnly("notify.email");
             }
             return dbObj._notifyEmail(input);
+          },
+          user: function(userId, title, body, linkPath) {
+            if (isDryRun) {
+              throwReadOnly("notify.user");
+            }
+            var payload = { userId: userId, title: title, body: body };
+            if (linkPath !== undefined && linkPath !== null) {
+              payload.linkPath = linkPath;
+            }
+            return dbObj._notifySend(payload);
           }
         });
       })
@@ -1231,6 +1350,8 @@ async function runInvocation(
 
         function createModelHandle(app, model) {
           var handle = new OrmQueryBuilder(app, model);
+          handle._app = app;
+          handle._model = model;
           handle.create = function(data) {
             return callHost("db.create", { app: app, model: model, data: data });
           };
@@ -1297,8 +1418,369 @@ async function runInvocation(
     }
     const envObj = envCallRes.value;
 
+    // 5f. Build LunarScript v4 globals: rel, lines, relOf, chatter, workflow, pdf, excel, calc
+    const isReadOnlyTrigger =
+      triggerName === "on_load" ||
+      triggerName === "field_change" ||
+      triggerName === "before_create" ||
+      triggerName === "before_update" ||
+      triggerName === "before_delete";
+    const blockSideEffects = isDryRun || isReadOnlyTrigger;
+
+    const lunarBuilderRes = vm.evalCode(
+      `
+      (function(__hostCall, ctxObj, blockSideEffects, isDryRun, triggerName) {
+        "use strict";
+        function callHost(method, args) {
+          try {
+            var raw = __hostCall(method, JSON.stringify(args));
+            return JSON.parse(raw);
+          } catch (err) {
+            var msg = err && typeof err.message === "string" ? err.message : String(err);
+            var prefix = "${HOST_ERR_PREFIX}";
+            var idx = msg.indexOf(prefix);
+            if (idx !== -1) {
+              var jsonStr = msg.slice(idx + prefix.length);
+              var e = new Error(prefix + jsonStr);
+              try {
+                var parsed = JSON.parse(jsonStr);
+                if (parsed && typeof parsed.code === "string") e.code = parsed.code;
+                if (parsed && typeof parsed.statusCode === "number") e.statusCode = parsed.statusCode;
+                if (parsed && Array.isArray(parsed.details)) e.details = parsed.details;
+              } catch (_) {}
+              throw e;
+            }
+            throw err;
+          }
+        }
+
+        function throwReadOnly(fnName) {
+          var reason = isDryRun
+            ? fnName + " is not allowed in dry-run mode"
+            : fnName + " is not allowed in read-only trigger '" + triggerName + "'";
+          var e = new Error("${HOST_ERR_PREFIX}" + JSON.stringify({
+            code: "SCRIPT_READ_ONLY",
+            message: reason,
+            statusCode: 403
+          }));
+          e.code = "SCRIPT_READ_ONLY";
+          e.statusCode = 403;
+          throw e;
+        }
+
+        function parseModelRef(modelRef) {
+          if (typeof modelRef === "string") {
+            var trimmed = modelRef.trim();
+            var dotIdx = trimmed.indexOf(".");
+            if (dotIdx > 0 && dotIdx < trimmed.length - 1) {
+              return { app: trimmed.slice(0, dotIdx), model: trimmed.slice(dotIdx + 1) };
+            }
+            return { app: ctxObj.app || "__current__", model: trimmed };
+          }
+          if (modelRef && typeof modelRef === "object") {
+            var m = modelRef._model || modelRef.model;
+            var a = modelRef._app || modelRef.app || ctxObj.app || "__current__";
+            if (typeof m === "string" && m.length > 0) {
+              return { app: a, model: m };
+            }
+          }
+          throw new Error("Invalid model reference; expected 'model', 'app.model', or env.<app>.<model>");
+        }
+
+        function currentRecordId() {
+          if (ctxObj && ctxObj.record && typeof ctxObj.record.id === "string" && ctxObj.record.id.length > 0) {
+            return ctxObj.record.id;
+          }
+          return null;
+        }
+
+        var relFn = function(fieldApiName) {
+          var payload = {
+            app: ctxObj.app || "__current__",
+            model: ctxObj.model,
+            field: fieldApiName
+          };
+          if (ctxObj && ctxObj.record && typeof ctxObj.record === "object") {
+            payload.record = ctxObj.record;
+          }
+          var id = currentRecordId();
+          if (id) {
+            payload.id = id;
+          }
+          return callHost("rel.resolve", payload);
+        };
+
+        var linesFn = function(fieldApiName, opts) {
+          var o = opts && typeof opts === "object" ? opts : {};
+          var payload = {
+            app: ctxObj.app || "__current__",
+            model: ctxObj.model,
+            id: o.id || currentRecordId(),
+            field: fieldApiName
+          };
+          if (o.limit !== undefined) payload.limit = o.limit;
+          if (o.filter !== undefined) payload.filter = o.filter;
+          if (o.sort !== undefined) payload.sort = o.sort;
+          if (o.fields !== undefined) payload.fields = o.fields;
+          return callHost("rel.lines", payload);
+        };
+
+        var relOfFn = function(modelRef, record, fieldApiName) {
+          var ref = parseModelRef(modelRef);
+          var payload = {
+            app: ref.app,
+            model: ref.model,
+            field: fieldApiName
+          };
+          if (record && typeof record === "object") {
+            payload.record = record;
+            if (typeof record.id === "string" && record.id.length > 0) {
+              payload.id = record.id;
+            }
+          } else if (typeof record === "string" && record.length > 0) {
+            payload.id = record;
+          }
+          return callHost("rel.resolve", payload);
+        };
+
+        var chatterApi = Object.freeze({
+          note: function(body, opts) {
+            if (blockSideEffects) throwReadOnly("chatter.note");
+            var o = opts && typeof opts === "object" ? opts : {};
+            return callHost("orm.logNote", {
+              app: o.app || ctxObj.app || "__current__",
+              model: o.model || ctxObj.model,
+              id: o.id || currentRecordId(),
+              body: body
+            });
+          },
+          log: function(modelRef, id, body, opts) {
+            if (blockSideEffects) throwReadOnly("chatter.log");
+            var ref = parseModelRef(modelRef);
+            var payload = {
+              app: ref.app,
+              model: ref.model,
+              id: id,
+              body: body
+            };
+            if (opts && typeof opts === "object") {
+              payload.opts = opts;
+            }
+            return callHost("orm.logNote", payload);
+          },
+          activity: function(summary, opts) {
+            if (blockSideEffects) throwReadOnly("chatter.activity");
+            var o = opts && typeof opts === "object" ? opts : {};
+            var input = {
+              type: o.type || "todo",
+              summary: summary
+            };
+            if (o.note !== undefined) input.note = o.note;
+            if (o.dueDays !== undefined) input.dueDays = o.dueDays;
+            if (o.dueDate !== undefined) input.dueDate = o.dueDate;
+            if (o.assignedTo !== undefined) input.assignedTo = o.assignedTo;
+            return callHost("orm.scheduleActivity", {
+              app: o.app || ctxObj.app || "__current__",
+              model: o.model || ctxObj.model,
+              id: o.id || currentRecordId(),
+              input: input
+            });
+          },
+          schedule: function(modelRef, id, opts) {
+            if (blockSideEffects) throwReadOnly("chatter.schedule");
+            var ref = parseModelRef(modelRef);
+            return callHost("orm.scheduleActivity", {
+              app: ref.app,
+              model: ref.model,
+              id: id,
+              input: opts || {}
+            });
+          }
+        });
+
+        var workflowApi = Object.freeze({
+          go: function(transitionName) {
+            if (blockSideEffects) throwReadOnly("workflow.go");
+            return callHost("orm.transition", {
+              app: ctxObj.app || "__current__",
+              model: ctxObj.model,
+              id: currentRecordId(),
+              transitionName: transitionName
+            });
+          },
+          transition: function(modelRef, id, transitionName) {
+            if (blockSideEffects) throwReadOnly("workflow.transition");
+            var ref = parseModelRef(modelRef);
+            return callHost("orm.transition", {
+              app: ref.app,
+              model: ref.model,
+              id: id,
+              transitionName: transitionName
+            });
+          }
+        });
+
+        var pdfApi = Object.freeze({
+          render: function(templateKey, opts) {
+            if (blockSideEffects) throwReadOnly("pdf.render");
+            var o = opts && typeof opts === "object" ? opts : {};
+            var payload = {
+              templateKey: templateKey,
+              app: o.app || ctxObj.app || "__current__",
+              model: o.model || ctxObj.model,
+              recordId: o.recordId || currentRecordId()
+            };
+            if (o.fileName !== undefined) payload.fileName = o.fileName;
+            if (o.lang !== undefined) payload.lang = o.lang;
+            return callHost("pdf.render", payload);
+          }
+        });
+
+        var excelApi = Object.freeze({
+          export: function(modelRef, opts) {
+            if (blockSideEffects) throwReadOnly("excel.export");
+            var ref = parseModelRef(modelRef);
+            var o = opts && typeof opts === "object" ? opts : {};
+            var payload = {
+              app: ref.app,
+              model: ref.model
+            };
+            if (o.filter !== undefined) payload.filter = o.filter;
+            if (o.sort !== undefined) payload.sort = o.sort;
+            if (o.fields !== undefined) payload.fields = o.fields;
+            if (o.limit !== undefined) payload.limit = o.limit;
+            if (o.fileName !== undefined) payload.fileName = o.fileName;
+            if (o.sheetName !== undefined) payload.sheetName = o.sheetName;
+            if (o.attachToApp !== undefined) payload.attachToApp = o.attachToApp;
+            if (o.attachToModel !== undefined) payload.attachToModel = o.attachToModel;
+            if (o.attachToRecordId !== undefined) {
+              payload.attachToRecordId = o.attachToRecordId;
+            } else {
+              var curId = currentRecordId();
+              if (curId) payload.attachToRecordId = curId;
+            }
+            return callHost("excel.export", payload);
+          }
+        });
+
+        function toDecimalValues(rows, field) {
+          if (!Array.isArray(rows) || rows.length === 0) {
+            return [];
+          }
+          var out = [];
+          for (var i = 0; i < rows.length; i += 1) {
+            var row = rows[i];
+            var raw = field !== undefined && row && typeof row === "object" ? row[field] : row;
+            if (raw === null || raw === undefined || raw === "") {
+              continue;
+            }
+            out.push(Decimal.from(raw));
+          }
+          return out;
+        }
+
+        var calcApi = Object.freeze({
+          sum: function(rows, field) {
+            var vals = toDecimalValues(rows, field);
+            var acc = Decimal.from("0");
+            for (var i = 0; i < vals.length; i += 1) {
+              acc = acc.add(vals[i]);
+            }
+            return acc.toString();
+          },
+          avg: function(rows, field) {
+            var vals = toDecimalValues(rows, field);
+            if (vals.length === 0) {
+              return null;
+            }
+            var acc = Decimal.from("0");
+            for (var i = 0; i < vals.length; i += 1) {
+              acc = acc.add(vals[i]);
+            }
+            return acc.div(String(vals.length), 6, "HALF_UP").toString();
+          },
+          min: function(rows, field) {
+            var vals = toDecimalValues(rows, field);
+            if (vals.length === 0) {
+              return null;
+            }
+            var best = vals[0];
+            for (var i = 1; i < vals.length; i += 1) {
+              if (vals[i].lt(best)) best = vals[i];
+            }
+            return best.toString();
+          },
+          max: function(rows, field) {
+            var vals = toDecimalValues(rows, field);
+            if (vals.length === 0) {
+              return null;
+            }
+            var best = vals[0];
+            for (var i = 1; i < vals.length; i += 1) {
+              if (vals[i].gt(best)) best = vals[i];
+            }
+            return best.toString();
+          },
+          pct: function(amount, rate, scale) {
+            var effScale = scale === undefined ? 2 : scale;
+            return Decimal.from(amount).mul(Decimal.from(rate)).div("100", effScale, "HALF_UP").toString();
+          },
+          round: function(value, scale, mode) {
+            var effScale = scale === undefined ? 2 : scale;
+            var effMode = mode || "HALF_UP";
+            return Decimal.from(value).round(effScale, effMode).toString();
+          },
+          money: function(value) {
+            return Decimal.from(value).round(2, "HALF_UP").toString();
+          }
+        });
+
+        return {
+          rel: relFn,
+          lines: linesFn,
+          relOf: relOfFn,
+          chatter: chatterApi,
+          workflow: workflowApi,
+          pdf: pdfApi,
+          excel: excelApi,
+          calc: calcApi
+        };
+      })
+      `,
+      "lunar-v4-sdk.js",
+    );
+    if (lunarBuilderRes.error) {
+      const errDump = vm.dump(lunarBuilderRes.error);
+      lunarBuilderRes.error.dispose();
+      throw new Error(`Failed to initialize LunarScript v4 SDK: ${JSON.stringify(errDump)}`);
+    }
+    const triggerHandleV4 = vm.newString(triggerName);
+    const lunarCallRes = vm.callFunction(lunarBuilderRes.value, vm.undefined, [
+      hostCallFn,
+      ctxRes.value,
+      blockSideEffects ? vm.true : vm.false,
+      isDryRun ? vm.true : vm.false,
+      triggerHandleV4,
+    ]);
+    triggerHandleV4.dispose();
+    lunarBuilderRes.value.dispose();
+    if (lunarCallRes.error) {
+      const errDump = vm.dump(lunarCallRes.error);
+      lunarCallRes.error.dispose();
+      throw new Error(`Failed to construct LunarScript v4 SDK: ${JSON.stringify(errDump)}`);
+    }
+    const relFnObj = vm.getProp(lunarCallRes.value, "rel");
+    const linesFnObj = vm.getProp(lunarCallRes.value, "lines");
+    const relOfFnObj = vm.getProp(lunarCallRes.value, "relOf");
+    const chatterObj = vm.getProp(lunarCallRes.value, "chatter");
+    const workflowObj = vm.getProp(lunarCallRes.value, "workflow");
+    const pdfObj = vm.getProp(lunarCallRes.value, "pdf");
+    const excelObj = vm.getProp(lunarCallRes.value, "excel");
+    const calcObj = vm.getProp(lunarCallRes.value, "calc");
+    lunarCallRes.value.dispose();
+
     // 7. Compile & invoke script wrapper function (__hostCall stays private in SDK closures)
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, env) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -1325,7 +1807,7 @@ async function runInvocation(
       logObj,
       abortFn,
       dbObj,
-      uiObj,
+      uiChainObj,
       seqObj,
       jobsObj,
       notifyObj,
@@ -1334,6 +1816,14 @@ async function runInvocation(
       httpObj,
       settingsObj,
       envObj,
+      relFnObj,
+      linesFnObj,
+      relOfFnObj,
+      chatterObj,
+      workflowObj,
+      pdfObj,
+      excelObj,
+      calcObj,
     ]);
 
     fnRes.value.dispose();
@@ -1342,6 +1832,9 @@ async function runInvocation(
     logObj.dispose();
     abortFn.dispose();
     dbObj.dispose();
+    if (uiChainObj !== uiObj) {
+      uiChainObj.dispose();
+    }
     uiObj.dispose();
     seqObj.dispose();
     jobsObj.dispose();
@@ -1351,6 +1844,14 @@ async function runInvocation(
     httpObj.dispose();
     settingsObj.dispose();
     envObj.dispose();
+    relFnObj.dispose();
+    linesFnObj.dispose();
+    relOfFnObj.dispose();
+    chatterObj.dispose();
+    workflowObj.dispose();
+    pdfObj.dispose();
+    excelObj.dispose();
+    calcObj.dispose();
     hostCallFn.dispose();
 
     const durationMs = Date.now() - startedAt;

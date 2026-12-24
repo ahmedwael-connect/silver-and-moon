@@ -770,6 +770,12 @@ export class ScriptService {
       errorCode: runResult.errorCode,
       errorMessage: runResult.errorMessage,
       ...(runResult.fieldErrors ? { fieldErrors: runResult.fieldErrors } : {}),
+      ...(runResult.uiEffects && runResult.uiEffects.length > 0
+        ? { uiEffects: runResult.uiEffects }
+        : {}),
+      ...(runResult.fieldOverrides && Object.keys(runResult.fieldOverrides).length > 0
+        ? { fieldOverrides: runResult.fieldOverrides }
+        : {}),
     };
   }
 }

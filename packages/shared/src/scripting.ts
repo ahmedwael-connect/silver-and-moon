@@ -128,6 +128,23 @@ export const DryRunScriptInputSchema = z.object({
 
 export type DryRunScriptInput = z.infer<typeof DryRunScriptInputSchema>;
 
+export const DynamicSelectOptionSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+});
+export type DynamicSelectOption = z.infer<typeof DynamicSelectOptionSchema>;
+
+export const DynamicFieldOverrideSchema = z.object({
+  options: z.array(DynamicSelectOptionSchema).optional(),
+  domain: FilterNodeSchema.nullable().optional(),
+  hidden: z.boolean().optional(),
+  readOnly: z.boolean().optional(),
+  required: z.boolean().optional(),
+  label: z.string().min(1).max(120).optional(),
+  value: z.unknown().optional(),
+});
+export type DynamicFieldOverride = z.infer<typeof DynamicFieldOverrideSchema>;
+
 export const DryRunScriptResultSchema = z.object({
   status: ScriptRunStatusSchema,
   result: z.unknown().nullable(),
@@ -136,6 +153,8 @@ export const DryRunScriptResultSchema = z.object({
   errorCode: z.string().nullable(),
   errorMessage: z.string().nullable(),
   fieldErrors: z.array(ScriptFieldErrorSchema).optional(),
+  uiEffects: z.array(UiEffectSchema).optional(),
+  fieldOverrides: z.record(z.string(), DynamicFieldOverrideSchema).optional(),
 });
 
 export type DryRunScriptResult = z.infer<typeof DryRunScriptResultSchema>;
@@ -173,22 +192,6 @@ export const ScriptLogListResponseSchema = z.object({
 });
 
 export type ScriptLogListResponse = z.infer<typeof ScriptLogListResponseSchema>;
-
-export const DynamicSelectOptionSchema = z.object({
-  value: z.string(),
-  label: z.string(),
-});
-export type DynamicSelectOption = z.infer<typeof DynamicSelectOptionSchema>;
-
-export const DynamicFieldOverrideSchema = z.object({
-  options: z.array(DynamicSelectOptionSchema).optional(),
-  domain: FilterNodeSchema.nullable().optional(),
-  hidden: z.boolean().optional(),
-  readOnly: z.boolean().optional(),
-  required: z.boolean().optional(),
-  label: z.string().min(1).max(120).optional(),
-});
-export type DynamicFieldOverride = z.infer<typeof DynamicFieldOverrideSchema>;
 
 export const OnLoadInputSchema = z.object({
   values: z.record(z.string(), z.unknown()).default({}),

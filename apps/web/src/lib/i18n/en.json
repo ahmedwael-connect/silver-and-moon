@@ -1013,7 +1013,9 @@
         "duration": "Duration: {{ms}}ms",
         "returnValue": "Return value",
         "logsHeading": "Console logs",
-        "noLogs": "No logs emitted."
+        "noLogs": "No logs emitted.",
+        "uiEffectsHeading": "UI effects",
+        "fieldOverridesHeading": "Field overrides"
       },
       "versions": {
         "empty": "No saved versions yet.",

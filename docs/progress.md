@@ -2988,3 +2988,29 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/web/src/test/m46.er-diagram.gate.test.tsx` (`V241`–`V244`).
   - Added `apps/web/e2e/m46.er-diagram.spec.ts` (`M186`–`M189`).
   - Updated `scripts/verify-gate.mjs` (`V` end `244`, `M` end `189` → `1167` total scenarios).
+
+## M47 — Scripting v4 ("LunarScript") Runtime & Deep Platform Integration (`2026-12-24`)
+
+### Built
+
+- **Host Bridge Handlers (`apps/server/src/scripting/sdk-handlers.ts`, `dispatcher.ts`, `actions/executor.ts`):**
+  - Added `"rel.resolve"` (1-hop `many_to_one` lookup with field validation, target read ACL even when FK is null, and company isolation).
+  - Added `"rel.lines"` (1-hop `one_to_many` child lookup via `QueryService` + inverse field filter, target read ACL, company isolation, and limit cap `200`).
+  - Added `"pdf.render"` (blocks `readOnly`/`dryRun`/`before_*`/`field_change`/`on_load` with `403 SCRIPT_READ_ONLY`, max `1` call per run, renders via `PrintTemplateService`, stores attachment via `AttachmentService`).
+  - Added `"excel.export"` (blocks `readOnly`/`dryRun`/`before_*`/`field_change`/`on_load` with `403 SCRIPT_READ_ONLY`, max `1` call per run, `limit <= 2000`, generates `.xlsx` via `buildXlsxBuffer`, stores attachment via `AttachmentService`).
+  - Strengthened `orm.logNote`, `orm.scheduleActivity`, `orm.transition`, `notify.send`, and `notify.email` with `assertWriteSideEffectAllowed` (`403 SCRIPT_READ_ONLY` in `dryRun`/`readOnly`/`on_load`/`field_change`/`before_*`).
+  - Added optional `printService`, `attachmentService`, `pdfRenderer`, `defaultAppApiName`, `defaultModelApiName`, and `defaultRecordId` context options with lazy fallback instantiation.
+- **QuickJS Sandbox Runtime (`apps/server/src/scripting/worker.ts`):**
+  - Wrapped `ui` into a frozen chainable `UiApi` adding `hide`, `show`, `readonly`, `editable`, `require`, `optional`, `label`, `value`, `notify`, `redirect`, and `setField` (all returning `ui` while preserving v2/v3 compatibility).
+  - Added `notify.user(userId, title, body, linkPath?)` alias over `notify.send`.
+  - Added `rel(field)`, `lines(field, opts?)`, `relOf(modelRef, record, field)`, `chatter.{note,log,activity,schedule}`, `workflow.{go,transition}`, `pdf.render`, `excel.export`, and pure-`Decimal` `calc.{sum,avg,min,max,pct,round,money}`.
+  - Attached `_app`/`_model` handles on `OrmQueryBuilder` so `env.<app>.<model>` works directly as `modelRef`.
+- **Ambient Typegen v4 & Shared Dry-Run Contract (`apps/server/src/scripting/typegen.ts`, `packages/shared/src/scripting.ts`, `apps/server/src/scripting/service.ts`):**
+  - Added optional `value` on `DynamicFieldOverrideSchema` and optional `uiEffects` / `fieldOverrides` on `DryRunScriptResultSchema` (forwarded by `dryRunScript`).
+  - Emitted full LunarScript v4 `.d.ts` declarations (`UiApi`, `rel`, `lines`, `relOf`, `chatter`, `workflow`, `notify.user`, `pdf`, `excel`, `calc`) including model-aware `rel(...)` / `lines(...)` overloads for `targetContext.modelId`.
+- **Web Test Panel & i18n (`apps/web/src/features/builder/scripts/ScriptTestPanel.tsx`, `en.json`, `ar.json`):**
+  - Displayed `fieldOverrides` and `uiEffects` returned from a dry-run with EN/AR i18n parity (`uiEffectsHeading`, `fieldOverridesHeading`).
+- **Gate Tests & Registry (`1175` Total):**
+  - Added `apps/server/test/m47.lunarscript-v4.gate.test.ts` (`T84`–`T89`).
+  - Added `apps/web/src/test/m47.lunarscript-v4.gate.test.tsx` (`V245`–`V246`).
+  - Updated `scripts/verify-gate.mjs` (`T` end `89`, `V` end `246` → `1175` total scenarios).
