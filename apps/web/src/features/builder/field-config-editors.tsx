@@ -5,9 +5,6 @@ import {
   type FieldType,
   type FieldWidget,
   type FieldWidth,
-  type FilterLeaf,
-  type FilterNode,
-  type FilterOperator,
   type ModelScope,
   type OverviewAppDto,
   SELECT_OPTION_COLORS,
@@ -17,13 +14,15 @@ import {
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatOptionLabel } from "@/features/builder/automation/automation-helpers";
 import type { DraftField } from "@/features/builder/draft";
+import { QuickSequenceDialog } from "@/features/builder/QuickSequenceDialog";
+import { VisualDomainBuilder } from "@/features/builder/VisualDomainBuilder";
 import { fetchModelDetail } from "@/lib/api/meta";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -275,244 +274,6 @@ function SelectConfigEditor({
   );
 }
 
-function extractAndLeaves(domain: FilterNode | null | undefined): {
-  leaves: FilterLeaf[];
-  isComplex: boolean;
-} {
-  if (!domain) return { leaves: [], isComplex: false };
-  if ("field" in domain) return { leaves: [domain], isComplex: false };
-  if ("and" in domain) {
-    const leaves: FilterLeaf[] = [];
-    for (const child of domain.and) {
-      if ("field" in child) {
-        leaves.push(child);
-      } else {
-        return { leaves: [], isComplex: true };
-      }
-    }
-    return { leaves, isComplex: false };
-  }
-  return { leaves: [], isComplex: true };
-}
-
-function buildDomainFromLeaves(leaves: readonly FilterLeaf[]): FilterNode | null {
-  if (leaves.length === 0) return null;
-  if (leaves.length === 1 && leaves[0]) return leaves[0];
-  return { and: [...leaves] };
-}
-
-const DOMAIN_OPERATORS: readonly FilterOperator[] = [
-  "eq",
-  "ne",
-  "contains",
-  "lt",
-  "lte",
-  "gt",
-  "gte",
-  "isnull",
-];
-
-function parseDomainLeafValue(raw: string, fieldType: string | undefined): unknown {
-  if (fieldType === "boolean") {
-    return raw === "true";
-  }
-  if (fieldType === "number") {
-    const trimmed = raw.trim();
-    if (trimmed === "") return "";
-    const n = Number(trimmed);
-    return Number.isSafeInteger(n) ? n : raw;
-  }
-  return raw;
-}
-
-function RelationDomainEditor({
-  targetModelId,
-  currentModelId,
-  domain,
-  onChange,
-}: {
-  targetModelId: string;
-  currentModelId?: string;
-  domain?: FilterNode | null;
-  onChange: (next: FilterNode | null) => void;
-}): ReactElement | null {
-  const { t } = useTranslation();
-  const resolvedId = targetModelId === "self" ? (currentModelId ?? "") : targetModelId;
-
-  const targetModelQuery = useQuery({
-    queryKey: queryKeys.meta.model(resolvedId),
-    queryFn: ({ signal }) => fetchModelDetail(resolvedId, signal),
-    enabled: resolvedId.length > 0,
-    staleTime: 10_000,
-  });
-
-  const targetFields = (targetModelQuery.data?.fields ?? []).filter(
-    (f) => f.type !== "one_to_many" && f.type !== "many_to_many",
-  );
-  const { leaves, isComplex } = extractAndLeaves(domain);
-
-  if (!resolvedId) {
-    return null;
-  }
-
-  const handleAdd = (): void => {
-    const firstField = targetFields[0]?.apiName ?? "";
-    if (!firstField) return;
-    onChange(buildDomainFromLeaves([...leaves, { field: firstField, op: "eq", value: "" }]));
-  };
-
-  const handleUpdate = (idx: number, patch: Partial<FilterLeaf>): void => {
-    const next = leaves.map((leaf, i) => (i === idx ? { ...leaf, ...patch } : leaf));
-    onChange(buildDomainFromLeaves(next));
-  };
-
-  const handleRemove = (idx: number): void => {
-    const next = leaves.filter((_, i) => i !== idx);
-    onChange(buildDomainFromLeaves(next));
-  };
-
-  return (
-    <div className="space-y-2 border-t border-border pt-2.5" data-testid="relation-domain-editor">
-      <div className="flex items-center justify-between gap-2">
-        <Label>{t("builder.fieldEditor.relation.domainLabel")}</Label>
-        {!isComplex && targetFields.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-testid="relation-domain-add-btn"
-            onClick={handleAdd}
-            className="h-7 gap-1 px-2 text-xs"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("builder.fieldEditor.relation.addDomainCondition")}</span>
-          </Button>
-        )}
-      </div>
-
-      {isComplex ? (
-        <div className="flex items-center justify-between rounded-md border border-border bg-background px-2.5 py-1.5 text-xs">
-          <span className="text-muted-foreground">
-            {t("builder.fieldEditor.relation.complexDomainNotice")}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange(null)}
-            data-testid="relation-domain-clear-btn"
-            className="h-6 px-2 text-xs text-destructive"
-          >
-            {t("builder.fieldEditor.relation.clearDomain")}
-          </Button>
-        </div>
-      ) : leaves.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t("builder.fieldEditor.relation.domainEmpty")}
-        </p>
-      ) : (
-        <div className="space-y-1.5">
-          {leaves.map((leaf, idx) => {
-            const targetField = targetFields.find((f) => f.apiName === leaf.field);
-            return (
-              <div
-                key={`${idx}-${leaf.field}`}
-                className="flex flex-wrap items-center gap-1.5"
-                data-testid={`relation-domain-row-${idx}`}
-              >
-                <select
-                  aria-label={t("builder.fieldEditor.relation.domainFieldLabel")}
-                  data-testid={`relation-domain-field-${idx}`}
-                  value={leaf.field}
-                  onChange={(e) => handleUpdate(idx, { field: e.target.value })}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                >
-                  {targetFields.map((f) => (
-                    <option key={f.apiName} value={f.apiName}>
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label={t("builder.fieldEditor.relation.domainOpLabel")}
-                  data-testid={`relation-domain-op-${idx}`}
-                  value={leaf.op}
-                  onChange={(e) => {
-                    const nextOp = e.target.value as FilterOperator;
-                    handleUpdate(idx, {
-                      op: nextOp,
-                      value: nextOp === "isnull" ? true : (leaf.value ?? ""),
-                    });
-                  }}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                >
-                  {DOMAIN_OPERATORS.map((op) => (
-                    <option key={op} value={op}>
-                      {t(`list.operators.${op}`, { defaultValue: op })}
-                    </option>
-                  ))}
-                </select>
-
-                {leaf.op === "isnull" ? (
-                  <select
-                    aria-label={t("builder.fieldEditor.relation.domainValueLabel")}
-                    data-testid={`relation-domain-value-${idx}`}
-                    value={leaf.value === false ? "false" : "true"}
-                    onChange={(e) => handleUpdate(idx, { value: e.target.value === "true" })}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    <option value="true">{t("builder.fieldEditor.relation.isEmptyTrue")}</option>
-                    <option value="false">{t("builder.fieldEditor.relation.isEmptyFalse")}</option>
-                  </select>
-                ) : targetField?.type === "boolean" ? (
-                  <select
-                    aria-label={t("builder.fieldEditor.relation.domainValueLabel")}
-                    data-testid={`relation-domain-value-${idx}`}
-                    value={leaf.value === true ? "true" : "false"}
-                    onChange={(e) => handleUpdate(idx, { value: e.target.value === "true" })}
-                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                  >
-                    <option value="true">{t("common.yes")}</option>
-                    <option value="false">{t("common.no")}</option>
-                  </select>
-                ) : (
-                  <Input
-                    type="text"
-                    aria-label={t("builder.fieldEditor.relation.domainValueLabel")}
-                    data-testid={`relation-domain-value-${idx}`}
-                    value={
-                      leaf.value === undefined || leaf.value === null ? "" : String(leaf.value)
-                    }
-                    onChange={(e) =>
-                      handleUpdate(idx, {
-                        value: parseDomainLeafValue(e.target.value, targetField?.type),
-                      })
-                    }
-                    className="h-8 w-36 text-xs"
-                  />
-                )}
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  data-testid={`relation-domain-remove-${idx}`}
-                  aria-label={t("builder.fieldEditor.relation.removeDomainCondition")}
-                  onClick={() => handleRemove(idx)}
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function RelationConfigEditor({
   field,
   modelScope,
@@ -612,7 +373,7 @@ function RelationConfigEditor({
         )}
       </div>
 
-      <RelationDomainEditor
+      <VisualDomainBuilder
         targetModelId={field.targetModelId}
         currentModelId={currentModelId}
         domain={field.domain}
@@ -814,7 +575,7 @@ function OneToManyConfigEditor({
         </div>
       </div>
 
-      <RelationDomainEditor
+      <VisualDomainBuilder
         targetModelId={field.targetModelId}
         currentModelId={currentModelId}
         domain={field.domain}
@@ -870,7 +631,7 @@ function ManyToManyConfigEditor({
         )}
       </div>
 
-      <RelationDomainEditor
+      <VisualDomainBuilder
         targetModelId={field.targetModelId}
         currentModelId={currentModelId}
         domain={field.domain}
@@ -967,6 +728,8 @@ export interface FieldDefaultsEditorProps {
   field: DraftField;
   sequences: SequenceDto[];
   hasAppContext: boolean;
+  appId?: string;
+  onSequenceCreated?: (sequence: SequenceDto) => void;
   error?: string;
   onChange: (patch: Partial<DraftField>) => void;
 }
@@ -975,10 +738,13 @@ export function FieldDefaultsEditor({
   field,
   sequences,
   hasAppContext,
+  appId,
+  onSequenceCreated,
   error,
   onChange,
 }: FieldDefaultsEditorProps): ReactElement | null {
   const { t } = useTranslation();
+  const [quickSeqOpen, setQuickSeqOpen] = useState(false);
 
   if (field.type === "many_to_one") {
     return null;
@@ -994,9 +760,24 @@ export function FieldDefaultsEditor({
     <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
       {field.type === "text" && hasAppContext && (
         <div className="space-y-1.5">
-          <Label htmlFor="field-editor-sequence">
-            {t("builder.fieldEditor.defaults.sequenceLabel")}
-          </Label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="field-editor-sequence">
+              {t("builder.fieldEditor.defaults.sequenceLabel")}
+            </Label>
+            {appId && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="quick-create-sequence-btn"
+                onClick={() => setQuickSeqOpen(true)}
+                className="h-7 gap-1 px-2 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("builder.quickSequence.openButton")}</span>
+              </Button>
+            )}
+          </div>
           <select
             id="field-editor-sequence"
             data-testid="field-editor-sequence"
@@ -1004,9 +785,13 @@ export function FieldDefaultsEditor({
             onChange={(e) => {
               const nextSeq = e.target.value;
               if (nextSeq) {
-                onChange({ sequenceId: nextSeq, defaultValue: undefined });
+                onChange({
+                  sequenceId: nextSeq,
+                  sequenceReadonly: true,
+                  defaultValue: undefined,
+                });
               } else {
-                onChange({ sequenceId: undefined });
+                onChange({ sequenceId: undefined, sequenceReadonly: undefined });
               }
             }}
             className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -1021,6 +806,34 @@ export function FieldDefaultsEditor({
           <p className="text-xs text-muted-foreground">
             {t("builder.fieldEditor.defaults.sequenceHint")}
           </p>
+          {hasSequence && (
+            <label className="flex items-center gap-2 pt-1 text-xs text-foreground">
+              <input
+                type="checkbox"
+                data-testid="field-sequence-allow-override"
+                checked={field.sequenceReadonly === false}
+                onChange={(e) => onChange({ sequenceReadonly: !e.target.checked })}
+                className="h-3.5 w-3.5 rounded border-input"
+              />
+              <span>{t("builder.quickSequence.allowManualOverride")}</span>
+            </label>
+          )}
+          {appId && (
+            <QuickSequenceDialog
+              open={quickSeqOpen}
+              onOpenChange={setQuickSeqOpen}
+              appId={appId}
+              suggestedLabel={field.label ? `${field.label} Sequence` : ""}
+              onCreated={(seq) => {
+                onSequenceCreated?.(seq);
+                onChange({
+                  sequenceId: seq.id,
+                  sequenceReadonly: true,
+                  defaultValue: undefined,
+                });
+              }}
+            />
+          )}
         </div>
       )}
 

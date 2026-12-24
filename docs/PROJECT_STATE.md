@@ -143,3 +143,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M39` — Official `starter-apps/` v2.2 Upgrade, Packaged Shared Saved Views, Docs (`2.2.0`) & AI Skill Sync (zero DB migrations, `1113/1113` gate scenarios, `D227`–`D230`, `V219`–`V220`, `M173`–`M174`) — **Silver & Moon `v2.2.0` ("Lunar Workbench") Complete**
 - `M41` — Backend, Security, Scripting, Packages & Starter-Apps Stabilization (26 fixes from `AUDIT-V2.2.md`, zero DB migrations, `1129/1129` gate scenarios, `D231`–`D238`)
 - `M42` — Frontend, Builder, Views, Widgets & Lunar OS Stabilization (15 Track 2 fixes from `AUDIT-V2.2.md`, zero DB migrations, `1133/1133` gate scenarios, `V225`–`V228`)
+- `M43` — Zero-Friction `one_to_many` Wizard, Visual Domain Builder & Inline Readonly Sequences (zero DB migrations, `1143/1143` gate scenarios, `D239`–`D241`, `V229`–`V232`, `M179`–`M181`)

@@ -11,6 +11,7 @@ import {
   type ParsedCreateFieldInput,
   type RelationKind,
   SelectOptionSchema,
+  TextFieldConfigSchema,
   WIDGETS_BY_FIELD_TYPE,
   validateBooleanValue,
   validateCalendarDate,
@@ -100,15 +101,7 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
   };
 }
 
-const textConfigSchema = z
-  .object({
-    defaultValue: z.unknown().optional(),
-    sequenceId: z.string().min(1).optional(),
-    widget: FieldWidgetSchema.optional(),
-    displayStyle: FieldDisplayStyleSchema.optional(),
-  })
-  .strict()
-  .default({});
+const textConfigSchema = TextFieldConfigSchema.default({});
 
 const defaultOnlyConfigSchema = z
   .object({

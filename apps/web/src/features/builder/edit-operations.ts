@@ -78,6 +78,8 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       : undefined;
   const sequenceId =
     typeof field.config.sequenceId === "string" ? field.config.sequenceId : undefined;
+  const sequenceReadonly =
+    typeof field.config.sequenceReadonly === "boolean" ? field.config.sequenceReadonly : undefined;
   const widget =
     typeof field.config.widget === "string" ? (field.config.widget as FieldWidget) : undefined;
   const rawStyle = field.config.displayStyle;
@@ -139,6 +141,7 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       : {}),
     ...(defaultValue !== undefined ? { defaultValue } : {}),
     ...(sequenceId !== undefined ? { sequenceId } : {}),
+    ...(sequenceReadonly !== undefined ? { sequenceReadonly } : {}),
     ...(widget !== undefined ? { widget } : {}),
     ...(displayStyle !== undefined ? { displayStyle } : {}),
     ...(field.readableRoles !== undefined ? { readableRoles: field.readableRoles } : {}),

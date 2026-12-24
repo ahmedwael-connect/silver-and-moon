@@ -52,6 +52,7 @@ export interface DraftField {
   allowReassign?: boolean;
   defaultValue?: string | number | boolean | null;
   sequenceId?: string;
+  sequenceReadonly?: boolean;
   widget?: FieldWidget;
   displayStyle?: FieldDisplayStyle;
   readableRoles?: string[] | null;
@@ -326,6 +327,9 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
 
   if (field.type === "text" && field.sequenceId && field.sequenceId.trim().length > 0) {
     config.sequenceId = field.sequenceId.trim();
+    if (field.sequenceReadonly === false) {
+      config.sequenceReadonly = false;
+    }
   } else {
     const parsed = parseDraftDefaultValue(field);
     if (parsed.ok && parsed.value !== undefined) {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApiNameSchema } from "./metadata.js";
+import { ApiNameSchema, FieldDisplayStyleSchema, FieldWidgetSchema } from "./metadata.js";
 
 export const SEQUENCE_RESET_PERIODS = ["none", "yearly", "monthly"] as const;
 export type SequenceResetPeriod = (typeof SEQUENCE_RESET_PERIODS)[number];
@@ -107,4 +107,31 @@ export function computeSequencePeriodKey(
     return `${yyyy}-${mm}`;
   }
   return "global";
+}
+
+export const TextFieldConfigSchema = z
+  .object({
+    defaultValue: z.unknown().optional(),
+    sequenceId: z.string().min(1).optional(),
+    sequenceReadonly: z.boolean().optional(),
+    widget: FieldWidgetSchema.optional(),
+    displayStyle: FieldDisplayStyleSchema.optional(),
+  })
+  .strict();
+export type TextFieldConfig = z.infer<typeof TextFieldConfigSchema>;
+
+/**
+ * Returns true when a text field is bound to a sequence and should be rendered
+ * and treated as read-only (defaulting to true unless explicitly overridden to false).
+ */
+export function isSequenceFieldReadonly(field: {
+  type: string;
+  config?: Record<string, unknown>;
+}): boolean {
+  return (
+    field.type === "text" &&
+    typeof field.config?.sequenceId === "string" &&
+    field.config.sequenceId.length > 0 &&
+    field.config.sequenceReadonly !== false
+  );
 }

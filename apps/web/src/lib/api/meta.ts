@@ -14,6 +14,9 @@ import {
   ModelVerificationReportSchema,
   type ModelWithFieldsDto,
   ModelWithFieldsDtoSchema,
+  type OneToManyWizardInput,
+  type OneToManyWizardResult,
+  OneToManyWizardResultSchema,
   type Plan,
   PlanSchema,
   type RenameAppInput,
@@ -128,4 +131,18 @@ export async function updateModelSettings(
     body: input,
     schema: ModelWithFieldsDtoSchema,
   });
+}
+
+export async function runOneToManyWizard(
+  modelId: string,
+  input: OneToManyWizardInput,
+): Promise<OneToManyWizardResult> {
+  return apiRequest<OneToManyWizardResult>(
+    `/meta/models/${encodeURIComponent(modelId)}/one-to-many-wizard`,
+    {
+      method: "POST",
+      body: input,
+      schema: OneToManyWizardResultSchema,
+    },
+  );
 }

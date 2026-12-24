@@ -5,6 +5,7 @@ import {
   type FieldType,
   type ModelScope,
   type OverviewAppDto,
+  type SequenceDto,
 } from "@erp/shared";
 import { type FormEvent, type ReactElement, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -50,6 +51,7 @@ export interface FieldEditorDialogProps {
   appId?: string;
   currentModelId?: string;
   hideDefaultsAndSequences?: boolean;
+  onOpenO2mWizard?: () => void;
   onSave: (field: DraftField) => void;
 }
 
@@ -66,16 +68,19 @@ export function FieldEditorDialog({
   appId,
   currentModelId,
   hideDefaultsAndSequences = false,
+  onOpenO2mWizard,
   onSave,
 }: FieldEditorDialogProps): ReactElement {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<DraftField>(() => createEmptyDraftField(`f_${Date.now()}`));
   const [submitted, setSubmitted] = useState(false);
+  const [createdSequences, setCreatedSequences] = useState<SequenceDto[]>([]);
 
   useEffect(() => {
     if (open) {
       setDraft(initialField ?? createEmptyDraftField(`f_${Date.now()}`));
       setSubmitted(false);
+      setCreatedSequences([]);
     }
   }, [open, initialField]);
 
@@ -145,6 +150,17 @@ export function FieldEditorDialog({
     isExistingPersistedField,
     originalField,
   ]);
+
+  const mergedSequences = useMemo(() => {
+    const byId = new Map<string, SequenceDto>();
+    for (const seq of sequencesQuery.data?.data ?? []) {
+      byId.set(seq.id, seq);
+    }
+    for (const seq of createdSequences) {
+      byId.set(seq.id, seq);
+    }
+    return [...byId.values()];
+  }, [sequencesQuery.data?.data, createdSequences]);
 
   const visibleErrors = submitted ? allErrors : {};
   const ConfigEditor = FIELD_CONFIG_EDITORS[draft.type];
@@ -293,6 +309,26 @@ export function FieldEditorDialog({
                 {t("builder.fieldEditor.oneToManyNewModelNote")}
               </p>
             )}
+            {draft.type === "one_to_many" && onOpenO2mWizard && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+                <span className="text-foreground">
+                  {t("builder.o2mWizard.fieldEditorHelperText")}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="open-o2m-wizard-from-field-editor"
+                  onClick={() => {
+                    onOpenChange(false);
+                    onOpenO2mWizard();
+                  }}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  {t("builder.o2mWizard.fieldEditorHelperCta")}
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-6">
@@ -344,8 +380,14 @@ export function FieldEditorDialog({
           {!hideDefaultsAndSequences && (
             <FieldDefaultsEditor
               field={draft}
-              sequences={sequencesQuery.data?.data ?? []}
+              sequences={mergedSequences}
               hasAppContext={Boolean(appId)}
+              appId={appId}
+              onSequenceCreated={(seq) => {
+                setCreatedSequences((prev) =>
+                  prev.some((s) => s.id === seq.id) ? prev : [...prev, seq],
+                );
+              }}
               error={visibleErrors.defaultValue}
               onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
             />

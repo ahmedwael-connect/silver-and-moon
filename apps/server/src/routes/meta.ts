@@ -3,11 +3,13 @@ import {
   CreateAppInputSchema,
   CreateModelInputSchema,
   DesiredModelSpecSchema,
+  OneToManyWizardInputSchema,
   RenameAppInputSchema,
   UpdateAppInputSchema,
 } from "@erp/shared";
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import type { DbClient } from "../db/client.js";
+import { executeOneToManyWizard } from "../metadata/o2m-wizard.js";
 import { applyModelChange } from "../metadata/rebuild/executor.js";
 import { renameApp } from "../metadata/rebuild/modelOps.js";
 import { planModelChange } from "../metadata/rebuild/planner.js";
@@ -149,6 +151,21 @@ export async function registerMetaRoutes(
         request.body,
         request.user?.id ?? null,
       );
+    },
+  );
+
+  app.post<{ Params: { modelId: string } }>(
+    "/meta/models/:modelId/one-to-many-wizard",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const input = OneToManyWizardInputSchema.parse(request.body);
+      const result = await executeOneToManyWizard(
+        db,
+        request.params.modelId,
+        input,
+        request.user?.id ?? null,
+      );
+      return reply.status(201).send(result);
     },
   );
 

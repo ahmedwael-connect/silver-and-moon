@@ -3,6 +3,7 @@ import {
   type CatalogModel,
   type DataRecord,
   type DynamicFieldOverride,
+  isSequenceFieldReadonly,
   validateUuid,
 } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -790,7 +791,9 @@ function RecordFormEditor({
       if (isCreateMode) {
         inFlightRef.current = true;
         const readonlySet = new Set(
-          model.fields.filter((f) => f.readonly === true).map((f) => f.apiName),
+          model.fields
+            .filter((f) => f.readonly === true || isSequenceFieldReadonly(f))
+            .map((f) => f.apiName),
         );
         const rawPayload = formValuesToCreatePayload(model, values);
         const payload = Object.fromEntries(
@@ -801,7 +804,9 @@ function RecordFormEditor({
       }
 
       const readonlySet = new Set(
-        model.fields.filter((f) => f.readonly === true).map((f) => f.apiName),
+        model.fields
+          .filter((f) => f.readonly === true || isSequenceFieldReadonly(f))
+          .map((f) => f.apiName),
       );
       const { payload: rawPayload, dirtyFields } = formValuesToPatchPayload(
         model,
@@ -1401,6 +1406,7 @@ function RecordFormEditor({
                 const effectiveField = applyDynamicOverrideToField(field, override);
                 const isFieldReadOnly =
                   field.readonly === true ||
+                  isSequenceFieldReadonly(field) ||
                   uiRuleState.readonlyFields.has(field.apiName) ||
                   override?.readOnly === true ||
                   isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);

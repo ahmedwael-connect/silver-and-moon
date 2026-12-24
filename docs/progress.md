@@ -2900,3 +2900,27 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   14. `routes/company-home.tsx`: Added inline error + retry button for `activitiesQuery.isError` with `workspace.activitiesError` in both `en.json` and `ar.json`.
   15. RTL/i18n/a11y/stale-state sweep: `rtl:rotate-180` on collapsed `<ChevronRight>` in `GroupedListView.tsx` and `record-form.tsx`; `i18n.language` month formatting + `Escape` in `date-picker-popover.tsx`; click-outside + `Escape` in `ListOmnibar.tsx`; filename reset on external `value` change in `media-field-widgets.tsx`; `selection`/`draft` reset & `draft.toState` validation on `options` change in `WorkflowPipelineEditor.tsx`; `dynamicOverrides[f.apiName]?.hidden` check when hiding empty sections in `record-form.tsx`.
 - Added `apps/web/src/test/m42.frontend-stabilization.gate.test.tsx` (`V225`–`V228`) and updated `scripts/verify-gate.mjs` (`V` end `228`, `1133` total).
+
+## M43 — Zero-Friction `one_to_many` Wizard, Visual Domain Builder & Inline Readonly Sequences (`2026-12-24`)
+
+### Built
+
+- **Shared (`packages/shared/src/`):**
+  - Added `TextFieldConfigSchema` (with optional `sequenceReadonly?: boolean`) and `isSequenceFieldReadonly(field)` helper in `sequences.ts`.
+  - Added `OneToManyWizardFieldSchema`, `OneToManyWizardAutoInverseSchema`, `OneToManyWizardExistingModelInputSchema`, `OneToManyWizardNewChildModelInputSchema`, `OneToManyWizardInputSchema`, and `OneToManyWizardResultSchema` in `data.ts`.
+- **Server (`apps/server/src/`):**
+  - Updated `textConfigSchema` in `metadata/field-types.ts` to use `TextFieldConfigSchema.default({})` so `sequenceReadonly` is accepted and preserved.
+  - Added `metadata/o2m-wizard.ts` (`executeOneToManyWizard`) implementing atomic Mode A (`existing_model` with reuse or auto-created inverse `many_to_one`) and Mode B (`new_child_model` inline creation with initial fields + inverse FK + parent `one_to_many`), enforcing advisory locking, package locks, company-scope compatibility, and duplicate checks.
+  - Exposed `POST /meta/models/:modelId/one-to-many-wizard` in `routes/meta.ts`.
+- **Web (`apps/web/src/`):**
+  - Added `runOneToManyWizard(modelId, input)` in `lib/api/meta.ts`.
+  - Added `VisualDomainBuilder.tsx` with AND/OR match toggle, target-model field dropdown, type-aware operators/inputs, add/remove rows, and JSON view round-trip; wired into `field-config-editors.tsx` for `many_to_one`, `one_to_many`, and `many_to_many`.
+  - Added `QuickSequenceDialog.tsx` with live formatted preview (`SO-YYYY-0001`), wired into `FieldDefaultsEditor` / `FieldEditorDialog` (auto-selects new sequence and defaults `sequenceReadonly: true` with explicit "Allow manual override" checkbox).
+  - Added `OneToManyWizardDialog.tsx` (2-tab dialog: **Use existing model** | **Create new child model** with live preview, columns, sum columns, and `VisualDomainBuilder`), wired into `builder-model-detail.tsx` (`+ Add One-to-Many` button) and helper CTA inside `FieldEditorDialog`.
+  - Enforced `isSequenceFieldReadonly(field)` in `routes/record-form.tsx`, `InlineEditableTable.tsx`, and (by reuse of `isInlineCellEditable`) `RecordPreviewDrawer.tsx`.
+  - Added 100% EN/AR i18n keys for `builder.scope`, `builder.domainBuilder`, `builder.quickSequence`, and `builder.o2mWizard`.
+- **Gate Tests & Registry (`1143` Total):**
+  - Added `apps/server/test/m43.builder-relations-seq.gate.test.ts` (`D239`–`D241`).
+  - Added `apps/web/src/test/m43.builder-relations-seq.gate.test.tsx` (`V229`–`V232`).
+  - Added `apps/web/e2e/m43.builder-relations-seq.spec.ts` (`M179`–`M181`).
+  - Updated `scripts/verify-gate.mjs` (`D` end `241`, `V` end `232`, `M` end `181` → `1143` total scenarios).

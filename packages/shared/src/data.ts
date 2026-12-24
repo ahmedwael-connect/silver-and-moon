@@ -1,9 +1,12 @@
 import { z } from "zod";
 import {
   ApiNameSchema,
+  CreateFieldInputSchema,
   FieldDisplayStyleSchema,
   type FieldType,
   FieldWidgetSchema,
+  ModelScopeSchema,
+  ModelWithFieldsDtoSchema,
   OnDeleteSchema,
 } from "./metadata.js";
 
@@ -337,6 +340,103 @@ export const ManyToManyFieldConfigSchema = z
   })
   .strict();
 export type ManyToManyFieldConfig = z.infer<typeof ManyToManyFieldConfigSchema>;
+
+export const OneToManyWizardFieldSchema = z
+  .object({
+    apiName: ApiNameSchema,
+    label: z.string().trim().min(1, "Label is required").max(120),
+    columns: z.array(z.string().min(1)).optional(),
+    sumColumns: z.array(z.string().min(1)).optional(),
+    domain: FilterNodeSchema.nullable().optional(),
+    widget: FieldWidgetSchema.optional(),
+    allowLinkExisting: z.boolean().optional(),
+    allowCreateNew: z.boolean().optional(),
+    allowReassign: z.boolean().optional(),
+  })
+  .strict();
+export type OneToManyWizardField = z.infer<typeof OneToManyWizardFieldSchema>;
+
+export const OneToManyWizardAutoInverseSchema = z
+  .object({
+    apiName: ApiNameSchema,
+    label: z.string().trim().min(1, "Label is required").max(120),
+    onDelete: OnDeleteSchema.default("restrict"),
+    required: z.boolean().optional(),
+  })
+  .strict();
+export type OneToManyWizardAutoInverse = z.infer<typeof OneToManyWizardAutoInverseSchema>;
+
+export const OneToManyWizardExistingModelInputSchema = z
+  .object({
+    mode: z.literal("existing_model"),
+    targetModelId: z.string().min(1, "targetModelId is required"),
+    inverseFieldId: z.string().min(1).optional(),
+    autoInverse: OneToManyWizardAutoInverseSchema.optional(),
+    field: OneToManyWizardFieldSchema,
+  })
+  .strict()
+  .superRefine((val, ctx) => {
+    if (!val.inverseFieldId && !val.autoInverse) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["inverseFieldId"],
+        message: "Provide either inverseFieldId or autoInverse.",
+      });
+    }
+    if (val.inverseFieldId && val.autoInverse) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["autoInverse"],
+        message: "Provide only one of inverseFieldId or autoInverse.",
+      });
+    }
+  });
+export type OneToManyWizardExistingModelInput = z.infer<
+  typeof OneToManyWizardExistingModelInputSchema
+>;
+
+export const OneToManyWizardNewChildModelInputSchema = z
+  .object({
+    mode: z.literal("new_child_model"),
+    childModel: z
+      .object({
+        apiName: ApiNameSchema,
+        label: z.string().trim().min(1, "Label is required").max(120),
+        scope: ModelScopeSchema.optional(),
+        fields: z.array(CreateFieldInputSchema).default([]),
+      })
+      .strict(),
+    inverseField: z
+      .object({
+        apiName: ApiNameSchema,
+        label: z.string().trim().min(1, "Label is required").max(120),
+        onDelete: OnDeleteSchema.default("cascade"),
+        required: z.boolean().optional(),
+      })
+      .strict(),
+    field: OneToManyWizardFieldSchema,
+  })
+  .strict();
+export type OneToManyWizardNewChildModelInput = z.infer<
+  typeof OneToManyWizardNewChildModelInputSchema
+>;
+
+export const OneToManyWizardInputSchema = z.discriminatedUnion("mode", [
+  OneToManyWizardExistingModelInputSchema,
+  OneToManyWizardNewChildModelInputSchema,
+]);
+export type OneToManyWizardInput = z.input<typeof OneToManyWizardInputSchema>;
+export type ParsedOneToManyWizardInput = z.infer<typeof OneToManyWizardInputSchema>;
+
+export const OneToManyWizardResultSchema = z.object({
+  parentModel: ModelWithFieldsDtoSchema,
+  targetModel: ModelWithFieldsDtoSchema,
+  createdInverseFieldId: z.string().nullable(),
+  inverseFieldId: z.string(),
+  createdFieldId: z.string(),
+  createdChildModel: z.boolean(),
+});
+export type OneToManyWizardResult = z.infer<typeof OneToManyWizardResultSchema>;
 
 export const PIVOT_DATE_BUCKETS = ["day", "month", "year"] as const;
 export const PivotDateBucketSchema = z.enum(PIVOT_DATE_BUCKETS);

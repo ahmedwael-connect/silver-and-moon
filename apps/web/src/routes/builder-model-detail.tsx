@@ -32,6 +32,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useBlocker, useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 import { ErrorState } from "@/components/state/ErrorState";
 import { NotFoundPage } from "@/components/state/NotFoundPage";
 import { PageLoading } from "@/components/state/PageLoading";
@@ -64,6 +65,7 @@ import {
 import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
 import { FormLayoutBuilderCard } from "@/features/builder/FormLayoutBuilderCard";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
+import { OneToManyWizardDialog } from "@/features/builder/OneToManyWizardDialog";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
 import { ModelActionsCard } from "@/features/builder/automation/ModelActionsCard";
@@ -169,6 +171,7 @@ export function BuilderModelDetailPage(): ReactElement {
   const modelId = overviewModel?.id ?? "";
 
   const [settingsCleanupNotices, setSettingsCleanupNotices] = useState<string[]>([]);
+  const [o2mWizardOpen, setO2mWizardOpen] = useState(false);
   useEffect(() => {
     setSettingsCleanupNotices([]);
   }, [modelId]);
@@ -673,6 +676,16 @@ export function BuilderModelDetailPage(): ReactElement {
                 >
                   <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t("builder.editMode.addField")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="edit-add-o2m-wizard-btn"
+                  onClick={() => setO2mWizardOpen(true)}
+                >
+                  <Plus className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("builder.o2mWizard.addButton")}</span>
                 </Button>
                 {operations.length === 0 && (
                   <Button
@@ -1253,7 +1266,20 @@ export function BuilderModelDetailPage(): ReactElement {
         overviewApps={overviewQuery.data?.apps ?? []}
         appId={model.appId}
         currentModelId={model.id}
+        onOpenO2mWizard={() => setO2mWizardOpen(true)}
         onSave={handleSaveFieldDialog}
+      />
+
+      <OneToManyWizardDialog
+        open={o2mWizardOpen}
+        onOpenChange={setO2mWizardOpen}
+        parentModel={model}
+        overviewApps={overviewQuery.data?.apps ?? []}
+        onCompleted={() => {
+          toast.success(t("builder.o2mWizard.successToast"));
+          void detailQuery.refetch();
+          void changesQuery.refetch();
+        }}
       />
 
       <Dialog

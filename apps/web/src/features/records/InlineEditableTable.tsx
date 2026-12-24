@@ -3,6 +3,7 @@ import {
   type CatalogModel,
   type DataRecord,
   extractSelectOptions,
+  isSequenceFieldReadonly,
 } from "@erp/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Archive, Check, ExternalLink, Lock, RotateCcw, Save } from "lucide-react";
@@ -80,7 +81,7 @@ export function isInlineCellEditable(
   if (model.workflow && model.workflow.fieldApiName === field.apiName) {
     return false;
   }
-  if (field.readonly) {
+  if (field.readonly || isSequenceFieldReadonly(field)) {
     return false;
   }
   const isAdmin = userRoles.includes("admin");
