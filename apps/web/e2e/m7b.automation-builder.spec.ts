@@ -197,6 +197,7 @@ test.describe("M7b Automation Builder E2E Gate (M25-M30)", () => {
   }) => {
     await loginAs(page, adminEmail);
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
 
     await expect(page.getByTestId("model-actions-card")).toBeVisible();
     await page.getByTestId("new-action-btn").click();
@@ -225,6 +226,7 @@ test.describe("M7b Automation Builder E2E Gate (M25-M30)", () => {
 
     // Edit, toggle, and delete action
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
     await page.getByTestId("edit-action-approve_btn").click();
     const editDialog = page.getByTestId("action-editor-dialog");
     await editDialog.getByTestId("action-label-input").fill("Approve Now");
@@ -310,6 +312,7 @@ test.describe("M7b Automation Builder E2E Gate (M25-M30)", () => {
   }) => {
     await loginAs(page, adminEmail);
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
     await expect(page.getByTestId("model-rules-card")).toBeVisible();
 
     const modelResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -327,6 +330,7 @@ test.describe("M7b Automation Builder E2E Gate (M25-M30)", () => {
   }) => {
     await loginAs(page, adminEmail);
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
 
     await page.getByTestId("language-switcher").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");

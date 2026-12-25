@@ -215,6 +215,7 @@ test.describe("M7.5c Status Workflows E2E Gate (M39-M42)", () => {
 
     // 1. English LTR: Builder Workflow Card
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
     await expect(page.getByTestId("model-workflow-card")).toBeVisible();
     const builderLtrAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -244,6 +245,7 @@ test.describe("M7.5c Status Workflows E2E Gate (M39-M42)", () => {
 
     // 4. Arabic RTL: Builder Workflow Card
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
     await expect(page.getByTestId("model-workflow-card")).toBeVisible();
     const builderRtlAxe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

@@ -173,6 +173,7 @@ test.describe("M7.5g Print Templates & PDF Generation E2E Gate (M55-M58)", () =>
       window.localStorage.setItem("erp:lang", "en");
     });
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-documents").click();
     await expect(page.getByTestId("print-template-row-arabic_invoice")).toBeVisible();
     const builderEnAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(builderEnAxe.violations).toEqual([]);

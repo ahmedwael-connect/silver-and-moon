@@ -319,6 +319,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
     await page.locator('a[href="/builder"]').click();
     await page.getByTestId(`app-card-${appApiName}`).click();
     await page.getByTestId("model-card-products").click();
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("model-settings-panel")).toBeVisible();
 
     await page.getByTestId("settings-display-field").selectOption(pf("sku"));
@@ -369,6 +370,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
 
     // 2. Configure products default columns = [sku, price, name] via Builder UI (checking + Move Up)
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await page.getByTestId("settings-col-check-sku").check();
     await page.getByTestId("settings-col-check-name").check();
     await page.getByTestId("settings-col-check-price").check();
@@ -482,6 +484,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
   }) => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
 
     await page.getByTestId("settings-display-field").selectOption("");
     await page.getByTestId("settings-reset-columns-btn").click();
@@ -502,6 +505,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
   }) => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("model-settings-panel")).toBeVisible();
 
     // Pristine -> Save disabled
@@ -532,6 +536,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
 
     // 13th column refused on wide_items
     await page.goto(`/builder/apps/${appApiName}/models/wide_items`);
+    await page.getByTestId("model-workbench-tab-views").click();
     for (let i = 1; i <= 12; i += 1) {
       await page.getByTestId(`settings-col-check-col_${String(i).padStart(2, "0")}`).check();
     }
@@ -543,6 +548,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
 
     // Server SETTINGS_INVALID surfaced on right control (tamper outgoing request via route.continue)
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await page.route("**/meta/models/*/settings", async (route) => {
       const req = route.request();
       if (req.method() === "PUT") {
@@ -570,6 +576,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
   }) => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("model-settings-panel")).toBeVisible();
 
     const metaRes = await request.get(`${API_BASE}/meta/models/${productsModelId}`, {
@@ -618,6 +625,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
   }) => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
 
     // Save settings: displayField = sku, defaultColumns = [sku, name]
     await page.getByTestId("settings-display-field").selectOption(pf("sku"));
@@ -626,6 +634,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
     await expect(page.getByTestId("save-settings-btn")).toBeDisabled();
 
     // Rename sku -> Item Code / item_code through Edit structure
+    await page.getByTestId("model-workbench-tab-fields").click();
     await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("field-edit-sku").click();
     await page.locator("#field-editor-label").fill("Item Code");
@@ -638,6 +647,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
     await expect(page.getByTestId("plan-review-dialog")).toBeHidden();
 
     // Settings still point at the renamed field
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("settings-display-field")).toHaveValue(pf("sku"));
     await expect(
       page.getByTestId("settings-display-field").locator(`option[value="${pf("sku")}"]`),
@@ -673,6 +683,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
     await expect(page.getByTestId("plan-review-dialog")).toBeHidden();
 
     // Builder cleanup notice visible; settings reflect automatic display field & remaining column
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("settings-cleanup-notice")).toBeVisible();
     await expect(page.getByTestId("settings-cleanup-notice")).toContainText(
       "The display field setting will be cleared",
@@ -693,6 +704,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
   }) => {
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("model-settings-panel")).toBeVisible();
 
     // Ensure at least two columns are checked so reorder buttons are enabled
