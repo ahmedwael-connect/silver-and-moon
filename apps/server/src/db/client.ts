@@ -189,6 +189,7 @@ export interface SysCompaniesTable {
   is_active: Generated<boolean>;
   parent_id: string | null;
   base_currency_code: Generated<string>;
+  fiscal_lock_date: string | Date | null;
   created_at: Generated<Date>;
 }
 
@@ -800,6 +801,19 @@ export interface SysExchangeRatesTable {
   created_at: Generated<Date>;
 }
 
+export interface SysRecordReversalsTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  company_id: string | null;
+  original_record_id: string;
+  reversal_record_id: string;
+  reason: Generated<string>;
+  reversal_date: string | Date;
+  reversed_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -854,6 +868,7 @@ export interface Database {
   _sys_custom_views: SysCustomViewsTable;
   _sys_currencies: SysCurrenciesTable;
   _sys_exchange_rates: SysExchangeRatesTable;
+  _sys_record_reversals: SysRecordReversalsTable;
 }
 
 export type DbClient = Kysely<Database>;

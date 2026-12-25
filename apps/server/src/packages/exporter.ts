@@ -347,6 +347,9 @@ export async function exportAppPackage(
     if (rawSettings.statButtons && rawSettings.statButtons.length > 0) {
       settings.statButtons = rawSettings.statButtons;
     }
+    if (rawSettings.ledgerConfig !== undefined && rawSettings.ledgerConfig !== null) {
+      settings.ledgerConfig = rawSettings.ledgerConfig;
+    }
     if (rawSettings.formLayout) {
       const mapIds = (ids: readonly string[] | undefined): string[] =>
         (ids ?? [])

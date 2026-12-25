@@ -580,6 +580,7 @@ export class CatalogService {
         workflow: catalogWorkflow,
         workflows: catalogWorkflows,
         printTemplates: Array.isArray(m.print_templates) ? m.print_templates : [],
+        ledgerConfig: parsedSettings.ledgerConfig ?? null,
       });
       modelsByApp.set(m.app_id, list);
     }
@@ -750,18 +751,29 @@ export class CatalogService {
     const currencyService = new CurrencyService(this.db);
     const activeCurrencies = await currencyService.listCurrencies(true);
     let baseCurrencyCode: string | undefined;
+    let fiscalLockDate: string | null | undefined;
     if (activeCompanyId) {
       const companyRow = await this.db
         .selectFrom("_sys_companies")
-        .select("base_currency_code")
+        .select(["base_currency_code", "fiscal_lock_date"])
         .where("id", "=", activeCompanyId)
         .executeTakeFirst();
       baseCurrencyCode = companyRow?.base_currency_code;
+      if (companyRow) {
+        const rawLock = companyRow.fiscal_lock_date;
+        fiscalLockDate =
+          rawLock === null || rawLock === undefined
+            ? null
+            : rawLock instanceof Date
+              ? rawLock.toISOString().slice(0, 10)
+              : rawLock.slice(0, 10);
+      }
     }
 
     const catalog: CatalogResponse = {
       apps: catalogApps,
       ...(baseCurrencyCode !== undefined ? { baseCurrencyCode } : {}),
+      ...(fiscalLockDate !== undefined ? { fiscalLockDate } : {}),
       currencies: activeCurrencies,
     };
     const hash = createHash("sha256").update(JSON.stringify(catalog)).digest("hex");

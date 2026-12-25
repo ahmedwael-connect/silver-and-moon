@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ModelLedgerConfigSchema } from "./ledger.js";
 import { FilterNodeSchema } from "./filter-ast.js";
 
 export const FIELD_TYPES = [
@@ -400,6 +401,7 @@ export const ModelSettingsSchema = z
     softDelete: z.boolean().optional(),
     formLayout: FormLayoutSchema.optional(),
     statButtons: z.array(StatButtonOverrideSchema).max(20).optional(),
+    ledgerConfig: ModelLedgerConfigSchema.nullable().optional(),
   })
   .strict();
 export type ModelSettings = z.infer<typeof ModelSettingsSchema>;
@@ -413,6 +415,7 @@ export const UpdateModelSettingsInputSchema = z
     softDelete: z.boolean().optional(),
     formLayout: FormLayoutSchema.nullable().optional(),
     statButtons: z.array(StatButtonOverrideSchema).max(20).nullable().optional(),
+    ledgerConfig: ModelLedgerConfigSchema.nullable().optional(),
   })
   .strict();
 export type UpdateModelSettingsInput = z.input<typeof UpdateModelSettingsInputSchema>;

@@ -29,6 +29,7 @@ export function EditCompanyDialog({ company, onClose }: EditCompanyDialogProps):
 
   const [name, setName] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [fiscalLockDate, setFiscalLockDate] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
 
@@ -36,16 +37,23 @@ export function EditCompanyDialog({ company, onClose }: EditCompanyDialogProps):
     if (company) {
       setName(company.name);
       setIsActive(company.isActive);
+      setFiscalLockDate(company.fiscalLockDate ?? "");
       setFieldErrors({});
       setBannerError(null);
     }
   }, [company]);
 
   const updateMutation = useMutation({
-    mutationFn: (payload: { companyId: string; name: string; isActive: boolean }) =>
+    mutationFn: (payload: {
+      companyId: string;
+      name: string;
+      isActive: boolean;
+      fiscalLockDate: string | null;
+    }) =>
       updateAdminCompany(payload.companyId, {
         name: payload.name,
         isActive: payload.isActive,
+        fiscalLockDate: payload.fiscalLockDate,
       }),
     onSuccess: (updated) => {
       toast.success(t("settings.companies.edit.savedToast", { name: updated.name }));
@@ -71,14 +79,21 @@ export function EditCompanyDialog({ company, onClose }: EditCompanyDialogProps):
     }
 
     setFieldErrors({});
+    const trimmedLockDate = fiscalLockDate.trim();
     updateMutation.mutate({
       companyId: company.id,
       name: trimmedName,
       isActive,
+      fiscalLockDate: trimmedLockDate.length > 0 ? trimmedLockDate : null,
     });
   }
 
-  const isDirty = company ? name.trim() !== company.name || isActive !== company.isActive : false;
+  const initialLockDate = company?.fiscalLockDate ?? "";
+  const isDirty = company
+    ? name.trim() !== company.name ||
+      isActive !== company.isActive ||
+      fiscalLockDate.trim() !== initialLockDate
+    : false;
 
   return (
     <Dialog
@@ -124,6 +139,23 @@ export function EditCompanyDialog({ company, onClose }: EditCompanyDialogProps):
                   {fieldErrors["name"]}
                 </p>
               )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-company-fiscal-lock-date">
+                {t("settings.companies.fiscalLockDate")}
+              </Label>
+              <Input
+                id="edit-company-fiscal-lock-date"
+                type="date"
+                value={fiscalLockDate}
+                disabled={updateMutation.isPending}
+                data-testid="edit-company-fiscal-lock-date-input"
+                onChange={(e) => setFiscalLockDate(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("settings.companies.fiscalLockDateHint")}
+              </p>
             </div>
 
             <label className="flex cursor-pointer items-center gap-2 text-sm">

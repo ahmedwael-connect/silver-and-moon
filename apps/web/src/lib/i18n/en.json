@@ -2123,6 +2123,45 @@
       "loadError": "Failed to load email templates.",
       "saveError": "Failed to save email template.",
       "deleteError": "Failed to delete email template."
+    },
+    "ledger": {
+      "title": "Immutable Ledger",
+      "description": "Make records append-only once posted, enforce double-entry balance checks, and enable one-click reversals.",
+      "enabledLabel": "Enable append-only immutable ledger",
+      "modeLabel": "Immutability Mode",
+      "modeWhenPosted": "When posted",
+      "modeAlways": "Always immutable",
+      "stateFieldLabel": "State Field",
+      "selectFieldOption": "Select a field...",
+      "noneOption": "None",
+      "postedStatesLabel": "Posted States",
+      "postedStatesPlaceholder": "posted, confirmed",
+      "dateFieldLabel": "Accounting Date Field",
+      "negateFieldsLabel": "Header Fields to Negate",
+      "negateFieldsPlaceholder": "total_amount, tax_amount",
+      "numericFieldsHint": "Numeric fields: {{fields}}",
+      "lineO2mFieldLabel": "Line Items (One-to-Many)",
+      "lineSwapPairsLabel": "Line Swap Pairs (on Reversal)",
+      "addSwapPair": "Add Swap Pair",
+      "noSwapPairsHint": "No swap pairs configured. Add a pair like debit ↔ credit to swap values on reversal.",
+      "swapFieldALabel": "First field",
+      "swapFieldBLabel": "Second field",
+      "swapFieldAPlaceholder": "debit",
+      "swapFieldBPlaceholder": "credit",
+      "swapArrow": "↔",
+      "removeSwapPair": "Remove swap pair",
+      "balanceCheckLabel": "Enable double-entry balance check",
+      "balanceO2mLabel": "Lines Field",
+      "balanceDebitLabel": "Debit Field",
+      "balanceCreditLabel": "Credit Field",
+      "save": "Save Ledger Settings",
+      "saving": "Saving...",
+      "savedToast": "Ledger settings saved.",
+      "saveError": "Failed to save ledger settings.",
+      "errors": {
+        "stateFieldRequired": "Select a state field when immutability mode is \"When posted\".",
+        "balanceCheckIncomplete": "Lines field, debit field, and credit field are required for balance checking."
+      }
     }
   },
   "settings": {
@@ -2424,7 +2463,9 @@
       "errors": {
         "codeRequired": "Company code is required (max 32 characters).",
         "nameRequired": "Company name is required (max 120 characters)."
-      }
+      },
+      "fiscalLockDate": "Fiscal Lock Date",
+      "fiscalLockDateHint": "Blocks posting, editing, deleting, or reversing ledger entries dated on or before this date."
     },
     "roles": {
       "heading": "Roles & permissions",
@@ -3033,6 +3074,23 @@
         "sent": "Sent",
         "failed": "Failed"
       }
+    },
+    "ledger": {
+      "immutableBanner": "Immutable Ledger — This record is posted and cannot be edited or deleted. Create a reversing entry to adjust it.",
+      "reverseEntryBtn": "Reverse Entry",
+      "reverseDialogTitle": "Reverse Ledger Entry",
+      "reverseDialogDesc": "Create an append-only reversing entry with negated amounts and swapped debit/credit lines.",
+      "reversalDateLabel": "Reversal Date",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "Optional reason for reversing this entry...",
+      "confirmReverse": "Create Reversal",
+      "reversing": "Reversing...",
+      "reverseSuccessToast": "Reversing entry created.",
+      "reverseError": "Failed to create reversing entry.",
+      "reversedByBanner": "This record has been reversed by a counter-entry.",
+      "reversalOfBanner": "This record is a reversing entry for an earlier record.",
+      "viewReversalLink": "View Reversal Entry",
+      "viewOriginalLink": "View Original Entry"
     }
   },
   "workflows": {

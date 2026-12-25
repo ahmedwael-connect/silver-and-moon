@@ -29,6 +29,7 @@ import { PrintTemplateService } from "../print/service.js";
 import { SequenceService } from "../sequences/service.js";
 import { AppSettingsService } from "../settings/service.js";
 import { CurrencyService } from "../currencies/service.js";
+import { LedgerService } from "../ledger/service.js";
 import { WorkflowExecutor } from "../workflows/executor.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
@@ -1184,6 +1185,45 @@ export function createSdkHostHandlers(
         ...(to ? { to } : {}),
         ...(date ? { date } : {}),
       });
+    },
+
+    "ledger.reverse": async (rawArgs): Promise<unknown> => {
+      if (dryRun) {
+        throw new ScriptError(
+          "DRY_RUN_BLOCKED",
+          "ledger.reverse() is blocked in dry-run mode",
+          400,
+        );
+      }
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const appName = asNonEmptyString(args.app, "app");
+      const modelName = asNonEmptyString(args.model, "model");
+      const recordId = asNonEmptyString(args.recordId, "recordId");
+      const reversalDate =
+        typeof args.reversalDate === "string" && args.reversalDate.length > 0
+          ? args.reversalDate
+          : undefined;
+      const reason = typeof args.reason === "string" ? args.reason : undefined;
+      const ledgerService = new LedgerService(trx as DbClient, cache, logError);
+      try {
+        return await ledgerService.reverseRecord({
+          app: appName,
+          model: modelName,
+          recordId,
+          input: {
+            ...(reversalDate ? { reversalDate } : {}),
+            ...(reason !== undefined ? { reason } : {}),
+          },
+          companyId,
+          user: actor,
+        });
+      } catch (err) {
+        if (err instanceof DataError) {
+          throw new ScriptError(err.code, err.message, err.statusCode);
+        }
+        throw err;
+      }
     },
 
     "http.fetch": async (rawArgs) => {

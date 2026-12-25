@@ -80,6 +80,7 @@ import { ModelActivityTypesCard } from "@/features/builder/automation/ModelActiv
 import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
 import { ModelRulesCard } from "@/features/builder/automation/ModelRulesCard";
 import { ModelIndexesCard } from "@/features/builder/ModelIndexesCard";
+import { ModelLedgerCard } from "@/features/builder/ModelLedgerCard";
 import { ModelRecordRulesCard } from "@/features/builder/ModelRecordRulesCard";
 import { ModelWorkflowCard } from "@/features/builder/automation/ModelWorkflowCard";
 import { ModelEmailTemplatesCard } from "@/features/builder/email/ModelEmailTemplatesCard";
@@ -1257,6 +1258,8 @@ export function BuilderModelDetailPage(): ReactElement {
       <ModelIndexesCard modelId={model.id} fields={model.fields} />
 
       <ModelRecordRulesCard modelId={model.id} locked={Boolean(model.packageManaged)} />
+
+      <ModelLedgerCard model={model} disabled={hasPendingChanges} />
 
       <ModelWorkflowCard appId={model.appId} modelId={model.id} fields={model.fields} />
 

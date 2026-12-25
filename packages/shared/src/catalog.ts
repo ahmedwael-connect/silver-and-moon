@@ -5,6 +5,7 @@ import { CatalogActivityTypeSchema } from "./chatter.js";
 import { CatalogCustomViewSchema } from "./custom-views.js";
 import { CurrencyDtoSchema } from "./currencies.js";
 import { FilterNodeSchema } from "./filter-ast.js";
+import { ModelLedgerConfigSchema } from "./ledger.js";
 import {
   AppIconConfigSchema,
   FieldTypeSchema,
@@ -142,6 +143,7 @@ export const CatalogModelSchema = z.object({
   workflow: CatalogWorkflowSchema.nullable().optional(),
   workflows: z.array(CatalogWorkflowSchema).optional(),
   printTemplates: z.array(CatalogPrintTemplateSchema).optional(),
+  ledgerConfig: ModelLedgerConfigSchema.nullable().optional(),
 });
 export type CatalogModel = z.infer<typeof CatalogModelSchema>;
 
@@ -161,6 +163,7 @@ export type CatalogApp = z.infer<typeof CatalogAppSchema>;
 export const CatalogResponseSchema = z.object({
   apps: z.array(CatalogAppSchema),
   baseCurrencyCode: z.string().optional(),
+  fiscalLockDate: z.string().nullable().optional(),
   currencies: z.array(CurrencyDtoSchema).optional(),
 });
 export type CatalogResponse = z.infer<typeof CatalogResponseSchema>;

@@ -361,6 +361,9 @@ async function runInvocation(
           },
           _currencyConvert: function(amount, from, to, date) {
             return callHost("currency.convert", { amount: amount, from: from, to: to, date: date });
+          },
+          _ledgerReverse: function(args) {
+            return callHost("ledger.reverse", args);
           }
         };
         if (isLegacySdk) {
@@ -997,6 +1000,14 @@ async function runInvocation(
             convert: function(amount, from, to, date) {
               return dbObj._currencyConvert(amount, from, to, date);
             }
+          }),
+          ledger: Object.freeze({
+            reverse: function(args) {
+              if (isDryRun) {
+                throw new Error("DRY_RUN_BLOCKED: ledger.reverse() is blocked in dry-run mode");
+              }
+              return dbObj._ledgerReverse(args);
+            }
           })
         };
       })
@@ -1026,6 +1037,7 @@ async function runInvocation(
     const httpObj = vm.getProp(privSdkCallRes.value, "http");
     const settingsObj = vm.getProp(privSdkCallRes.value, "settings");
     const currencyObj = vm.getProp(privSdkCallRes.value, "currency");
+    const ledgerObj = vm.getProp(privSdkCallRes.value, "ledger");
     privSdkCallRes.value.dispose();
 
     // 5e. Build frozen env Fluent ORM SDK v3 inside QuickJS
@@ -1810,7 +1822,7 @@ async function runInvocation(
     lunarCallRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function (__hostCall stays private in SDK closures)
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, ledger, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -1846,6 +1858,7 @@ async function runInvocation(
       httpObj,
       settingsObj,
       currencyObj,
+      ledgerObj,
       envObj,
       relFnObj,
       linesFnObj,
@@ -1875,6 +1888,7 @@ async function runInvocation(
     httpObj.dispose();
     settingsObj.dispose();
     currencyObj.dispose();
+    ledgerObj.dispose();
     envObj.dispose();
     relFnObj.dispose();
     linesFnObj.dispose();

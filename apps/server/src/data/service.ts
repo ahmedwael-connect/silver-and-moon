@@ -3,10 +3,12 @@ import {
   type AuthUser,
   type DataRecord,
   type ErrorDetail,
+  checkDoubleEntryBalance,
   evaluateFilterNodeOnRecord,
   evaluateModelFormulas,
   getFieldUiConditions,
   isFormulaField,
+  isRecordImmutableByLedgerConfig,
   validateIsoDatetime,
   validateUuid,
 } from "@erp/shared";
@@ -271,6 +273,43 @@ async function linkFieldAttachments(
   }
 }
 
+function extractLedgerDateOnly(raw: unknown): string | null {
+  if (raw instanceof Date) {
+    return Number.isNaN(raw.getTime()) ? null : raw.toISOString().slice(0, 10);
+  }
+  if (typeof raw === "string") {
+    return /^(\d{4}-\d{2}-\d{2})/.exec(raw.trim())?.[1] ?? null;
+  }
+  return null;
+}
+
+async function assertLedgerFiscalOpen(
+  exec: DbExecutor,
+  companyId: string | null,
+  rawDate: unknown,
+  verb: string,
+): Promise<void> {
+  if (!companyId) {
+    return;
+  }
+  const dateOnly = extractLedgerDateOnly(rawDate);
+  if (!dateOnly) {
+    return;
+  }
+  const companyRow = await exec
+    .selectFrom("_sys_companies")
+    .select("fiscal_lock_date")
+    .where("id", "=", companyId)
+    .executeTakeFirst();
+  const lockDate = extractLedgerDateOnly(companyRow?.fiscal_lock_date);
+  if (lockDate && dateOnly <= lockDate) {
+    throw new DataError(
+      "FISCAL_PERIOD_LOCKED",
+      `Cannot ${verb} record because date (${dateOnly}) is on or before fiscal lock date (${lockDate})`,
+    );
+  }
+}
+
 export class RecordService {
   constructor(
     private readonly db: DbExecutor,
@@ -407,6 +446,34 @@ export class RecordService {
           : [];
 
         const runInsert = async (exec: DbExecutor): Promise<DataRecord> => {
+          if (rt.ledgerConfig?.enabled) {
+            if (rt.ledgerConfig.dateField && rt.scope === "company" && companyId && bodyObj) {
+              await assertLedgerFiscalOpen(
+                exec,
+                companyId,
+                bodyObj[rt.ledgerConfig.dateField],
+                "create",
+              );
+            }
+            if (rt.ledgerConfig.mode === "always" && rt.ledgerConfig.balanceCheck && bodyObj) {
+              const bc = rt.ledgerConfig.balanceCheck;
+              const suppliedLines = bodyObj[bc.o2mField];
+              if (Array.isArray(suppliedLines)) {
+                const lineObjects = suppliedLines.filter(
+                  (item): item is Record<string, unknown> =>
+                    typeof item === "object" && item !== null && !Array.isArray(item),
+                );
+                const balance = checkDoubleEntryBalance(lineObjects, bc.debitField, bc.creditField);
+                if (!balance.balanced) {
+                  throw new DataError(
+                    "UNBALANCED_LEDGER_ENTRY",
+                    `Entry is unbalanced: total ${bc.debitField} (${balance.totalDebit}) != total ${bc.creditField} (${balance.totalCredit}), difference ${balance.difference}`,
+                  );
+                }
+              }
+            }
+          }
+
           let payload: unknown = bodyWithDefaults;
           if (bodyObj) {
             const nextObj: Record<string, unknown> = { ...bodyObj };
@@ -636,6 +703,36 @@ export class RecordService {
             throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
           }
 
+          if (rt.ledgerConfig?.enabled) {
+            const existingSerialized = serializeRow(existingRow, rt);
+            if (isRecordImmutableByLedgerConfig(rt.ledgerConfig, existingSerialized)) {
+              throw new DataError(
+                "RECORD_IMMUTABLE",
+                "This record is immutable under the model ledger policy and cannot be modified",
+              );
+            }
+            if (rt.ledgerConfig.dateField && rt.scope === "company" && companyId) {
+              await assertLedgerFiscalOpen(
+                exec,
+                companyId,
+                existingSerialized[rt.ledgerConfig.dateField],
+                "modify",
+              );
+              const patchObj =
+                typeof body === "object" && body !== null && !Array.isArray(body)
+                  ? (body as Record<string, unknown>)
+                  : null;
+              if (patchObj && rt.ledgerConfig.dateField in patchObj) {
+                await assertLedgerFiscalOpen(
+                  exec,
+                  companyId,
+                  patchObj[rt.ledgerConfig.dateField],
+                  "move",
+                );
+              }
+            }
+          }
+
           if (rt.softDelete) {
             const archived = await exec
               .selectFrom("_sys_record_archives")
@@ -863,6 +960,24 @@ export class RecordService {
     const row = existRes.rows[0];
     if (!row) {
       throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
+    }
+
+    if (rt.ledgerConfig?.enabled) {
+      const existingSerialized = serializeRow(row, rt);
+      if (isRecordImmutableByLedgerConfig(rt.ledgerConfig, existingSerialized)) {
+        throw new DataError(
+          "RECORD_IMMUTABLE",
+          "This record is immutable under the model ledger policy and cannot be archived",
+        );
+      }
+      if (rt.ledgerConfig.dateField && rt.scope === "company" && companyId) {
+        await assertLedgerFiscalOpen(
+          exec,
+          companyId,
+          existingSerialized[rt.ledgerConfig.dateField],
+          "archive",
+        );
+      }
     }
 
     for (const wf of rt.workflows) {
@@ -1153,7 +1268,7 @@ export class RecordService {
               } => Boolean(entry.wfField),
             );
 
-          if (wfFields.length > 0) {
+          if (wfFields.length > 0 || rt.ledgerConfig?.enabled) {
             let lockCondSql = '"id" = $1';
             const lockCondParams: unknown[] = [id];
             if (deleteRuleCond) {
@@ -1164,9 +1279,9 @@ export class RecordService {
               sql: lockCondSql,
               params: lockCondParams,
             });
-            const selectCols = wfFields
-              .map(({ wfField }) => `"${wfField.physicalColumn}"`)
-              .join(", ");
+            const selectCols = rt.ledgerConfig?.enabled
+              ? selectColumnsSql(rt)
+              : wfFields.map(({ wfField }) => `"${wfField.physicalColumn}"`).join(", ");
             const lockRes = await exec.executeQuery<Record<string, unknown>>(
               CompiledQuery.raw(
                 `SELECT ${selectCols} FROM ${tableRefSql(rt)} WHERE ${lockScope.sql} FOR UPDATE`,
@@ -1175,6 +1290,23 @@ export class RecordService {
             );
             const lockRow = lockRes.rows[0];
             if (lockRow) {
+              if (rt.ledgerConfig?.enabled) {
+                const existingSerialized = serializeRow(lockRow, rt);
+                if (isRecordImmutableByLedgerConfig(rt.ledgerConfig, existingSerialized)) {
+                  throw new DataError(
+                    "RECORD_IMMUTABLE",
+                    "This record is immutable under the model ledger policy and cannot be deleted",
+                  );
+                }
+                if (rt.ledgerConfig.dateField && rt.scope === "company" && companyId) {
+                  await assertLedgerFiscalOpen(
+                    exec,
+                    companyId,
+                    existingSerialized[rt.ledgerConfig.dateField],
+                    "delete",
+                  );
+                }
+              }
               for (const { wf, wfField } of wfFields) {
                 const currentState = String(
                   FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(

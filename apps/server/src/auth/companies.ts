@@ -24,12 +24,23 @@ function isPgUniqueViolation(err: unknown): boolean {
   );
 }
 
+function formatDateOnly(value: string | Date | null | undefined): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (value instanceof Date) {
+    return value.toISOString().slice(0, 10);
+  }
+  return value.slice(0, 10);
+}
+
 function toCompanyDto(row: {
   id: string;
   name: string;
   code: string;
   is_active: boolean;
   base_currency_code: string;
+  fiscal_lock_date: string | Date | null;
   created_at: Date;
 }): CompanyDto {
   return {
@@ -38,6 +49,7 @@ function toCompanyDto(row: {
     code: row.code,
     isActive: row.is_active,
     baseCurrencyCode: row.base_currency_code,
+    fiscalLockDate: formatDateOnly(row.fiscal_lock_date),
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -59,10 +71,19 @@ export class CompanyService {
         "c.code",
         "c.is_active",
         "c.base_currency_code",
+        "c.fiscal_lock_date",
         "c.created_at",
         sql<number>`count(uc.user_id)::int`.as("member_count"),
       ])
-      .groupBy(["c.id", "c.name", "c.code", "c.is_active", "c.base_currency_code", "c.created_at"])
+      .groupBy([
+        "c.id",
+        "c.name",
+        "c.code",
+        "c.is_active",
+        "c.base_currency_code",
+        "c.fiscal_lock_date",
+        "c.created_at",
+      ])
       .orderBy("c.created_at", "asc")
       .orderBy("c.id", "asc")
       .execute();
@@ -160,7 +181,15 @@ export class CompanyService {
           code: input.code,
           is_active: true,
         })
-        .returning(["id", "name", "code", "is_active", "base_currency_code", "created_at"])
+        .returning([
+          "id",
+          "name",
+          "code",
+          "is_active",
+          "base_currency_code",
+          "fiscal_lock_date",
+          "created_at",
+        ])
         .executeTakeFirstOrThrow();
 
       return toCompanyDto(created);
@@ -181,7 +210,15 @@ export class CompanyService {
     return this.db.transaction().execute(async (trx) => {
       const existing = await trx
         .selectFrom("_sys_companies")
-        .select(["id", "name", "code", "is_active", "base_currency_code", "created_at"])
+        .select([
+          "id",
+          "name",
+          "code",
+          "is_active",
+          "base_currency_code",
+          "fiscal_lock_date",
+          "created_at",
+        ])
         .where("id", "=", id)
         .forUpdate()
         .executeTakeFirst();
@@ -232,9 +269,18 @@ export class CompanyService {
           ...(input.baseCurrencyCode !== undefined
             ? { base_currency_code: input.baseCurrencyCode }
             : {}),
+          ...(input.fiscalLockDate !== undefined ? { fiscal_lock_date: input.fiscalLockDate } : {}),
         })
         .where("id", "=", id)
-        .returning(["id", "name", "code", "is_active", "base_currency_code", "created_at"])
+        .returning([
+          "id",
+          "name",
+          "code",
+          "is_active",
+          "base_currency_code",
+          "fiscal_lock_date",
+          "created_at",
+        ])
         .executeTakeFirstOrThrow();
 
       return toCompanyDto(updated);

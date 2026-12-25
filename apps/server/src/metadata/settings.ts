@@ -6,6 +6,8 @@ import {
   FormLayoutSchema,
   MAX_DEFAULT_COLUMNS,
   MAX_DISPLAY_TEMPLATE_LENGTH,
+  type ModelLedgerConfig,
+  ModelLedgerConfigSchema,
   type ModelSettings,
   ModelSettingsSchema,
   type ModelWithFieldsDto,
@@ -45,6 +47,7 @@ export function computeCleanedSettings(
   const existingSoftDelete = currentSettings?.softDelete;
   const existingFormLayout = currentSettings?.formLayout;
   const existingStatButtons = currentSettings?.statButtons;
+  const existingLedgerConfig = currentSettings?.ledgerConfig;
 
   if (
     !existingDisplayId &&
@@ -52,7 +55,8 @@ export function computeCleanedSettings(
     (!existingCols || existingCols.length === 0) &&
     existingSoftDelete === undefined &&
     !existingFormLayout &&
-    (!existingStatButtons || existingStatButtons.length === 0)
+    (!existingStatButtons || existingStatButtons.length === 0) &&
+    existingLedgerConfig === undefined
   ) {
     return { nextSettings: {}, changed: false, clearSteps: [] };
   }
@@ -154,6 +158,7 @@ export function computeCleanedSettings(
     ...(existingStatButtons !== undefined && existingStatButtons.length > 0
       ? { statButtons: existingStatButtons }
       : {}),
+    ...(existingLedgerConfig !== undefined ? { ledgerConfig: existingLedgerConfig } : {}),
   };
 
   return {
@@ -172,6 +177,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   "softDelete",
   "formLayout",
   "statButtons",
+  "ledgerConfig",
 ]);
 
 interface ParsedSettingsRequest {
@@ -185,6 +191,8 @@ interface ParsedSettingsRequest {
   formLayout: FormLayout | null;
   hasStatButtonsField: boolean;
   statButtons: StatButtonOverride[] | null;
+  hasLedgerConfigField: boolean;
+  ledgerConfig: ModelLedgerConfig | null;
   preValidationDetails: ErrorDetail[];
 }
 
@@ -397,6 +405,24 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     }
   }
 
+  let hasLedgerConfigField = false;
+  let ledgerConfig: ModelLedgerConfig | null = null;
+  if (record.ledgerConfig !== undefined) {
+    hasLedgerConfigField = true;
+    if (record.ledgerConfig !== null) {
+      const parsedLedger = ModelLedgerConfigSchema.safeParse(record.ledgerConfig);
+      if (!parsedLedger.success) {
+        preValidationDetails.push({
+          field: "ledgerConfig",
+          code: "SETTINGS_INVALID",
+          message: parsedLedger.error.issues.map((i) => i.message).join("; "),
+        });
+      } else {
+        ledgerConfig = parsedLedger.data;
+      }
+    }
+  }
+
   return {
     baseRevision: baseRevRaw,
     displayFieldId,
@@ -408,6 +434,8 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     formLayout,
     hasStatButtonsField,
     statButtons,
+    hasLedgerConfigField,
+    ledgerConfig,
     preValidationDetails,
   };
 }
@@ -514,6 +542,9 @@ export async function updateModelSettings(
     const resolvedStatButtons = parsed.hasStatButtonsField
       ? parsed.statButtons
       : (currentModel.settings?.statButtons ?? null);
+    const resolvedLedgerConfig = parsed.hasLedgerConfigField
+      ? parsed.ledgerConfig
+      : (currentModel.settings?.ledgerConfig ?? null);
 
     const nextSettings: ModelSettings = ModelSettingsSchema.parse({
       ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
@@ -524,6 +555,7 @@ export async function updateModelSettings(
       ...(resolvedStatButtons !== null && resolvedStatButtons.length > 0
         ? { statButtons: resolvedStatButtons }
         : {}),
+      ...(resolvedLedgerConfig !== null ? { ledgerConfig: resolvedLedgerConfig } : {}),
     });
 
     const targetRevision = currentModel.revision + 1;

@@ -688,6 +688,9 @@ export async function applyAppPackage(
         if (incomingModel.settings.statButtons && incomingModel.settings.statButtons.length > 0) {
           nextSettings.statButtons = incomingModel.settings.statButtons;
         }
+        if (incomingModel.settings.ledgerConfig !== undefined) {
+          nextSettings.ledgerConfig = incomingModel.settings.ledgerConfig;
+        }
         if (incomingModel.settings.formLayout) {
           const mapApis = (apis: readonly string[] | undefined): string[] =>
             (apis ?? [])

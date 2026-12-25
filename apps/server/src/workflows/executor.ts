@@ -20,6 +20,7 @@ import { assertValidUuid, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
+import { assertFiscalPeriodOpen, assertLedgerBalanceForRecord } from "../ledger/service.js";
 import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
 import {
   DEFAULT_MAX_DB_CALLS,
@@ -63,7 +64,13 @@ function resolveTransitionScriptStatusCode(errorCode: string, explicitStatus?: n
     case "RECORD_REFERENCED":
     case "RECORD_STATE_LOCKED":
     case "WORKFLOW_STATE_PROTECTED":
+    case "RECORD_IMMUTABLE":
+    case "FISCAL_PERIOD_LOCKED":
+    case "ALREADY_REVERSED":
+    case "RECORD_NOT_IMMUTABLE":
       return 409;
+    case "UNBALANCED_LEDGER_ENTRY":
+      return 422;
     case "RECORD_CHANGED":
       return 412;
     default:
@@ -264,6 +271,32 @@ export class WorkflowExecutor {
           "WORKFLOW_GUARD_FAILED",
           `Transition "${transitionName}" guard condition failed`,
           409,
+        );
+      }
+    }
+
+    if (
+      runtime.ledgerConfig?.enabled &&
+      runtime.ledgerConfig.postedStates.includes(transition.toState)
+    ) {
+      if (runtime.ledgerConfig.dateField && runtime.scope === "company" && companyId) {
+        await assertFiscalPeriodOpen(
+          trx,
+          companyId,
+          beforeRecord[runtime.ledgerConfig.dateField],
+          "record date",
+        );
+      }
+      if (runtime.ledgerConfig.balanceCheck) {
+        await assertLedgerBalanceForRecord(
+          trx,
+          this.cache,
+          runtime,
+          recordId,
+          runtime.ledgerConfig,
+          companyId,
+          actor,
+          this.dataDb,
         );
       }
     }

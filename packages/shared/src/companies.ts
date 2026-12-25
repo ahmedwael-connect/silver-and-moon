@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CurrencyCodeSchema } from "./currencies.js";
+import { IsoDateOnlySchema } from "./ledger.js";
 
 export const COMPANY_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,19}$/;
 
@@ -30,12 +31,18 @@ export const UpdateCompanyInputSchema = z
     name: z.string().trim().min(1, "Company name is required").max(100).optional(),
     isActive: z.boolean().optional(),
     baseCurrencyCode: CurrencyCodeSchema.optional(),
+    fiscalLockDate: IsoDateOnlySchema.nullable().optional(),
   })
   .strict()
   .refine(
-    (v) => v.name !== undefined || v.isActive !== undefined || v.baseCurrencyCode !== undefined,
+    (v) =>
+      v.name !== undefined ||
+      v.isActive !== undefined ||
+      v.baseCurrencyCode !== undefined ||
+      v.fiscalLockDate !== undefined,
     {
-      message: "At least one of name, isActive, or baseCurrencyCode must be provided",
+      message:
+        "At least one of name, isActive, baseCurrencyCode, or fiscalLockDate must be provided",
     },
   );
 export type UpdateCompanyInput = z.infer<typeof UpdateCompanyInputSchema>;
@@ -54,6 +61,7 @@ export interface CompanyDto {
   code: string;
   isActive: boolean;
   baseCurrencyCode?: string;
+  fiscalLockDate?: string | null;
   createdAt: string;
   memberCount?: number;
 }

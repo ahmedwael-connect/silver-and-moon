@@ -2123,6 +2123,45 @@
       "loadError": "تعذر تحميل قوالب البريد الإلكتروني.",
       "saveError": "تعذر حفظ قالب البريد الإلكتروني.",
       "deleteError": "تعذر حذف قالب البريد الإلكتروني."
+    },
+    "ledger": {
+      "title": "دفتر الأستاذ غير القابل للتعديل",
+      "description": "اجعل السجلات للإضافة فقط بعد الترحيل، وفعّل التحقق من توازن القيد المزدوج، وأتح العكس بنقرة واحدة.",
+      "enabledLabel": "تفعيل دفتر الأستاذ غير القابل للتعديل (للإضافة فقط)",
+      "modeLabel": "وضع عدم القابلية للتعديل",
+      "modeWhenPosted": "عند الترحيل",
+      "modeAlways": "غير قابل للتعديل دائماً",
+      "stateFieldLabel": "حقل الحالة",
+      "selectFieldOption": "اختر حقلاً...",
+      "noneOption": "لا يوجد",
+      "postedStatesLabel": "حالات الترحيل",
+      "postedStatesPlaceholder": "posted, confirmed",
+      "dateFieldLabel": "حقل التاريخ المحاسبي",
+      "negateFieldsLabel": "حقول الرأس التي تُعكس إشارتها",
+      "negateFieldsPlaceholder": "total_amount, tax_amount",
+      "numericFieldsHint": "الحقول الرقمية: {{fields}}",
+      "lineO2mFieldLabel": "بنود السطور (واحد إلى متعدد)",
+      "lineSwapPairsLabel": "أزواج التبديل في السطور (عند العكس)",
+      "addSwapPair": "إضافة زوج تبديل",
+      "noSwapPairsHint": "لا توجد أزواج تبديل مهيأة. أضف زوجاً مثل debit ↔ credit لتبديل القيم عند العكس.",
+      "swapFieldALabel": "الحقل الأول",
+      "swapFieldBLabel": "الحقل الثاني",
+      "swapFieldAPlaceholder": "debit",
+      "swapFieldBPlaceholder": "credit",
+      "swapArrow": "↔",
+      "removeSwapPair": "حذف زوج التبديل",
+      "balanceCheckLabel": "تفعيل التحقق من توازن القيد المزدوج",
+      "balanceO2mLabel": "حقل السطور",
+      "balanceDebitLabel": "حقل المدين",
+      "balanceCreditLabel": "حقل الدائن",
+      "save": "حفظ إعدادات دفتر الأستاذ",
+      "saving": "جارٍ الحفظ...",
+      "savedToast": "تم حفظ إعدادات دفتر الأستاذ.",
+      "saveError": "فشل حفظ إعدادات دفتر الأستاذ.",
+      "errors": {
+        "stateFieldRequired": "اختر حقل الحالة عندما يكون الوضع \"عند الترحيل\".",
+        "balanceCheckIncomplete": "حقل السطور وحقل المدين وحقل الدائن مطلوبة للتحقق من التوازن."
+      }
     }
   },
   "settings": {
@@ -2424,7 +2463,9 @@
       "errors": {
         "codeRequired": "رمز الشركة مطلوب (بحد أقصى 32 حرفًا).",
         "nameRequired": "اسم الشركة مطلوب (بحد أقصى 120 حرفًا)."
-      }
+      },
+      "fiscalLockDate": "تاريخ إغلاق الفترة المالية",
+      "fiscalLockDateHint": "يمنع ترحيل أو تعديل أو حذف أو عكس قيود دفتر الأستاذ المؤرخة في هذا التاريخ أو قبله."
     },
     "roles": {
       "heading": "الأدوار والصلاحيات",
@@ -3033,6 +3074,23 @@
         "sent": "تم الإرسال",
         "failed": "فشل الإرسال"
       }
+    },
+    "ledger": {
+      "immutableBanner": "دفتر أستاذ غير قابل للتعديل — هذا السجل مرحّل ولا يمكن تعديله أو حذفه. أنشئ قيداً عكسياً لتعديله.",
+      "reverseEntryBtn": "عكس القيد",
+      "reverseDialogTitle": "عكس قيد دفتر الأستاذ",
+      "reverseDialogDesc": "إنشاء قيد عكسي للإضافة فقط بمبالغ معكوسة الإشارة وتبديل سطور المدين والدائن.",
+      "reversalDateLabel": "تاريخ العكس",
+      "reasonLabel": "السبب",
+      "reasonPlaceholder": "سبب اختياري لعكس هذا القيد...",
+      "confirmReverse": "إنشاء القيد العكسي",
+      "reversing": "جارٍ العكس...",
+      "reverseSuccessToast": "تم إنشاء القيد العكسي.",
+      "reverseError": "فشل إنشاء القيد العكسي.",
+      "reversedByBanner": "تم عكس هذا السجل بقيد مقابل.",
+      "reversalOfBanner": "هذا السجل هو قيد عكسي لسجل سابق.",
+      "viewReversalLink": "عرض القيد العكسي",
+      "viewOriginalLink": "عرض القيد الأصلي"
     }
   },
   "workflows": {

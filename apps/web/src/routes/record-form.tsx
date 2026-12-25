@@ -22,6 +22,7 @@ import {
   Info,
   Lock,
   PlusCircle,
+  RotateCcw,
   Save,
   Undo2,
   Wrench,
@@ -68,6 +69,7 @@ import { RecordChatterDrawer } from "@/features/records/RecordChatterDrawer";
 import { getRecordDisplayLabel } from "@/features/records/display-field";
 import { pushRecentRecord } from "@/lib/workbench-prefs";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
+import { ReverseEntryDialog } from "@/features/records/ReverseEntryDialog";
 import { SendByEmailDialog } from "@/features/records/SendByEmailDialog";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { SmartStatButtonsBar } from "@/features/records/SmartStatButtonsBar";
@@ -98,6 +100,7 @@ import {
   restoreRecord,
   updateRecord,
 } from "@/lib/api/data";
+import { getRecordReversalStatus } from "@/lib/api/ledger";
 import { ApiError, getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -291,18 +294,43 @@ function RecordFormEditor({
   const [activeTabId, setActiveTabId] = useState<string>(() => resolvedLayout.tabs[0]?.id ?? "");
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
   const [sendEmailOpen, setSendEmailOpen] = useState(false);
+  const [reverseDialogOpen, setReverseDialogOpen] = useState(false);
   const isArchived = isRecordArchived(loadedRecord);
   const primaryWorkflow = getPrimaryWorkflow(model);
   const secondaryWorkflows = getSecondaryWorkflows(model);
   const allWorkflows = getModelWorkflows(model);
+  const ledgerEnabled = Boolean(model.ledgerConfig?.enabled);
+  const reversalStatusQuery = useQuery({
+    queryKey: ["data", companyCode, appApiName, model.apiName, loadedRecord?.id, "reversal"],
+    queryFn: ({ signal }) =>
+      getRecordReversalStatus(
+        {
+          companyId,
+          app: appApiName,
+          model: model.apiName,
+          recordId: loadedRecord?.id ?? "",
+        },
+        signal,
+      ),
+    enabled: !isCreateMode && Boolean(loadedRecord?.id) && ledgerEnabled,
+  });
+  const reversalStatus = reversalStatusQuery.data ?? null;
+  const isLedgerImmutable = Boolean(reversalStatus?.isImmutable);
   const isStateLocked = !isCreateMode && isRecordLockedByAnyWorkflow(model, loadedRecord);
   const isReadOnly =
     isRecordFormReadOnly({
       isCreateMode,
       canUpdate: model.permissions.update,
       archived: isArchived,
-    }) || isStateLocked;
-  const canDelete = !isCreateMode && model.permissions.delete && !isArchived && !isStateLocked;
+    }) ||
+    isStateLocked ||
+    isLedgerImmutable;
+  const canDelete =
+    !isCreateMode &&
+    model.permissions.delete &&
+    !isArchived &&
+    !isStateLocked &&
+    !isLedgerImmutable;
   const canRestore =
     !isCreateMode &&
     isArchived &&
@@ -1224,6 +1252,19 @@ function RecordFormEditor({
               </Button>
             </div>
           )}
+          {!isCreateMode && loadedRecord && isLedgerImmutable && !reversalStatus?.reversedBy && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="reverse-entry-btn"
+              disabled={isSaving}
+              onClick={() => setReverseDialogOpen(true)}
+            >
+              <RotateCcw className="me-1.5 h-4 w-4" aria-hidden="true" />
+              <span>{t("records.ledger.reverseEntryBtn")}</span>
+            </Button>
+          )}
           {!isCreateMode && loadedRecord && (
             <Button
               type="button"
@@ -1448,6 +1489,49 @@ function RecordFormEditor({
           }}
         />
       )}
+
+      {isLedgerImmutable && !isArchived && (
+        <div
+          role="status"
+          data-testid="immutable-ledger-banner"
+          className="flex items-center gap-2 rounded-md border border-border bg-muted px-4 py-3 text-sm text-foreground"
+        >
+          <Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{t("records.ledger.immutableBanner")}</span>
+        </div>
+      )}
+
+      {!isCreateMode &&
+        loadedRecord &&
+        (reversalStatus?.reversedBy || reversalStatus?.reversalOf) && (
+          <div
+            role="status"
+            data-testid="reversal-link-banner"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/60 px-4 py-3 text-sm text-foreground"
+          >
+            <div className="flex items-center gap-2">
+              <RotateCcw className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>
+                {reversalStatus.reversedBy
+                  ? t("records.ledger.reversedByBanner")
+                  : t("records.ledger.reversalOfBanner")}
+              </span>
+            </div>
+            <Link
+              to={`${listPath}/${
+                reversalStatus.reversedBy
+                  ? reversalStatus.reversedBy.reversalRecordId
+                  : reversalStatus.reversalOf?.originalRecordId
+              }`}
+              className="font-medium underline underline-offset-4 hover:text-primary"
+              data-testid="reversal-link-anchor"
+            >
+              {reversalStatus.reversedBy
+                ? t("records.ledger.viewReversalLink")
+                : t("records.ledger.viewOriginalLink")}
+            </Link>
+          </div>
+        )}
 
       {isStateLocked && !isArchived && (
         <div
@@ -2038,6 +2122,21 @@ function RecordFormEditor({
           recordId={loadedRecord.id}
           onSent={() => {
             void refetchRecord();
+          }}
+        />
+      )}
+
+      {!isCreateMode && loadedRecord && ledgerEnabled && (
+        <ReverseEntryDialog
+          open={reverseDialogOpen}
+          onOpenChange={setReverseDialogOpen}
+          companyId={companyId}
+          appApiName={appApiName}
+          modelApiName={model.apiName}
+          recordId={loadedRecord.id}
+          onReversed={(reversalRecordId) => {
+            void reversalStatusQuery.refetch();
+            navigate(`${listPath}/${reversalRecordId}`);
           }}
         />
       )}

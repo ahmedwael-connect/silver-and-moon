@@ -1,6 +1,7 @@
 import type {
   FieldDto,
   FieldType,
+  ModelLedgerConfig,
   ModelScope,
   OnDeleteAction,
   RelationKind,
@@ -79,6 +80,7 @@ export interface ModelRuntime {
   displayFieldId: string | null;
   displayTemplate: string | null;
   statButtons?: readonly StatButtonOverride[];
+  ledgerConfig: ModelLedgerConfig | null;
   workflow: RuntimeWorkflow | null;
   workflows: readonly RuntimeWorkflow[];
   physicalSchema: string;
@@ -267,6 +269,7 @@ export class ModelRuntimeCache {
       displayFieldId: full.settings?.displayFieldId ?? null,
       displayTemplate: full.settings?.displayTemplate ?? null,
       ...(full.settings?.statButtons ? { statButtons: full.settings.statButtons } : {}),
+      ledgerConfig: full.settings?.ledgerConfig ?? null,
       workflow,
       workflows,
       physicalSchema,
