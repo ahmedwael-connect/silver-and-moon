@@ -376,6 +376,7 @@ export function FieldEditorDialog({
             modelScope={modelScope}
             overviewApps={overviewApps}
             currentModelId={currentModelId}
+            siblingFields={siblingFields}
             errors={visibleErrors}
             lockedSelectValues={lockedSelectValues}
             onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}

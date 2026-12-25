@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Bell,
   Building2,
+  Coins,
   History,
   KeyRound,
   LayoutGrid,
@@ -71,6 +72,14 @@ export function SettingsShell(): ReactElement {
         >
           <Building2 className="h-4 w-4" aria-hidden="true" />
           <span>{t("settings.nav.companies")}</span>
+        </NavLink>
+        <NavLink
+          to="/settings/currencies"
+          onClick={() => setMobileNavOpen(false)}
+          className={navLinkClass}
+        >
+          <Coins className="h-4 w-4" aria-hidden="true" />
+          <span>{t("settings.nav.currencies")}</span>
         </NavLink>
         <NavLink
           to="/settings/roles"

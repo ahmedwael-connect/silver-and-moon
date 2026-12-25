@@ -28,6 +28,7 @@ import { ChromiumPdfRenderer, type PdfRenderer } from "../print/pdf.js";
 import { PrintTemplateService } from "../print/service.js";
 import { SequenceService } from "../sequences/service.js";
 import { AppSettingsService } from "../settings/service.js";
+import { CurrencyService } from "../currencies/service.js";
 import { WorkflowExecutor } from "../workflows/executor.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
@@ -1140,6 +1141,49 @@ export function createSdkHostHandlers(
           : undefined;
       const settingsService = new AppSettingsService(trx as DbClient);
       return settingsService.getSettingValueForScript(appId, companyId, key, modelSlug);
+    },
+
+    "currency.base": async (): Promise<string> => {
+      recordDbCall();
+      if (!companyId) {
+        throw new ScriptError("INVALID_INPUT", "currency.base requires an active company", 400);
+      }
+      const currencyService = new CurrencyService(trx as DbClient);
+      return currencyService.getCompanyBaseCurrency(companyId);
+    },
+
+    "currency.rate": async (rawArgs): Promise<string> => {
+      recordDbCall();
+      if (!companyId) {
+        throw new ScriptError("INVALID_INPUT", "currency.rate requires an active company", 400);
+      }
+      const args = asRecordObject(rawArgs);
+      const code = asNonEmptyString(args.code, "code");
+      const date = typeof args.date === "string" && args.date.length > 0 ? args.date : undefined;
+      const currencyService = new CurrencyService(trx as DbClient);
+      return currencyService.resolveRateToBase(companyId, code, date);
+    },
+
+    "currency.convert": async (rawArgs): Promise<unknown> => {
+      recordDbCall();
+      if (!companyId) {
+        throw new ScriptError("INVALID_INPUT", "currency.convert requires an active company", 400);
+      }
+      const args = asRecordObject(rawArgs);
+      const amount =
+        typeof args.amount === "string" || typeof args.amount === "number"
+          ? String(args.amount)
+          : "";
+      const from = asNonEmptyString(args.from, "from");
+      const to = typeof args.to === "string" && args.to.length > 0 ? args.to : undefined;
+      const date = typeof args.date === "string" && args.date.length > 0 ? args.date : undefined;
+      const currencyService = new CurrencyService(trx as DbClient);
+      return currencyService.convert(companyId, {
+        amount,
+        from,
+        ...(to ? { to } : {}),
+        ...(date ? { date } : {}),
+      });
     },
 
     "http.fetch": async (rawArgs) => {

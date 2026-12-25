@@ -683,7 +683,10 @@
         "precision": "Precision (total digits, 1–38)",
         "scale": "Scale (decimal places, 0–precision)",
         "example": "Example: {{example}}",
-        "currencyCode": "Currency code (ISO 4217)"
+        "currencyCode": "Currency code (ISO 4217)",
+        "currencyField": "Currency field (optional)",
+        "currencyFieldNone": "Use static code or company base currency",
+        "currencyFieldHelp": "Link a text field on this model (with Currency code widget) to format amounts per record."
       },
       "select": {
         "optionsLabel": "Options",
@@ -790,6 +793,7 @@
           "url": "URL",
           "phone": "Phone",
           "color": "Color picker",
+          "currency_code": "Currency code selector",
           "number": "Number",
           "progress": "Progress bar",
           "decimal": "Decimal",
@@ -2129,6 +2133,7 @@
       "overview": "Overview",
       "users": "Users",
       "companies": "Companies",
+      "currencies": "Currencies",
       "roles": "Roles & permissions",
       "changeLog": "Change log",
       "securityLog": "Security log",
@@ -2145,6 +2150,9 @@
       "companiesTitle": "Companies",
       "companiesDescription": "Create and update companies, toggle active status, and inspect company members.",
       "companiesAction": "Manage companies",
+      "currenciesTitle": "Currencies & exchange rates",
+      "currenciesDescription": "Configure active currencies, company base currency, dated exchange rates, and live conversions.",
+      "currenciesAction": "Manage currencies",
       "rolesTitle": "Roles & permissions",
       "rolesDescription": "Define custom roles and configure per-model read, create, update, and delete permissions.",
       "rolesAction": "Manage roles",
@@ -2154,6 +2162,91 @@
       "securityLogTitle": "Security log",
       "securityLogDescription": "Review authentication, user, company, and permission audit events.",
       "securityLogAction": "View security log"
+    },
+    "currencies": {
+      "heading": "Currencies & Exchange Rates",
+      "subtitle": "Manage the currency catalog, company base currency, dated exchange rates, and exact conversions.",
+      "addCurrency": "Add currency",
+      "noCompany": "No companies are available yet.",
+      "symbolPosition": {
+        "before": "Before amount",
+        "after": "After amount"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive"
+      },
+      "baseCurrency": {
+        "title": "Company Base Currency",
+        "description": "All exchange rates for the selected company are expressed relative to its base currency.",
+        "companyLabel": "Company",
+        "currencyLabel": "Base currency",
+        "save": "Save base currency",
+        "saved": "Saved"
+      },
+      "catalog": {
+        "title": "Currency Catalog",
+        "description": "Active currencies appear in record currency selectors and exchange rate forms.",
+        "empty": "No currencies found.",
+        "tableRegionLabel": "Currencies table",
+        "activate": "Activate",
+        "deactivate": "Deactivate",
+        "columns": {
+          "code": "Code",
+          "name": "Name",
+          "symbol": "Symbol",
+          "position": "Position",
+          "decimals": "Decimals",
+          "sample": "Sample",
+          "status": "Status",
+          "actions": "Actions"
+        }
+      },
+      "rates": {
+        "title": "Dated Exchange Rates",
+        "description": "Define how many units of the company base currency ({{base}}) equal 1 unit of the foreign currency on or after the effective date.",
+        "currencyLabel": "Currency",
+        "dateLabel": "Effective date",
+        "rateLabel": "Rate to base",
+        "saveRate": "Save rate",
+        "delete": "Delete",
+        "empty": "No exchange rates recorded for this company yet.",
+        "tableRegionLabel": "Exchange rates table",
+        "columns": {
+          "currency": "Currency",
+          "effectiveDate": "Effective date",
+          "rate": "Rate to base",
+          "actions": "Actions"
+        }
+      },
+      "converter": {
+        "title": "Currency Converter",
+        "description": "Preview exact decimal conversions using the company's dated exchange rates.",
+        "amountLabel": "Amount",
+        "fromLabel": "From",
+        "toLabel": "To",
+        "dateLabel": "As of date (optional)",
+        "convert": "Convert",
+        "converting": "Converting...",
+        "resultLabel": "Converted amount",
+        "breakdown": "As of {{date}} — {{from}} rate: {{fromRate}}, {{to}} rate: {{toRate}}"
+      },
+      "dialog": {
+        "title": "Add Currency",
+        "description": "Register a new ISO 4217 currency in the catalog.",
+        "code": "ISO Code",
+        "name": "Currency Name",
+        "symbol": "Symbol",
+        "symbolPosition": "Symbol position",
+        "decimalPlaces": "Decimal places (0–6)",
+        "submit": "Create currency"
+      },
+      "errors": {
+        "baseSaveFailed": "Failed to update the company base currency.",
+        "createFailed": "Failed to create currency.",
+        "rateFailed": "Failed to save exchange rate.",
+        "convertFailed": "Failed to convert currency."
+      }
     },
     "users": {
       "heading": "Users",
@@ -3260,6 +3353,9 @@
     },
     "currency": {
       "symbol": "$"
+    },
+    "currencyCode": {
+      "placeholder": "Select currency..."
     },
     "percentage": {
       "symbol": "%"

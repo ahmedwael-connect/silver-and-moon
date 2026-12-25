@@ -102,11 +102,14 @@ import { DashboardError } from "./dashboards/errors.js";
 import { DashboardService } from "./dashboards/service.js";
 import { CustomViewError } from "./custom-views/errors.js";
 import { CustomViewService } from "./custom-views/service.js";
+import { CurrencyError } from "./currencies/errors.js";
+import { CurrencyService } from "./currencies/service.js";
 import { ApiKeyService } from "./integrations/api-keys.js";
 import { IntegrationError } from "./integrations/errors.js";
 import { WebhookService, type WebhookHttpClient } from "./integrations/webhooks.js";
 import { registerDashboardRoutes } from "./routes/dashboards.js";
 import { registerCustomViewRoutes } from "./routes/custom-views.js";
+import { registerCurrencyRoutes } from "./routes/currencies.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
 import type { HttpFetchTransport } from "./scripting/sdk-handlers.js";
 import { AppSecretsService } from "./scripting/secrets.js";
@@ -555,6 +558,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         };
         return reply.status(error.statusCode).send(body);
       }
+      if (error instanceof CurrencyError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
       if (error instanceof AuthError) {
         if (error.retryAfterSeconds !== undefined) {
           reply.header("Retry-After", String(error.retryAfterSeconds));
@@ -779,6 +791,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerDashboardRoutes(app, dashboardService, adminPreHandlers, authedCsrfPreHandlers);
   const customViewService = new CustomViewService(routableDb);
   await registerCustomViewRoutes(app, customViewService, adminPreHandlers, authedCsrfPreHandlers);
+  const currencyService = new CurrencyService(routableDb);
+  await registerCurrencyRoutes(
+    app,
+    routableDb,
+    currencyService,
+    adminPreHandlers,
+    authedCsrfPreHandlers,
+  );
   await registerIntegrationRoutes(
     app,
     routableDb,

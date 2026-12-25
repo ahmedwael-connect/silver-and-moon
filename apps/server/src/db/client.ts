@@ -7,6 +7,7 @@ import type {
   AppIconConfig,
   AppMenuKind,
   CompatNoticeSeverity,
+  CurrencySymbolPosition,
   DashboardWidget,
   FieldType,
   FilterNode,
@@ -187,6 +188,7 @@ export interface SysCompaniesTable {
   code: string;
   is_active: Generated<boolean>;
   parent_id: string | null;
+  base_currency_code: Generated<string>;
   created_at: Generated<Date>;
 }
 
@@ -777,6 +779,27 @@ export interface SysCustomViewsTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysCurrenciesTable {
+  code: string;
+  name: string;
+  symbol: string;
+  symbol_position: Generated<CurrencySymbolPosition>;
+  decimal_places: Generated<number>;
+  is_active: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysExchangeRatesTable {
+  id: string;
+  company_id: string;
+  currency_code: string;
+  effective_date: string | Date;
+  rate: string;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -829,6 +852,8 @@ export interface Database {
   _sys_compat_notices: SysCompatNoticesTable;
   _sys_record_rules: SysRecordRulesTable;
   _sys_custom_views: SysCustomViewsTable;
+  _sys_currencies: SysCurrenciesTable;
+  _sys_exchange_rates: SysExchangeRatesTable;
 }
 
 export type DbClient = Kysely<Database>;

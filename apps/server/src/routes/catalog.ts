@@ -1,5 +1,6 @@
 import type { FastifyInstance, preHandlerHookHandler } from "fastify";
 import { CatalogService } from "../data/catalog.js";
+import { resolveActiveCompany } from "../data/company-context.js";
 import { DataError } from "../data/errors.js";
 import type { DbClient } from "../db/client.js";
 
@@ -16,7 +17,8 @@ export async function registerCatalogRoutes(
       throw new DataError("PERMISSION_DENIED", "Authentication required");
     }
 
-    const { catalog, etag } = await catalogService.getCatalog(user);
+    const activeCompany = await resolveActiveCompany(db, request);
+    const { catalog, etag } = await catalogService.getCatalog(user, activeCompany?.id);
     const ifNoneMatch = request.headers["if-none-match"];
 
     if (typeof ifNoneMatch === "string" && ifNoneMatch.trim() === etag) {

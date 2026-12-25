@@ -51,6 +51,7 @@ export const AdminCompanyDtoSchema = z.object({
   name: z.string(),
   code: z.string(),
   isActive: z.boolean(),
+  baseCurrencyCode: z.string().optional(),
   createdAt: z.string(),
   memberCount: z.number().int().min(0),
 });

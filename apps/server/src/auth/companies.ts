@@ -29,6 +29,7 @@ function toCompanyDto(row: {
   name: string;
   code: string;
   is_active: boolean;
+  base_currency_code: string;
   created_at: Date;
 }): CompanyDto {
   return {
@@ -36,6 +37,7 @@ function toCompanyDto(row: {
     name: row.name,
     code: row.code,
     isActive: row.is_active,
+    baseCurrencyCode: row.base_currency_code,
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -56,10 +58,11 @@ export class CompanyService {
         "c.name",
         "c.code",
         "c.is_active",
+        "c.base_currency_code",
         "c.created_at",
         sql<number>`count(uc.user_id)::int`.as("member_count"),
       ])
-      .groupBy(["c.id", "c.name", "c.code", "c.is_active", "c.created_at"])
+      .groupBy(["c.id", "c.name", "c.code", "c.is_active", "c.base_currency_code", "c.created_at"])
       .orderBy("c.created_at", "asc")
       .orderBy("c.id", "asc")
       .execute();
@@ -157,7 +160,7 @@ export class CompanyService {
           code: input.code,
           is_active: true,
         })
-        .returning(["id", "name", "code", "is_active", "created_at"])
+        .returning(["id", "name", "code", "is_active", "base_currency_code", "created_at"])
         .executeTakeFirstOrThrow();
 
       return toCompanyDto(created);
@@ -178,7 +181,7 @@ export class CompanyService {
     return this.db.transaction().execute(async (trx) => {
       const existing = await trx
         .selectFrom("_sys_companies")
-        .select(["id", "name", "code", "is_active", "created_at"])
+        .select(["id", "name", "code", "is_active", "base_currency_code", "created_at"])
         .where("id", "=", id)
         .forUpdate()
         .executeTakeFirst();
@@ -203,14 +206,35 @@ export class CompanyService {
         }
       }
 
+      if (input.baseCurrencyCode !== undefined) {
+        const currency = await trx
+          .selectFrom("_sys_currencies")
+          .select(["code", "is_active"])
+          .where("code", "=", input.baseCurrencyCode)
+          .executeTakeFirst();
+
+        if (!currency) {
+          throw new AuthError(
+            "INVALID_INPUT",
+            `Currency "${input.baseCurrencyCode}" does not exist`,
+          );
+        }
+        if (!currency.is_active) {
+          throw new AuthError("INVALID_INPUT", `Currency "${input.baseCurrencyCode}" is inactive`);
+        }
+      }
+
       const updated = await trx
         .updateTable("_sys_companies")
         .set({
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
+          ...(input.baseCurrencyCode !== undefined
+            ? { base_currency_code: input.baseCurrencyCode }
+            : {}),
         })
         .where("id", "=", id)
-        .returning(["id", "name", "code", "is_active", "created_at"])
+        .returning(["id", "name", "code", "is_active", "base_currency_code", "created_at"])
         .executeTakeFirstOrThrow();
 
       return toCompanyDto(updated);

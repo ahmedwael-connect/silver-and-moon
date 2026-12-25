@@ -40,6 +40,7 @@ export interface DraftField {
   decimalPrecision: number;
   decimalScale: number;
   currencyCode?: string;
+  currencyField?: string;
   imageShape?: "square" | "circle";
   maxSizeBytes?: number;
   selectOptions: DraftSelectOption[];
@@ -284,6 +285,9 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
       scale: field.decimalScale,
       ...(field.currencyCode && field.currencyCode.trim().length === 3
         ? { currencyCode: field.currencyCode.trim().toUpperCase() }
+        : {}),
+      ...(field.currencyField && field.currencyField.trim().length > 0
+        ? { currencyField: field.currencyField.trim() }
         : {}),
     };
   } else if (field.type === "select") {

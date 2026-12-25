@@ -31,18 +31,27 @@ export interface FieldConfigEditorProps {
   modelScope: ModelScope;
   overviewApps: OverviewAppDto[];
   currentModelId?: string;
+  siblingFields?: readonly { apiName: string; label: string; type: FieldType }[];
   errors: Record<string, string>;
   onChange: (patch: Partial<DraftField>) => void;
   lockedSelectValues?: Set<string>;
 }
 
-function DecimalConfigEditor({ field, errors, onChange }: FieldConfigEditorProps): ReactElement {
+function DecimalConfigEditor({
+  field,
+  errors,
+  siblingFields,
+  onChange,
+}: FieldConfigEditorProps): ReactElement {
   const { t } = useTranslation();
   const safeScale =
     Number.isInteger(field.decimalScale) && field.decimalScale >= 0
       ? Math.min(field.decimalScale, 12)
       : 2;
   const example = `123.${"0".repeat(safeScale)}`;
+  const textSiblingFields = (siblingFields ?? []).filter(
+    (f) => f.type === "text" && f.apiName !== field.apiName,
+  );
 
   return (
     <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
@@ -97,21 +106,46 @@ function DecimalConfigEditor({ field, errors, onChange }: FieldConfigEditorProps
       </p>
 
       {field.widget === "currency" && (
-        <div className="space-y-1.5">
-          <Label htmlFor="field-currency-code">
-            {t("builder.fieldEditor.decimal.currencyCode")}
-          </Label>
-          <Input
-            id="field-currency-code"
-            type="text"
-            maxLength={3}
-            placeholder="USD"
-            value={field.currencyCode ?? ""}
-            onChange={(e) =>
-              onChange({ currencyCode: e.target.value.toUpperCase().slice(0, 3) || undefined })
-            }
-            className="w-28 font-mono uppercase"
-          />
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="field-currency-code">
+              {t("builder.fieldEditor.decimal.currencyCode")}
+            </Label>
+            <Input
+              id="field-currency-code"
+              type="text"
+              maxLength={3}
+              placeholder="USD"
+              value={field.currencyCode ?? ""}
+              onChange={(e) =>
+                onChange({ currencyCode: e.target.value.toUpperCase().slice(0, 3) || undefined })
+              }
+              className="w-28 font-mono uppercase"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="field-currency-field">
+              {t("builder.fieldEditor.decimal.currencyField")}
+            </Label>
+            <select
+              id="field-currency-field"
+              data-testid="field-currency-field-select"
+              value={field.currencyField ?? ""}
+              onChange={(e) => onChange({ currencyField: e.target.value || undefined })}
+              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <option value="">{t("builder.fieldEditor.decimal.currencyFieldNone")}</option>
+              {textSiblingFields.map((sf) => (
+                <option key={sf.apiName} value={sf.apiName}>
+                  {sf.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              {t("builder.fieldEditor.decimal.currencyFieldHelp")}
+            </p>
+          </div>
         </div>
       )}
     </div>

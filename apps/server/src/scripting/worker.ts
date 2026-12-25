@@ -352,6 +352,15 @@ async function runInvocation(
           },
           _settingsGet: function(key, modelSlug) {
             return callHost("settings.get", { key: key, modelSlug: modelSlug });
+          },
+          _currencyBase: function() {
+            return callHost("currency.base", {});
+          },
+          _currencyRate: function(code, date) {
+            return callHost("currency.rate", { code: code, date: date });
+          },
+          _currencyConvert: function(amount, from, to, date) {
+            return callHost("currency.convert", { amount: amount, from: from, to: to, date: date });
           }
         };
         if (isLegacySdk) {
@@ -977,6 +986,17 @@ async function runInvocation(
             get: function(key, modelSlug) {
               return dbObj._settingsGet(key, modelSlug);
             }
+          }),
+          currency: Object.freeze({
+            base: function() {
+              return dbObj._currencyBase();
+            },
+            rate: function(code, date) {
+              return dbObj._currencyRate(code, date);
+            },
+            convert: function(amount, from, to, date) {
+              return dbObj._currencyConvert(amount, from, to, date);
+            }
           })
         };
       })
@@ -1005,6 +1025,7 @@ async function runInvocation(
     const secretsObj = vm.getProp(privSdkCallRes.value, "secrets");
     const httpObj = vm.getProp(privSdkCallRes.value, "http");
     const settingsObj = vm.getProp(privSdkCallRes.value, "settings");
+    const currencyObj = vm.getProp(privSdkCallRes.value, "currency");
     privSdkCallRes.value.dispose();
 
     // 5e. Build frozen env Fluent ORM SDK v3 inside QuickJS
@@ -1789,7 +1810,7 @@ async function runInvocation(
     lunarCallRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function (__hostCall stays private in SDK closures)
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -1824,6 +1845,7 @@ async function runInvocation(
       secretsObj,
       httpObj,
       settingsObj,
+      currencyObj,
       envObj,
       relFnObj,
       linesFnObj,
@@ -1852,6 +1874,7 @@ async function runInvocation(
     secretsObj.dispose();
     httpObj.dispose();
     settingsObj.dispose();
+    currencyObj.dispose();
     envObj.dispose();
     relFnObj.dispose();
     linesFnObj.dispose();

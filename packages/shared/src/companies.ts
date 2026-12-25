@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CurrencyCodeSchema } from "./currencies.js";
 
 export const COMPANY_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{0,19}$/;
 
@@ -28,11 +29,15 @@ export const UpdateCompanyInputSchema = z
   .object({
     name: z.string().trim().min(1, "Company name is required").max(100).optional(),
     isActive: z.boolean().optional(),
+    baseCurrencyCode: CurrencyCodeSchema.optional(),
   })
   .strict()
-  .refine((v) => v.name !== undefined || v.isActive !== undefined, {
-    message: "At least one of name or isActive must be provided",
-  });
+  .refine(
+    (v) => v.name !== undefined || v.isActive !== undefined || v.baseCurrencyCode !== undefined,
+    {
+      message: "At least one of name, isActive, or baseCurrencyCode must be provided",
+    },
+  );
 export type UpdateCompanyInput = z.infer<typeof UpdateCompanyInputSchema>;
 
 export const SetUserCompaniesInputSchema = z
@@ -48,6 +53,7 @@ export interface CompanyDto {
   name: string;
   code: string;
   isActive: boolean;
+  baseCurrencyCode?: string;
   createdAt: string;
   memberCount?: number;
 }

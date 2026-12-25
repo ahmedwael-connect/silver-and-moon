@@ -259,6 +259,7 @@ export const FIELD_WIDGETS = [
   "url",
   "phone",
   "color",
+  "currency_code",
   "number",
   "progress",
   "percentage",
@@ -286,7 +287,7 @@ export const FieldWidgetSchema = z.enum(FIELD_WIDGETS);
 export type FieldWidget = z.infer<typeof FieldWidgetSchema>;
 
 export const WIDGETS_BY_FIELD_TYPE: Record<FieldType, readonly FieldWidget[]> = {
-  text: ["text", "textarea", "richtext", "email", "url", "phone", "color"],
+  text: ["text", "textarea", "richtext", "email", "url", "phone", "color", "currency_code"],
   number: ["number", "progress", "percentage", "rating"],
   decimal: ["decimal", "currency", "progress", "percentage", "rating"],
   boolean: ["checkbox", "switch"],

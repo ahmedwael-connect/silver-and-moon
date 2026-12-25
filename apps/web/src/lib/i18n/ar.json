@@ -683,7 +683,10 @@
         "precision": "الدقة (إجمالي الخانات، 1–38)",
         "scale": "المنازل العشرية (0–الدقة)",
         "example": "مثال: {{example}}",
-        "currencyCode": "رمز العملة (ISO 4217)"
+        "currencyCode": "رمز العملة (ISO 4217)",
+        "currencyField": "حقل العملة (اختياري)",
+        "currencyFieldNone": "استخدام الرمز الثابت أو عملة الشركة الأساسية",
+        "currencyFieldHelp": "ربط حقل نصي في هذا النموذج (مع أداة رمز العملة) لتنسيق المبالغ لكل سجل."
       },
       "select": {
         "optionsLabel": "الخيارات",
@@ -790,6 +793,7 @@
           "url": "رابط URL",
           "phone": "هاتف",
           "color": "منتقي الألوان",
+          "currency_code": "محدد رمز العملة",
           "number": "رقم",
           "progress": "شريط التقدم",
           "decimal": "رقم عشري",
@@ -2129,6 +2133,7 @@
       "overview": "نظرة عامة",
       "users": "المستخدمون",
       "companies": "الشركات",
+      "currencies": "العملات",
       "roles": "الأدوار والصلاحيات",
       "changeLog": "سجل التغييرات",
       "securityLog": "سجل الأمان",
@@ -2145,6 +2150,9 @@
       "companiesTitle": "الشركات",
       "companiesDescription": "إنشاء الشركات وتحديثها وتبديل الحالة النشطة وعرض الأعضاء.",
       "companiesAction": "إدارة الشركات",
+      "currenciesTitle": "العملات وأسعار الصرف",
+      "currenciesDescription": "إعداد العملات النشطة وعملة الشركة الأساسية وأسعار الصرف المؤرخة والتحويلات الدقيقة.",
+      "currenciesAction": "إدارة العملات",
       "rolesTitle": "الأدوار والصلاحيات",
       "rolesDescription": "تعريف الأدوار المخصصة وضبط صلاحيات القراءة والإنشاء والتعديل والحذف لكل نموذج.",
       "rolesAction": "إدارة الأدوار",
@@ -2154,6 +2162,91 @@
       "securityLogTitle": "سجل الأمان",
       "securityLogDescription": "مراجعة أحداث المصادقة والمستخدمين والشركات والصلاحيات.",
       "securityLogAction": "عرض سجل الأمان"
+    },
+    "currencies": {
+      "heading": "العملات وأسعار الصرف",
+      "subtitle": "إدارة دليل العملات وعملة الشركة الأساسية وأسعار الصرف المؤرخة والتحويلات الدقيقة.",
+      "addCurrency": "إضافة عملة",
+      "noCompany": "لا توجد شركات متاحة بعد.",
+      "symbolPosition": {
+        "before": "قبل المبلغ",
+        "after": "بعد المبلغ"
+      },
+      "status": {
+        "active": "نشطة",
+        "inactive": "غير نشطة"
+      },
+      "baseCurrency": {
+        "title": "عملة الشركة الأساسية",
+        "description": "تُعبّر جميع أسعار الصرف للشركة المحددة بالنسبة إلى عملتها الأساسية.",
+        "companyLabel": "الشركة",
+        "currencyLabel": "العملة الأساسية",
+        "save": "حفظ العملة الأساسية",
+        "saved": "تم الحفظ"
+      },
+      "catalog": {
+        "title": "دليل العملات",
+        "description": "تظهر العملات النشطة في محددات العملة ونماذج أسعار الصرف.",
+        "empty": "لم يتم العثور على عملات.",
+        "tableRegionLabel": "جدول العملات",
+        "activate": "تفعيل",
+        "deactivate": "تعطيل",
+        "columns": {
+          "code": "الرمز",
+          "name": "الاسم",
+          "symbol": "العلامة",
+          "position": "الموضع",
+          "decimals": "الكسور العشرية",
+          "sample": "مثال",
+          "status": "الحالة",
+          "actions": "الإجراءات"
+        }
+      },
+      "rates": {
+        "title": "أسعار الصرف المؤرخة",
+        "description": "حدد عدد وحدات عملة الشركة الأساسية ({{base}}) التي تساوي وحدة واحدة من العملة الأجنبية اعتبارًا من تاريخ السريان.",
+        "currencyLabel": "العملة",
+        "dateLabel": "تاريخ السريان",
+        "rateLabel": "السعر مقابل الأساس",
+        "saveRate": "حفظ السعر",
+        "delete": "حذف",
+        "empty": "لا توجد أسعار صرف مسجلة لهذه الشركة بعد.",
+        "tableRegionLabel": "جدول أسعار الصرف",
+        "columns": {
+          "currency": "العملة",
+          "effectiveDate": "تاريخ السريان",
+          "rate": "السعر مقابل الأساس",
+          "actions": "الإجراءات"
+        }
+      },
+      "converter": {
+        "title": "محول العملات",
+        "description": "معاينة التحويلات العشرية الدقيقة باستخدام أسعار الصرف المؤرخة للشركة.",
+        "amountLabel": "المبلغ",
+        "fromLabel": "من",
+        "toLabel": "إلى",
+        "dateLabel": "بتاريخ (اختياري)",
+        "convert": "تحويل",
+        "converting": "جارٍ التحويل...",
+        "resultLabel": "المبلغ المحول",
+        "breakdown": "بتاريخ {{date}} — سعر {{from}}: {{fromRate}}، سعر {{to}}: {{toRate}}"
+      },
+      "dialog": {
+        "title": "إضافة عملة",
+        "description": "تسجيل عملة ISO 4217 جديدة في الدليل.",
+        "code": "رمز ISO",
+        "name": "اسم العملة",
+        "symbol": "العلامة",
+        "symbolPosition": "موضع العلامة",
+        "decimalPlaces": "عدد المنازل العشرية (0–6)",
+        "submit": "إنشاء عملة"
+      },
+      "errors": {
+        "baseSaveFailed": "تعذر تحديث العملة الأساسية للشركة.",
+        "createFailed": "تعذر إنشاء العملة.",
+        "rateFailed": "تعذر حفظ سعر الصرف.",
+        "convertFailed": "تعذر تحويل العملة."
+      }
     },
     "users": {
       "heading": "المستخدمون",
@@ -3260,6 +3353,9 @@
     },
     "currency": {
       "symbol": "$"
+    },
+    "currencyCode": {
+      "placeholder": "اختر العملة..."
     },
     "percentage": {
       "symbol": "%"

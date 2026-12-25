@@ -1,10 +1,12 @@
 import {
   type CatalogField,
   type CatalogModel,
+  type CurrencyFormatDescriptor,
   type DataRecord,
   extractSelectOptions,
   type FieldType,
   type FilterNode,
+  formatCurrencyAmount,
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -13,6 +15,7 @@ import { type ReactElement, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { fetchRuntimeCurrencies } from "@/lib/api/currencies";
 import { fetchRecordList, fetchRelationOptions } from "@/lib/api/data";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
@@ -45,6 +48,104 @@ export interface FieldWidgetProps {
   parentApp?: string;
   parentModel?: string;
   t: TFunction;
+}
+
+export function formatRecordCurrencyValue(
+  value: unknown,
+  field: CatalogField,
+  record: Record<string, unknown> | null | undefined,
+  currencies: readonly CurrencyFormatDescriptor[],
+  baseCurrencyCode?: string,
+): string {
+  if (value === null || value === undefined || value === "") {
+    return "";
+  }
+  const currencyFieldName =
+    typeof field.config.currencyField === "string" && field.config.currencyField.trim().length > 0
+      ? field.config.currencyField.trim()
+      : undefined;
+  const recordCurrencyRaw = currencyFieldName && record ? record[currencyFieldName] : undefined;
+  const staticCurrencyCode =
+    typeof field.config.currencyCode === "string" && field.config.currencyCode.trim().length > 0
+      ? field.config.currencyCode.trim()
+      : undefined;
+  const resolvedCode = (
+    typeof recordCurrencyRaw === "string" && recordCurrencyRaw.trim().length > 0
+      ? recordCurrencyRaw.trim()
+      : (staticCurrencyCode ?? baseCurrencyCode ?? "")
+  ).toUpperCase();
+
+  const matched = currencies.find((c) => c.code.toUpperCase() === resolvedCode);
+  if (matched) {
+    return formatCurrencyAmount(value as string | number, matched);
+  }
+  const fallbackDescriptor: CurrencyFormatDescriptor = {
+    code: resolvedCode || "USD",
+    symbol: resolvedCode ? getCurrencySymbol(resolvedCode, resolvedCode) : "$",
+    symbolPosition: "before",
+    decimalPlaces:
+      typeof field.config.scale === "number" && Number.isInteger(field.config.scale)
+        ? Math.max(0, Math.min(6, field.config.scale))
+        : 2,
+  };
+  return formatCurrencyAmount(value as string | number, fallbackDescriptor);
+}
+
+function CurrencyCodeSelectWidget({
+  id,
+  field,
+  value,
+  onChange,
+  onBlur,
+  disabled,
+  hasError,
+  ariaDescribedBy,
+  companyId,
+  t,
+}: FieldWidgetProps): ReactElement {
+  const runtimeQuery = useQuery({
+    queryKey: queryKeys.currencies.runtime(companyId ?? ""),
+    queryFn: ({ signal }) => fetchRuntimeCurrencies(companyId ?? "", signal),
+    enabled: Boolean(companyId),
+    staleTime: 60_000,
+  });
+
+  const currencies = runtimeQuery.data?.currencies ?? [];
+  const baseCurrencyCode = runtimeQuery.data?.baseCurrencyCode;
+
+  useEffect(() => {
+    if (!value && baseCurrencyCode && !disabled) {
+      onChange(baseCurrencyCode);
+    }
+  }, [value, baseCurrencyCode, disabled, onChange]);
+
+  return (
+    <select
+      id={id}
+      data-testid={`widget-${field.apiName}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
+      disabled={disabled}
+      aria-invalid={hasError}
+      aria-describedby={ariaDescribedBy}
+      className={cn(
+        "flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        hasError && "border-destructive",
+      )}
+    >
+      <option value="">{t("widgets.currencyCode.placeholder")}</option>
+      {currencies.map((currency) => {
+        const label = `${currency.code} — ${currency.name} (${currency.symbol})`;
+        return (
+          <option key={currency.code} value={currency.code}>
+            {label}
+          </option>
+        );
+      })}
+      {value && !currencies.some((c) => c.code === value) && <option value={value}>{value}</option>}
+    </select>
+  );
 }
 
 export type FieldWidget = (props: FieldWidgetProps) => ReactElement;
@@ -425,6 +526,10 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
     const { id, field, value, onChange, onBlur, disabled, hasError, ariaDescribedBy, t } = props;
     const widget = getFieldWidget(field);
     const { displayStyle, fontSizeClass } = getFieldStyleClasses(field);
+
+    if (widget === "currency_code") {
+      return <CurrencyCodeSelectWidget {...props} />;
+    }
 
     if (widget === "richtext") {
       return <RichTextEditorWidget {...props} />;

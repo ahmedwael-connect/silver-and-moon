@@ -103,5 +103,11 @@ export const queryKeys = {
     notificationsStatus: () => ["admin", "notifications", "status"] as const,
     apiKeys: () => ["admin", "api-keys"] as const,
     webhooks: () => ["admin", "webhooks"] as const,
+    currencies: () => ["admin", "currencies"] as const,
+    exchangeRates: (companyId: string, currencyCode?: string) =>
+      ["admin", "exchange-rates", companyId, currencyCode ?? "all"] as const,
+  },
+  currencies: {
+    runtime: (companyId: string) => ["currencies", "runtime", companyId] as const,
   },
 };

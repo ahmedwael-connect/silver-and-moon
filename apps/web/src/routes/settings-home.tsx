@@ -1,4 +1,4 @@
-import { Building2, History, Shield, ShieldAlert, Users } from "lucide-react";
+import { Building2, Coins, History, Shield, ShieldAlert, Users } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -42,6 +42,21 @@ export function SettingsHomePage(): ReactElement {
           <CardContent>
             <Button asChild variant="outline">
               <Link to="/settings/companies">{t("settings.home.companiesAction")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Coins className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+              <span>{t("settings.home.currenciesTitle")}</span>
+            </CardTitle>
+            <CardDescription>{t("settings.home.currenciesDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to="/settings/currencies">{t("settings.home.currenciesAction")}</Link>
             </Button>
           </CardContent>
         </Card>

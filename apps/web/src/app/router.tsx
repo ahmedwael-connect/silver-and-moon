@@ -36,6 +36,7 @@ import { RecordFormPage } from "@/routes/record-form";
 import { RecordListPage } from "@/routes/record-list";
 import { SettingsChangeLogPage } from "@/routes/settings-change-log";
 import { SettingsCompaniesPage } from "@/routes/settings-companies";
+import { SettingsCurrenciesPage } from "@/routes/settings-currencies";
 import { SettingsHomePage } from "@/routes/settings-home";
 import { SettingsIntegrationsPage } from "@/routes/settings-integrations";
 import { SettingsJobsPage } from "@/routes/settings-jobs";
@@ -135,6 +136,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "users", element: <SettingsUsersPage /> },
                   { path: "users/:id", element: <SettingsUserDetailPage /> },
                   { path: "companies", element: <SettingsCompaniesPage /> },
+                  { path: "currencies", element: <SettingsCurrenciesPage /> },
                   { path: "roles", element: <SettingsRolesPage /> },
                   { path: "change-log", element: <SettingsChangeLogPage /> },
                   { path: "security-log", element: <SettingsSecurityLogPage /> },

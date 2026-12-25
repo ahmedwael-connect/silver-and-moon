@@ -24,6 +24,7 @@ import {
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { DbClient } from "../db/client.js";
+import { CurrencyService } from "../currencies/service.js";
 import { canReadField, canWriteField } from "./field-acl.js";
 import { resolveStatButtonsBatch } from "./stat-buttons.js";
 import { buildMenuTree } from "../menus/service.js";
@@ -67,7 +68,10 @@ function sanitizeFieldConfig(
 export class CatalogService {
   constructor(private readonly db: DbClient) {}
 
-  async getCatalog(user: AuthUser): Promise<{ catalog: CatalogResponse; etag: string }> {
+  async getCatalog(
+    user: AuthUser,
+    activeCompanyId?: string,
+  ): Promise<{ catalog: CatalogResponse; etag: string }> {
     const isAdmin = user.roles.includes("admin");
 
     const apps = await this.db
@@ -743,7 +747,23 @@ export class CatalogService {
       });
     }
 
-    const catalog: CatalogResponse = { apps: catalogApps };
+    const currencyService = new CurrencyService(this.db);
+    const activeCurrencies = await currencyService.listCurrencies(true);
+    let baseCurrencyCode: string | undefined;
+    if (activeCompanyId) {
+      const companyRow = await this.db
+        .selectFrom("_sys_companies")
+        .select("base_currency_code")
+        .where("id", "=", activeCompanyId)
+        .executeTakeFirst();
+      baseCurrencyCode = companyRow?.base_currency_code;
+    }
+
+    const catalog: CatalogResponse = {
+      apps: catalogApps,
+      ...(baseCurrencyCode !== undefined ? { baseCurrencyCode } : {}),
+      currencies: activeCurrencies,
+    };
     const hash = createHash("sha256").update(JSON.stringify(catalog)).digest("hex");
     const etag = `"${hash}"`;
 
