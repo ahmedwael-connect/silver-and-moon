@@ -23,7 +23,7 @@ Each entry in `customViews[]` conforms to `SmappCustomViewSchema`:
   "allowedRoles": [],
   "sourceHtml": "<div id=\"pos-products\"></div>",
   "sourceCss": ".pos-grid { display: grid; gap: 1rem; }",
-  "sourceTs": "const res = await window.sm.records.list('sales', 'product', { limit: 24 });"
+  "sourceTs": "const res = await window.sm.data.list('product', { limit: 24 });"
 }
 ```
 
