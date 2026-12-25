@@ -64,11 +64,14 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
         email: "m39-admin@example.com",
         display_name: "M39 Admin",
         password_hash: "test-hash-m39",
-        roles: ["admin"],
         is_active: true,
       })
       .returning("id")
       .executeTakeFirstOrThrow();
+    await db
+      .insertInto("_sys_user_roles")
+      .values({ user_id: existingUser.id, role: "admin" })
+      .execute();
     adminUserId = existingUser.id;
   }, 60_000);
 

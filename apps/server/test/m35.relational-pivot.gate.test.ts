@@ -30,9 +30,23 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
 
   beforeAll(async () => {
     container = await createTestDatabase();
-    db = createDb(container.connectionString);
+    const uri = container.getConnectionUri();
+    db = createDb(uri);
     await runMigrations(db);
-    app = await buildApp(loadConfig(), { db });
+    const config = loadConfig({
+      DATABASE_URL: uri,
+      NODE_ENV: "test",
+      DEV_BEARER_TOKEN: TEST_DEV_TOKEN,
+    });
+    app = await buildApp({
+      db,
+      databaseUrl: uri,
+      version: config.APP_VERSION,
+      appOrigin: "http://localhost:5173",
+      enableDevAuth: true,
+      devApiToken: TEST_DEV_TOKEN,
+      scryptN: 1024,
+    });
     await app.ready();
 
     // Lookup MAIN company

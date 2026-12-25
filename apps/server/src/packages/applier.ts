@@ -1668,7 +1668,7 @@ export async function applyAppPackage(
     // 11b. Packaged shared saved views (M39: idempotent upsert of scope='company'; never touches personal/role views)
     if (pkg.savedViews && pkg.savedViews.length > 0) {
       let ownerUserId = actorId;
-      if (!ownerUserId || !validateUuid(ownerUserId)) {
+      if (!ownerUserId || !validateUuid(ownerUserId).ok) {
         const fallbackUser = await trx
           .selectFrom("_sys_users")
           .select(["id"])

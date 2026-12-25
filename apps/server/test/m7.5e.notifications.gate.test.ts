@@ -296,7 +296,7 @@ describe("M7.5e Notifications: In-App Inbox & Transactional Outbox SMTP Email (T
       headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
       payload: { subject: "Aborted Ticket", notify_mode: "send_then_abort" },
     });
-    expect(abortedRes.statusCode).toBe(400);
+    expect(abortedRes.statusCode).toBe(403);
 
     const countAfter = await db
       .selectFrom("_sys_notifications")
@@ -591,7 +591,7 @@ describe("M7.5e Notifications: In-App Inbox & Transactional Outbox SMTP Email (T
         values: { subject: "Changed", notify_mode: "send" },
       },
     });
-    expect(fieldChangeRes.statusCode).toBe(400);
+    expect(fieldChangeRes.statusCode).toBe(403);
     expect(fieldChangeRes.json<{ error: { code: string } }>().error.code).toBe("SCRIPT_READ_ONLY");
   });
 

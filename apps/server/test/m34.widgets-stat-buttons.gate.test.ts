@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
-import { LocalAttachmentStorage } from "../src/attachments/storage.js";
+import { LocalDiskStorage } from "../src/attachments/storage.js";
 import { loadConfig } from "../src/config.js";
 import { createDb, type DbClient } from "../src/db/client.js";
 import { runMigrations } from "../src/db/migrate.js";
@@ -94,7 +94,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       enableDevAuth: true,
       devApiToken: TEST_DEV_TOKEN,
       scryptN: 1024,
-      attachmentStorage: new LocalAttachmentStorage(storageDir),
+      attachmentStorage: new LocalDiskStorage(storageDir),
     });
     await app.ready();
 

@@ -138,14 +138,16 @@ describe("M50 Odoo-Grade Smart Stat Buttons Server Gate (D249–D252)", () => {
       label: "Customer",
       scope: "company",
       fields: [],
-      statButtons: [richOverride],
+      settings: {
+        statButtons: [richOverride],
+      },
     });
 
     const canonical = canonicalizeSmappJson(modelPayload);
     const reParsed = SmappModelSchema.parse(JSON.parse(canonical));
 
-    expect(reParsed.statButtons).toHaveLength(1);
-    const btn = reParsed.statButtons?.[0];
+    expect(reParsed.settings?.statButtons).toHaveLength(1);
+    const btn = reParsed.settings?.statButtons?.[0];
     expect(btn?.domain).toEqual({ field: "status", op: "eq", value: "confirmed" });
     expect(btn?.visibleWhen).toEqual({ field: "active", op: "eq", value: true });
     expect(btn?.metric).toBe("sum");

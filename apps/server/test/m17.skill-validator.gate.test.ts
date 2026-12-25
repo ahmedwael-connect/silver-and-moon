@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { PLATFORM_VERSION } from "@erp/shared";
 import { describe, expect, it } from "vitest";
 
 const execFileAsync = promisify(execFile);
@@ -54,10 +55,10 @@ describe("M17 Silver & Moon AI Skill & .smapp Validator Gate", () => {
 
     const res = await runValidatorCli(starterFiles);
     expect(res.exitCode).toBe(0);
-    expect(res.stdout).toContain("contacts@1.0.0");
-    expect(res.stdout).toContain("sales@1.0.0");
-    expect(res.stdout).toContain("inventory@1.0.0");
-    expect(res.stdout).toContain("accounting@1.0.0");
+    expect(res.stdout).toContain(`contacts@${PLATFORM_VERSION}`);
+    expect(res.stdout).toContain(`sales@${PLATFORM_VERSION}`);
+    expect(res.stdout).toContain(`inventory@${PLATFORM_VERSION}`);
+    expect(res.stdout).toContain(`accounting@${PLATFORM_VERSION}`);
     expect(res.stdout).toContain("Topological install order:");
   });
 

@@ -1,19 +1,13 @@
 import type { AuthUser } from "@erp/shared";
 import { describe, expect, it } from "vitest";
 import { buildXlsxBuffer, parseXlsxBuffer } from "../src/data/xlsx.js";
-import { compileScriptTs } from "../src/scripting/compiler.js";
+import { compileScriptSource } from "../src/scripting/compiler.js";
 import { ScriptError } from "../src/scripting/errors.js";
 import { runSandboxedScript, type HostBridgeHandler } from "../src/scripting/runner.js";
 import { generateScriptTypeDefinitions, type TypegenAppInput } from "../src/scripting/typegen.js";
 
-function compileOrThrow(sourceTs: string): string {
-  const compiled = compileScriptTs(sourceTs);
-  if (!compiled.ok) {
-    throw new Error(
-      `Script compile failed: ${compiled.diagnostics.map((d) => d.message).join("; ")}`,
-    );
-  }
-  return compiled.compiledJs;
+async function compileOrThrow(sourceTs: string): Promise<string> {
+  return compileScriptSource(sourceTs);
 }
 
 const TEST_USER: AuthUser = {
@@ -55,7 +49,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
       },
     };
 
-    const compiledJs = compileOrThrow(`
+    const compiledJs = await compileOrThrow(`
       const partner = rel("partner_id");
       const orderLines = lines("order_lines", { limit: 10 });
       const crossPartner = relOf(env.sales.order, { id: "ord-2", partner_id: "partner-1" }, "partner_id");
@@ -89,7 +83,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
     expect(calls.map((c) => c.method)).toEqual(["rel.resolve", "rel.lines", "rel.resolve"]);
 
     const deniedRes = await runSandboxedScript({
-      compiledJs: compileOrThrow(`return rel("secret_ref");`),
+      compiledJs: await compileOrThrow(`return rel("secret_ref");`),
       ctx: {
         trigger: "action",
         dryRun: false,
@@ -109,7 +103,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
   });
 
   it("T85: chainable ui.hide().readonly().require().toast().redirect() emits fieldOverrides & uiEffects while preserving ui.setField", async () => {
-    const compiledJs = compileOrThrow(`
+    const compiledJs = await compileOrThrow(`
       ui.hide("internal_note")
         .show("customer_note")
         .readonly("total")
@@ -173,7 +167,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
       },
     };
 
-    const actionJs = compileOrThrow(`
+    const actionJs = await compileOrThrow(`
       const note = chatter.note("Approved by manager");
       const act = chatter.activity("Follow up", { type: "todo", dueDays: 2 });
       const next = workflow.go("confirm");
@@ -206,7 +200,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
       ["before_update", false],
     ] as const) {
       const blockedRes = await runSandboxedScript({
-        compiledJs: compileOrThrow(`return chatter.note("Should fail");`),
+        compiledJs: await compileOrThrow(`return chatter.note("Should fail");`),
         ctx: {
           trigger,
           dryRun,
@@ -227,7 +221,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
   });
 
   it("T87: calc.sum/avg/min/max/pct/round/money perform exact Decimal math with zero float drift", async () => {
-    const compiledJs = compileOrThrow(`
+    const compiledJs = await compileOrThrow(`
       const rows = [
         { amount: "0.1" },
         { amount: "0.2" },
@@ -334,7 +328,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
     };
 
     const okRes = await runSandboxedScript({
-      compiledJs: compileOrThrow(`
+      compiledJs: await compileOrThrow(`
         const p = pdf.render("order_invoice", { fileName: "invoice.pdf" });
         const x = excel.export(env.sales.order, { limit: 100, fileName: "orders.xlsx" });
         return { p, x };
@@ -364,7 +358,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
     });
 
     const dryRunBlocked = await runSandboxedScript({
-      compiledJs: compileOrThrow(`return pdf.render("order_invoice");`),
+      compiledJs: await compileOrThrow(`return pdf.render("order_invoice");`),
       ctx: {
         trigger: "action",
         dryRun: true,
@@ -382,7 +376,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
     expect(dryRunBlocked.errorStatusCode).toBe(403);
 
     const rowCapBlocked = await runSandboxedScript({
-      compiledJs: compileOrThrow(`return excel.export("sales.order", { limit: 5000 });`),
+      compiledJs: await compileOrThrow(`return excel.export("sales.order", { limit: 5000 });`),
       ctx: {
         trigger: "action",
         dryRun: false,
@@ -399,7 +393,7 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
     expect(rowCapBlocked.errorCode).toBe("INVALID_INPUT");
 
     const callCapBlocked = await runSandboxedScript({
-      compiledJs: compileOrThrow(`
+      compiledJs: await compileOrThrow(`
         pdf.render("order_invoice");
         return pdf.render("order_invoice");
       `),

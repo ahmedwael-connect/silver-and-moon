@@ -46,11 +46,14 @@ describe("M49 Silver & Moon v2.3.0 Release Gate (D246-D248)", () => {
         email: "m49-admin@example.com",
         display_name: "M49 Admin",
         password_hash: "test-hash-m49",
-        roles: ["admin"],
         is_active: true,
       })
       .returning("id")
       .executeTakeFirstOrThrow();
+    await db
+      .insertInto("_sys_user_roles")
+      .values({ user_id: existingUser.id, role: "admin" })
+      .execute();
     adminUserId = existingUser.id;
   }, 60_000);
 

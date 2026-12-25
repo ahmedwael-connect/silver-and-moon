@@ -545,6 +545,7 @@ describe("M7.5h CSV Import & Export (D83-D90)", () => {
       validRows: 2,
       errorRows: 0,
       importedCount: 2,
+      updatedCount: 0,
       errors: [],
     });
 

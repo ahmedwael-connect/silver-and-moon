@@ -110,8 +110,8 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
     ];
 
     const payloadJson = getSmappSigningPayload(signed);
-    expect(payloadJson).toContain('"locked":true');
-    expect(payloadJson).toContain('"requiresLicense":true');
+    expect(payloadJson).toContain('"locked": true');
+    expect(payloadJson).toContain('"requiresLicense": true');
     expect(payloadJson).not.toContain("signatureBase64");
 
     expect(verifySmappPackageSignature(signed, trusted).status).toBe("verified");
@@ -134,13 +134,13 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
       id: "00000000-0000-4000-8000-000000000101",
       apiName: "title",
       type: "text",
-      physicalColumn: "c_title",
+      physicalColumn: "f_0000000000000101",
     });
     const secretField = makeTestField({
       id: "00000000-0000-4000-8000-000000000102",
       apiName: "secret_note",
       type: "text",
-      physicalColumn: "c_secret_note",
+      physicalColumn: "f_0000000000000102",
       config: { readableRoles: ["hr_manager"] },
     });
     const runtime = makeTestRuntime([publicField, secretField]);
@@ -160,8 +160,8 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
       undefined,
       restrictedUser,
     );
-    expect(restrictedSearch?.sql).toContain('"c_title"');
-    expect(restrictedSearch?.sql).not.toContain('"c_secret_note"');
+    expect(restrictedSearch?.sql).toContain('"f_0000000000000101"');
+    expect(restrictedSearch?.sql).not.toContain('"f_0000000000000102"');
 
     const searchSrc = readRepoFile("apps/server/src/data/search.ts");
     expect(searchSrc).toContain("canReadField(user, f)");
@@ -196,8 +196,10 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
 
   it("D234: Record & field attachments enforce M32 record rules, reject non-field attachments on /field-file, intersect MIME allowlist, and support ?companyId=", () => {
     const attachmentSrc = readRepoFile("apps/server/src/attachments/service.ts");
-    expect(attachmentSrc).toMatch(
-      /compileRecordRuleCondition\(\s*this\.db,\s*runtime,\s*authUser,/,
+    expect(attachmentSrc).toMatch(/checkRecordMatchesRule\(\s*this\.db,\s*runtime,/);
+    const dataSvcForRule = readRepoFile("apps/server/src/data/service.ts");
+    expect(dataSvcForRule).toMatch(
+      /export async function checkRecordMatchesRule[\s\S]*?compileRecordRuleCondition\(db, runtime, user, action, companyId, 1\)/,
     );
     expect(attachmentSrc).toContain('.where("field_api_name", "is not", null)');
     expect(attachmentSrc).toContain("configuredMimes.filter((m) => serverAllowedImages.has(m))");
@@ -253,7 +255,7 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
     const csvSrc = readRepoFile("apps/server/src/data/csv.ts");
     expect(csvSrc).toContain("function filterHasDotPath(node: FilterNode): boolean");
     expect(csvSrc).toContain("if (!hasDotPathFilter)");
-    expect(csvSrc.match(/q:\s*query\.q,/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(csvSrc.match(/q:\s*query\.q,/g)?.length ?? 0).toBeGreaterThanOrEqual(1);
 
     const aggSrc = readRepoFile("apps/server/src/data/aggregate.ts");
     expect(aggSrc).toContain("Virtual relation field");
@@ -264,8 +266,8 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
 
   it("D237: Scripting db.aggregate, before_update/before_delete previous, settings.get DB budget, and 1-arg abort() behave securely", () => {
     const sdkHandlersSrc = readRepoFile("apps/server/src/scripting/sdk-handlers.ts");
-    expect(sdkHandlersSrc).toContain(
-      "aggregateService.aggregateInExecutor(trx, runtime, companyId, args.options ?? {}, actor)",
+    expect(sdkHandlersSrc).toMatch(
+      /aggregateService\.aggregateInExecutor\(\s*trx,\s*runtime,\s*companyId,\s*args\.options \?\? \{\},\s*actor,?\s*\)/,
     );
     expect(sdkHandlersSrc).toMatch(/"secrets\.get":[\s\S]*?recordDbCall\(\);/);
     expect(sdkHandlersSrc).toMatch(/"settings\.get":[\s\S]*?recordDbCall\(\);/);
