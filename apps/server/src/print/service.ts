@@ -307,8 +307,9 @@ export class PrintTemplateService {
             limit: batchSize,
             offset,
             filter: JSON.stringify({
-              match: "all",
-              conditions: [{ field: inverseField.apiName, op: "eq", value: recordId }],
+              field: inverseField.apiName,
+              op: "eq",
+              value: recordId,
             }),
             ...(childM2OFields.length > 0 ? { expand: childM2OFields.join(",") } : {}),
           },

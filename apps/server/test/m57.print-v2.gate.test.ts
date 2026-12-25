@@ -240,6 +240,7 @@ describe("M57 Print Engine v2 (D272–D279)", () => {
           config: f.config,
         })),
         {
+          clientKey: "new_lines",
           apiName: "lines",
           label: "Lines",
           type: "one_to_many",
@@ -267,10 +268,8 @@ describe("M57 Print Engine v2 (D272–D279)", () => {
       url: `/meta/models/${invoiceModelId}/apply`,
       headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
       payload: {
-        baseRevision: invDetail.revision,
         planHash,
         desiredSpec,
-        acknowledgements: [],
       },
     });
     expect(applyPlanRes.statusCode).toBe(200);
