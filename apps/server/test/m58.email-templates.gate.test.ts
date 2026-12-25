@@ -591,7 +591,7 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
       headers: { Authorization: `Bearer ${ADMIN_TOKEN}`, "X-Company-Id": companyAId },
       payload: {},
     });
-    expect(execRes.statusCode).toBe(200);
+    expect(execRes.statusCode, execRes.body).toBe(200);
     const result = execRes.json() as { result: { status: string; chatterMessageId: string } };
     expect(result.result.status).toBe("queued");
     expect(result.result.chatterMessageId).toBeTruthy();

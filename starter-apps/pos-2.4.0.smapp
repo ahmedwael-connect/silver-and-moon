@@ -314,7 +314,7 @@
                 "value": "paid"
               },
               {
-                "color": "danger",
+                "color": "destructive",
                 "label": "Refunded",
                 "value": "refunded"
               }

@@ -800,7 +800,7 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
       headers: authAdmin(companyAId),
       payload: {},
     });
-    expect(liveRes.statusCode).toBe(200);
+    expect(liveRes.statusCode, liveRes.body).toBe(200);
     const liveBody = liveRes.json() as {
       result?: { targetRecordId: string; docLinkId: string };
     };

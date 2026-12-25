@@ -889,7 +889,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       headers: authAdmin(companyAId),
       payload: {},
     });
-    expect(runRes.statusCode).toBe(200);
+    expect(runRes.statusCode, runRes.body).toBe(200);
     const runBody = runRes.json() as { result?: { reversalRecordId?: string } };
     expect(typeof runBody.result?.reversalRecordId).toBe("string");
   });

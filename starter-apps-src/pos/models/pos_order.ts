@@ -36,7 +36,7 @@ export const posOrderModel = defineModel("pos_order", {
         options: [
           { label: "Draft", value: "draft", color: "default" },
           { label: "Paid", value: "paid", color: "success" },
-          { label: "Refunded", value: "refunded", color: "danger" },
+          { label: "Refunded", value: "refunded", color: "destructive" },
         ],
         widget: "pills",
       },

@@ -247,7 +247,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
         mountMode: "view_override",
         targetModelApiName: "demo_order",
         targetViewType: "list",
-        sourceTs: `const L2 = () => <div>List V2</div>;`,
+        sourceTs: `export default function ListV2() { return <div>List V2</div>; }`,
       },
       adminId,
     );

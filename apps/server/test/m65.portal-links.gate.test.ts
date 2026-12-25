@@ -654,7 +654,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       headers: authAdmin(companyAId),
       payload: {},
     });
-    expect(runRes.statusCode).toBe(200);
+    expect(runRes.statusCode, runRes.body).toBe(200);
     const runBody = runRes.json() as {
       result: CreatePortalLinkResponse | null;
     };

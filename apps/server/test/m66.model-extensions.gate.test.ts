@@ -195,7 +195,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
     await runMigrations(db);
 
     users = new UserService(db, 1024);
-    await users.createUser({
+    const adminUser = await users.createUser({
       email: "m66-admin@example.com",
       displayName: "M66 Admin",
       password: "admin-password-1234",
@@ -232,6 +232,18 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
     });
     expect(createCompanyB.statusCode).toBe(201);
     companyBId = (createCompanyB.json() as { data: { id: string } }).data.id;
+
+    // Grant admin membership in both companies so D343 tests record isolation (404), not membership denial (403)
+    const setMembershipsRes = await app.inject({
+      method: "PUT",
+      url: `/admin/users/${adminUser.id}/companies`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: {
+        companyIds: [companyAId, companyBId],
+        defaultCompanyId: companyAId,
+      },
+    });
+    expect(setMembershipsRes.statusCode).toBe(200);
 
     // Install base app
     await applyAppPackage(db, {

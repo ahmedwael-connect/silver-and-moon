@@ -282,7 +282,13 @@ async function linkFieldAttachments(
 
 function extractLedgerDateOnly(raw: unknown): string | null {
   if (raw instanceof Date) {
-    return Number.isNaN(raw.getTime()) ? null : raw.toISOString().slice(0, 10);
+    if (Number.isNaN(raw.getTime())) {
+      return null;
+    }
+    const year = String(raw.getFullYear()).padStart(4, "0");
+    const month = String(raw.getMonth() + 1).padStart(2, "0");
+    const day = String(raw.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   }
   if (typeof raw === "string") {
     return /^(\d{4}-\d{2}-\d{2})/.exec(raw.trim())?.[1] ?? null;
