@@ -155,6 +155,7 @@ export function ScriptRecipePalette({
                 </div>
                 <pre
                   dir="ltr"
+                  tabIndex={0}
                   className="max-h-28 overflow-auto rounded border border-border bg-muted/40 p-2 font-mono text-[11px] text-start"
                 >
                   {code}

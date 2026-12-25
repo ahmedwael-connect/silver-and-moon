@@ -189,7 +189,10 @@ export function FieldPresetsDialog({
                       <td className="py-1.5 pe-3 font-mono">
                         <span>{row.apiName}</span>
                         {row.apiName !== row.baseApiName && (
-                          <Badge variant="warning" className="ms-1.5 text-[10px]">
+                          <Badge
+                            variant="outline"
+                            className="ms-1.5 border-amber-600/40 bg-amber-500/10 text-[10px] text-amber-900 dark:text-amber-200"
+                          >
                             {t("builder.presets.dedupedBadge")}
                           </Badge>
                         )}

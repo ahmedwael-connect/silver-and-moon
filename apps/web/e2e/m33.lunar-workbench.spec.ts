@@ -228,6 +228,7 @@ test.describe("M33 Lunar Workbench Design System, Home, Omnibar & Form Sheet (M1
       document.documentElement.classList.remove("dark");
       window.localStorage.setItem("erp:theme", "light");
     });
+    await expect(page.locator('header span[dir="ltr"]')).toHaveCSS("color", "rgb(20, 26, 42)");
     const lightAr = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(lightAr.violations).toEqual([]);
   });

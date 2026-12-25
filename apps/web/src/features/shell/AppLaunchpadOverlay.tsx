@@ -79,7 +79,7 @@ export function AppLaunchpadOverlay({
       }}
       className={cn(
         "fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto px-4 py-8 sm:px-8 sm:py-12",
-        "bg-slate-950/55 backdrop-blur-2xl",
+        "bg-slate-950/90 backdrop-blur-2xl",
         "animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none",
       )}
     >

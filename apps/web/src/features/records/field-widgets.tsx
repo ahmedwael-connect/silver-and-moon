@@ -342,13 +342,14 @@ function getTextareaHeightClass(height: "compact" | "normal" | "tall" | undefine
   return "min-h-24";
 }
 
-function renderProgressBar(value: string): ReactElement {
+function renderProgressBar(value: string, label: string): ReactElement {
   const num = Number.parseFloat(value);
   const pct = Number.isFinite(num) ? Math.min(100, Math.max(0, num)) : 0;
   return (
     <div
       className="h-2 w-full overflow-hidden rounded-full bg-muted"
       role="progressbar"
+      aria-label={label}
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
@@ -633,7 +634,7 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
               {t("widgets.percentage.symbol")}
             </span>
           </div>
-          {renderProgressBar(value)}
+          {renderProgressBar(value, field.label)}
         </div>
       );
     }
@@ -641,7 +642,7 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
       return (
         <div className="space-y-1.5">
           {inputEl}
-          {renderProgressBar(value)}
+          {renderProgressBar(value, field.label)}
         </div>
       );
     }
@@ -723,7 +724,7 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
               {t("widgets.percentage.symbol")}
             </span>
           </div>
-          {renderProgressBar(value)}
+          {renderProgressBar(value, field.label)}
         </div>
       );
     }
@@ -731,7 +732,7 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
       return (
         <div className="space-y-1.5">
           {inputEl}
-          {renderProgressBar(value)}
+          {renderProgressBar(value, field.label)}
         </div>
       );
     }

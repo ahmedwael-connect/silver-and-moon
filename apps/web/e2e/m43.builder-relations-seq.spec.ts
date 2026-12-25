@@ -98,7 +98,7 @@ test.describe("M43 Zero-Friction O2M Wizard, Visual Domain Builder & Inline Sequ
     await page.goto(`/builder/apps/${appApi}/models/${parentModelApi}`);
     await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("edit-add-field-btn").click();
-    await page.getByLabel("Display label").fill("Related Order");
+    await page.locator("#field-editor-label").fill("Related Order");
     await page.locator("#field-editor-type").selectOption("many_to_one");
     await page.locator("#field-relation-target").selectOption("self");
     await expect(page.getByTestId("relation-domain-editor")).toBeVisible();
@@ -116,7 +116,7 @@ test.describe("M43 Zero-Friction O2M Wizard, Visual Domain Builder & Inline Sequ
     await page.goto(`/builder/apps/${appApi}/models/${parentModelApi}`);
     await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("edit-add-field-btn").click();
-    await page.getByLabel("Display label").fill("Order Number");
+    await page.locator("#field-editor-label").fill("Order Number");
     await page.getByTestId("quick-create-sequence-btn").click();
     await expect(page.getByTestId("quick-sequence-dialog")).toBeVisible();
     await expect(page.getByTestId("quick-seq-preview")).toContainText("SO-");

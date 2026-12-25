@@ -142,7 +142,7 @@ test.describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) E2E Gat
 
     // Create Stock Move (receipt of 15) via UI
     await page.goto("/c/MAIN/apps/inventory/stock_move/new");
-    await page.getByRole("button", { name: "Receipt" }).click();
+    await page.getByTestId("pill-move_type-receipt").click();
     await page.locator("#field-product_id").fill(productName);
     await expect(page.getByTestId(`relation-option-${productId}`)).toBeVisible({ timeout: 10_000 });
     await page.getByTestId(`relation-option-${productId}`).click();

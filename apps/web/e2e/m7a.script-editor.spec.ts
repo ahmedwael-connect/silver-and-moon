@@ -204,6 +204,8 @@ test.describe("M7a Script Editor E2E Gate (T44-T49)", () => {
       if (
         !url.startsWith("http://127.0.0.1:") &&
         !url.startsWith("http://localhost:") &&
+        !url.startsWith("https://fonts.googleapis.com/") &&
+        !url.startsWith("https://fonts.gstatic.com/") &&
         !url.startsWith("data:") &&
         !url.startsWith("blob:")
       ) {
