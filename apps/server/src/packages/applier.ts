@@ -2,11 +2,15 @@ import { z } from "zod";
 import {
   type DesiredFieldSpec,
   type DesiredModelSpec,
+  extractExpressionFieldRefs,
+  extractFormulaLineRefs,
+  getFieldFormula,
   getNextCronRun,
   type ModelSettings,
   type PackageApplyInput,
   type PackageApplyResponse,
   type PackageInstallRecord,
+  parseExpression,
   type SettingOption,
   type SmappField,
   SmappLicenseTokenSchema,
@@ -61,14 +65,41 @@ function isRelationFieldType(type: string): boolean {
   return type === "many_to_one" || type === "one_to_many" || type === "many_to_many";
 }
 
+function formulaReferencesAny(
+  field: SmappField,
+  targetFieldApiNames: ReadonlySet<string>,
+  deferAllRollups = false,
+): boolean {
+  const formula = getFieldFormula(field);
+  if (!formula) return false;
+  if (!deferAllRollups && targetFieldApiNames.size === 0) return false;
+  try {
+    const ast = parseExpression(formula);
+    const lineRefs = extractFormulaLineRefs(ast);
+    if (lineRefs.length > 0) {
+      if (deferAllRollups) return true;
+      if (lineRefs.some((r) => targetFieldApiNames.has(r.o2mField))) return true;
+    }
+    const refs = extractExpressionFieldRefs(ast);
+    return refs.some((ref) => targetFieldApiNames.has(ref));
+  } catch {
+    // Leave invalid formula syntax intact so Pass 2 validation reports the real error.
+    return false;
+  }
+}
+
 function buildDesiredFieldConfig(
   field: SmappField,
   sequenceNameToId: ReadonlyMap<string, string>,
   resolvedTargetModelId?: string,
   resolvedInverseFieldId?: string,
+  omitFormula = false,
 ): Record<string, unknown> {
   const base: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(field.config)) {
+    if (k === "formula" && omitFormula) {
+      continue;
+    }
     if (k === "sequenceName" && typeof v === "string") {
       const seqId = sequenceNameToId.get(v);
       if (seqId) {
@@ -308,16 +339,21 @@ export async function applyAppPackage(
       const modelId = generateId();
       newlyCreatedModelIds.add(modelId);
       const nonRelationFields = incomingModel.fields.filter((f) => !isRelationFieldType(f.type));
-      const hasRelations = incomingModel.fields.some((f) => isRelationFieldType(f.type));
+      const relationFieldApiNames = new Set(
+        incomingModel.fields.filter((f) => isRelationFieldType(f.type)).map((f) => f.apiName),
+      );
+      const hasRelations = relationFieldApiNames.size > 0;
 
       const fieldRowsToInsert = nonRelationFields.map((f, idx) => {
+        // Defer formulas referencing relations/rollups until Pass 2 adds those relation fields.
+        const omitFormula = formulaReferencesAny(f, relationFieldApiNames, true);
         const validated = validateFieldDefinition({
           apiName: f.apiName,
           label: f.label,
           type: f.type,
           required: f.required,
           unique: f.unique,
-          config: buildDesiredFieldConfig(f, sequenceNameToId),
+          config: buildDesiredFieldConfig(f, sequenceNameToId, undefined, undefined, omitFormula),
         });
         const fieldId = generateId();
         return {
@@ -451,6 +487,17 @@ export async function applyAppPackage(
 
         const existingByApi = new Map(currentModel.fields.map((f) => [f.apiName, f]));
         const incomingByApi = new Map(incomingModel.fields.map((f) => [f.apiName, f]));
+        // In Pass 2a, one_to_many fields not yet on the model are deferred until Pass 2b;
+        // omit any formula referencing them so assertValidModelFormulas passes in 2a and
+        // validates the complete model once Pass 2b restores the formula alongside the o2m field.
+        const pendingO2mApiNames =
+          pass === "2a"
+            ? new Set(
+                incomingModel.fields
+                  .filter((f) => f.type === "one_to_many" && !existingByApi.has(f.apiName))
+                  .map((f) => f.apiName),
+              )
+            : new Set<string>();
 
         const desiredFields: DesiredFieldSpec[] = [];
 
@@ -492,6 +539,8 @@ export async function applyAppPackage(
             inverseFieldId = inv?.id;
           }
 
+          const omitFormula =
+            pass === "2a" && formulaReferencesAny(incomingField, pendingO2mApiNames);
           desiredFields.push({
             id: existingField.id,
             apiName: incomingField.apiName,
@@ -504,6 +553,7 @@ export async function applyAppPackage(
               sequenceNameToId,
               targetModelId,
               inverseFieldId,
+              omitFormula,
             ),
             ...(incomingField.readableRoles !== undefined
               ? { readableRoles: incomingField.readableRoles }
@@ -542,6 +592,8 @@ export async function applyAppPackage(
             inverseFieldId = inv?.id;
           }
 
+          const omitFormula =
+            pass === "2a" && formulaReferencesAny(incomingField, pendingO2mApiNames);
           desiredFields.push({
             clientKey: `pkg_${incomingField.apiName}`,
             apiName: incomingField.apiName,
@@ -554,6 +606,7 @@ export async function applyAppPackage(
               sequenceNameToId,
               targetModelId,
               inverseFieldId,
+              omitFormula,
             ),
             ...(incomingField.readableRoles !== undefined
               ? { readableRoles: incomingField.readableRoles }
