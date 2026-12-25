@@ -2094,6 +2094,31 @@
         "color": "Color",
         "script": "On-done script (optional)"
       }
+    },
+    "emailTemplates": {
+      "title": "Email Templates",
+      "description": "Reusable email templates for {{model}} records with optional PDF attachments.",
+      "add": "New Email Template",
+      "empty": "No email templates configured for this model yet.",
+      "createTitle": "Create Email Template",
+      "editTitle": "Edit Email Template",
+      "editorDescription": "Use {{record.field}} expressions to dynamically fill recipients, subject, and body.",
+      "label": "Template Label",
+      "labelPlaceholder": "Send Invoice Email",
+      "name": "Technical Name",
+      "toExpr": "To Expression",
+      "ccExpr": "CC Expression",
+      "replyToExpr": "Reply-To Expression",
+      "linkedPrintTemplate": "Attach Print Template PDF",
+      "noPrintAttachment": "None (no PDF attached)",
+      "subjectTemplate": "Subject Template",
+      "bodyHtml": "HTML Body",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "validationRequired": "Label and technical name are required.",
+      "loadError": "Failed to load email templates.",
+      "saveError": "Failed to save email template.",
+      "deleteError": "Failed to delete email template."
     }
   },
   "settings": {
@@ -2890,6 +2915,31 @@
     "drillDown": {
       "banner": "Showing related records filtered by a Smart Button drill-down.",
       "clearFilter": "Clear filter"
+    },
+    "email": {
+      "sendByEmailBtn": "Send by Email",
+      "dialogTitle": "Send by Email",
+      "dialogDescription": "Choose a template to prefill recipients, content, and attachments before sending.",
+      "templateLabel": "Email Template",
+      "blankEmail": "Blank email",
+      "to": "To",
+      "cc": "CC",
+      "subject": "Subject",
+      "body": "Message Body",
+      "editTab": "Edit",
+      "previewTab": "Preview",
+      "attachments": "Attachments",
+      "sendButton": "Send Email",
+      "sending": "Sending...",
+      "queuedToast": "Email queued for delivery.",
+      "requiredFields": "Recipient and subject are required.",
+      "previewError": "Failed to preview email template.",
+      "sendError": "Failed to send email.",
+      "status": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "failed": "Failed"
+      }
     }
   },
   "workflows": {

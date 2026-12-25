@@ -1393,6 +1393,73 @@ export async function applyAppPackage(
       }
     }
 
+    // 8b. Email templates (linked to print templates by name on the same model)
+    for (const et of pkg.emailTemplates ?? []) {
+      const modelId = modelApiToId.get(et.modelApiName);
+      if (!modelId) continue;
+
+      let printTemplateId: string | null = null;
+      if (et.printTemplateName) {
+        const ptRow = await trx
+          .selectFrom("_sys_print_templates")
+          .select(["id"])
+          .where("model_id", "=", modelId)
+          .where("name", "=", et.printTemplateName)
+          .executeTakeFirst();
+        printTemplateId = ptRow?.id ?? null;
+      }
+
+      const existingEt = await trx
+        .selectFrom("_sys_email_templates")
+        .select(["id", "revision"])
+        .where("model_id", "=", modelId)
+        .where("name", "=", et.name)
+        .executeTakeFirst();
+
+      if (existingEt) {
+        await trx
+          .updateTable("_sys_email_templates")
+          .set({
+            label: et.label,
+            to_expr: et.toExpr ?? "",
+            cc_expr: et.ccExpr ?? "",
+            reply_to_expr: et.replyToExpr ?? "",
+            subject_template: et.subjectTemplate ?? "",
+            body_html: et.bodyHtml ?? "",
+            print_template_id: printTemplateId,
+            package_managed: markManaged,
+            enabled: et.enabled,
+            revision: existingEt.revision + 1,
+            updated_by: actorId,
+            updated_at: new Date(),
+          })
+          .where("id", "=", existingEt.id)
+          .execute();
+      } else {
+        await trx
+          .insertInto("_sys_email_templates")
+          .values({
+            id: generateId(),
+            app_id: appId,
+            model_id: modelId,
+            name: et.name,
+            label: et.label,
+            to_expr: et.toExpr ?? "",
+            cc_expr: et.ccExpr ?? "",
+            reply_to_expr: et.replyToExpr ?? "",
+            subject_template: et.subjectTemplate ?? "",
+            body_html: et.bodyHtml ?? "",
+            print_template_id: printTemplateId,
+            package_managed: markManaged,
+            enabled: et.enabled,
+            revision: 1,
+            created_by: actorId,
+            updated_by: actorId,
+          })
+          .execute();
+      }
+    }
+
     // 9. Dashboards
     for (const d of pkg.dashboards) {
       const existingDash = await trx

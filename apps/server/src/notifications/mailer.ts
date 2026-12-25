@@ -1,10 +1,19 @@
 import nodemailer, { type Transporter } from "nodemailer";
 
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+}
+
 export interface EmailMessage {
   to: string;
+  cc?: string;
+  replyTo?: string;
   subject: string;
   text: string;
   html?: string;
+  attachments?: EmailAttachment[];
 }
 
 export interface EmailSendResult {
@@ -53,9 +62,20 @@ export class SmtpMailer implements Mailer {
     const info = await this.transporter.sendMail({
       from: this.from,
       to: message.to,
+      ...(message.cc ? { cc: message.cc } : {}),
+      ...(message.replyTo ? { replyTo: message.replyTo } : {}),
       subject: message.subject,
       text: message.text,
       ...(message.html !== undefined ? { html: message.html } : {}),
+      ...(message.attachments && message.attachments.length > 0
+        ? {
+            attachments: message.attachments.map((att) => ({
+              filename: att.filename,
+              content: att.content,
+              ...(att.contentType ? { contentType: att.contentType } : {}),
+            })),
+          }
+        : {}),
     });
     const messageId =
       typeof info.messageId === "string" && info.messageId.length > 0

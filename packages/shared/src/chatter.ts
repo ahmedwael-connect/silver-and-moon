@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ChatterEmailMetaSchema, ChatterMessageKindSchema } from "./email-templates.js";
 import { ApiNameSchema } from "./metadata.js";
 
 export const DEFAULT_ACTIVITY_TYPES = [
@@ -67,6 +68,8 @@ export const ChatterMessageDtoSchema = z.object({
   authorName: z.string().nullable().optional(),
   body: z.string(),
   mentions: z.array(ChatterMentionSchema),
+  messageKind: ChatterMessageKindSchema.optional(),
+  emailMeta: ChatterEmailMetaSchema.nullable().optional(),
   createdAt: z.string(),
 });
 export type ChatterMessageDto = z.infer<typeof ChatterMessageDtoSchema>;
@@ -80,6 +83,8 @@ export const ChatterTimelineItemSchema = z.discriminatedUnion("kind", [
     actorName: z.string().nullable(),
     body: z.string(),
     mentions: z.array(ChatterMentionSchema),
+    messageKind: ChatterMessageKindSchema.optional(),
+    emailMeta: ChatterEmailMetaSchema.nullable().optional(),
   }),
   z.object({
     kind: z.literal("audit"),

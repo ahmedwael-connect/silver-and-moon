@@ -41,6 +41,7 @@ export * from "./data.js";
 export * from "./date-math.js";
 export * from "./db-manager.js";
 export * from "./decimal.js";
+export * from "./email-templates.js";
 export * from "./errors.js";
 export * from "./expression.js";
 export * from "./field-logic.js";

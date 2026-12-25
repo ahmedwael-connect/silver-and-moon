@@ -545,6 +545,11 @@ export class ChatterService {
     const items: ChatterTimelineItem[] = [
       ...messages.map((m): ChatterTimelineItem => {
         const mentionsRaw = Array.isArray(m.mentions) ? (m.mentions as ChatterMention[]) : [];
+        const messageKind = m.message_kind === "email" ? ("email" as const) : ("note" as const);
+        const emailMeta =
+          m.email_meta && typeof m.email_meta === "object"
+            ? (m.email_meta as NonNullable<ChatterTimelineItem & { kind: "note" }>["emailMeta"])
+            : null;
         return {
           kind: "note",
           id: m.id,
@@ -553,6 +558,8 @@ export class ChatterService {
           actorName: m.author_id ? (nameMap.get(m.author_id) ?? m.author_id) : null,
           body: m.body,
           mentions: mentionsRaw,
+          messageKind,
+          ...(emailMeta ? { emailMeta } : {}),
         };
       }),
       ...history.map((h): ChatterTimelineItem => {

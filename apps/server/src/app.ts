@@ -91,9 +91,12 @@ import { registerWorkflowRoutes } from "./routes/workflows.js";
 import { registerJobRoutes } from "./routes/jobs.js";
 import { registerNotificationRoutes } from "./routes/notifications.js";
 import { registerAttachmentRoutes } from "./routes/attachments.js";
+import { EmailTemplateError } from "./email/errors.js";
+import { EmailTemplateService } from "./email/service.js";
 import { PrintTemplateError } from "./print/errors.js";
 import { ChromiumPdfRenderer, type PdfRenderer } from "./print/pdf.js";
 import { PrintTemplateService } from "./print/service.js";
+import { registerEmailTemplateRoutes } from "./routes/email-templates.js";
 import { registerPrintTemplateRoutes } from "./routes/print-templates.js";
 import { DashboardError } from "./dashboards/errors.js";
 import { DashboardService } from "./dashboards/service.js";
@@ -362,6 +365,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | WizardError
         | WorkflowError
         | JobError
+        | EmailTemplateError
         | PrintTemplateError
         | DashboardError
         | IntegrationError
@@ -372,6 +376,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       reply,
     ) => {
       reply.header("x-request-id", request.id);
+      if (error instanceof EmailTemplateError) {
+        return reply.status(error.statusCode).send({
+          error: { code: error.code, message: error.message },
+        });
+      }
       if (error instanceof PrintTemplateError) {
         const body: ErrorResponse = {
           error: {
@@ -823,6 +832,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     adminPreHandlers,
     authedCsrfPreHandlers,
   );
+  const emailTemplateService = new EmailTemplateService(
+    routableDb,
+    runtimeCache,
+    printTemplateService,
+  );
+  await registerEmailTemplateRoutes(
+    app,
+    routableDb,
+    emailTemplateService,
+    adminPreHandlers,
+    authedCsrfPreHandlers,
+  );
   await registerPackageRoutes(app, routableDb, adminPreHandlers, runtimeCache);
   await registerCompatRoutes(app, routableDb, adminPreHandlers);
   const galleryPreHandlers = [authPreHandler, requireAnyRole(["admin", "builder"]), csrfPreHandler];
@@ -866,6 +887,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       poolRegistry,
       dbManager,
       mailer,
+      printService: printTemplateService,
+      attachmentService,
       onError: (err) => {
         app.log.error({ err }, "JobWorker tick failed");
       },

@@ -224,7 +224,7 @@ export class PrintTemplateService {
     return { deleted: true, id: existing.id };
   }
 
-  private async loadExpandedRecordForPrint(params: {
+  public async loadExpandedRecordForPrint(params: {
     runtime: ModelRuntime;
     recordId: string;
     companyId: string | null;

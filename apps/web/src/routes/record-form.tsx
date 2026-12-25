@@ -68,6 +68,7 @@ import { RecordChatterDrawer } from "@/features/records/RecordChatterDrawer";
 import { getRecordDisplayLabel } from "@/features/records/display-field";
 import { pushRecentRecord } from "@/lib/workbench-prefs";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
+import { SendByEmailDialog } from "@/features/records/SendByEmailDialog";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { SmartStatButtonsBar } from "@/features/records/SmartStatButtonsBar";
 import { SecondaryWorkflowTracksBar } from "@/features/records/SecondaryWorkflowTracksBar";
@@ -289,6 +290,7 @@ function RecordFormEditor({
   });
   const [activeTabId, setActiveTabId] = useState<string>(() => resolvedLayout.tabs[0]?.id ?? "");
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
+  const [sendEmailOpen, setSendEmailOpen] = useState(false);
   const isArchived = isRecordArchived(loadedRecord);
   const primaryWorkflow = getPrimaryWorkflow(model);
   const secondaryWorkflows = getSecondaryWorkflows(model);
@@ -1222,6 +1224,18 @@ function RecordFormEditor({
               </Button>
             </div>
           )}
+          {!isCreateMode && loadedRecord && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="record-send-email-btn"
+              disabled={isSaving}
+              onClick={() => setSendEmailOpen(true)}
+            >
+              {t("records.email.sendByEmailBtn")}
+            </Button>
+          )}
           {!isCreateMode &&
             loadedRecord &&
             model.printTemplates &&
@@ -2013,6 +2027,20 @@ function RecordFormEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {!isCreateMode && loadedRecord && (
+        <SendByEmailDialog
+          open={sendEmailOpen}
+          onOpenChange={setSendEmailOpen}
+          companyId={companyId}
+          appApiName={appApiName}
+          modelApiName={model.apiName}
+          recordId={loadedRecord.id}
+          onSent={() => {
+            void refetchRecord();
+          }}
+        />
+      )}
     </div>
   );
 }

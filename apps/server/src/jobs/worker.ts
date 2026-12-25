@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { getNextCronRun, type AuthUser, type JobDto, type ScriptRunStatus } from "@erp/shared";
+import {
+  EMAIL_MAX_TOTAL_ATTACHMENT_BYTES,
+  getNextCronRun,
+  type AuthUser,
+  type ChatterEmailMeta,
+  type JobDto,
+  type ScriptRunStatus,
+} from "@erp/shared";
 import { sql } from "kysely";
+import type { AttachmentService } from "../attachments/service.js";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient } from "../db/client.js";
@@ -12,7 +20,8 @@ import {
   FetchWebhookHttpClient,
   type WebhookHttpClient,
 } from "../integrations/webhooks.js";
-import { CaptureMailer, type Mailer } from "../notifications/mailer.js";
+import { CaptureMailer, type EmailAttachment, type Mailer } from "../notifications/mailer.js";
+import type { PrintTemplateService } from "../print/service.js";
 import { ScriptDispatcher, type HookBudget } from "../scripting/dispatcher.js";
 import { scrubScriptLogs, scrubSecrets } from "../scripting/redact.js";
 import { runSandboxedScript } from "../scripting/runner.js";
@@ -31,6 +40,8 @@ export interface JobWorkerOptions {
   webhookHttpClient?: WebhookHttpClient;
   secretsService?: AppSecretsService;
   httpFetchTransport?: HttpFetchTransport;
+  printService?: PrintTemplateService;
+  attachmentService?: AttachmentService;
   dataDb?: DbClient;
   poolRegistry?: DbPoolRegistry;
   dbManager?: Pick<DbManagerService, "listPublicDatabases">;
@@ -52,6 +63,8 @@ export class JobWorker {
   private readonly webhookHttpClient: WebhookHttpClient;
   private readonly secretsService?: AppSecretsService;
   private readonly httpFetchTransport?: HttpFetchTransport;
+  private readonly printService?: PrintTemplateService;
+  private readonly attachmentService?: AttachmentService;
   private readonly dataDb?: DbClient;
   private readonly poolRegistry?: DbPoolRegistry;
   private readonly dbManager?: Pick<DbManagerService, "listPublicDatabases">;
@@ -77,6 +90,12 @@ export class JobWorker {
     }
     if (options.httpFetchTransport) {
       this.httpFetchTransport = options.httpFetchTransport;
+    }
+    if (options.printService) {
+      this.printService = options.printService;
+    }
+    if (options.attachmentService) {
+      this.attachmentService = options.attachmentService;
     }
     if (options.dataDb) {
       this.dataDb = options.dataDb;
@@ -184,26 +203,152 @@ export class JobWorker {
     });
   }
 
+  private async updateChatterEmailStatus(
+    chatterMessageId: string | null,
+    patch: Partial<Pick<ChatterEmailMeta, "status" | "messageId" | "error" | "sentAt">>,
+  ): Promise<void> {
+    if (!chatterMessageId) return;
+    const existing = await this.db
+      .selectFrom("_sys_chatter_messages")
+      .select(["id", "email_meta"])
+      .where("id", "=", chatterMessageId)
+      .executeTakeFirst();
+    if (!existing) return;
+
+    const current =
+      existing.email_meta && typeof existing.email_meta === "object"
+        ? (existing.email_meta as Record<string, unknown>)
+        : {};
+    const merged = { ...current, ...patch };
+    await this.db
+      .updateTable("_sys_chatter_messages")
+      .set({ email_meta: JSON.stringify(merged) })
+      .where("id", "=", chatterMessageId)
+      .execute();
+  }
+
   private async processEmailJob(
     jobId: string,
     payload: Record<string, unknown>,
     markFailure: (errorMessage: string) => Promise<JobDto>,
   ): Promise<JobDto> {
     const to = typeof payload.to === "string" ? payload.to.trim() : "";
+    const cc =
+      typeof payload.cc === "string" && payload.cc.trim().length > 0
+        ? payload.cc.trim()
+        : undefined;
+    const replyTo =
+      typeof payload.replyTo === "string" && payload.replyTo.trim().length > 0
+        ? payload.replyTo.trim()
+        : undefined;
     const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
     const text = typeof payload.text === "string" ? payload.text : "";
     const html = typeof payload.html === "string" ? payload.html : undefined;
+    const chatterMessageId =
+      typeof payload.chatterMessageId === "string" ? payload.chatterMessageId : null;
 
     if (!to || !subject || !text) {
+      await this.updateChatterEmailStatus(chatterMessageId, {
+        status: "failed",
+        error: "Invalid email job payload: missing to, subject, or text",
+      });
       return markFailure("Invalid email job payload: missing to, subject, or text");
     }
 
     try {
+      const attachments: EmailAttachment[] = [];
+      let totalBytes = 0;
+
+      const printAttachment =
+        payload.printAttachment && typeof payload.printAttachment === "object"
+          ? (payload.printAttachment as {
+              app?: string;
+              model?: string;
+              recordId?: string;
+              templateName?: string;
+              lang?: string;
+            })
+          : null;
+
+      if (
+        printAttachment &&
+        printAttachment.app &&
+        printAttachment.model &&
+        printAttachment.recordId &&
+        printAttachment.templateName
+      ) {
+        if (!this.printService) {
+          throw new Error("Print service is not configured on JobWorker");
+        }
+        const userSnapshot =
+          payload.userSnapshot && typeof payload.userSnapshot === "object"
+            ? (payload.userSnapshot as AuthUser)
+            : ({ id: "system", roles: ["admin"] } as AuthUser);
+        const companyId = typeof payload.companyId === "string" ? payload.companyId : null;
+        const rendered = await this.printService.renderRecord({
+          app: printAttachment.app,
+          model: printAttachment.model,
+          recordId: printAttachment.recordId,
+          templateName: printAttachment.templateName,
+          format: "pdf",
+          lang: printAttachment.lang === "ar" ? "ar" : "en",
+          companyId,
+          user: userSnapshot,
+        });
+        if (rendered.format === "pdf") {
+          totalBytes += rendered.buffer.length;
+          attachments.push({
+            filename: rendered.filename,
+            content: rendered.buffer,
+            contentType: "application/pdf",
+          });
+        }
+      }
+
+      const attachmentIds = Array.isArray(payload.attachmentIds)
+        ? payload.attachmentIds.filter((id): id is string => typeof id === "string")
+        : [];
+      if (attachmentIds.length > 0) {
+        if (!this.attachmentService) {
+          throw new Error("Attachment service is not configured on JobWorker");
+        }
+        const modelId = typeof payload.modelId === "string" ? payload.modelId : "";
+        const recordId = typeof payload.recordId === "string" ? payload.recordId : "";
+        const companyId = typeof payload.companyId === "string" ? payload.companyId : null;
+        for (const attId of attachmentIds) {
+          const att = await this.attachmentService.readAttachmentBufferForRecord({
+            attachmentId: attId,
+            modelId,
+            recordId,
+            companyId,
+          });
+          if (!att) {
+            throw new Error(`Attachment "${attId}" not found for email`);
+          }
+          totalBytes += att.buffer.length;
+          if (totalBytes > EMAIL_MAX_TOTAL_ATTACHMENT_BYTES) {
+            throw new Error("Email attachments exceed maximum allowed size of 15 MB");
+          }
+          attachments.push({
+            filename: att.filename,
+            content: att.buffer,
+            contentType: att.contentType,
+          });
+        }
+      }
+
+      if (totalBytes > EMAIL_MAX_TOTAL_ATTACHMENT_BYTES) {
+        throw new Error("Email attachments exceed maximum allowed size of 15 MB");
+      }
+
       const sendResult = await this.mailer.send({
         to,
+        ...(cc ? { cc } : {}),
+        ...(replyTo ? { replyTo } : {}),
         subject,
         text,
         ...(html !== undefined ? { html } : {}),
+        ...(attachments.length > 0 ? { attachments } : {}),
       });
 
       const finishedAt = new Date();
@@ -220,9 +365,19 @@ export class JobWorker {
         .where("id", "=", jobId)
         .execute();
 
+      await this.updateChatterEmailStatus(chatterMessageId, {
+        status: "sent",
+        messageId: sendResult.messageId,
+        sentAt: finishedAt.toISOString(),
+      });
+
       return this.jobService.getJob(jobId);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
+      await this.updateChatterEmailStatus(chatterMessageId, {
+        status: "failed",
+        error: errMsg,
+      });
       return markFailure(errMsg);
     }
   }

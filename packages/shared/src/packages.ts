@@ -326,6 +326,20 @@ export const SmappPrintTemplateSchema = z.object({
 });
 export type SmappPrintTemplate = z.infer<typeof SmappPrintTemplateSchema>;
 
+export const SmappEmailTemplateSchema = z.object({
+  modelApiName: ApiNameSchema,
+  name: ApiNameSchema,
+  label: z.string().trim().min(1).max(120),
+  toExpr: z.string().max(2000).default(""),
+  ccExpr: z.string().max(2000).default(""),
+  replyToExpr: z.string().max(2000).default(""),
+  subjectTemplate: z.string().max(500).default(""),
+  bodyHtml: z.string().max(200_000).default(""),
+  printTemplateName: ApiNameSchema.nullable().optional(),
+  enabled: z.boolean().default(true),
+});
+export type SmappEmailTemplate = z.infer<typeof SmappEmailTemplateSchema>;
+
 export const SmappDashboardSchema = z.object({
   name: ApiNameSchema,
   label: z.string().trim().min(1).max(120),
@@ -454,6 +468,7 @@ export const SmappPackageSchema = z.object({
   activityTypes: z.array(SmappActivityTypeSchema).optional(),
   wizards: z.array(SmappWizardSchema).default([]),
   printTemplates: z.array(SmappPrintTemplateSchema).default([]),
+  emailTemplates: z.array(SmappEmailTemplateSchema).optional(),
   dashboards: z.array(SmappDashboardSchema).default([]),
   schedules: z.array(SmappScheduleSchema).default([]),
   permissions: z.array(SmappPermissionSchema).optional(),

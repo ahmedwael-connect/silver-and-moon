@@ -341,6 +341,9 @@ async function runInvocation(
           _notifyEmail: function(input) {
             return callHost("notify.email", input || {});
           },
+          _notifySendTemplate: function(input) {
+            return callHost("notify.sendTemplate", input || {});
+          },
           _secretsGet: function(name) {
             return callHost("secrets.get", { name: name });
           },
@@ -848,6 +851,12 @@ async function runInvocation(
               throwReadOnly("notify.email");
             }
             return dbObj._notifyEmail(input);
+          },
+          sendTemplate: function(input) {
+            if (isDryRun) {
+              throwReadOnly("notify.sendTemplate");
+            }
+            return dbObj._notifySendTemplate(input);
           },
           user: function(userId, title, body, linkPath) {
             if (isDryRun) {

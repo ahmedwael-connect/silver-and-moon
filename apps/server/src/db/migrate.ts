@@ -42,6 +42,7 @@ import { multiWorkflowsMigration } from "./migrations/036_multi_workflows.js";
 import { appHomeDashboardMigration } from "./migrations/037_app_home_dashboard.js";
 import { customViewsMigration } from "./migrations/038_custom_views.js";
 import { printEngineV2Migration } from "./migrations/039_print_engine_v2.js";
+import { emailTemplatesMigration } from "./migrations/040_email_templates.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -83,6 +84,7 @@ const migrations: Record<string, Migration> = {
   "037_app_home_dashboard": appHomeDashboardMigration,
   "038_custom_views": customViewsMigration,
   "039_print_engine_v2": printEngineV2Migration,
+  "040_email_templates": emailTemplatesMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

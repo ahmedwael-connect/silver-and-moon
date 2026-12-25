@@ -480,6 +480,27 @@ export interface SysPrintTemplatesTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysEmailTemplatesTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  label: string;
+  to_expr: Generated<string>;
+  cc_expr: Generated<string>;
+  reply_to_expr: Generated<string>;
+  subject_template: Generated<string>;
+  body_html: Generated<string>;
+  print_template_id: string | null;
+  package_managed: Generated<boolean>;
+  enabled: boolean;
+  revision: number;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface SysIndexesTable {
   id: string;
   app_id: string;
@@ -618,6 +639,8 @@ export interface SysChatterMessagesTable {
   author_id: string | null;
   body: string;
   mentions: Generated<unknown>;
+  message_kind: Generated<string>;
+  email_meta: Generated<unknown>;
   created_at: Generated<Date>;
 }
 
@@ -786,6 +809,7 @@ export interface Database {
   _sys_notifications: SysNotificationsTable;
   _sys_attachments: SysAttachmentsTable;
   _sys_print_templates: SysPrintTemplatesTable;
+  _sys_email_templates: SysEmailTemplatesTable;
   _sys_indexes: SysIndexesTable;
   _sys_dashboards: SysDashboardsTable;
   _sys_api_keys: SysApiKeysTable;

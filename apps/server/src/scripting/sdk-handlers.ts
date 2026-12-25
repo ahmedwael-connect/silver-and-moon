@@ -20,6 +20,7 @@ import type { ModelRuntime, ModelRuntimeCache, RuntimeField } from "../data/runt
 import { buildXlsxBuffer } from "../data/xlsx.js";
 import type { Database, DbClient } from "../db/client.js";
 import { assertSafeWebhookUrl } from "../integrations/ssrf.js";
+import { EmailTemplateService } from "../email/service.js";
 import { JobService } from "../jobs/service.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import { enqueueEmailJob, sendInAppNotification } from "../notifications/service.js";
@@ -1057,6 +1058,54 @@ export function createSdkHostHandlers(
         ...(html !== undefined ? { html } : {}),
         ...(dedupeKey !== undefined ? { dedupeKey } : {}),
       });
+    },
+
+    "notify.sendTemplate": async (rawArgs) => {
+      assertWriteSideEffectAllowed("notify.sendTemplate");
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const template = asNonEmptyString(args.template, "template");
+      const recordId = asNonEmptyString(args.recordId, "recordId");
+      const targetApp =
+        typeof args.app === "string" && args.app.trim().length > 0 ? args.app.trim() : "";
+      const targetModel =
+        typeof args.model === "string" && args.model.trim().length > 0 ? args.model.trim() : "";
+      if (!targetApp || !targetModel) {
+        throw new ScriptError("INVALID_INPUT", "notify.sendTemplate requires app and model", 400);
+      }
+      const to =
+        typeof args.to === "string" && args.to.trim().length > 0 ? args.to.trim() : undefined;
+      const cc =
+        typeof args.cc === "string" && args.cc.trim().length > 0 ? args.cc.trim() : undefined;
+      const replyTo =
+        typeof args.replyTo === "string" && args.replyTo.trim().length > 0
+          ? args.replyTo.trim()
+          : undefined;
+      const attachPdf = typeof args.attachPdf === "boolean" ? args.attachPdf : undefined;
+      const logToChatter = typeof args.logToChatter === "boolean" ? args.logToChatter : undefined;
+      const lang = args.lang === "ar" ? "ar" : "en";
+
+      const pdfRenderer = new ChromiumPdfRenderer();
+      const printSvc = new PrintTemplateService(trx as DbClient, cache, pdfRenderer);
+      const emailSvc = new EmailTemplateService(trx as DbClient, cache, printSvc);
+      try {
+        return await emailSvc.sendTemplateForRecord({
+          app: targetApp,
+          model: targetModel,
+          recordId,
+          templateName: template,
+          ...(to ? { to } : {}),
+          ...(cc ? { cc } : {}),
+          ...(replyTo ? { replyTo } : {}),
+          ...(attachPdf !== undefined ? { attachPdf } : {}),
+          ...(logToChatter !== undefined ? { logToChatter } : {}),
+          lang,
+          companyId,
+          user: actor,
+        });
+      } finally {
+        await pdfRenderer.close();
+      }
     },
 
     "secrets.get": async (rawArgs): Promise<string | null> => {

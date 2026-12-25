@@ -414,6 +414,60 @@ export class AttachmentService {
     };
   }
 
+  async readAttachmentBufferForRecord(params: {
+    attachmentId: string;
+    modelId: string;
+    recordId: string;
+    companyId: string | null;
+  }): Promise<{ filename: string; contentType: string; buffer: Buffer } | null> {
+    try {
+      assertValidUuidOrThrow(params.attachmentId, "attachment id");
+    } catch {
+      return null;
+    }
+    let query = this.db
+      .selectFrom("_sys_attachments")
+      .select(["id", "filename", "mime_type", "storage_key"])
+      .where("id", "=", params.attachmentId)
+      .where("model_id", "=", params.modelId)
+      .where("record_id", "=", params.recordId);
+
+    if (params.companyId !== null) {
+      query = query.where("company_id", "=", params.companyId);
+    }
+
+    const row = await query.executeTakeFirst();
+    if (!row) {
+      return null;
+    }
+
+    let stream: Readable;
+    try {
+      stream = await this.storage.getStream(row.storage_key);
+    } catch (err) {
+      if (err instanceof AttachmentError && err.code === "ATTACHMENT_NOT_FOUND") {
+        const segments = row.storage_key.split("/");
+        if (segments.length === 4) {
+          stream = await this.storage.getStream(segments.slice(1).join("/"));
+        } else {
+          return null;
+        }
+      } else {
+        throw err;
+      }
+    }
+
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array));
+    }
+    return {
+      filename: row.filename,
+      contentType: row.mime_type,
+      buffer: Buffer.concat(chunks),
+    };
+  }
+
   async deleteAttachment(
     appApiName: string,
     modelApiName: string,

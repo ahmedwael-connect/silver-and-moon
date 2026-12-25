@@ -18,7 +18,9 @@ import {
   X,
 } from "lucide-react";
 import { type FormEvent, type ReactElement, useEffect, useMemo, useRef, useState } from "react";
+import { Mail } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { SendByEmailDialog } from "@/features/records/SendByEmailDialog";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -97,6 +99,7 @@ export function RecordChatterDrawer({
     });
   };
   const [activeTab, setActiveTab] = useState<ChatterTab>("log");
+  const [sendEmailOpen, setSendEmailOpen] = useState(false);
   const [isPulsing, setIsPulsing] = useState(false);
   const prevUpdatedAtRef = useRef<string>(recordUpdatedAt);
 
@@ -342,16 +345,29 @@ export function RecordChatterDrawer({
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-sm font-semibold">{t("chatter.title")}</h2>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              data-testid="chatter-drawer-close"
-              aria-label={t("common.close")}
-              onClick={() => setOpenPersisted(false)}
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                data-testid="chatter-send-email-btn"
+                onClick={() => setSendEmailOpen(true)}
+              >
+                <Mail className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                {t("records.email.sendButton")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-testid="chatter-drawer-close"
+                aria-label={t("common.close")}
+                onClick={() => setOpenPersisted(false)}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
           </div>
 
           <div
@@ -516,7 +532,55 @@ export function RecordChatterDrawer({
                           </span>
                         </div>
                         {item.kind === "note" ? (
-                          <p className="whitespace-pre-wrap text-sm text-foreground">{item.body}</p>
+                          item.messageKind === "email" && item.emailMeta ? (
+                            <div
+                              className="space-y-1.5"
+                              data-testid={`chatter-email-entry-${item.id}`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                                  <Mail className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                                  <span>{item.emailMeta.subject}</span>
+                                </span>
+                                <span
+                                  data-testid="chatter-email-status-badge"
+                                  className={
+                                    item.emailMeta.status === "sent"
+                                      ? "rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                                      : item.emailMeta.status === "failed"
+                                        ? "rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-medium text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                                        : "rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                                  }
+                                >
+                                  {t(`records.email.status.${item.emailMeta.status}`)}
+                                </span>
+                              </div>
+                              <p className="flex flex-wrap gap-1 text-xs text-muted-foreground">
+                                <span className="font-medium">{t("records.email.to")}</span>
+                                <span>{item.emailMeta.to}</span>
+                              </p>
+                              {item.emailMeta.attachments.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {item.emailMeta.attachments.map((att, idx) => (
+                                    <span
+                                      key={`${att.filename}-${idx}`}
+                                      className="inline-flex items-center gap-1 rounded border bg-muted/50 px-1.5 py-0.5 text-[11px] text-foreground"
+                                    >
+                                      <Paperclip className="h-3 w-3" aria-hidden="true" />
+                                      <span>{att.filename}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {item.emailMeta.error && (
+                                <p className="text-xs text-destructive">{item.emailMeta.error}</p>
+                              )}
+                            </div>
+                          ) : (
+                            <p className="whitespace-pre-wrap text-sm text-foreground">
+                              {item.body}
+                            </p>
+                          )
                         ) : (
                           <div className="space-y-1 text-muted-foreground">
                             <p className="font-medium text-foreground">
@@ -855,6 +919,18 @@ export function RecordChatterDrawer({
           </div>
         </aside>
       )}
+      <SendByEmailDialog
+        open={sendEmailOpen}
+        onOpenChange={setSendEmailOpen}
+        companyId={companyId}
+        appApiName={appApiName}
+        modelApiName={modelApiName}
+        recordId={recordId}
+        onSent={() => {
+          void timelineQuery.refetch();
+          onRecordRefresh?.();
+        }}
+      />
     </>
   );
 }

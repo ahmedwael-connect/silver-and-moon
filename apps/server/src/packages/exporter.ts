@@ -19,6 +19,7 @@ import {
   type SmappCustomView,
   type SmappDashboard,
   type SmappDependency,
+  type SmappEmailTemplate,
   type SmappField,
   type SmappIndex,
   type SmappMenuNode,
@@ -685,6 +686,7 @@ export async function exportAppPackage(
   const printTemplateRows = await db
     .selectFrom("_sys_print_templates")
     .select([
+      "id",
       "model_id",
       "name",
       "label",
@@ -703,9 +705,11 @@ export async function exportAppPackage(
     .execute();
 
   const printTemplates: SmappPrintTemplate[] = [];
+  const printTemplateIdToName = new Map<string, string>();
   for (const pt of printTemplateRows) {
     const modelApiName = modelIdToApiName.get(pt.model_id);
     if (!modelApiName) continue;
+    printTemplateIdToName.set(pt.id, pt.name);
     printTemplates.push({
       modelApiName,
       name: pt.name,
@@ -719,6 +723,46 @@ export async function exportAppPackage(
       orientation: PrintOrientationSchema.parse(pt.orientation),
       direction: PrintDirectionSchema.parse(pt.direction),
       enabled: pt.enabled,
+    });
+  }
+
+  // Email templates
+  const emailTemplateRows = await db
+    .selectFrom("_sys_email_templates")
+    .select([
+      "id",
+      "model_id",
+      "name",
+      "label",
+      "to_expr",
+      "cc_expr",
+      "reply_to_expr",
+      "subject_template",
+      "body_html",
+      "print_template_id",
+      "enabled",
+    ])
+    .where("app_id", "=", appId)
+    .orderBy("name", "asc")
+    .execute();
+
+  const emailTemplates: SmappEmailTemplate[] = [];
+  for (const et of emailTemplateRows) {
+    const modelApiName = modelIdToApiName.get(et.model_id);
+    if (!modelApiName) continue;
+    emailTemplates.push({
+      modelApiName,
+      name: et.name,
+      label: et.label,
+      toExpr: et.to_expr ?? "",
+      ccExpr: et.cc_expr ?? "",
+      replyToExpr: et.reply_to_expr ?? "",
+      subjectTemplate: et.subject_template ?? "",
+      bodyHtml: et.body_html ?? "",
+      printTemplateName: et.print_template_id
+        ? (printTemplateIdToName.get(et.print_template_id) ?? null)
+        : null,
+      enabled: et.enabled,
     });
   }
 
@@ -977,6 +1021,7 @@ export async function exportAppPackage(
     activityTypes,
     wizards,
     printTemplates,
+    ...(emailTemplates.length > 0 ? { emailTemplates } : {}),
     dashboards,
     schedules,
     ...(permissions !== undefined ? { permissions } : {}),
