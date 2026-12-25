@@ -103,6 +103,7 @@ test.describe("M57 Print Engine v2 E2E Gate (M210–M212)", () => {
   }) => {
     await login(page, adminEmail, adminPassword);
     await page.goto(`/builder/apps/${appApi}/models/invoice`);
+    await page.getByTestId("model-workbench-tab-documents").click();
     await page.getByTestId("add-print-template-btn").click();
     await expect(page.getByTestId("print-template-editor-dialog")).toBeVisible();
 

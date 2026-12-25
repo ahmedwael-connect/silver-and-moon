@@ -115,6 +115,7 @@ test.describe("M7.5k User-Defined Indexes & Dashboards E2E Gate (M71-M74)", () =
     const idxName = `idx_sc_${Date.now().toString(36)}`;
     await loginAsAdmin(page);
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-security").click();
 
     await expect(page.getByText("Database Indexes")).toBeVisible();
     await page.getByRole("button", { name: "Add index" }).click();

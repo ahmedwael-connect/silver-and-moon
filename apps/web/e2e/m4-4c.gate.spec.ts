@@ -262,6 +262,7 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
     // 2. Admin sees panel, automatic preview, and Edit structure disable guard
     await loginViaUi(page, adminEmail, basePassword);
     await page.goto(`/builder/apps/${appApiName}/models/products`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("model-settings-panel")).toBeVisible();
     await expect(page.getByTestId("settings-display-field").locator('option[value=""]')).toHaveText(
       "Automatic (currently: Name)",
@@ -269,18 +270,22 @@ test.describe("M4.4c Model Settings E2E Gate (Q01–Q10)", () => {
     await expect(page.getByTestId("save-settings-btn")).toBeDisabled();
 
     // Add a pending change in Edit structure -> panel disables with notice
+    await page.getByTestId("model-workbench-tab-fields").click();
     await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("edit-add-field-btn").click();
     await page.locator("#field-editor-label").fill("Temp Tag");
     await page.getByTestId("field-editor-save").click();
 
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("settings-disabled-notice")).toBeVisible();
     await expect(page.getByTestId("settings-display-field")).toBeDisabled();
     await expect(page.getByTestId("settings-col-check-name")).toBeDisabled();
     await expect(page.getByTestId("save-settings-btn")).toBeDisabled();
 
     // Discard pending changes -> panel unlocks cleanly
+    await page.getByTestId("model-workbench-tab-fields").click();
     await page.getByTestId("discard-all-btn").click();
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("settings-disabled-notice")).toHaveCount(0);
     await expect(page.getByTestId("settings-display-field")).toBeEnabled();
   });

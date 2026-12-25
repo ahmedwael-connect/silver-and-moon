@@ -135,9 +135,11 @@ test.describe("M13 Form Layout Engine, Widgets & Styling E2E (F20–F25)", () =>
   }) => {
     await login(page, adminEmail, adminPassword);
     await page.goto(`/builder/apps/${appApiName}/models/ticket`);
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("form-layout-builder-card")).toBeVisible();
 
     // Configure title field displayStyle (full width + hero fontSize) via FieldEditorDialog
+    await page.getByTestId("model-workbench-tab-fields").click();
     await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("field-edit-title").click();
     await expect(page.getByTestId("field-editor-widget")).toBeVisible();
@@ -150,6 +152,7 @@ test.describe("M13 Form Layout Engine, Widgets & Styling E2E (F20–F25)", () =>
     await expect(page.getByTestId("plan-review-dialog")).toBeVisible();
     await page.getByTestId("plan-apply-btn").click();
     await expect(page.getByTestId("plan-review-dialog")).toBeHidden();
+    await page.getByTestId("model-workbench-tab-views").click();
     await expect(page.getByTestId("form-layout-builder-card")).toBeVisible();
 
     // Add title to Header band

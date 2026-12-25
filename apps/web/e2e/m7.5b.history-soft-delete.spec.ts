@@ -91,6 +91,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await loginAsAdmin(page);
 
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-views").click();
     const checkbox = page.getByTestId("settings-soft-delete-checkbox");
     await expect(checkbox).toBeVisible();
     if (!(await checkbox.isChecked())) {

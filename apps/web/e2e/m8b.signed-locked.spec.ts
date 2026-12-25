@@ -223,6 +223,7 @@ test.describe("M8b Signed & Locked Paid Apps & Offline Licenses E2E Gate (M83-M8
     await expect(page.getByTestId("archive-model-btn")).toBeDisabled();
 
     // Vendor-managed rule is disabled for edit/delete, while "+ New rule" works
+    await page.getByTestId("model-workbench-tab-automation").click();
     await expect(page.getByTestId("edit-rule-vendor_code_check")).toBeDisabled();
     await expect(page.getByTestId("delete-rule-vendor_code_check")).toBeDisabled();
     await expect(page.getByTestId("new-rule-btn")).toBeEnabled();

@@ -706,8 +706,15 @@ test.describe("M4.2 Record List Views E2E Gate (L01–L15)", () => {
       await route.continue();
     });
 
-    // Navigate via Lunar Desktop Launcher + Top Sub-Menu Bar so first data fetch shows skeleton rows
-    await page.getByTestId(`launcher-app-${appApi}`).click();
+    // Navigate via Lunar Desktop Launcher (or Launchpad if unpinned) + Top Sub-Menu Bar so first data fetch shows skeleton rows
+    await expect(page.getByTestId("lunar-desktop-launcher")).toBeVisible();
+    const launcherTile = page.getByTestId(`launcher-app-${appApi}`);
+    if ((await launcherTile.count()) > 0) {
+      await launcherTile.click();
+    } else {
+      await page.getByTestId("desktop-open-launchpad-btn").click();
+      await page.getByTestId(`launchpad-app-card-${appApi}`).getByRole("link").click();
+    }
     await page.getByTestId("submenu-model-product").click();
     await expect(page.getByTestId("table-skeleton-row").first()).toBeVisible();
     await expect(page.getByTestId("record-row")).toHaveCount(50);

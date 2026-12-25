@@ -111,6 +111,7 @@ test.describe("M7.5c Status Workflows E2E Gate (M39-M42)", () => {
   }) => {
     await loginAsAdmin(page);
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
 
     const card = page.getByTestId("model-workflow-card");
     await expect(card).toBeVisible();

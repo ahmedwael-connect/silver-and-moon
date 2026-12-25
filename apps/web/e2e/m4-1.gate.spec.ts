@@ -167,7 +167,14 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
     await expect(page).toHaveURL(/\/c\/MAIN/);
     await expect(page.getByRole("heading", { name: /Welcome to Main Company/ })).toBeVisible();
 
-    await page.getByTestId(`launcher-app-${appApi}`).click();
+    await expect(page.getByTestId("lunar-desktop-launcher")).toBeVisible();
+    const launcherTile = page.getByTestId(`launcher-app-${appApi}`);
+    if ((await launcherTile.count()) > 0) {
+      await launcherTile.click();
+    } else {
+      await page.getByTestId("desktop-open-launchpad-btn").click();
+      await page.getByTestId(`launchpad-app-card-${appApi}`).getByRole("link").click();
+    }
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/invoice`));
 
     await page.getByTestId("user-menu-trigger").click();

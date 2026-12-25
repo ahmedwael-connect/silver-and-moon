@@ -103,6 +103,7 @@ test.describe("M7.5g Print Templates & PDF Generation E2E Gate (M55-M58)", () =>
   }) => {
     await loginAsAdmin(page);
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-documents").click();
 
     await expect(page.getByTestId("model-print-templates-card")).toBeVisible();
     await page.getByTestId("add-print-template-btn").click();

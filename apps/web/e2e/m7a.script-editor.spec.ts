@@ -185,6 +185,7 @@ test.describe("M7a Script Editor E2E Gate (T44-T49)", () => {
     await expect(page.getByText("e2e-unsaved")).toBeVisible({ timeout: 10_000 });
 
     await page.goto(`/builder/apps/${appApi}/models/${modelApi}`);
+    await page.getByTestId("model-workbench-tab-automation").click();
     const scriptsCard = page.getByTestId("model-scripts-card");
     await expect(scriptsCard).toBeVisible();
     await expect(scriptsCard).toContainText("Calc Invoice E2E");

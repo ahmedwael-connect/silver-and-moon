@@ -117,6 +117,7 @@ test.describe("M32 Row-Level Record Rules & Field ACL E2E Gate (M143–M146)", (
     await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 
     await page.goto(`/builder/apps/${appApiName}/models/deal`);
+    await page.getByTestId("model-workbench-tab-security").click();
     await expect(page.getByTestId("model-record-rules-card")).toBeVisible();
 
     await page.getByTestId("record-rule-name-input").fill("own_deals_only");
@@ -142,6 +143,7 @@ test.describe("M32 Row-Level Record Rules & Field ACL E2E Gate (M143–M146)", (
     await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 
     await page.goto(`/builder/apps/${appApiName}/models/deal`);
+    await page.getByTestId("model-workbench-tab-security").click();
     await expect(page.getByTestId("model-record-rules-card")).toBeVisible();
 
     await page.getByTestId("language-switcher").click();
