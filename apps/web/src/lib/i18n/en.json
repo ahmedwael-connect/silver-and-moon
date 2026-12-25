@@ -3297,7 +3297,12 @@
     "DB_ALREADY_EXISTS": "A database with this name already exists.",
     "DB_NOT_FOUND": "The requested database was not found.",
     "DB_DELETE_PROTECTED": "This database is protected and cannot be deleted.",
-    "DB_CONFIRMATION_MISMATCH": "Database name confirmation does not match."
+    "DB_CONFIRMATION_MISMATCH": "Database name confirmation does not match.",
+    "RECORD_IMMUTABLE": "This record is immutable and cannot be modified or deleted.",
+    "FISCAL_PERIOD_LOCKED": "This fiscal period is locked and cannot accept changes.",
+    "UNBALANCED_LEDGER_ENTRY": "The ledger entry is unbalanced. Total debits must equal total credits.",
+    "ALREADY_REVERSED": "This record has already been reversed.",
+    "RECORD_NOT_IMMUTABLE": "This record is not immutable."
   },
   "records": {
     "archive": "Archive",
