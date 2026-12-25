@@ -54,15 +54,20 @@ async function createAppUserConnectionUri(adminConnectionUri: string): Promise<s
   const superClient = new Client({ connectionString: adminConnectionUri });
   await superClient.connect();
   try {
-    await superClient.query(`
-      DO $$
-      BEGIN
-        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sm_app_user') THEN
-          ALTER ROLE "sm_app_user" WITH LOGIN PASSWORD 'sm_app_pass';
-        END IF;
-      END
-      $$;
-    `);
+    await superClient.query("SELECT pg_advisory_lock(7357024)");
+    try {
+      await superClient.query(`
+        DO $$
+        BEGIN
+          IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sm_app_user') THEN
+            ALTER ROLE "sm_app_user" WITH LOGIN PASSWORD 'sm_app_pass';
+          END IF;
+        END
+        $$;
+      `);
+    } finally {
+      await superClient.query("SELECT pg_advisory_unlock(7357024)");
+    }
   } finally {
     await superClient.end();
   }

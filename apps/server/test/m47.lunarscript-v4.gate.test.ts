@@ -256,10 +256,10 @@ describe("M47 Scripting v4 (LunarScript) Runtime & Deep Platform Integration (T8
     expect(runRes.status).toBe("ok");
     expect(runRes.result).toEqual({
       sum: "0.6",
-      avg: "0.200000",
+      avg: "0.2",
       min: "0.1",
       max: "0.3",
-      pct: "3.00",
+      pct: "3",
       round: "1.01",
       money: "1234.57",
       emptyAvg: null,

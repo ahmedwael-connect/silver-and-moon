@@ -227,6 +227,10 @@ export const SANDBOX_DECIMAL_JS = `
     return this.toString();
   };
 
+  DecimalImpl.from = function(value) {
+    return new DecimalImpl(value);
+  };
+
   DecimalImpl.sum = function(values) {
     var acc = new DecimalImpl(0);
     for (var i = 0; i < values.length; i += 1) {

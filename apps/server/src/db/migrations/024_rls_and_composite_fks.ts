@@ -31,7 +31,11 @@ export async function ensureAppUserGrants<DB>(db: Kysely<DB>): Promise<void> {
     BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sm_app_user') THEN
         CREATE ROLE "sm_app_user" NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS NOLOGIN;
-      ELSE
+      ELSIF EXISTS (
+        SELECT 1 FROM pg_roles
+        WHERE rolname = 'sm_app_user'
+          AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolinherit OR rolbypassrls)
+      ) THEN
         ALTER ROLE "sm_app_user" WITH NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
       END IF;
     END

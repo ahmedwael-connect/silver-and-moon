@@ -246,6 +246,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       url: "/data/m34_crm/customer/field-upload/avatar",
       headers: {
         cookie: adminCookie,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
         "content-type": badMime.contentType,
       },
@@ -260,6 +261,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       url: "/data/m34_crm/customer/field-upload/avatar",
       headers: {
         cookie: adminCookie,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
         "content-type": spoof.contentType,
       },
@@ -274,6 +276,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       url: "/data/m34_crm/customer/field-upload/avatar",
       headers: {
         cookie: adminCookie,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
         "content-type": goodPng.contentType,
       },
@@ -292,6 +295,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       url: "/data/m34_crm/customer/field-upload/contract",
       headers: {
         cookie: adminCookie,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
         "content-type": goodPdf.contentType,
       },
@@ -307,6 +311,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       url: `/data/m34_crm/customer/field-file/${uploadedPngId}?inline=1`,
       headers: {
         cookie: adminCookie,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -319,6 +324,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       url: `/data/m34_crm/customer/field-file/${uploadedPdfId}?inline=1`,
       headers: {
         cookie: adminCookie,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -348,7 +354,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     const okRes = await app.inject({
       method: "GET",
       url: `/data/m34_crm/customer/field-file/${uploadedPngId}?inline=1`,
-      headers: { cookie: viewerCookie, "x-company-id": mainCompanyId },
+      headers: {
+        cookie: viewerCookie,
+        origin: "http://localhost:5173",
+        "x-company-id": mainCompanyId,
+      },
     });
     expect(okRes.statusCode).toBe(200);
 
@@ -356,7 +366,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     const deniedRes = await app.inject({
       method: "GET",
       url: `/data/m34_crm/customer/field-file/${uploadedPdfId}`,
-      headers: { cookie: viewerCookie, "x-company-id": mainCompanyId },
+      headers: {
+        cookie: viewerCookie,
+        origin: "http://localhost:5173",
+        "x-company-id": mainCompanyId,
+      },
     });
     expect(deniedRes.statusCode).toBe(403);
 
@@ -364,7 +378,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     const wrongCoRes = await app.inject({
       method: "GET",
       url: `/data/m34_crm/customer/field-file/${uploadedPngId}`,
-      headers: { cookie: adminCookie, "x-company-id": secondCompanyId },
+      headers: {
+        cookie: adminCookie,
+        origin: "http://localhost:5173",
+        "x-company-id": secondCompanyId,
+      },
     });
     expect(wrongCoRes.statusCode).toBe(404);
   });
@@ -397,7 +415,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     const custCreateRes = await app.inject({
       method: "POST",
       url: "/data/m34_crm/customer",
-      headers: { cookie: adminCookie, "x-company-id": mainCompanyId },
+      headers: {
+        cookie: adminCookie,
+        origin: "http://localhost:5173",
+        "x-company-id": mainCompanyId,
+      },
       payload: {
         name: "Acme Solar",
         avatar: uploadedPngId,
@@ -416,7 +438,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
       const oRes = await app.inject({
         method: "POST",
         url: "/data/m34_crm/order",
-        headers: { cookie: adminCookie, "x-company-id": mainCompanyId },
+        headers: {
+          cookie: adminCookie,
+          origin: "http://localhost:5173",
+          "x-company-id": mainCompanyId,
+        },
         payload: { title, customer: customerId },
       });
       expect(oRes.statusCode).toBe(201);
@@ -464,7 +490,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     const statsRes = await app.inject({
       method: "GET",
       url: `/data/m34_crm/customer/${customerId}/stats`,
-      headers: { cookie: adminCookie, "x-company-id": mainCompanyId },
+      headers: {
+        cookie: adminCookie,
+        origin: "http://localhost:5173",
+        "x-company-id": mainCompanyId,
+      },
     });
     expect(statsRes.statusCode).toBe(200);
     const statsBody = statsRes.json() as {
@@ -482,7 +512,7 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     });
     const rev = (modelDetail.json() as { revision: number }).revision;
     const settingsRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${customerModelId}/settings`,
       headers: DEV_HEADERS,
       payload: {
@@ -503,7 +533,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     const statsAfter = await app.inject({
       method: "GET",
       url: `/data/m34_crm/customer/${customerId}/stats`,
-      headers: { cookie: adminCookie, "x-company-id": mainCompanyId },
+      headers: {
+        cookie: adminCookie,
+        origin: "http://localhost:5173",
+        "x-company-id": mainCompanyId,
+      },
     });
     const afterBody = statsAfter.json() as {
       stats: Array<{ label: string; icon?: string; count: number }>;
@@ -525,10 +559,11 @@ describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (D211–D
     );
     expect(custModel?.settings?.statButtons?.[0]?.label).toBe("Sales Orders");
 
-    const reapplied = await applyAppPackage(db, pkg, {
-      confirmWarnings: true,
-      allowDowngrade: false,
-    });
+    const reapplied = await applyAppPackage(
+      db,
+      { package: pkg, confirmWarnings: true, allowDowngrade: false },
+      { actorId: "admin" },
+    );
     expect(reapplied.install.packageVersion).toBe("1.0.0");
   });
 });

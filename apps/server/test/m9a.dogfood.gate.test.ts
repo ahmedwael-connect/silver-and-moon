@@ -207,7 +207,9 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
     });
     const listParsed = StarterAppListResponseSchema.parse(listRes.json());
     const installedNames = new Set(
-      listParsed.data.filter((item) => item.installedVersion === "1.0.0").map((i) => i.apiName),
+      listParsed.data
+        .filter((item) => item.installedVersion === PLATFORM_VERSION)
+        .map((i) => i.apiName),
     );
     expect(installedNames.has("contacts")).toBe(true);
     expect(installedNames.has("sales")).toBe(true);
@@ -222,6 +224,7 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
         name: "Delta Manufacturing",
         industry: "manufacturing",
         tier: "enterprise",
+        tax_registration_number: "123-456-789",
         city: "Cairo",
       },
     });

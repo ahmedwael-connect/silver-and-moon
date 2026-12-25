@@ -37,6 +37,8 @@ function makeTestField(overrides: Partial<RuntimeField> & { apiName: string }): 
     defaultValue: overrides.defaultValue ?? null,
     config: overrides.config ?? {},
     position: overrides.position ?? 0,
+    ...(overrides.readableRoles !== undefined ? { readableRoles: overrides.readableRoles } : {}),
+    ...(overrides.writableRoles !== undefined ? { writableRoles: overrides.writableRoles } : {}),
     ...(overrides.relation ? { relation: overrides.relation } : {}),
   };
 }
@@ -141,7 +143,7 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
       apiName: "secret_note",
       type: "text",
       physicalColumn: "f_0000000000000102",
-      config: { readableRoles: ["hr_manager"] },
+      readableRoles: ["hr_manager"],
     });
     const runtime = makeTestRuntime([publicField, secretField]);
     const restrictedUser: AuthUser = {

@@ -141,7 +141,7 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
     // Grant permissions for two non-admin roles
     await app.inject({
       method: "PUT",
-      url: "/admin/permissions",
+      url: "/meta/permissions",
       headers: DEV_HEADERS,
       payload: {
         role: "sales_rep",
@@ -154,7 +154,7 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
     });
     await app.inject({
       method: "PUT",
-      url: "/admin/permissions",
+      url: "/meta/permissions",
       headers: DEV_HEADERS,
       payload: {
         role: "sales_rep",
@@ -167,7 +167,7 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
     });
     await app.inject({
       method: "PUT",
-      url: "/admin/permissions",
+      url: "/meta/permissions",
       headers: DEV_HEADERS,
       payload: {
         role: "order_only",
@@ -200,7 +200,9 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
         payload: { email, password: "m35-password-123" },
       });
       expect(loginRes.statusCode).toBe(200);
-      return loginRes.json<{ accessToken: string }>().accessToken;
+      const setCookies = loginRes.headers["set-cookie"];
+      const cookieList = Array.isArray(setCookies) ? setCookies : setCookies ? [setCookies] : [];
+      return cookieList.map((c) => c.split(";")[0]).join("; ");
     };
 
     restrictedToken = await createAndLogin("m35-rep@example.com", "sales_rep");
@@ -271,7 +273,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "GET",
       url: `/data/m35_sales/order?filter=${filterEg}`,
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -284,7 +287,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "GET",
       url: `/data/m35_sales/order?filter=${filterEg}`,
       headers: {
-        authorization: `Bearer ${noCustomerToken}`,
+        cookie: noCustomerToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -298,7 +302,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "GET",
       url: `/data/m35_sales/order?filter=${filterSecret}`,
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -321,7 +326,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "GET",
       url: "/data/m35_sales/order?q=Acme%20Nile",
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -335,7 +341,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "GET",
       url: "/data/m35_sales/order?q=Acme%20Nile",
       headers: {
-        authorization: `Bearer ${noCustomerToken}`,
+        cookie: noCustomerToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -345,7 +352,7 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
 
   it("D219: displayTemplate validation rejects unknown placeholders, persists, and exposes in /catalog", async () => {
     const badRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${orderModelId}/settings`,
       headers: DEV_HEADERS,
       payload: {
@@ -357,7 +364,7 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
     expect(badRes.json<{ error: { code: string } }>().error.code).toBe("SETTINGS_INVALID");
 
     const okRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${orderModelId}/settings`,
       headers: DEV_HEADERS,
       payload: {
@@ -383,7 +390,7 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
   it("D220: Print template auto-expands 1-hop M2O fields while stripping unreadable target fields", async () => {
     const tplRes = await app.inject({
       method: "POST",
-      url: "/admin/print-templates",
+      url: "/meta/print-templates",
       headers: DEV_HEADERS,
       payload: {
         modelId: orderModelId,
@@ -403,7 +410,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "GET",
       url: `/data/m35_sales/order/${order1Id}/print/order_rel_tpl?format=html`,
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
     });
@@ -425,7 +433,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "POST",
       url: "/data/m35_sales/order/aggregate",
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
       payload: {
@@ -443,7 +452,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "POST",
       url: "/data/m35_sales/order/aggregate",
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
       payload: {
@@ -462,7 +472,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "POST",
       url: "/data/m35_sales/order/pivot",
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
       payload: {
@@ -489,7 +500,8 @@ describe("M35 Relational Intelligence, Group-By Subtotals & 2D Pivot (D217–D22
       method: "POST",
       url: "/data/m35_sales/order/pivot",
       headers: {
-        authorization: `Bearer ${restrictedToken}`,
+        cookie: restrictedToken,
+        origin: "http://localhost:5173",
         "x-company-id": mainCompanyId,
       },
       payload: {

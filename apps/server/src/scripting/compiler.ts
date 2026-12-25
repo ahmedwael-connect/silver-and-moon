@@ -28,7 +28,7 @@ const FORBIDDEN_RULES: readonly ForbiddenRule[] = [
   { label: "Function constructor", pattern: /\b(?:new\s+)?Function\s*\(/ },
   { label: "import statement", pattern: /(?:^|[\s;{}()])import\s+[\w*{'"`]/m },
   { label: "dynamic import()", pattern: /\bimport\s*\(/ },
-  { label: "require()", pattern: /\brequire\s*\(/ },
+  { label: "require()", pattern: /(?<!\.)\brequire\s*\(/ },
   { label: "process", pattern: /\bprocess\b/ },
   { label: "Deno", pattern: /\bDeno\b/ },
   { label: "Bun", pattern: /\bBun\b/ },

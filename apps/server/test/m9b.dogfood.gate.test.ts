@@ -232,7 +232,12 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
       method: "POST",
       url: "/data/contacts/company_account",
       headers: { cookie: userCookie, origin: "http://localhost:5173", "x-company-id": companyId },
-      payload: { name: "Alexandria Port Co.", industry: "manufacturing", tier: "enterprise" },
+      payload: {
+        name: "Alexandria Port Co.",
+        industry: "manufacturing",
+        tier: "enterprise",
+        tax_registration_number: "123-456-789",
+      },
     });
     expect(accRes.statusCode).toBe(201);
     accountId = (accRes.json() as { data: { id: string } }).data.id;
