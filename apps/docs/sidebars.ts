@@ -30,6 +30,9 @@ const sidebars: SidebarsConfig = {
         "platform/lunar-workbench-v22",
         "platform/builder-studio-v23",
         "platform/formulas-and-ui-conditions",
+        "platform/smart-buttons-and-multi-workflows",
+        "platform/o2m-rollups-and-app-dashboards",
+        "platform/custom-views-owl",
       ],
     },
     {

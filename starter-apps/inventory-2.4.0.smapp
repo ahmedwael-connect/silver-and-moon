@@ -90,9 +90,9 @@
     "description": "Official Inventory starter app with warehouses, stock levels, auto-numbered stock moves, strict delivery stock enforcement, low-stock admin alerts, adjustment wizard, and inventory overview dashboard.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "label": "Inventory",
-    "minPlatformVersion": "2.3.0",
+    "minPlatformVersion": "2.4.0",
     "sdkVersion": "2.0",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "iconConfig": {
       "kind": "preset",
       "icon": "Package",

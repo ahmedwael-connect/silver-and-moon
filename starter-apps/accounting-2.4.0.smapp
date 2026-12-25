@@ -110,9 +110,9 @@
     "description": "Official lightweight double-entry Accounting starter app with GL accounts, balanced journal entries, 14% VAT customer invoices, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "label": "Accounting",
-    "minPlatformVersion": "2.3.0",
+    "minPlatformVersion": "2.4.0",
     "sdkVersion": "2.0",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "iconConfig": {
       "kind": "preset",
       "icon": "Wallet",

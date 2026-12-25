@@ -48,7 +48,7 @@ test.describe("M39 v2.2.0 Release E2E Gate (M173-M174)", () => {
       });
       expect(pkgRes.ok()).toBe(true);
       const pkg = (await pkgRes.json()) as { manifest: { version: string } };
-      expect(pkg.manifest.version).toBe("2.3.0");
+      expect(pkg.manifest.version).toBe("2.4.0");
 
       const applyRes = await request.post(`${API_BASE}/meta/packages/apply`, {
         headers: DEV_HEADERS,
@@ -65,8 +65,8 @@ test.describe("M39 v2.2.0 Release E2E Gate (M173-M174)", () => {
     await expect(page.getByText("Orders Pipeline")).toBeVisible();
   });
 
-  test("M174: validate-smapp.mjs & PLATFORM_VERSION sanity check in v2.3.0 smoke suite", async () => {
-    expect(PLATFORM_VERSION).toBe("2.3.0");
+  test("M174: validate-smapp.mjs & PLATFORM_VERSION sanity check in v2.4.0 smoke suite", async () => {
+    expect(PLATFORM_VERSION).toBe("2.4.0");
     const repoRoot = path.resolve("..", "..");
     const validator = path.join(
       repoRoot,
@@ -76,15 +76,15 @@ test.describe("M39 v2.2.0 Release E2E Gate (M173-M174)", () => {
       "validate-smapp.mjs",
     );
     const files = [
-      "contacts-2.3.0.smapp",
-      "sales-2.3.0.smapp",
-      "inventory-2.3.0.smapp",
-      "accounting-2.3.0.smapp",
+      "contacts-2.4.0.smapp",
+      "sales-2.4.0.smapp",
+      "inventory-2.4.0.smapp",
+      "accounting-2.4.0.smapp",
     ].map((f) => path.join(repoRoot, "starter-apps", f));
     const { stdout } = await execFileAsync(process.execPath, [validator, ...files]);
-    expect(stdout).toContain("contacts@2.3.0");
-    expect(stdout).toContain("sales@2.3.0");
-    expect(stdout).toContain("inventory@2.3.0");
-    expect(stdout).toContain("accounting@2.3.0");
+    expect(stdout).toContain("contacts@2.4.0");
+    expect(stdout).toContain("sales@2.4.0");
+    expect(stdout).toContain("inventory@2.4.0");
+    expect(stdout).toContain("accounting@2.4.0");
   });
 });

@@ -307,7 +307,7 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
     expect(scannerSrc).toContain("savedViews: obj.savedViews");
 
     const salesPkg = SmappPackageSchema.parse(
-      JSON.parse(readRepoFile("starter-apps/sales-2.3.0.smapp")),
+      JSON.parse(readRepoFile("starter-apps/sales-2.4.0.smapp")),
     );
     const salesTpl = salesPkg.printTemplates[0]?.htmlTemplate ?? "";
     expect(salesTpl).toContain("{{record.customer_id.full_name}}");
@@ -315,7 +315,7 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
     expect(salesTpl).toContain("{{record.product_id.name}}");
 
     const acctPkg = SmappPackageSchema.parse(
-      JSON.parse(readRepoFile("starter-apps/accounting-2.3.0.smapp")),
+      JSON.parse(readRepoFile("starter-apps/accounting-2.4.0.smapp")),
     );
     const acctTpl = acctPkg.printTemplates[0]?.htmlTemplate ?? "";
     expect(acctTpl).toContain("{{record.customer_id.full_name}}");
@@ -323,7 +323,7 @@ describe("M41: Backend, Security, Scripting, Packages & Starter-Apps Stabilizati
     expect(acctTpl).toContain("{{record.sales_order_id.order_number}}");
 
     const contactsPkg = SmappPackageSchema.parse(
-      JSON.parse(readRepoFile("starter-apps/contacts-2.3.0.smapp")),
+      JSON.parse(readRepoFile("starter-apps/contacts-2.4.0.smapp")),
     );
     const quickOrderScript = contactsPkg.scripts.find(
       (s) => s.name === "submit_quick_order_wizard",

@@ -6,6 +6,19 @@ sidebar_position: 6
 
 # Changelog & Documentation Versioning
 
+## Release `2.4.0` (2026-12-25) — "Smart Buttons, Rollups, Dashboards & Custom Views"
+
+### Highlights (`M50`–`M56`)
+
+- **Rich Smart Stat Buttons (`M50`):** Declarative `settings.statButtons` now support `metric` (`count`, `sum`, `avg`, `min`, `max`), `metricField`, `metricFormat`, `accent`, `domain`, `visibleWhen`, `hideWhenZero`, and `openSingleDirectly`.
+- **Multi-Track Statusbar-Only Workflows (`M51`):** Multiple independent workflows per model keyed by `(modelApiName, fieldApiName)` with `showInForm: false` so statusbars drive transitions without duplicating raw select inputs.
+- **Cross-Line O2M Rollup Formulas (`M52`):** `countLines`, `sumLines`, `avgLines`, `minLines`, and `maxLines` rollup functions inside `config.formula` validated against `one_to_many` relations with automatic dependency propagation.
+- **App-Scoped Default Dashboards (`M53`):** `manifest.defaultDashboardName` routes apps straight to an executive dashboard declared in `dashboards[]`.
+- **Sandboxed Custom Views (`M54`–`M55`):** Full-screen and embedded `customViews[]` compiled cleanly and executed in a hardened iframe sandbox powered by the typed `window.sm` bridge (showcased with `pos_terminal` in `sales-2.4.0.smapp`).
+- **Official `starter-apps/` v2.4 Upgrade, Docs Snapshot & AI Skill Sync (`M56`):** All 4 official starter apps upgraded to `2.4.0` with full v2.4 showcase in `sales-2.4.0.smapp`; `validate-smapp.mjs` extended for `customViews`, `defaultDashboardName`, multi-track workflows, and rich `statButtons`; `2.4.0` Docusaurus snapshot; and byte-for-byte AI skill sync.
+
+---
+
 ## Release `2.3.0` (2026-12-24) — "Builder Studio & LunarScript v4"
 
 ### Highlights (`M40`–`M49`)

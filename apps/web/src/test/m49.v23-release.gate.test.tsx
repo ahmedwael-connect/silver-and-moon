@@ -20,11 +20,14 @@ function listFilesRecursive(dir: string, baseDir = dir): string[] {
 }
 
 describe("M49 v2.3.0 Docs Snapshot & AI Skill Sync Gate (V251-V252)", () => {
-  it("V251: Docs versions.json equals [2.3.0, 2.2.0, 2.0.0, 1.5.0], version-2.3.0 snapshot exists with v2.3 pages, and changelog.md documents 2.3.0", () => {
+  it("V251: Docs versions.json includes 2.3.0, version-2.3.0 snapshot exists with v2.3 pages, and changelog.md documents 2.3.0", () => {
     const versions = JSON.parse(
       fs.readFileSync(path.join(DOCS_DIR, "versions.json"), "utf8"),
     ) as string[];
-    expect(versions).toEqual(["2.3.0", "2.2.0", "2.0.0", "1.5.0"]);
+    expect(versions).toContain("2.3.0");
+    expect(versions).toContain("2.2.0");
+    expect(versions).toContain("2.0.0");
+    expect(versions).toContain("1.5.0");
 
     const v23Dir = path.join(DOCS_DIR, "versioned_docs", "version-2.3.0");
     expect(fs.existsSync(v23Dir)).toBe(true);

@@ -366,7 +366,7 @@ export async function validateSmappFiles(filePaths) {
         }
       }
 
-      // Validate statButtons override entries (v2.2.0)
+      // Validate statButtons override entries (v2.2.0 / v2.4.0 rich metrics)
       if (model.settings?.statButtons) {
         const seenStatKeys = new Set();
         for (const sb of model.settings.statButtons) {
@@ -377,7 +377,56 @@ export async function validateSmappFiles(filePaths) {
             );
           }
           seenStatKeys.add(sbKey);
+
+          if (sb.metric && ["sum", "avg", "min", "max"].includes(sb.metric) && !sb.metricField) {
+            entryResult.errors.push(
+              `statButton "${sbKey}" on model "${model.apiName}" uses metric "${sb.metric}" without required metricField`,
+            );
+          }
         }
+      }
+    }
+
+    // Validate manifest.defaultDashboardName (v2.4.0)
+    if (pkg.manifest.defaultDashboardName) {
+      const dashboardNames = new Set((pkg.dashboards ?? []).map((d) => d.name));
+      if (!dashboardNames.has(pkg.manifest.defaultDashboardName)) {
+        entryResult.errors.push(
+          `manifest.defaultDashboardName "${pkg.manifest.defaultDashboardName}" not found in dashboards[]`,
+        );
+      }
+    }
+
+    // Validate multi-track workflows (v2.4.0)
+    if (Array.isArray(pkg.workflows)) {
+      const seenWorkflows = new Set();
+      for (const wf of pkg.workflows) {
+        if (!seenModels.has(wf.modelApiName)) {
+          entryResult.errors.push(
+            `workflow on field "${wf.fieldApiName}" references unknown model "${wf.modelApiName}"`,
+          );
+        }
+        const wfKey = `${wf.modelApiName}::${wf.fieldApiName}`;
+        if (seenWorkflows.has(wfKey)) {
+          entryResult.errors.push(`Duplicate workflow for "${wf.modelApiName}.${wf.fieldApiName}"`);
+        }
+        seenWorkflows.add(wfKey);
+        if (wf.showInForm !== undefined && typeof wf.showInForm !== "boolean") {
+          entryResult.errors.push(
+            `Invalid showInForm on workflow "${wf.modelApiName}.${wf.fieldApiName}" (must be boolean)`,
+          );
+        }
+      }
+    }
+
+    // Validate customViews (v2.4.0)
+    if (Array.isArray(pkg.customViews)) {
+      const seenCustomViews = new Set();
+      for (const cv of pkg.customViews) {
+        if (seenCustomViews.has(cv.apiName)) {
+          entryResult.errors.push(`Duplicate customView apiName "${cv.apiName}"`);
+        }
+        seenCustomViews.add(cv.apiName);
       }
     }
 

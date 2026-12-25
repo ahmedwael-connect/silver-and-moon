@@ -1,6 +1,6 @@
 {
   "name": "silver-moon",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "packageManager": "pnpm@12.21.0",
   "engines": {

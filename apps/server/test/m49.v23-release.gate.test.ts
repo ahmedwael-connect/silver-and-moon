@@ -20,10 +20,10 @@ const VALIDATOR_PATH = path.join(
 );
 
 const STARTER_FILES = [
-  "contacts-2.3.0.smapp",
-  "sales-2.3.0.smapp",
-  "inventory-2.3.0.smapp",
-  "accounting-2.3.0.smapp",
+  "contacts-2.4.0.smapp",
+  "sales-2.4.0.smapp",
+  "inventory-2.4.0.smapp",
+  "accounting-2.4.0.smapp",
 ] as const;
 
 function readStarterPackage(fileName: string): SmappPackage {
@@ -59,15 +59,15 @@ describe("M49 Silver & Moon v2.3.0 Release Gate (D246-D248)", () => {
     await pg.stop();
   });
 
-  it("D246: All 4 starter-apps/*-2.3.0.smapp pass SmappPackageSchema with version 2.3.0, formulas, uiConditions, and LunarScript v4 scripts", () => {
+  it("D246: All 4 starter-apps/*-2.4.0.smapp pass SmappPackageSchema with version 2.4.0, formulas, uiConditions, and LunarScript v4 scripts", () => {
     let totalFormulas = 0;
     let totalUiConditions = 0;
 
     for (const fileName of STARTER_FILES) {
       const pkg = readStarterPackage(fileName);
       expect(pkg.formatVersion).toBe(2);
-      expect(pkg.manifest.version).toBe("2.3.0");
-      expect(pkg.manifest.minPlatformVersion).toBe("2.3.0");
+      expect(pkg.manifest.version).toBe("2.4.0");
+      expect(pkg.manifest.minPlatformVersion).toBe("2.4.0");
       expect(typeof pkg.manifest.iconConfig?.pinned).toBe("boolean");
 
       for (const model of pkg.models) {
@@ -81,29 +81,29 @@ describe("M49 Silver & Moon v2.3.0 Release Gate (D246-D248)", () => {
     expect(totalFormulas).toBeGreaterThanOrEqual(6);
     expect(totalUiConditions).toBeGreaterThanOrEqual(4);
 
-    const salesPkg = readStarterPackage("sales-2.3.0.smapp");
+    const salesPkg = readStarterPackage("sales-2.4.0.smapp");
     const v4Script = salesPkg.scripts.find((s) => s.name === "summarize_order_v4");
     expect(v4Script?.sourceTs).toContain("calc.sum(");
     expect(v4Script?.sourceTs).toContain("lines(");
     expect(v4Script?.sourceTs).toContain("ui.toast(");
 
-    const invPkg = readStarterPackage("inventory-2.3.0.smapp");
+    const invPkg = readStarterPackage("inventory-2.4.0.smapp");
     const invScript = invPkg.scripts.find((s) => s.name === "log_move_summary_v4");
     expect(invScript?.sourceTs).toContain("rel(");
     expect(invScript?.sourceTs).toContain("chatter.note(");
 
-    const acctPkg = readStarterPackage("accounting-2.3.0.smapp");
+    const acctPkg = readStarterPackage("accounting-2.4.0.smapp");
     const acctScript = acctPkg.scripts.find((s) => s.name === "post_invoice_v4");
     expect(acctScript?.sourceTs).toContain("workflow.go(");
     expect(acctScript?.sourceTs).toContain("calc.round(");
   });
 
-  it("D247: Install all 4 v2.3.0 starter apps cleanly into Postgres via applyAppPackage", async () => {
+  it("D247: Install all 4 v2.4.0 starter apps cleanly into Postgres via applyAppPackage", async () => {
     const installOrder = [
-      "contacts-2.3.0.smapp",
-      "sales-2.3.0.smapp",
-      "accounting-2.3.0.smapp",
-      "inventory-2.3.0.smapp",
+      "contacts-2.4.0.smapp",
+      "sales-2.4.0.smapp",
+      "accounting-2.4.0.smapp",
+      "inventory-2.4.0.smapp",
     ] as const;
 
     for (const fileName of installOrder) {
@@ -113,7 +113,7 @@ describe("M49 Silver & Moon v2.3.0 Release Gate (D246-D248)", () => {
         { package: pkg, confirmWarnings: true },
         { actorId: adminUserId },
       );
-      expect(res.install.packageVersion).toBe("2.3.0");
+      expect(res.install.packageVersion).toBe("2.4.0");
       expect(res.plan.blockers).toEqual([]);
     }
 
@@ -124,12 +124,12 @@ describe("M49 Silver & Moon v2.3.0 Release Gate (D246-D248)", () => {
       .execute();
     expect(installedApps).toHaveLength(4);
     for (const appRow of installedApps) {
-      expect(appRow.version).toBe("2.3.0");
+      expect(appRow.version).toBe("2.4.0");
     }
   }, 60_000);
 
-  it("D248: PLATFORM_VERSION === '2.3.0' and validate-smapp.mjs passes on all 4 *-2.3.0.smapp packages", async () => {
-    expect(PLATFORM_VERSION).toBe("2.3.0");
+  it("D248: PLATFORM_VERSION === '2.4.0' and validate-smapp.mjs passes on all 4 *-2.4.0.smapp packages", async () => {
+    expect(PLATFORM_VERSION).toBe("2.4.0");
     const fullPaths = STARTER_FILES.map((f) => path.join(STARTER_DIR, f));
     const { stdout } = await execFileAsync(process.execPath, [VALIDATOR_PATH, ...fullPaths]);
     for (const fileName of STARTER_FILES) {

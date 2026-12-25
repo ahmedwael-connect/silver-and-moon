@@ -118,16 +118,17 @@
     "description": "Official Sales starter app with products, auto-numbered sales orders, 14% VAT calculation, approval workflows, discount wizard, bilingual tax invoice print template, and executive dashboard.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "label": "Sales",
-    "minPlatformVersion": "2.3.0",
+    "minPlatformVersion": "2.4.0",
     "sdkVersion": "2.0",
-    "version": "2.3.0",
+    "version": "2.4.0",
     "iconConfig": {
       "kind": "preset",
       "icon": "ShoppingCart",
       "color": "#ffffff",
       "bgColor": "#0ea5e9",
       "pinned": true
-    }
+    },
+    "defaultDashboardName": "sales_overview"
   },
   "models": [
     {
@@ -256,9 +257,20 @@
             "appApiName": "sales",
             "filterFieldApiName": "product_id",
             "icon": "shopping-cart",
-            "label": "Orders",
+            "label": "Active Orders",
             "modelApiName": "sales_order",
-            "position": 1
+            "position": 1,
+            "metric": "sum",
+            "metricField": "total",
+            "metricFormat": "currency",
+            "accent": "emerald",
+            "domain": {
+              "field": "status",
+              "op": "ne",
+              "value": "cancelled"
+            },
+            "hideWhenZero": false,
+            "openSingleDirectly": false
           }
         ]
       }
@@ -516,6 +528,91 @@
           "required": false,
           "type": "file",
           "unique": false
+        },
+        {
+          "apiName": "delivery_status",
+          "label": "Delivery Status",
+          "type": "select",
+          "required": false,
+          "unique": false,
+          "config": {
+            "defaultValue": "pending",
+            "options": [
+              {
+                "color": "default",
+                "label": "Pending",
+                "value": "pending"
+              },
+              {
+                "color": "info",
+                "label": "Packed",
+                "value": "packed"
+              },
+              {
+                "color": "warning",
+                "label": "Shipped",
+                "value": "shipped"
+              },
+              {
+                "color": "success",
+                "label": "Delivered",
+                "value": "delivered"
+              }
+            ],
+            "widget": "badge"
+          }
+        },
+        {
+          "apiName": "order_lines",
+          "label": "Order Lines",
+          "type": "one_to_many",
+          "required": false,
+          "unique": false,
+          "config": {},
+          "relation": {
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_order_line",
+            "onDelete": "cascade",
+            "inverseFieldApiName": "order_id",
+            "columns": [
+              "description",
+              "quantity",
+              "unit_price",
+              "line_total"
+            ],
+            "sumColumns": [
+              "line_total"
+            ],
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false
+          }
+        },
+        {
+          "apiName": "line_count",
+          "label": "Line Count",
+          "type": "number",
+          "required": false,
+          "unique": false,
+          "config": {
+            "defaultValue": 0,
+            "formula": "countLines(order_lines)"
+          }
+        },
+        {
+          "apiName": "lines_total",
+          "label": "Lines Total",
+          "type": "decimal",
+          "required": false,
+          "unique": false,
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency",
+            "formula": "sumLines(order_lines, line_total)"
+          }
         }
       ],
       "indexes": [
@@ -542,6 +639,83 @@
         ],
         "displayFieldApiName": "order_number",
         "displayTemplate": "{order_number} — {title}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_order_line",
+      "label": "Sales Order Lines",
+      "scope": "company",
+      "fields": [
+        {
+          "apiName": "order_id",
+          "label": "Order",
+          "type": "many_to_one",
+          "required": true,
+          "unique": false,
+          "config": {},
+          "relation": {
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_order",
+            "onDelete": "cascade"
+          }
+        },
+        {
+          "apiName": "description",
+          "label": "Description",
+          "type": "text",
+          "required": true,
+          "unique": false,
+          "config": {}
+        },
+        {
+          "apiName": "quantity",
+          "label": "Quantity",
+          "type": "number",
+          "required": true,
+          "unique": false,
+          "config": {
+            "defaultValue": 1
+          }
+        },
+        {
+          "apiName": "unit_price",
+          "label": "Unit Price",
+          "type": "decimal",
+          "required": true,
+          "unique": false,
+          "config": {
+            "currencyCode": "EGP",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          }
+        },
+        {
+          "apiName": "line_total",
+          "label": "Line Total",
+          "type": "decimal",
+          "required": false,
+          "unique": false,
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency",
+            "formula": "round(quantity * unit_price, 2)"
+          }
+        }
+      ],
+      "indexes": [],
+      "settings": {
+        "defaultColumnApiNames": [
+          "description",
+          "quantity",
+          "unit_price",
+          "line_total"
+        ],
+        "displayFieldApiName": "description",
         "softDelete": true
       }
     }
@@ -578,6 +752,22 @@
       "canUpdate": false,
       "modelApiName": "sales_order",
       "role": "viewer"
+    },
+    {
+      "role": "user",
+      "modelApiName": "sales_order_line",
+      "canRead": true,
+      "canCreate": true,
+      "canUpdate": true,
+      "canDelete": false
+    },
+    {
+      "role": "viewer",
+      "modelApiName": "sales_order_line",
+      "canRead": true,
+      "canCreate": false,
+      "canUpdate": false,
+      "canDelete": false
     }
   ],
   "printTemplates": [
@@ -846,7 +1036,76 @@
           "toState": "cancelled",
           "variant": "destructive"
         }
+      ],
+      "showInForm": false
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "delivery_status",
+      "initialState": "pending",
+      "lockedStates": [
+        "delivered"
+      ],
+      "modelApiName": "sales_order",
+      "showInForm": false,
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending"
+          ],
+          "guardExpr": null,
+          "label": "Pack Order",
+          "name": "pack_order",
+          "scriptName": null,
+          "toState": "packed",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "packed"
+          ],
+          "guardExpr": null,
+          "label": "Ship Order",
+          "name": "ship_order",
+          "scriptName": null,
+          "toState": "shipped",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "shipped"
+          ],
+          "guardExpr": null,
+          "label": "Mark Delivered",
+          "name": "deliver_order",
+          "scriptName": null,
+          "toState": "delivered",
+          "variant": "default"
+        }
       ]
+    }
+  ],
+  "customViews": [
+    {
+      "apiName": "pos_terminal",
+      "label": "POS Terminal",
+      "description": "Live sandboxed Point of Sale custom view powered by window.sm bridge.",
+      "icon": "ShoppingBag",
+      "fullScreen": true,
+      "enabled": true,
+      "allowedRoles": [],
+      "sourceHtml": "<div class=\"pos-shell\">\n  <header class=\"pos-header\">\n    <h1>Silver &amp; Moon POS</h1>\n    <span id=\"pos-status\" class=\"pos-badge\">Ready</span>\n  </header>\n  <main id=\"pos-products\" class=\"pos-grid\"></main>\n</div>",
+      "sourceCss": ".pos-shell { font-family: system-ui, sans-serif; padding: 1.5rem; }\n.pos-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }\n.pos-badge { background: #10b981; color: #fff; padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.75rem; }\n.pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }\n.pos-card { border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1rem; background: #fff; }",
+      "sourceTs": "async function loadProducts(): Promise<void> {\n  const grid = document.getElementById(\"pos-products\");\n  if (!grid || !window.sm) return;\n  const res = await window.sm.records.list(\"sales\", \"product\", { limit: 24 });\n  grid.innerHTML = \"\";\n  for (const row of res.items) {\n    const card = document.createElement(\"div\");\n    card.className = \"pos-card\";\n    const title = document.createElement(\"strong\");\n    title.textContent = String(row.name ?? row.sku ?? \"Product\");\n    const price = document.createElement(\"div\");\n    price.textContent = String(row.unit_price ?? \"0.00\") + \" EGP\";\n    card.appendChild(title);\n    card.appendChild(price);\n    grid.appendChild(card);\n  }\n}\nvoid loadProducts();"
     }
   ]
 }

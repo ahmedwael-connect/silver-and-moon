@@ -1,9 +1,9 @@
 ---
 name: silver-and-moon
-description: Author, review, and validate Silver & Moon v2.3.0 (and v2.2.0) Scripting v2/v3/LunarScript v4 (env.* Fluent ORM, rel/lines/calc/chatter/workflow/pdf/excel, settings.get), no-code formula & uiConditions, dynamic UI overrides, formatVersion 1 & 2 .smapp packages (including savedViews, displayTemplate, image/file, statButtons, iconConfig.pinned), and exploded app folders with local schema + QuickJS compiler validation.
+description: Author, review, and validate Silver & Moon v2.4.0 (with v2.3.0 and v2.2.0 support) Scripting v2/v3/LunarScript v4 (env.* Fluent ORM, rel/lines/calc/chatter/workflow/pdf/excel, settings.get), no-code formula & uiConditions (incl. O2M rollups), rich statButtons, multi-track statusbar-only workflows, app-scoped defaultDashboardName, sandboxed customViews, dynamic UI overrides, formatVersion 1 & 2 .smapp packages, and exploded app folders with local schema + QuickJS compiler validation.
 ---
 
-# Silver & Moon `v2.3.0` Platform Skill
+# Silver & Moon `v2.4.0` Platform Skill (incl. `v2.3.0` & `v2.2.0`)
 
 Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3** code (hooks, actions, wizards, scheduled jobs, `on_load` / `field_change`, `library` modules) or author **`.smapp` (`formatVersion: 1` or `2`)** packages and **exploded app folders** (`manifest.json` + `scripts/*.ts`).
 
@@ -42,6 +42,12 @@ Use this skill whenever you write **Silver & Moon Scripting v2 / Fluent ORM v3**
    - **No-Code Formulas (`config.formula`) & Conditional UI (`config.uiConditions`):** Server-evaluated formula fields (lowercase functions like `round(a * b, 2)`, topological order, cycle-checked, readonly) and `FilterNode` conditional rules (`visibleWhen`, `readonlyWhen`, `requiredWhen`) using `FILTER_OPERATORS` (`eq`, `ne`, `in`, `nin`, `isnull`, `gt`, `gte`, `lt`, `lte`, `contains`, `startswith`, `endswith`).
    - **LunarScript v4 Ergonomic Globals & Document Generation:** First-class `rel()`, `lines()`, `relOf()`, decimal-safe `calc.*` (`sum`, `avg`, `min`, `max`, `pct`, `round`, `money`), `chatter.*` (`note`, `log`, `activity`, `schedule`), `workflow.*` (`go`, `transition`), chainable `ui.*` (`ui.toast(...).refresh()`), `pdf.render()`, and `excel.export()`.
    - **Visual Script Studio & Debugger:** Side-by-side Monaco editor, live type-checking, dry-run execution, and trace output.
+8. **Smart Buttons, Rollups, App Dashboards & Custom Views (`v2.4.0`) Capabilities:**
+   - **Rich Smart Stat Buttons (`M50`):** `model.settings.statButtons[]` supports `metric` (`count | sum | avg | min | max`), `metricField`, `metricFormat` (`integer | decimal | currency | percent`), `accent` (`default | primary | emerald | amber | rose | violet`), `domain` (`FilterNode`), `visibleWhen`, `hideWhenZero`, and `openSingleDirectly`.
+   - **Multi-Track Statusbar-Only Workflows (`M51`):** Multiple independent workflows per model keyed by `(modelApiName, fieldApiName)` with `showInForm: false` so statusbars drive transitions cleanly without duplicating raw select inputs.
+   - **Cross-Line O2M Rollup Formulas (`M52`):** `countLines(o2m_field)`, `sumLines(o2m_field, col)`, `avgLines`, `minLines`, and `maxLines` inside `config.formula`, validated against `one_to_many` relations with automatic dependency propagation.
+   - **App-Scoped Default Dashboards (`M53`):** `manifest.defaultDashboardName` referencing a dashboard declared in `dashboards[]`.
+   - **Sandboxed Custom Views (`M54`–`M55`):** Full-screen (`fullScreen: true`) or embedded `customViews[]` (`sourceHtml`, `sourceCss`, `sourceTs`, `allowedRoles`) rendered in a hardened iframe sandbox powered by the typed `window.sm` bridge.
 
 ---
 

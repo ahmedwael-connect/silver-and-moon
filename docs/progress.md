@@ -3216,3 +3216,34 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Server Changes:** Zero server changes.
 - **New Dependencies:** Zero new npm dependencies.
 - **Deferred:** Live Playwright browser execution against running stack deferred to GitHub Actions CI.
+
+## M56 — Silver & Moon `v2.4.0` Release
+
+- **Built:**
+  - **Version Bump & Pinned Test Alignment:**
+    - Bumped `PLATFORM_VERSION` from `"2.3.0"` to `"2.4.0"` in `packages/shared/src/compat.ts` and rebuilt `packages/shared/dist/`.
+    - Bumped `"version": "2.4.0"` in all 5 `package.json` files (`package.json`, `packages/shared/package.json`, `apps/server/package.json`, `apps/web/package.json`, `apps/docs/package.json`).
+    - Updated pinned `2.3.0` assertions cleanly across `packages/shared/test/smoke.test.ts`, `apps/server/test/{smoke,m10,m27,m39,m41,m49}`, `apps/web/src/test/m49`, and `apps/web/e2e/{m39,m49}`.
+  - **Official `starter-apps/*-2.4.0.smapp` & Validator:**
+    - Replaced `starter-apps/*-2.3.0.smapp` with `contacts-2.4.0.smapp`, `sales-2.4.0.smapp`, `accounting-2.4.0.smapp`, and `inventory-2.4.0.smapp` (`version`/`minPlatformVersion`: `"2.4.0"`, using `"sequenceName"`).
+    - Enriched `sales-2.4.0.smapp` to showcase all `v2.4` features:
+      - M50 rich Smart Button (`metric: "sum"`, `metricField: "total"`, `metricFormat: "currency"`, `accent: "emerald"`, `domain`).
+      - M51 multi-track statusbar-only workflows (`status` primary + `delivery_status` secondary, both `showInForm: false`).
+      - M52 `sales_order_line` child model + `order_lines` `one_to_many` relation + `line_count` (`countLines`) and `lines_total` (`sumLines`) rollup formulas.
+      - M53 `manifest.defaultDashboardName = "sales_overview"`.
+      - M54–M55 `pos_terminal` sandboxed custom view (`fullScreen: true`, `window.sm`).
+    - Extended `skills/silver-and-moon/scripts/validate-smapp.mjs` to validate `statButtons` rich metrics (`metricField`), `manifest.defaultDashboardName`, multi-track workflows (unknown models, duplicate `(modelApiName, fieldApiName)`, `showInForm`), and `customViews` uniqueness.
+  - **Docusaurus `2.4.0` Docs & Snapshot (`apps/docs/`):**
+    - Created `platform/smart-buttons-and-multi-workflows.md`, `platform/o2m-rollups-and-app-dashboards.md`, and `platform/custom-views-owl.md` and registered them in `apps/docs/sidebars.ts`.
+    - Added `v2.4.0` release notes (`M50`–`M56`) to `apps/docs/docs/changelog.md`.
+    - Snapshotted `apps/docs/versioned_docs/version-2.4.0/` and `apps/docs/versioned_sidebars/version-2.4.0-sidebars.json`.
+    - Updated `apps/docs/versions.json` to `["2.4.0", "2.3.0", "2.2.0", "2.0.0", "1.5.0"]` and `apps/docs/docusaurus.config.ts` (`lastVersion: "2.4.0"`).
+  - **AI Skill Sync:**
+    - Updated `skills/silver-and-moon/SKILL.md` for `v2.4.0` (retaining `v2.3.0`/`v2.2.0` history references).
+    - Synced byte-for-byte to `/home/ahmed/.gemini/config/skills/silver-and-moon/`.
+  - **Gate Tests & Registry (`1253` Total):**
+    - Added `apps/server/test/m56.v24-release.gate.test.ts` (`D269`–`D271`), `apps/web/src/test/m56.v24-release.gate.test.tsx` (`V277`–`V278`), and `apps/web/e2e/m56.v24-release.spec.ts` (`M209`).
+    - Updated `scripts/verify-gate.mjs` (`D` end `271`, `V` end `278`, `M` end `209` → `1253` total).
+- **Migrations:** Zero DB migrations.
+- **New Dependencies:** Zero new npm dependencies.
+- **Deferred:** Server Testcontainers live DB execution (`D269`–`D271` etc.) and Playwright live browser execution deferred to GitHub Actions CI (Docker socket unavailable locally).
