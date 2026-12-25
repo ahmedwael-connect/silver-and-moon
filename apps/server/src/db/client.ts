@@ -11,6 +11,8 @@ import type {
   AutomationTrigger,
   CompatNoticeSeverity,
   CurrencySymbolPosition,
+  CustomViewMountMode,
+  CustomViewOverrideTarget,
   DashboardWidget,
   DocFieldMapping,
   DocLineMapping,
@@ -778,6 +780,9 @@ export interface SysCustomViewsTable {
   compiled_js: Generated<string>;
   allowed_roles: Generated<string[]>;
   full_screen: Generated<boolean>;
+  mount_mode: Generated<CustomViewMountMode>;
+  target_model_api_name: string | null;
+  target_view_type: CustomViewOverrideTarget | null;
   package_managed: Generated<boolean>;
   enabled: Generated<boolean>;
   revision: Generated<number>;

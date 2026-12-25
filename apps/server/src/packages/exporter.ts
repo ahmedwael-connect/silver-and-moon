@@ -976,6 +976,9 @@ export async function exportAppPackage(
       "source_ts",
       "allowed_roles",
       "full_screen",
+      "mount_mode",
+      "target_model_api_name",
+      "target_view_type",
       "enabled",
     ])
     .where("app_id", "=", app.id)
@@ -992,6 +995,9 @@ export async function exportAppPackage(
     sourceTs: cv.source_ts,
     allowedRoles: Array.isArray(cv.allowed_roles) ? cv.allowed_roles : [],
     fullScreen: cv.full_screen,
+    mountMode: cv.mount_mode,
+    targetModelApiName: cv.target_model_api_name,
+    targetViewType: cv.target_view_type,
     enabled: cv.enabled,
   }));
 

@@ -1,4 +1,11 @@
-import type { RuntimeCustomViewDto, UserCompanyMembershipDto } from "@erp/shared";
+import {
+  CUSTOM_VIEW_MOUNT_MODES,
+  CUSTOM_VIEW_OVERRIDE_TARGETS,
+  type CustomViewMountMode,
+  type CustomViewOverrideTarget,
+  type RuntimeCustomViewDto,
+  type UserCompanyMembershipDto,
+} from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -80,6 +87,9 @@ export function BuilderCustomViewEditorPage(): ReactElement {
   const [description, setDescription] = useState("");
   const [icon, setIcon] = useState("");
   const [fullScreen, setFullScreen] = useState(false);
+  const [mountMode, setMountMode] = useState<CustomViewMountMode>("page");
+  const [targetModelApiName, setTargetModelApiName] = useState("");
+  const [targetViewType, setTargetViewType] = useState<CustomViewOverrideTarget>("list");
   const [enabled, setEnabled] = useState(true);
   const [allowedRolesText, setAllowedRolesText] = useState("");
   const [sourceHtml, setSourceHtml] = useState("");
@@ -97,6 +107,9 @@ export function BuilderCustomViewEditorPage(): ReactElement {
     setDescription(savedView.description ?? "");
     setIcon(savedView.icon ?? "");
     setFullScreen(savedView.fullScreen);
+    setMountMode(savedView.mountMode);
+    setTargetModelApiName(savedView.targetModelApiName ?? "");
+    setTargetViewType(savedView.targetViewType ?? "list");
     setEnabled(savedView.enabled);
     setAllowedRolesText(savedView.allowedRoles.join(", "));
     setSourceHtml(savedView.sourceHtml);
@@ -116,6 +129,10 @@ export function BuilderCustomViewEditorPage(): ReactElement {
       description !== (savedView.description ?? "") ||
       icon !== (savedView.icon ?? "") ||
       fullScreen !== savedView.fullScreen ||
+      mountMode !== savedView.mountMode ||
+      (mountMode === "page" ? "" : targetModelApiName.trim()) !==
+        (savedView.targetModelApiName ?? "") ||
+      (mountMode === "view_override" ? targetViewType : null) !== savedView.targetViewType ||
       enabled !== savedView.enabled ||
       allowedRolesText !== savedView.allowedRoles.join(", ") ||
       sourceHtml !== savedView.sourceHtml ||
@@ -130,6 +147,9 @@ export function BuilderCustomViewEditorPage(): ReactElement {
         description: description.trim() || null,
         icon: icon.trim() || null,
         fullScreen,
+        mountMode,
+        targetModelApiName: mountMode === "page" ? null : targetModelApiName.trim() || null,
+        targetViewType: mountMode === "view_override" ? targetViewType : null,
         enabled,
         allowedRoles: parseRolesInput(allowedRolesText),
         sourceHtml,
@@ -176,9 +196,23 @@ export function BuilderCustomViewEditorPage(): ReactElement {
       sourceCss: savedView.sourceCss,
       compiledJs: savedView.compiledJs,
       fullScreen,
+      mountMode,
+      targetModelApiName: mountMode === "page" ? null : targetModelApiName.trim() || null,
+      targetViewType: mountMode === "view_override" ? targetViewType : null,
       revision: savedView.revision + previewNonce,
     };
-  }, [savedView, appMeta?.apiName, label, description, icon, fullScreen, previewNonce]);
+  }, [
+    savedView,
+    appMeta?.apiName,
+    label,
+    description,
+    icon,
+    fullScreen,
+    mountMode,
+    targetModelApiName,
+    targetViewType,
+    previewNonce,
+  ]);
 
   if (viewQuery.isPending) {
     return <PageLoading />;
@@ -338,6 +372,65 @@ export function BuilderCustomViewEditorPage(): ReactElement {
                   disabled={isReadOnly}
                   onChange={(e) => setAllowedRolesText(e.target.value)}
                 />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <Label htmlFor="studio-mount-mode">
+                    {t("builder.customViews.fields.mountMode")}
+                  </Label>
+                  <select
+                    id="studio-mount-mode"
+                    data-testid="studio-mount-mode-select"
+                    value={mountMode}
+                    disabled={isReadOnly}
+                    onChange={(e) => setMountMode(e.target.value as CustomViewMountMode)}
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                  >
+                    {CUSTOM_VIEW_MOUNT_MODES.map((mode) => (
+                      <option key={mode} value={mode}>
+                        {t(`builder.customViews.mountModes.${mode}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {mountMode !== "page" ? (
+                  <div className="space-y-1">
+                    <Label htmlFor="studio-target-model">
+                      {t("builder.customViews.fields.targetModelApiName")}
+                    </Label>
+                    <Input
+                      id="studio-target-model"
+                      data-testid="studio-target-model-input"
+                      value={targetModelApiName}
+                      disabled={isReadOnly}
+                      className="font-mono"
+                      onChange={(e) => setTargetModelApiName(e.target.value)}
+                    />
+                  </div>
+                ) : null}
+                {mountMode === "view_override" ? (
+                  <div className="space-y-1">
+                    <Label htmlFor="studio-target-view-type">
+                      {t("builder.customViews.fields.targetViewType")}
+                    </Label>
+                    <select
+                      id="studio-target-view-type"
+                      data-testid="studio-target-view-type-select"
+                      value={targetViewType}
+                      disabled={isReadOnly}
+                      onChange={(e) =>
+                        setTargetViewType(e.target.value as CustomViewOverrideTarget)
+                      }
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50"
+                    >
+                      {CUSTOM_VIEW_OVERRIDE_TARGETS.map((vt) => (
+                        <option key={vt} value={vt}>
+                          {t(`builder.customViews.overrideTargets.${vt}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-4 pt-1">
                 <label className="flex items-center gap-2 text-sm text-foreground">

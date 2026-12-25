@@ -2,14 +2,26 @@ import { randomUUID } from "node:crypto";
 import {
   CreateCustomViewInputSchema,
   type CustomViewDto,
+  type CustomViewMountMode,
+  type CustomViewOverrideTarget,
   type RuntimeCustomViewDto,
   UpdateCustomViewInputSchema,
+  validateCustomViewMountFields,
 } from "@erp/shared";
 import { type Selectable, sql } from "kysely";
+import { z } from "zod";
 import type { DbClient, SysCustomViewsTable } from "../db/client.js";
 import { assertAppUnlocked, assertPackageItemUnlocked } from "../packages/locks.js";
 import { compileCustomViewTs } from "./compiler.js";
 import { CustomViewError } from "./errors.js";
+
+const MountCheckSchema = z
+  .object({
+    mountMode: z.enum(["page", "model_view", "form_widget", "view_override"]),
+    targetModelApiName: z.string().nullable(),
+    targetViewType: z.enum(["list", "form"]).nullable(),
+  })
+  .superRefine(validateCustomViewMountFields);
 
 function toDto(row: Selectable<SysCustomViewsTable>): CustomViewDto {
   return {
@@ -25,6 +37,9 @@ function toDto(row: Selectable<SysCustomViewsTable>): CustomViewDto {
     compiledJs: row.compiled_js,
     allowedRoles: Array.isArray(row.allowed_roles) ? row.allowed_roles : [],
     fullScreen: row.full_screen,
+    mountMode: row.mount_mode,
+    targetModelApiName: row.target_model_api_name,
+    targetViewType: row.target_view_type,
     packageManaged: row.package_managed,
     enabled: row.enabled,
     revision: row.revision,
@@ -92,6 +107,14 @@ export class CustomViewService {
 
     await assertAppUnlocked(this.db, appId, "create custom view in");
 
+    const mountMode = input.mountMode;
+    const targetModelApiName = input.targetModelApiName ?? null;
+    const targetViewType = input.targetViewType ?? null;
+
+    if (input.enabled && mountMode === "view_override" && targetModelApiName && targetViewType) {
+      await this.assertNoOverrideConflict(appId, targetModelApiName, targetViewType, null);
+    }
+
     const compiledJs = await compileCustomViewTs(input.sourceTs);
     const id = `cv_${randomUUID().replaceAll("-", "")}`;
 
@@ -111,6 +134,9 @@ export class CustomViewService {
           compiled_js: compiledJs,
           allowed_roles: sql`${JSON.stringify(input.allowedRoles)}::jsonb`,
           full_screen: input.fullScreen,
+          mount_mode: mountMode,
+          target_model_api_name: targetModelApiName,
+          target_view_type: targetViewType,
           package_managed: false,
           enabled: input.enabled,
           revision: 1,
@@ -148,6 +174,43 @@ export class CustomViewService {
     assertPackageItemUnlocked(existing.package_managed, "custom view");
     await assertAppUnlocked(this.db, existing.app_id, "update custom view in");
 
+    const nextMountMode: CustomViewMountMode = input.mountMode ?? existing.mount_mode;
+    const nextTargetModelApiName =
+      input.targetModelApiName !== undefined
+        ? input.targetModelApiName
+        : existing.target_model_api_name;
+    const nextTargetViewType: CustomViewOverrideTarget | null =
+      input.targetViewType !== undefined ? input.targetViewType : existing.target_view_type;
+    const nextEnabled = input.enabled !== undefined ? input.enabled : existing.enabled;
+
+    const mountCheck = MountCheckSchema.safeParse({
+      mountMode: nextMountMode,
+      targetModelApiName: nextTargetModelApiName,
+      targetViewType: nextTargetViewType,
+    });
+    if (!mountCheck.success) {
+      const firstIssue = mountCheck.error.issues[0];
+      throw new CustomViewError(
+        "INVALID_INPUT",
+        firstIssue?.message ?? "Invalid custom view mount configuration",
+        400,
+      );
+    }
+
+    if (
+      nextEnabled &&
+      nextMountMode === "view_override" &&
+      nextTargetModelApiName &&
+      nextTargetViewType
+    ) {
+      await this.assertNoOverrideConflict(
+        existing.app_id,
+        nextTargetModelApiName,
+        nextTargetViewType,
+        id,
+      );
+    }
+
     const nextSourceTs = input.sourceTs !== undefined ? input.sourceTs : existing.source_ts;
     const nextCompiledJs =
       input.sourceTs !== undefined
@@ -168,6 +231,9 @@ export class CustomViewService {
           ? { allowed_roles: sql`${JSON.stringify(input.allowedRoles)}::jsonb` }
           : {}),
         ...(input.fullScreen !== undefined ? { full_screen: input.fullScreen } : {}),
+        mount_mode: nextMountMode,
+        target_model_api_name: nextTargetModelApiName,
+        target_view_type: nextTargetViewType,
         ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
         revision: existing.revision + 1,
         updated_by: actorId,
@@ -216,6 +282,9 @@ export class CustomViewService {
         "v.compiled_js",
         "v.allowed_roles",
         "v.full_screen",
+        "v.mount_mode",
+        "v.target_model_api_name",
+        "v.target_view_type",
         "v.enabled",
         "v.revision",
       ])
@@ -256,7 +325,39 @@ export class CustomViewService {
       sourceCss: row.source_css,
       compiledJs: row.compiled_js,
       fullScreen: row.full_screen,
+      mountMode: row.mount_mode,
+      targetModelApiName: row.target_model_api_name,
+      targetViewType: row.target_view_type,
       revision: row.revision,
     };
+  }
+
+  private async assertNoOverrideConflict(
+    appId: string,
+    targetModelApiName: string,
+    targetViewType: CustomViewOverrideTarget,
+    excludeId: string | null,
+  ): Promise<void> {
+    let query = this.db
+      .selectFrom("_sys_custom_views")
+      .select(["id", "api_name"])
+      .where("app_id", "=", appId)
+      .where("mount_mode", "=", "view_override")
+      .where("target_model_api_name", "=", targetModelApiName)
+      .where("target_view_type", "=", targetViewType)
+      .where("enabled", "=", true);
+
+    if (excludeId !== null) {
+      query = query.where("id", "!=", excludeId);
+    }
+
+    const conflict = await query.executeTakeFirst();
+    if (conflict) {
+      throw new CustomViewError(
+        "NAME_TAKEN",
+        `Enabled view override "${conflict.api_name}" already targets "${targetModelApiName}" (${targetViewType}) in this app`,
+        409,
+      );
+    }
   }
 }

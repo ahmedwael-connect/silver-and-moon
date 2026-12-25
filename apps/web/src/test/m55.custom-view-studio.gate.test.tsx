@@ -17,8 +17,8 @@ import * as dataApi from "@/lib/api/data";
 import arJson from "@/lib/i18n/ar.json";
 import enJson from "@/lib/i18n/en.json";
 
-vi.mock("@/features/auth/AuthContext", () => ({
-  useAuth: () => ({
+vi.mock("@/features/auth/AuthContext", () => {
+  const authValue = {
     user: {
       id: "u_admin",
       roles: ["admin"],
@@ -29,8 +29,12 @@ vi.mock("@/features/auth/AuthContext", () => ({
     login: vi.fn(),
     logout: vi.fn(),
     refreshUser: vi.fn(),
-  }),
-}));
+  };
+  return {
+    useAuth: () => authValue,
+    useOptionalAuth: () => authValue,
+  };
+});
 
 const SAMPLE_RUNTIME_VIEW: RuntimeCustomViewDto = {
   id: "cv_studio_1",
@@ -43,6 +47,9 @@ const SAMPLE_RUNTIME_VIEW: RuntimeCustomViewDto = {
   sourceCss: "body { color: var(--sm-fg); }",
   compiledJs: "console.log('pos');",
   fullScreen: true,
+  mountMode: "page",
+  targetModelApiName: null,
+  targetViewType: null,
   revision: 1,
 };
 
@@ -59,6 +66,9 @@ const SAMPLE_CUSTOM_VIEW_DTO: CustomViewDto = {
   compiledJs: "",
   allowedRoles: [],
   fullScreen: true,
+  mountMode: "page",
+  targetModelApiName: null,
+  targetViewType: null,
   packageManaged: false,
   enabled: true,
   revision: 2,

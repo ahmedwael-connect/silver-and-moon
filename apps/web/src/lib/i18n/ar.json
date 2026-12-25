@@ -2039,12 +2039,26 @@
         "icon": "الأيقونة",
         "fullScreen": "وضع ملء الشاشة (كشك)",
         "enabled": "مفعّل",
-        "allowedRoles": "الأدوار المسموح بها (مفصولة بفاصلة)"
+        "allowedRoles": "الأدوار المسموح بها (مفصولة بفاصلة)",
+        "mountMode": "وضع التضمين",
+        "targetModelApiName": "الاسم البرمجي للنموذج المستهدف",
+        "targetViewType": "نوع العرض المستهدف"
+      },
+      "mountModes": {
+        "page": "صفحة مستقلة",
+        "model_view": "تبويب عرض نموذج",
+        "form_widget": "أداة داخل النموذج",
+        "view_override": "استبدال العرض"
+      },
+      "overrideTargets": {
+        "list": "عرض القائمة",
+        "form": "عرض النموذج"
       },
       "errors": {
         "labelRequired": "التسمية مطلوبة.",
         "apiNameRequired": "الاسم البرمجي مطلوب.",
-        "apiNameInvalid": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة وأرقام وشرطات سفلية."
+        "apiNameInvalid": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة وأرقام وشرطات سفلية.",
+        "targetModelRequired": "الاسم البرمجي للنموذج المستهدف مطلوب لوضع التضمين هذا."
       },
       "createdToast": "تم إنشاء العرض المخصص.",
       "updatedToast": "تم حفظ العرض المخصص وترجمته بنجاح.",
@@ -4116,10 +4130,15 @@
     "noResults": "لا توجد تطبيقات مطابقة لبحثك."
   },
   "customViews": {
+    "loading": "جارٍ تحميل العرض المخصص...",
     "loadError": "تعذر تحميل العرض المخصص. يرجى المحاولة مرة أخرى.",
     "runtimeError": "خطأ في العرض المخصص: {{message}}",
     "dismissError": "إغلاق التنبيه",
     "exitFullScreen": "الخروج من ملء الشاشة",
+    "mount": {
+      "standardViewFallback": "العرض القياسي",
+      "formWidgetsHeading": "أدوات مخصصة"
+    },
     "studio": {
       "backToApp": "العودة للتطبيق",
       "saveAndCompile": "حفظ وترجمة",

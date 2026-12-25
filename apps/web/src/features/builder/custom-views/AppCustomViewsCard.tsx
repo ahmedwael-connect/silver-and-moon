@@ -1,4 +1,11 @@
-import { API_NAME_PATTERN, type CustomViewDto } from "@erp/shared";
+import {
+  API_NAME_PATTERN,
+  CUSTOM_VIEW_MOUNT_MODES,
+  CUSTOM_VIEW_OVERRIDE_TARGETS,
+  type CustomViewDto,
+  type CustomViewMountMode,
+  type CustomViewOverrideTarget,
+} from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Code2,
@@ -71,6 +78,9 @@ export function AppCustomViewsCard({
   const [apiName, setApiName] = useState("pos_terminal");
   const [description, setDescription] = useState("");
   const [fullScreen, setFullScreen] = useState(true);
+  const [mountMode, setMountMode] = useState<CustomViewMountMode>("page");
+  const [targetModelApiName, setTargetModelApiName] = useState("");
+  const [targetViewType, setTargetViewType] = useState<CustomViewOverrideTarget>("list");
   const [formError, setFormError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CustomViewDto | null>(null);
 
@@ -92,6 +102,9 @@ export function AppCustomViewsCard({
         sourceTs: tpl.sourceTs,
         allowedRoles: [],
         fullScreen,
+        mountMode,
+        targetModelApiName: mountMode === "page" ? null : targetModelApiName.trim() || null,
+        targetViewType: mountMode === "view_override" ? targetViewType : null,
         enabled: true,
       });
     },
@@ -135,6 +148,9 @@ export function AppCustomViewsCard({
     setApiName(tpl.defaultApiName);
     setDescription("");
     setFullScreen(tpl.fullScreen);
+    setMountMode("page");
+    setTargetModelApiName("");
+    setTargetViewType("list");
     setFormError(null);
     setCreateOpen(true);
   };
@@ -161,6 +177,14 @@ export function AppCustomViewsCard({
       return;
     }
     if (!API_NAME_PATTERN.test(trimmedApi)) {
+      setFormError(t("builder.customViews.errors.apiNameInvalid"));
+      return;
+    }
+    if (mountMode !== "page" && !targetModelApiName.trim()) {
+      setFormError(t("builder.customViews.errors.targetModelRequired"));
+      return;
+    }
+    if (mountMode !== "page" && !API_NAME_PATTERN.test(targetModelApiName.trim())) {
       setFormError(t("builder.customViews.errors.apiNameInvalid"));
       return;
     }
@@ -240,6 +264,13 @@ export function AppCustomViewsCard({
                       ) : null}
                       <Badge variant="outline" className="font-mono text-xs">
                         {t("builder.customViews.revisionLabel", { revision: view.revision })}
+                      </Badge>
+                      <Badge
+                        variant="secondary"
+                        data-testid={`custom-view-mount-badge-${view.apiName}`}
+                        className="text-xs"
+                      >
+                        {t(`builder.customViews.mountModes.${view.mountMode}`)}
                       </Badge>
                     </div>
                     <p className="font-mono text-xs text-muted-foreground">{view.apiName}</p>
@@ -372,6 +403,61 @@ export function AppCustomViewsCard({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="cv-create-mount-mode">
+                  {t("builder.customViews.fields.mountMode")}
+                </Label>
+                <select
+                  id="cv-create-mount-mode"
+                  data-testid="custom-view-mount-mode-select"
+                  value={mountMode}
+                  onChange={(e) => setMountMode(e.target.value as CustomViewMountMode)}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {CUSTOM_VIEW_MOUNT_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {t(`builder.customViews.mountModes.${mode}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {mountMode !== "page" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="cv-create-target-model">
+                    {t("builder.customViews.fields.targetModelApiName")}
+                  </Label>
+                  <Input
+                    id="cv-create-target-model"
+                    data-testid="custom-view-target-model-input"
+                    value={targetModelApiName}
+                    className="font-mono"
+                    onChange={(e) => setTargetModelApiName(e.target.value)}
+                  />
+                </div>
+              ) : null}
+              {mountMode === "view_override" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="cv-create-target-view-type">
+                    {t("builder.customViews.fields.targetViewType")}
+                  </Label>
+                  <select
+                    id="cv-create-target-view-type"
+                    data-testid="custom-view-target-view-type-select"
+                    value={targetViewType}
+                    onChange={(e) => setTargetViewType(e.target.value as CustomViewOverrideTarget)}
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  >
+                    {CUSTOM_VIEW_OVERRIDE_TARGETS.map((vt) => (
+                      <option key={vt} value={vt}>
+                        {t(`builder.customViews.overrideTargets.${vt}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </div>
 
             <label className="flex items-center gap-2 text-sm text-foreground">

@@ -33,8 +33,10 @@ function formatEsbuildError(err: unknown): string {
 }
 
 /**
- * Compiles custom view TypeScript source into a self-contained ES2020 IIFE using
- * esbuild. Syntax errors are surfaced as `400 COMPILE_ERROR` with line/column.
+ * Compiles custom view TypeScript / TSX source into a self-contained ES2020 IIFE
+ * using esbuild. Plain TS views remain 100% compatible; JSX lowers to
+ * `sm.ui.h` / `sm.ui.Fragment`. Syntax errors surface as `400 COMPILE_ERROR`
+ * with line/column.
  */
 export async function compileCustomViewTs(sourceTs: string): Promise<string> {
   const byteLength = Buffer.byteLength(sourceTs, "utf8");
@@ -51,7 +53,10 @@ export async function compileCustomViewTs(sourceTs: string): Promise<string> {
 
   try {
     const result = await transform(sourceTs, {
-      loader: "ts",
+      loader: "tsx",
+      jsx: "transform",
+      jsxFactory: "sm.ui.h",
+      jsxFragment: "sm.ui.Fragment",
       target: "es2020",
       format: "iife",
       sourcemap: false,

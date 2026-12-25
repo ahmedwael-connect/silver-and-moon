@@ -4,6 +4,7 @@ import type {
   SmappActivityType,
   SmappAutomation,
   SmappCustomView,
+  SmappCustomViewInput,
   SmappDashboard,
   SmappDocConversion,
   SmappEmailTemplate,
@@ -138,8 +139,19 @@ export function savedView(spec: SmappSavedView): SmappSavedView {
   return { ...spec };
 }
 
-export function customView(spec: SmappCustomView): SmappCustomView {
-  return { ...spec };
+export function customView(spec: SmappCustomViewInput): SmappCustomView {
+  return {
+    ...spec,
+    sourceHtml: spec.sourceHtml ?? "",
+    sourceCss: spec.sourceCss ?? "",
+    sourceTs: spec.sourceTs ?? "",
+    allowedRoles: spec.allowedRoles ?? [],
+    fullScreen: spec.fullScreen ?? false,
+    mountMode: spec.mountMode ?? "page",
+    targetModelApiName: spec.targetModelApiName ?? null,
+    targetViewType: spec.targetViewType ?? null,
+    enabled: spec.enabled ?? true,
+  };
 }
 
 export function activityType(spec: SmappActivityType): SmappActivityType {

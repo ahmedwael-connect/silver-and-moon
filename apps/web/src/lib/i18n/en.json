@@ -2039,12 +2039,26 @@
         "icon": "Icon",
         "fullScreen": "Full-screen kiosk layout",
         "enabled": "Enabled",
-        "allowedRoles": "Allowed Roles (comma-separated)"
+        "allowedRoles": "Allowed Roles (comma-separated)",
+        "mountMode": "Mount Mode",
+        "targetModelApiName": "Target Model API Name",
+        "targetViewType": "Target View Type"
+      },
+      "mountModes": {
+        "page": "Standalone Page",
+        "model_view": "Model View Tab",
+        "form_widget": "Form Widget",
+        "view_override": "View Override"
+      },
+      "overrideTargets": {
+        "list": "List View",
+        "form": "Form View"
       },
       "errors": {
         "labelRequired": "Label is required.",
         "apiNameRequired": "API name is required.",
-        "apiNameInvalid": "API name must use lowercase letters, numbers, and underscores."
+        "apiNameInvalid": "API name must use lowercase letters, numbers, and underscores.",
+        "targetModelRequired": "Target model API name is required for this mount mode."
       },
       "createdToast": "Custom view created.",
       "updatedToast": "Custom view saved and compiled.",
@@ -4116,10 +4130,15 @@
     "noResults": "No apps match your search."
   },
   "customViews": {
+    "loading": "Loading custom view...",
     "loadError": "Unable to load this custom view. Please try again.",
     "runtimeError": "Custom view error: {{message}}",
     "dismissError": "Dismiss error",
     "exitFullScreen": "Exit Full Screen",
+    "mount": {
+      "standardViewFallback": "Standard View",
+      "formWidgetsHeading": "Custom Widgets"
+    },
     "studio": {
       "backToApp": "Back to App",
       "saveAndCompile": "Save & Compile",

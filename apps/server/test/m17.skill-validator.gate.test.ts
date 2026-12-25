@@ -44,14 +44,14 @@ async function runValidatorCli(args: string[]): Promise<CliResult> {
 }
 
 describe("M17 Silver & Moon AI Skill & .smapp Validator Gate", () => {
-  it("T80: validate-smapp.mjs CLI succeeds (exit 0) on all 4 bundled starter-apps/*.smapp packages", async () => {
+  it("T80: validate-smapp.mjs CLI succeeds (exit 0) on all 5 bundled starter-apps/*.smapp packages", async () => {
     const starterFiles = fs
       .readdirSync(STARTER_APPS_DIR)
       .filter((f) => f.endsWith(".smapp"))
       .sort()
       .map((f) => path.join(STARTER_APPS_DIR, f));
 
-    expect(starterFiles).toHaveLength(4);
+    expect(starterFiles).toHaveLength(5);
 
     const res = await runValidatorCli(starterFiles);
     expect(res.exitCode).toBe(0);
@@ -59,6 +59,7 @@ describe("M17 Silver & Moon AI Skill & .smapp Validator Gate", () => {
     expect(res.stdout).toContain(`sales@${PLATFORM_VERSION}`);
     expect(res.stdout).toContain(`inventory@${PLATFORM_VERSION}`);
     expect(res.stdout).toContain(`accounting@${PLATFORM_VERSION}`);
+    expect(res.stdout).toContain(`pos@${PLATFORM_VERSION}`);
     expect(res.stdout).toContain("Topological install order:");
   });
 

@@ -2,6 +2,7 @@ import {
   type ArchivedFilter,
   ARCHIVED_FILTER_VALUES,
   type BulkOperation,
+  type CatalogCustomView,
   type CatalogField,
   type CatalogModel,
   type CreateSavedViewInput,
@@ -14,6 +15,7 @@ import {
 } from "@erp/shared";
 import {
   Calendar,
+  Code2,
   Download,
   Grid3X3,
   Info,
@@ -50,6 +52,7 @@ import { ActionBar } from "@/features/actions/ActionBar";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
+import { EmbeddedCustomView } from "@/features/custom-views/EmbeddedCustomView";
 import { BulkActionBar, type BulkErrorState } from "@/features/records/BulkActionBar";
 import { BulkEditDialog } from "@/features/records/BulkEditDialog";
 import {
@@ -168,6 +171,7 @@ export function RecordListPage(): ReactElement {
       appApiName={appApiName}
       appLabel={foundApp?.label ?? appApiName}
       model={foundModel}
+      appCustomViews={foundApp?.customViews ?? []}
       catalogApps={catalogQuery.data?.apps ?? []}
       searchParams={searchParams}
       setSearchParams={setSearchParams}
@@ -189,6 +193,7 @@ interface RecordListViewProps {
   appApiName: string;
   appLabel: string;
   model: CatalogModel;
+  appCustomViews: readonly CatalogCustomView[];
   catalogApps: ReadonlyArray<{ apiName: string; models: CatalogModel[] }>;
   searchParams: URLSearchParams;
   setSearchParams: ReturnType<typeof useSearchParams>[1];
@@ -203,6 +208,7 @@ function RecordListView({
   appApiName,
   appLabel,
   model,
+  appCustomViews,
   catalogApps,
   searchParams,
   setSearchParams,
@@ -211,6 +217,28 @@ function RecordListView({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const modelViewTabs = useMemo(
+    () =>
+      appCustomViews.filter(
+        (v) => v.mountMode === "model_view" && v.targetModelApiName === model.apiName,
+      ),
+    [appCustomViews, model.apiName],
+  );
+  const listOverrideView = useMemo(
+    () =>
+      appCustomViews.find(
+        (v) =>
+          v.mountMode === "view_override" &&
+          v.targetModelApiName === model.apiName &&
+          v.targetViewType === "list",
+      ) ?? null,
+    [appCustomViews, model.apiName],
+  );
+  const [activeCustomViewName, setActiveCustomViewName] = useState<string | null>(null);
+  const [forceStandardView, setForceStandardView] = useState(
+    () => searchParams.get("standard") === "1",
+  );
 
   const [visibleColumnIds, setVisibleColumnIds] = useState<string[]>(() => {
     return loadVisibleColumnIds(userId, appApiName, model.apiName, model, isNarrowViewport())
@@ -1085,6 +1113,36 @@ function RecordListView({
     },
   });
 
+  const activeStandardBypass = forceStandardView || searchParams.get("standard") === "1";
+
+  if (listOverrideView && !activeStandardBypass) {
+    return (
+      <div className="flex flex-col gap-3" data-testid="list-view-override">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold tracking-tight">{model.label}</h1>
+          {isAdmin && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="standard-view-fallback-btn"
+              onClick={() => setForceStandardView(true)}
+            >
+              <Table2 className="me-1.5 h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("customViews.mount.standardViewFallback")}</span>
+            </Button>
+          )}
+        </div>
+        <EmbeddedCustomView
+          appApiName={appApiName}
+          viewName={listOverrideView.apiName}
+          companyCode={companyCode}
+          companyId={companyId}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1129,11 +1187,16 @@ function RecordListView({
           >
             <Button
               type="button"
-              variant={activeView === "table" ? "secondary" : "ghost"}
+              variant={
+                activeCustomViewName === null && activeView === "table" ? "secondary" : "ghost"
+              }
               size="sm"
               data-testid="view-tab-table"
-              aria-pressed={activeView === "table"}
-              onClick={() => handleViewChange("table")}
+              aria-pressed={activeCustomViewName === null && activeView === "table"}
+              onClick={() => {
+                setActiveCustomViewName(null);
+                handleViewChange("table");
+              }}
               className="h-7 gap-1.5 px-2.5 text-xs"
             >
               <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1142,11 +1205,16 @@ function RecordListView({
             {kanbanFields.length > 0 && (
               <Button
                 type="button"
-                variant={activeView === "kanban" ? "secondary" : "ghost"}
+                variant={
+                  activeCustomViewName === null && activeView === "kanban" ? "secondary" : "ghost"
+                }
                 size="sm"
                 data-testid="view-tab-kanban"
-                aria-pressed={activeView === "kanban"}
-                onClick={() => handleViewChange("kanban")}
+                aria-pressed={activeCustomViewName === null && activeView === "kanban"}
+                onClick={() => {
+                  setActiveCustomViewName(null);
+                  handleViewChange("kanban");
+                }}
                 className="h-7 gap-1.5 px-2.5 text-xs"
               >
                 <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1156,11 +1224,16 @@ function RecordListView({
             {calendarFields.length > 0 && (
               <Button
                 type="button"
-                variant={activeView === "calendar" ? "secondary" : "ghost"}
+                variant={
+                  activeCustomViewName === null && activeView === "calendar" ? "secondary" : "ghost"
+                }
                 size="sm"
                 data-testid="view-tab-calendar"
-                aria-pressed={activeView === "calendar"}
-                onClick={() => handleViewChange("calendar")}
+                aria-pressed={activeCustomViewName === null && activeView === "calendar"}
+                onClick={() => {
+                  setActiveCustomViewName(null);
+                  handleViewChange("calendar");
+                }}
                 className="h-7 gap-1.5 px-2.5 text-xs"
               >
                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1169,16 +1242,39 @@ function RecordListView({
             )}
             <Button
               type="button"
-              variant={activeView === "pivot" ? "secondary" : "ghost"}
+              variant={
+                activeCustomViewName === null && activeView === "pivot" ? "secondary" : "ghost"
+              }
               size="sm"
               data-testid="view-tab-pivot"
-              aria-pressed={activeView === "pivot"}
-              onClick={() => handleViewChange("pivot")}
+              aria-pressed={activeCustomViewName === null && activeView === "pivot"}
+              onClick={() => {
+                setActiveCustomViewName(null);
+                handleViewChange("pivot");
+              }}
               className="h-7 gap-1.5 px-2.5 text-xs"
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t("views.pivot")}</span>
             </Button>
+            {modelViewTabs.map((cv) => {
+              const selected = activeCustomViewName === cv.apiName;
+              return (
+                <Button
+                  key={cv.apiName}
+                  type="button"
+                  variant={selected ? "secondary" : "ghost"}
+                  size="sm"
+                  data-testid={`view-tab-custom-${cv.apiName}`}
+                  aria-pressed={selected}
+                  onClick={() => setActiveCustomViewName(cv.apiName)}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{cv.label}</span>
+                </Button>
+              );
+            })}
           </div>
           {activeView === "table" && model.permissions.update && groupByFields.length === 0 && (
             <Button
@@ -1474,7 +1570,16 @@ function RecordListView({
         isPrinting={bulkPrintMutation.isPending}
       />
 
-      {listQuery.pageError ? (
+      {activeCustomViewName ? (
+        <div data-testid={`custom-model-view-${activeCustomViewName}`}>
+          <EmbeddedCustomView
+            appApiName={appApiName}
+            viewName={activeCustomViewName}
+            companyCode={companyCode}
+            companyId={companyId}
+          />
+        </div>
+      ) : listQuery.pageError ? (
         <ErrorState error={listQuery.pageError} onRetry={listQuery.refetch} />
       ) : activeView === "pivot" ? (
         <PivotMatrixView

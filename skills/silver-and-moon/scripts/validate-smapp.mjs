@@ -194,6 +194,8 @@ function loadExplodedAppFolder(folderPath) {
     settingDefinitions: Array.isArray(obj.settingDefinitions) ? obj.settingDefinitions : [],
     activityTypes: Array.isArray(obj.activityTypes) ? obj.activityTypes : [],
     ...(Array.isArray(obj.savedViews) ? { savedViews: obj.savedViews } : {}),
+    ...(Array.isArray(obj.customViews) ? { customViews: obj.customViews } : {}),
+    ...(Array.isArray(obj.modelExtensions) ? { modelExtensions: obj.modelExtensions } : {}),
   };
 }
 
@@ -419,14 +421,53 @@ export async function validateSmappFiles(filePaths) {
       }
     }
 
-    // Validate customViews (v2.4.0)
+    // Validate customViews (v2.4.0 / M67 v2 mount modes)
     if (Array.isArray(pkg.customViews)) {
       const seenCustomViews = new Set();
+      const seenOverrides = new Set();
       for (const cv of pkg.customViews) {
         if (seenCustomViews.has(cv.apiName)) {
           entryResult.errors.push(`Duplicate customView apiName "${cv.apiName}"`);
         }
         seenCustomViews.add(cv.apiName);
+
+        const mountMode = cv.mountMode ?? "page";
+        if (mountMode !== "page" && !cv.targetModelApiName) {
+          entryResult.errors.push(
+            `customView "${cv.apiName}" with mountMode "${mountMode}" requires targetModelApiName`,
+          );
+        }
+        if (mountMode === "view_override" && !cv.targetViewType) {
+          entryResult.errors.push(
+            `customView "${cv.apiName}" with mountMode "view_override" requires targetViewType`,
+          );
+        }
+        if (
+          cv.enabled !== false &&
+          mountMode === "view_override" &&
+          cv.targetModelApiName &&
+          cv.targetViewType
+        ) {
+          const overrideKey = `${cv.targetModelApiName}::${cv.targetViewType}`;
+          if (seenOverrides.has(overrideKey)) {
+            entryResult.errors.push(
+              `Conflicting enabled view_override customView "${cv.apiName}" for "${cv.targetModelApiName}" (${cv.targetViewType})`,
+            );
+          }
+          seenOverrides.add(overrideKey);
+        }
+      }
+    }
+
+    // Validate modelExtensions (M66 cross-app extensions)
+    if (Array.isArray(pkg.modelExtensions)) {
+      const seenExtensions = new Set();
+      for (const ext of pkg.modelExtensions) {
+        const extKey = `${ext.targetAppApiName}.${ext.targetModelApiName}`;
+        if (seenExtensions.has(extKey)) {
+          entryResult.errors.push(`Duplicate modelExtension target "${extKey}"`);
+        }
+        seenExtensions.add(extKey);
       }
     }
 

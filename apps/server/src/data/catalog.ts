@@ -631,6 +631,9 @@ export class CatalogService {
           "description",
           "icon",
           "full_screen",
+          "mount_mode",
+          "target_model_api_name",
+          "target_view_type",
           "allowed_roles",
         ])
         .where("enabled", "=", true)
@@ -655,6 +658,9 @@ export class CatalogService {
         description: cv.description,
         icon: cv.icon,
         fullScreen: cv.full_screen,
+        mountMode: cv.mount_mode,
+        targetModelApiName: cv.target_model_api_name,
+        targetViewType: cv.target_view_type,
       });
       customViewsByApp.set(cv.app_id, list);
     }

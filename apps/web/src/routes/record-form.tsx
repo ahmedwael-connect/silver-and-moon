@@ -1,4 +1,5 @@
 import {
+  type CatalogCustomView,
   type CatalogField,
   type CatalogModel,
   type DataRecord,
@@ -55,6 +56,8 @@ import { useCatalog } from "@/features/catalog/useCatalog";
 import { ActionBar } from "@/features/actions/ActionBar";
 import { RecordActionsMenu } from "@/features/actions/RecordActionsMenu";
 import { useDeveloperMode } from "@/features/auth/DeveloperModeContext";
+import { useOptionalAuth } from "@/features/auth/AuthContext";
+import { EmbeddedCustomView } from "@/features/custom-views/EmbeddedCustomView";
 import { executeUiEffects } from "@/features/actions/effect-runner";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { mergeFieldChangeValues, shouldTriggerFieldChange } from "@/features/records/field-change";
@@ -150,6 +153,7 @@ export function RecordFormPage(): ReactElement {
       appApiName={appApiName}
       appLabel={foundApp?.label ?? appApiName}
       model={foundModel}
+      appCustomViews={foundApp?.customViews ?? []}
       catalogApps={catalogQuery.data?.apps ?? []}
       recordId={recordId ?? null}
       refetchCatalog={async () => {
@@ -166,6 +170,7 @@ interface RecordFormLoaderProps {
   appApiName: string;
   appLabel: string;
   model: CatalogModel;
+  appCustomViews: readonly CatalogCustomView[];
   catalogApps: ReadonlyArray<{ apiName: string; models: CatalogModel[] }>;
   recordId: string | null;
   refetchCatalog: () => Promise<void>;
@@ -177,6 +182,7 @@ function RecordFormLoader({
   appApiName,
   appLabel,
   model,
+  appCustomViews,
   catalogApps,
   recordId,
   refetchCatalog,
@@ -244,6 +250,7 @@ function RecordFormLoader({
       appApiName={appApiName}
       appLabel={appLabel}
       model={model}
+      appCustomViews={appCustomViews}
       catalogApps={catalogApps}
       initialRecord={recordQuery.data?.data ?? null}
       latestFetchedRecord={recordQuery.data?.data ?? null}
@@ -262,6 +269,7 @@ interface RecordFormEditorProps {
   appApiName: string;
   appLabel: string;
   model: CatalogModel;
+  appCustomViews: readonly CatalogCustomView[];
   catalogApps: ReadonlyArray<{ apiName: string; models: CatalogModel[] }>;
   initialRecord: DataRecord | null;
   latestFetchedRecord: DataRecord | null;
@@ -275,6 +283,7 @@ function RecordFormEditor({
   appApiName,
   appLabel,
   model,
+  appCustomViews,
   catalogApps,
   initialRecord,
   latestFetchedRecord,
@@ -282,11 +291,34 @@ function RecordFormEditor({
   refetchCatalog,
 }: RecordFormEditorProps): ReactElement {
   const { t } = useTranslation();
+  const auth = useOptionalAuth();
+  const isAdmin = auth?.user?.roles?.includes("admin") ?? false;
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
   const { setFormDirty, isGuardBypassed } = useUnsavedChanges();
   const { devMode } = useDeveloperMode();
+
+  const formWidgetViews = useMemo(
+    () =>
+      appCustomViews.filter(
+        (v) => v.mountMode === "form_widget" && v.targetModelApiName === model.apiName,
+      ),
+    [appCustomViews, model.apiName],
+  );
+  const formOverrideView = useMemo(
+    () =>
+      appCustomViews.find(
+        (v) =>
+          v.mountMode === "view_override" &&
+          v.targetModelApiName === model.apiName &&
+          v.targetViewType === "form",
+      ) ?? null,
+    [appCustomViews, model.apiName],
+  );
+  const [forceStandardForm, setForceStandardForm] = useState(
+    () => new URLSearchParams(location.search).get("standard") === "1",
+  );
 
   const isCreateMode = initialRecord === null;
   const saveAndNewRef = useRef(false);
@@ -1219,6 +1251,37 @@ function RecordFormEditor({
   const saveDisabled = isReadOnly || isSaving || (!isCreateMode && !isDirty);
 
   const pageTitle = recordDisplayName;
+  const activeStandardBypass =
+    forceStandardForm || new URLSearchParams(location.search).get("standard") === "1";
+
+  if (formOverrideView && !activeStandardBypass) {
+    return (
+      <div className="mx-auto max-w-[1440px] space-y-3" data-testid="form-view-override">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold text-foreground">{pageTitle}</h1>
+          {isAdmin && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="standard-view-fallback-btn"
+              onClick={() => setForceStandardForm(true)}
+            >
+              <span>{t("customViews.mount.standardViewFallback")}</span>
+            </Button>
+          )}
+        </div>
+        <EmbeddedCustomView
+          appApiName={appApiName}
+          viewName={formOverrideView.apiName}
+          companyCode={companyCode}
+          companyId={companyId}
+          recordId={loadedRecord?.id ?? null}
+          record={loadedRecord ? (loadedRecord as Record<string, unknown>) : null}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-4">
@@ -2052,6 +2115,32 @@ function RecordFormEditor({
               );
             })()}
           </form>
+          {formWidgetViews.length > 0 && (
+            <section
+              data-testid="form-custom-widgets-section"
+              className="space-y-4"
+              aria-label={t("customViews.mount.formWidgetsHeading")}
+            >
+              {formWidgetViews.map((widget) => (
+                <div
+                  key={widget.apiName}
+                  data-testid={`form-widget-${widget.apiName}`}
+                  className="space-y-2 rounded-lg border border-border bg-card p-4"
+                >
+                  <h2 className="text-sm font-semibold text-foreground">{widget.label}</h2>
+                  <EmbeddedCustomView
+                    appApiName={appApiName}
+                    viewName={widget.apiName}
+                    companyCode={companyCode}
+                    companyId={companyId}
+                    recordId={loadedRecord?.id ?? null}
+                    record={loadedRecord ? (loadedRecord as Record<string, unknown>) : null}
+                    className="flex min-h-[280px] w-full flex-col gap-2"
+                  />
+                </div>
+              ))}
+            </section>
+          )}
           {!isCreateMode && loadedRecord && devMode && (
             <SystemInfoPanel record={loadedRecord} scope={model.scope} companyCode={companyCode} />
           )}

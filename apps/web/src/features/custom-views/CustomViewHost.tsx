@@ -1,4 +1,5 @@
 import {
+  type AggregateQueryInput,
   CustomViewRpcRequestSchema,
   CustomViewRuntimeErrorMessageSchema,
   type FilterNode,
@@ -10,8 +11,11 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useOptionalAuth } from "@/features/auth/AuthContext";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { executeModelAction, executeRecordAction } from "@/lib/api/actions";
+import { runAggregate } from "@/lib/api/analytics";
+import { fetchAppSettings } from "@/lib/api/app-settings";
 import {
   createRecord,
   deleteRecord,
@@ -19,6 +23,8 @@ import {
   fetchRecordList,
   updateRecord,
 } from "@/lib/api/data";
+import { fetchRecordPrintHtml } from "@/lib/api/print-templates";
+import { executeWorkflowTransition } from "@/lib/api/workflows";
 import { buildCustomViewSrcDoc, type CustomViewContext } from "./sandbox-doc";
 
 export function isSafeRelativeAppPath(raw: string): boolean {
@@ -37,6 +43,25 @@ export function isSafeRelativeAppPath(raw: string): boolean {
   const beforeQuery = trimmed.split(/[?#]/, 1)[0] ?? trimmed;
   if (beforeQuery.includes(":")) return false;
   return true;
+}
+
+const SAFE_API_NAME_PATTERN = /^[a-z][a-z0-9_]*$/i;
+
+export function resolveAppModel(
+  rawModel: string,
+  defaultApp: string,
+): { app: string; model: string } {
+  const parts = rawModel.split(".");
+  if (
+    parts.length === 2 &&
+    parts[0] &&
+    parts[1] &&
+    SAFE_API_NAME_PATTERN.test(parts[0]) &&
+    SAFE_API_NAME_PATTERN.test(parts[1])
+  ) {
+    return { app: parts[0], model: parts[1] };
+  }
+  return { app: defaultApp, model: rawModel };
 }
 
 function createChannelId(): string {
@@ -71,7 +96,16 @@ export interface CustomViewRpcLogEntry {
   summary: string;
 }
 
-const MUTATING_RPC_METHODS = new Set(["data.create", "data.update", "data.delete", "actions.run"]);
+const MUTATING_RPC_METHODS = new Set([
+  "data.create",
+  "data.update",
+  "data.delete",
+  "actions.run",
+  "workflow.transition",
+]);
+
+const SECRET_SETTING_KEY_PATTERN =
+  /(secret|token|password|passwd|apikey|api_key|private_?key|hash)/i;
 
 function summarizeRpcParams(method: string, params: Record<string, unknown>): string {
   const model = typeof params.model === "string" ? params.model : "";
@@ -79,6 +113,31 @@ function summarizeRpcParams(method: string, params: Record<string, unknown>): st
   const actionName = typeof params.actionName === "string" ? params.actionName : "";
   if (method === "actions.run") {
     return `${model}.${actionName}${id ? ` (${id})` : ""}`;
+  }
+  if (method === "workflow.transition") {
+    const transition =
+      typeof params.transition === "string"
+        ? params.transition
+        : typeof params.transitionName === "string"
+          ? params.transitionName
+          : "";
+    return `${model}/${id} -> ${transition}`;
+  }
+  if (method === "print.render") {
+    const template =
+      typeof params.template === "string"
+        ? params.template
+        : typeof params.templateName === "string"
+          ? params.templateName
+          : "";
+    const recId = typeof params.recordId === "string" ? params.recordId : id;
+    return `${template}${recId ? ` (${recId})` : ""}`;
+  }
+  if (method === "aggregate.query") {
+    return model ? `${model} aggregate` : method;
+  }
+  if (method === "settings.get") {
+    return typeof params.key === "string" ? params.key : "all";
   }
   if (method === "ui.toast") {
     return typeof params.message === "string" ? params.message : "";
@@ -95,6 +154,8 @@ export interface CustomViewHostProps {
   view: RuntimeCustomViewDto;
   className?: string;
   readOnlyPreview?: boolean;
+  recordId?: string | null;
+  record?: Record<string, unknown> | null;
   onRpcEvent?: (entry: CustomViewRpcLogEntry) => void;
 }
 
@@ -102,9 +163,12 @@ export function CustomViewHost({
   view,
   className,
   readOnlyPreview = false,
+  recordId = null,
+  record = null,
   onRpcEvent,
 }: CustomViewHostProps): ReactElement {
   const { t, i18n } = useTranslation();
+  const auth = useOptionalAuth();
   const { company } = useCompany();
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -141,8 +205,10 @@ export function CustomViewHost({
       locale,
       dir,
       theme,
+      ...(recordId !== null ? { recordId } : {}),
+      ...(record !== null ? { record } : {}),
     }),
-    [company.code, company.id, view.appApiName, view.apiName, locale, dir, theme],
+    [company.code, company.id, view.appApiName, view.apiName, locale, dir, theme, recordId, record],
   );
 
   const srcDoc = useMemo(
@@ -229,8 +295,9 @@ export function CustomViewHost({
       const dispatch = async (): Promise<unknown> => {
         switch (req.method) {
           case "data.list": {
-            const model = typeof params.model === "string" ? params.model : "";
-            if (!model) throw new Error("Missing model name");
+            const rawModel = typeof params.model === "string" ? params.model : "";
+            if (!rawModel) throw new Error("Missing model name");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
             const limit =
               typeof params.limit === "number" && Number.isFinite(params.limit) ? params.limit : 50;
             const offset =
@@ -248,7 +315,7 @@ export function CustomViewHost({
               : undefined;
             return fetchRecordList({
               companyId: company.id,
-              app: view.appApiName,
+              app,
               model,
               limit,
               offset,
@@ -259,42 +326,45 @@ export function CustomViewHost({
             });
           }
           case "data.get": {
-            const model = typeof params.model === "string" ? params.model : "";
+            const rawModel = typeof params.model === "string" ? params.model : "";
             const id = typeof params.id === "string" ? params.id : "";
-            if (!model || !id) throw new Error("Missing model or record id");
+            if (!rawModel || !id) throw new Error("Missing model or record id");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
             return fetchRecord({
               companyId: company.id,
-              app: view.appApiName,
+              app,
               model,
               id,
             });
           }
           case "data.create": {
-            const model = typeof params.model === "string" ? params.model : "";
+            const rawModel = typeof params.model === "string" ? params.model : "";
             const payload =
               params.payload && typeof params.payload === "object"
                 ? (params.payload as Record<string, unknown>)
                 : {};
-            if (!model) throw new Error("Missing model name");
+            if (!rawModel) throw new Error("Missing model name");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
             return createRecord({
               companyId: company.id,
-              app: view.appApiName,
+              app,
               model,
               payload,
             });
           }
           case "data.update": {
-            const model = typeof params.model === "string" ? params.model : "";
+            const rawModel = typeof params.model === "string" ? params.model : "";
             const id = typeof params.id === "string" ? params.id : "";
             const payload =
               params.payload && typeof params.payload === "object"
                 ? (params.payload as Record<string, unknown>)
                 : {};
-            if (!model || !id) throw new Error("Missing model or record id");
+            if (!rawModel || !id) throw new Error("Missing model or record id");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
             const ifMatch = typeof params.ifMatch === "string" ? params.ifMatch : undefined;
             return updateRecord({
               companyId: company.id,
-              app: view.appApiName,
+              app,
               model,
               id,
               payload,
@@ -302,21 +372,23 @@ export function CustomViewHost({
             });
           }
           case "data.delete": {
-            const model = typeof params.model === "string" ? params.model : "";
+            const rawModel = typeof params.model === "string" ? params.model : "";
             const id = typeof params.id === "string" ? params.id : "";
-            if (!model || !id) throw new Error("Missing model or record id");
+            if (!rawModel || !id) throw new Error("Missing model or record id");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
             await deleteRecord({
               companyId: company.id,
-              app: view.appApiName,
+              app,
               model,
               id,
             });
             return { deleted: true };
           }
           case "actions.run": {
-            const model = typeof params.model === "string" ? params.model : "";
+            const rawModel = typeof params.model === "string" ? params.model : "";
             const actionName = typeof params.actionName === "string" ? params.actionName : "";
-            if (!model || !actionName) throw new Error("Missing model or actionName");
+            if (!rawModel || !actionName) throw new Error("Missing model or actionName");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
             const id = typeof params.id === "string" ? params.id : undefined;
             const input =
               params.input && typeof params.input === "object"
@@ -325,7 +397,7 @@ export function CustomViewHost({
             if (id) {
               return executeRecordAction({
                 companyId: company.id,
-                app: view.appApiName,
+                app,
                 model,
                 id,
                 actionName,
@@ -334,11 +406,135 @@ export function CustomViewHost({
             }
             return executeModelAction({
               companyId: company.id,
-              app: view.appApiName,
+              app,
               model,
               actionName,
               ...(input !== undefined ? { input: { payload: input } } : {}),
             });
+          }
+          case "workflow.transition": {
+            const rawModel = typeof params.model === "string" ? params.model : "";
+            const id = typeof params.id === "string" ? params.id : "";
+            const transitionName =
+              typeof params.transition === "string"
+                ? params.transition
+                : typeof params.transitionName === "string"
+                  ? params.transitionName
+                  : "";
+            if (!rawModel || !id || !transitionName) {
+              throw new Error("Missing model, record id, or transition name");
+            }
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
+            const workflowId =
+              typeof params.workflowId === "string" ? params.workflowId : undefined;
+            const fieldApiName =
+              typeof params.fieldApiName === "string" ? params.fieldApiName : undefined;
+            const confirmed = typeof params.confirmed === "boolean" ? params.confirmed : undefined;
+            const ifMatch = typeof params.ifMatch === "string" ? params.ifMatch : undefined;
+            return executeWorkflowTransition({
+              companyId: company.id,
+              app,
+              model,
+              id,
+              transitionName,
+              ...(workflowId !== undefined ? { workflowId } : {}),
+              ...(fieldApiName !== undefined ? { fieldApiName } : {}),
+              ...(confirmed !== undefined ? { confirmed } : {}),
+              ...(ifMatch !== undefined ? { ifMatch } : {}),
+            });
+          }
+          case "print.render": {
+            const templateName =
+              typeof params.template === "string"
+                ? params.template
+                : typeof params.templateName === "string"
+                  ? params.templateName
+                  : typeof params.templateId === "string"
+                    ? params.templateId
+                    : "";
+            const targetRecordId =
+              typeof params.recordId === "string"
+                ? params.recordId
+                : typeof params.id === "string"
+                  ? params.id
+                  : (recordId ?? "");
+            const rawModel =
+              typeof params.model === "string" && params.model.length > 0
+                ? params.model
+                : (view.targetModelApiName ?? "");
+            if (!templateName || !targetRecordId || !rawModel) {
+              throw new Error("Missing model, recordId, or template name");
+            }
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
+            const lang: "en" | "ar" =
+              params.lang === "ar"
+                ? "ar"
+                : params.lang === "en"
+                  ? "en"
+                  : locale.toLowerCase().startsWith("ar")
+                    ? "ar"
+                    : "en";
+            const html = await fetchRecordPrintHtml({
+              companyId: company.id,
+              app,
+              model,
+              recordId: targetRecordId,
+              templateName,
+              lang,
+            });
+            return { html };
+          }
+          case "aggregate.query": {
+            const rawModel = typeof params.model === "string" ? params.model : "";
+            if (!rawModel) throw new Error("Missing model name");
+            const { app, model } = resolveAppModel(rawModel, view.appApiName);
+            const rawSpec =
+              params.spec && typeof params.spec === "object"
+                ? (params.spec as AggregateQueryInput)
+                : ({} as AggregateQueryInput);
+            return runAggregate(app, model, rawSpec, company.id);
+          }
+          case "settings.get": {
+            const requestedKey = typeof params.key === "string" ? params.key : undefined;
+            const res = await fetchAppSettings(view.appApiName, company.id);
+            const allSafe: Record<string, unknown> = {};
+            for (const s of res.appSettings) {
+              if (!SECRET_SETTING_KEY_PATTERN.test(s.key)) {
+                allSafe[s.key] = s.value;
+              }
+            }
+            for (const grp of res.modelSettings) {
+              for (const s of grp.settings) {
+                const fullKey = `${grp.modelApiName}.${s.key}`;
+                if (
+                  !SECRET_SETTING_KEY_PATTERN.test(s.key) &&
+                  !SECRET_SETTING_KEY_PATTERN.test(fullKey)
+                ) {
+                  allSafe[fullKey] = s.value;
+                }
+              }
+            }
+            if (requestedKey !== undefined) {
+              if (SECRET_SETTING_KEY_PATTERN.test(requestedKey)) {
+                throw new Error("Access to secret settings is blocked");
+              }
+              return { key: requestedKey, value: allSafe[requestedKey] ?? null };
+            }
+            return { settings: allSafe };
+          }
+          case "auth.me": {
+            const currentUser = auth?.user ?? null;
+            return {
+              id: currentUser?.id ?? null,
+              email: currentUser?.email ?? null,
+              name: currentUser?.displayName ?? currentUser?.email ?? null,
+              roles: currentUser?.roles ?? [],
+              company: {
+                id: company.id,
+                code: company.code,
+                name: company.name,
+              },
+            };
           }
           case "ui.toast": {
             const message = typeof params.message === "string" ? params.message : "";
@@ -376,7 +572,18 @@ export function CustomViewHost({
     return () => {
       window.removeEventListener("message", handleMessage);
     };
-  }, [channelId, company.id, navigate, view.appApiName]);
+  }, [
+    auth?.user,
+    channelId,
+    company.code,
+    company.id,
+    company.name,
+    locale,
+    navigate,
+    recordId,
+    view.appApiName,
+    view.targetModelApiName,
+  ]);
 
   return (
     <div className={className ?? "flex h-full min-h-[480px] w-full flex-col gap-2"}>

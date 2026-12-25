@@ -33,6 +33,7 @@ export {
   schedule,
   script,
   sequence,
+  setting,
   wizard,
   workflow,
   type ActionDefinition,

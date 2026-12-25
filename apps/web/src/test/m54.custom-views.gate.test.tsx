@@ -26,6 +26,9 @@ const SAMPLE_VIEW: RuntimeCustomViewDto = {
   sourceCss: "body { color: var(--sm-fg); }",
   compiledJs: "console.log('boot');",
   fullScreen: false,
+  mountMode: "page",
+  targetModelApiName: null,
+  targetViewType: null,
   revision: 1,
 };
 
