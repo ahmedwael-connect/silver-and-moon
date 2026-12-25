@@ -37,3 +37,15 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local-only internal development docs
+docs/briefs/
+docs/reviews/
+docs/handover/
+docs/HANDOVER.md
+docs/PROJECT_MEMORY.md
+docs/PROJECT_STATE.md
+docs/deferred.md
+docs/progress.md
+docs/m2-scenario-matrix.md
+docs/m3.6-test-edit-audit.md
