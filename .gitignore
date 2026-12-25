@@ -40,6 +40,7 @@ Thumbs.db
 
 # Local-only internal development docs
 docs/briefs/
+docs/plans/
 docs/reviews/
 docs/handover/
 docs/HANDOVER.md
