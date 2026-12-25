@@ -173,7 +173,33 @@ export class WorkflowExecutor {
       );
     }
 
-    const workflow = runtime.workflow;
+    if (runtime.workflows.length === 0) {
+      throw new WorkflowError(
+        "WORKFLOW_NOT_FOUND",
+        `No active workflow configured for model "${appApiName}.${modelApiName}"`,
+        404,
+      );
+    }
+
+    let workflow = input.workflowId
+      ? runtime.workflows.find((w) => w.id === input.workflowId)
+      : input.fieldApiName
+        ? runtime.workflows.find((w) => w.fieldApiName === input.fieldApiName)
+        : runtime.workflows.find((w) => w.transitions.some((tr) => tr.name === transitionName));
+
+    if (!workflow) {
+      if (input.workflowId || input.fieldApiName) {
+        throw new WorkflowError(
+          "WORKFLOW_NOT_FOUND",
+          input.workflowId
+            ? `Workflow "${input.workflowId}" is not active on model "${appApiName}.${modelApiName}"`
+            : `No active workflow found for field "${input.fieldApiName}" on model "${appApiName}.${modelApiName}"`,
+          404,
+        );
+      }
+      workflow = runtime.workflow ?? runtime.workflows[0];
+    }
+
     if (!workflow) {
       throw new WorkflowError(
         "WORKFLOW_NOT_FOUND",

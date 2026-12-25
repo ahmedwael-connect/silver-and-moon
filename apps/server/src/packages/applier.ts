@@ -860,8 +860,11 @@ export async function applyAppPackage(
       }
     }
 
-    // 4. Workflows
-    for (const wf of pkg.workflows) {
+    // 4. Workflows (M51: keyed by (model_id, field_id) for multi-track support)
+    const primarySeenByModel = new Set<string>();
+    for (let wfIdx = 0; wfIdx < pkg.workflows.length; wfIdx += 1) {
+      const wf = pkg.workflows[wfIdx];
+      if (!wf) continue;
       const modelId = modelApiToId.get(wf.modelApiName);
       if (!modelId) continue;
       const fieldId = fieldKeyToId.get(`${modelId}:${wf.fieldApiName}`);
@@ -880,17 +883,27 @@ export async function applyAppPackage(
         scriptId: tr.scriptName ? (scriptNameToId.get(tr.scriptName) ?? null) : null,
       }));
 
+      const isPrimary =
+        wf.isPrimary !== undefined ? Boolean(wf.isPrimary) : !primarySeenByModel.has(modelId);
+      if (isPrimary) {
+        primarySeenByModel.add(modelId);
+      }
+
       const existingWf = await trx
         .selectFrom("_sys_workflows")
         .select(["id", "revision"])
         .where("model_id", "=", modelId)
+        .where("field_id", "=", fieldId)
         .executeTakeFirst();
 
       if (existingWf) {
         await trx
           .updateTable("_sys_workflows")
           .set({
-            field_id: fieldId,
+            label: wf.label ?? null,
+            is_primary: isPrimary,
+            show_in_form: Boolean(wf.showInForm),
+            position: wf.position ?? wfIdx,
             initial_state: wf.initialState,
             locked_states: sql`${JSON.stringify(wf.lockedStates)}::jsonb`,
             transitions: sql`${JSON.stringify(transitions)}::jsonb`,
@@ -910,6 +923,10 @@ export async function applyAppPackage(
             app_id: appId,
             model_id: modelId,
             field_id: fieldId,
+            label: wf.label ?? null,
+            is_primary: isPrimary,
+            show_in_form: Boolean(wf.showInForm),
+            position: wf.position ?? wfIdx,
             initial_state: wf.initialState,
             locked_states: sql`${JSON.stringify(wf.lockedStates)}::jsonb`,
             transitions: sql`${JSON.stringify(transitions)}::jsonb`,

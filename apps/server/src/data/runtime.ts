@@ -59,6 +59,10 @@ export interface RuntimeWorkflow {
   id: string;
   fieldId: string;
   fieldApiName: string;
+  label: string | null;
+  isPrimary: boolean;
+  showInForm: boolean;
+  position: number;
   initialState: string;
   lockedStates: readonly string[];
   transitions: readonly WorkflowTransition[];
@@ -76,6 +80,7 @@ export interface ModelRuntime {
   displayTemplate: string | null;
   statButtons?: readonly StatButtonOverride[];
   workflow: RuntimeWorkflow | null;
+  workflows: readonly RuntimeWorkflow[];
   physicalSchema: string;
   physicalTable: string;
   fields: readonly RuntimeField[];
@@ -209,27 +214,47 @@ export class ModelRuntimeCache {
     const physicalSchema = assertPhysicalIdentifier(physicalSchemaName(full.appId));
     const physicalTable = assertPhysicalIdentifier(physicalTableName(full.id));
 
-    let workflow: RuntimeWorkflow | null = null;
-    const wfRow = await db
+    const wfRows = await db
       .selectFrom("_sys_workflows")
-      .select(["id", "field_id", "initial_state", "locked_states", "transitions"])
+      .select([
+        "id",
+        "field_id",
+        "label",
+        "is_primary",
+        "show_in_form",
+        "position",
+        "initial_state",
+        "locked_states",
+        "transitions",
+      ])
       .where("model_id", "=", full.id)
       .where("enabled", "=", true)
-      .executeTakeFirst();
+      .orderBy("is_primary", "desc")
+      .orderBy("position", "asc")
+      .orderBy("created_at", "asc")
+      .execute();
 
-    if (wfRow) {
+    const workflows: RuntimeWorkflow[] = [];
+    for (const wfRow of wfRows) {
       const wfField = fieldsById.get(wfRow.field_id);
       if (wfField && wfField.type === "select") {
-        workflow = {
+        workflows.push({
           id: wfRow.id,
           fieldId: wfRow.field_id,
           fieldApiName: wfField.apiName,
+          label: wfRow.label ?? null,
+          isPrimary: Boolean(wfRow.is_primary),
+          showInForm: Boolean(wfRow.show_in_form),
+          position: wfRow.position ?? 0,
           initialState: wfRow.initial_state,
           lockedStates: Array.isArray(wfRow.locked_states) ? wfRow.locked_states : [],
           transitions: Array.isArray(wfRow.transitions) ? wfRow.transitions : [],
-        };
+        });
       }
     }
+
+    const workflow: RuntimeWorkflow | null =
+      workflows.find((w) => w.isPrimary) ?? workflows[0] ?? null;
 
     const runtime: ModelRuntime = {
       modelId: full.id,
@@ -243,6 +268,7 @@ export class ModelRuntimeCache {
       displayTemplate: full.settings?.displayTemplate ?? null,
       ...(full.settings?.statButtons ? { statButtons: full.settings.statButtons } : {}),
       workflow,
+      workflows,
       physicalSchema,
       physicalTable,
       fields,

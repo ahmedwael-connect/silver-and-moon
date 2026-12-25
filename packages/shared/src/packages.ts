@@ -220,6 +220,10 @@ export type SmappWorkflowTransition = z.infer<typeof SmappWorkflowTransitionSche
 export const SmappWorkflowSchema = z.object({
   modelApiName: ApiNameSchema,
   fieldApiName: ApiNameSchema,
+  label: z.string().trim().min(1).max(120).nullable().optional(),
+  isPrimary: z.boolean().optional(),
+  showInForm: z.boolean().optional(),
+  position: z.number().int().min(0).optional(),
   initialState: z.string().min(1),
   lockedStates: z.array(z.string().min(1)).default([]),
   transitions: z.array(SmappWorkflowTransitionSchema).default([]),

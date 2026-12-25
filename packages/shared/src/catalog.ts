@@ -138,6 +138,7 @@ export const CatalogModelSchema = z.object({
   fieldChangeFields: z.array(z.string()).optional(),
   hasOnLoadScript: z.boolean().optional(),
   workflow: CatalogWorkflowSchema.nullable().optional(),
+  workflows: z.array(CatalogWorkflowSchema).optional(),
   printTemplates: z.array(CatalogPrintTemplateSchema).optional(),
 });
 export type CatalogModel = z.infer<typeof CatalogModelSchema>;

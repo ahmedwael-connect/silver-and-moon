@@ -39,7 +39,12 @@ interface RawCatalogWizard extends CatalogWizard {
 }
 
 interface RawCatalogWorkflow {
+  id?: string;
   fieldApiName: string;
+  label?: string | null;
+  isPrimary?: boolean;
+  showInForm?: boolean;
+  position?: number;
   initialState: string;
   lockedStates: string[];
   transitions: WorkflowTransition[];
@@ -176,20 +181,27 @@ export class CatalogService {
             and s.trigger = 'on_load'
             and s.enabled = true
         )`.as("has_on_load_script"),
-        sql<RawCatalogWorkflow | null>`(
-          select json_build_object(
-            'fieldApiName', f.api_name,
-            'initialState', wf.initial_state,
-            'lockedStates', wf.locked_states,
-            'transitions', wf.transitions
+        sql<RawCatalogWorkflow[]>`coalesce((
+          select json_agg(
+            json_build_object(
+              'id', wf.id,
+              'fieldApiName', f.api_name,
+              'label', wf.label,
+              'isPrimary', wf.is_primary,
+              'showInForm', wf.show_in_form,
+              'position', wf.position,
+              'initialState', wf.initial_state,
+              'lockedStates', wf.locked_states,
+              'transitions', wf.transitions
+            )
+            order by wf.is_primary desc, wf.position asc, wf.created_at asc
           )
           from _sys_workflows wf
           inner join _sys_fields f on f.id = wf.field_id
           where wf.model_id = _sys_models.id
             and wf.enabled = true
             and f.status = 'active'
-          limit 1
-        )`.as("workflow"),
+        ), '[]'::json)`.as("workflows"),
         sql<CatalogPrintTemplate[]>`coalesce((
           select json_agg(
             json_build_object(
@@ -500,9 +512,9 @@ export class CatalogService {
         }
       }
 
-      let catalogWorkflow: CatalogWorkflow | null = null;
-      if (m.workflow) {
-        const rawTransitions = Array.isArray(m.workflow.transitions) ? m.workflow.transitions : [];
+      const rawWorkflows = Array.isArray(m.workflows) ? m.workflows : [];
+      const catalogWorkflows: CatalogWorkflow[] = rawWorkflows.map((wf) => {
+        const rawTransitions = Array.isArray(wf.transitions) ? wf.transitions : [];
         const permittedTransitions: CatalogWorkflowTransition[] = perms.update
           ? rawTransitions
               .filter((tr) => {
@@ -524,13 +536,21 @@ export class CatalogService {
               }))
           : [];
 
-        catalogWorkflow = {
-          fieldApiName: m.workflow.fieldApiName,
-          initialState: m.workflow.initialState,
-          lockedStates: Array.isArray(m.workflow.lockedStates) ? m.workflow.lockedStates : [],
+        return {
+          ...(wf.id ? { id: wf.id } : {}),
+          fieldApiName: wf.fieldApiName,
+          label: wf.label ?? null,
+          isPrimary: Boolean(wf.isPrimary),
+          showInForm: Boolean(wf.showInForm),
+          position: wf.position ?? 0,
+          initialState: wf.initialState,
+          lockedStates: Array.isArray(wf.lockedStates) ? wf.lockedStates : [],
           transitions: permittedTransitions,
         };
-      }
+      });
+
+      const catalogWorkflow: CatalogWorkflow | null =
+        catalogWorkflows.find((wf) => wf.isPrimary) ?? catalogWorkflows[0] ?? null;
 
       const list = modelsByApp.get(m.app_id) ?? [];
       list.push({
@@ -552,6 +572,7 @@ export class CatalogService {
         fieldChangeFields,
         hasOnLoadScript: Boolean(m.has_on_load_script),
         workflow: catalogWorkflow,
+        workflows: catalogWorkflows,
         printTemplates: Array.isArray(m.print_templates) ? m.print_templates : [],
       });
       modelsByApp.set(m.app_id, list);

@@ -430,8 +430,22 @@ export async function exportAppPackage(
   // Workflows
   const workflowRows = await db
     .selectFrom("_sys_workflows")
-    .select(["model_id", "field_id", "initial_state", "locked_states", "transitions", "enabled"])
+    .select([
+      "model_id",
+      "field_id",
+      "label",
+      "is_primary",
+      "show_in_form",
+      "position",
+      "initial_state",
+      "locked_states",
+      "transitions",
+      "enabled",
+    ])
     .where("app_id", "=", appId)
+    .orderBy("is_primary", "desc")
+    .orderBy("position", "asc")
+    .orderBy("created_at", "asc")
     .execute();
 
   const workflows: SmappWorkflow[] = [];
@@ -442,6 +456,10 @@ export async function exportAppPackage(
     workflows.push({
       modelApiName,
       fieldApiName,
+      ...(wf.label !== null && wf.label !== undefined ? { label: wf.label } : {}),
+      isPrimary: Boolean(wf.is_primary),
+      showInForm: Boolean(wf.show_in_form),
+      position: wf.position ?? 0,
       initialState: wf.initial_state,
       lockedStates: wf.locked_states ?? [],
       transitions: (wf.transitions ?? []).map((tr) => ({

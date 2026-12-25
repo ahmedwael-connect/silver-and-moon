@@ -67,6 +67,7 @@ export const queryKeys = {
     sequencesAll: () => ["meta", "sequences"] as const,
     sequence: (sequenceId: string) => ["meta", "sequence", sequenceId] as const,
     workflow: (modelId: string) => ["meta", "workflow", modelId] as const,
+    workflows: (modelId: string) => ["meta", "workflows", modelId] as const,
     activityTypes: (modelId: string) => ["meta", "activity-types", modelId] as const,
     printTemplates: (modelId: string) => ["meta", "print-templates", modelId] as const,
     schedules: (params?: Record<string, unknown>) => ["meta", "schedules", params ?? {}] as const,

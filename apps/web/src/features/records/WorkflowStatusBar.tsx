@@ -112,6 +112,8 @@ export function WorkflowStatusBar({
         model: model.apiName,
         id: record.id,
         transitionName: transition.name,
+        ...(workflow.id ? { workflowId: workflow.id } : {}),
+        fieldApiName: workflow.fieldApiName,
         ...(confirmed !== undefined ? { confirmed } : {}),
         ifMatch: `"${record.updatedAt}"`,
       });

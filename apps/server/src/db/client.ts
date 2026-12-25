@@ -366,6 +366,10 @@ export interface SysWorkflowsTable {
   app_id: string;
   model_id: string;
   field_id: string;
+  label: string | null;
+  is_primary: Generated<boolean>;
+  show_in_form: Generated<boolean>;
+  position: Generated<number>;
   initial_state: string;
   locked_states: Generated<string[]>;
   transitions: Generated<WorkflowTransition[]>;

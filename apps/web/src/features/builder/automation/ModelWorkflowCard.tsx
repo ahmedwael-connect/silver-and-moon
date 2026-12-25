@@ -5,17 +5,23 @@ import {
   extractSelectOptions,
 } from "@erp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, GitBranch, Pencil, Plus, Save, Trash2 } from "lucide-react";
-import { type ReactElement, useEffect, useMemo, useState } from "react";
+import { ArrowRight, GitBranch, Pencil, Plus, Save, Star, Trash2 } from "lucide-react";
+import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { listScripts } from "@/lib/api/scripts";
-import { deleteModelWorkflow, getModelWorkflow, upsertModelWorkflow } from "@/lib/api/workflows";
+import {
+  createWorkflow,
+  deleteWorkflowById,
+  listWorkflows,
+  updateWorkflowById,
+} from "@/lib/api/workflows";
 import { ApiError } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { WorkflowPipelineEditor } from "./WorkflowPipelineEditor";
@@ -43,9 +49,9 @@ export function ModelWorkflowCard({
     [fields],
   );
 
-  const workflowQuery = useQuery({
-    queryKey: queryKeys.meta.workflow(modelId),
-    queryFn: ({ signal }) => getModelWorkflow(modelId, signal),
+  const workflowsQuery = useQuery({
+    queryKey: queryKeys.meta.workflows(modelId),
+    queryFn: ({ signal }) => listWorkflows(modelId, signal),
   });
 
   const scriptsQuery = useQuery({
@@ -53,8 +59,21 @@ export function ModelWorkflowCard({
     queryFn: ({ signal }) => listScripts({ appId, trigger: "action", limit: 100 }, signal),
   });
 
+  const [tracks, setTracks] = useState<WorkflowDto[]>([]);
+  // `activeTrackId` is either an existing workflow id or "new" when creating an unsaved track.
+  const [activeTrackId, setActiveTrackId] = useState<string>("new");
+  const activeTrackIdRef = useRef<string>("new");
+  activeTrackIdRef.current = activeTrackId;
+  const selectFieldsRef = useRef<ReadonlyArray<FieldDto>>(selectFields);
+  selectFieldsRef.current = selectFields;
   const [loadedWorkflow, setLoadedWorkflow] = useState<WorkflowDto | null>(null);
+  const loadedWorkflowRef = useRef<WorkflowDto | null>(null);
+  loadedWorkflowRef.current = loadedWorkflow;
+
   const [fieldId, setFieldId] = useState("");
+  const [label, setLabel] = useState("");
+  const [isPrimary, setIsPrimary] = useState(true);
+  const [showInForm, setShowInForm] = useState(false);
   const [initialState, setInitialState] = useState("");
   const [lockedStates, setLockedStates] = useState<string[]>([]);
   const [enabled, setEnabled] = useState(true);
@@ -64,26 +83,79 @@ export function ModelWorkflowCard({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (workflowQuery.data === undefined) return;
-    const wf = workflowQuery.data;
+  const applyWorkflowToForm = (wf: WorkflowDto | null, fallbackField?: FieldDto): void => {
     setLoadedWorkflow(wf);
     if (wf) {
       setFieldId(wf.fieldId);
+      setLabel(wf.label ?? "");
+      setIsPrimary(Boolean(wf.isPrimary));
+      setShowInForm(Boolean(wf.showInForm));
       setInitialState(wf.initialState);
       setLockedStates([...wf.lockedStates]);
       setEnabled(wf.enabled);
       setTransitions([...wf.transitions]);
     } else {
-      const firstField = selectFields[0];
-      const firstOpts = firstField ? extractSelectOptions(firstField.config) : [];
-      setFieldId(firstField?.id ?? "");
+      const targetField = fallbackField ?? selectFields[0];
+      const firstOpts = targetField ? extractSelectOptions(targetField.config) : [];
+      setFieldId(targetField?.id ?? "");
+      setLabel("");
+      setIsPrimary(tracks.length === 0);
+      setShowInForm(false);
       setInitialState(firstOpts[0]?.value ?? "");
       setLockedStates([]);
       setEnabled(true);
       setTransitions([]);
     }
-  }, [workflowQuery.data, selectFields]);
+  };
+
+  useEffect(() => {
+    if (workflowsQuery.data === undefined) return;
+    const list = workflowsQuery.data;
+    setTracks(list);
+
+    if (list.length === 0) {
+      setActiveTrackId("new");
+      const firstField = selectFieldsRef.current[0];
+      const firstOpts = firstField ? extractSelectOptions(firstField.config) : [];
+      setLoadedWorkflow(null);
+      setFieldId(firstField?.id ?? "");
+      setLabel("");
+      setIsPrimary(true);
+      setShowInForm(false);
+      setInitialState(firstOpts[0]?.value ?? "");
+      setLockedStates([]);
+      setEnabled(true);
+      setTransitions([]);
+      return;
+    }
+
+    const currentActiveId = activeTrackIdRef.current;
+    const existingActive =
+      currentActiveId !== "new" ? list.find((item) => item.id === currentActiveId) : undefined;
+    const target = existingActive ?? list.find((item) => item.isPrimary) ?? list[0];
+    if (target && (currentActiveId !== "new" || loadedWorkflowRef.current === null)) {
+      setActiveTrackId(target.id);
+      setLoadedWorkflow(target);
+      setFieldId(target.fieldId);
+      setLabel(target.label ?? "");
+      setIsPrimary(Boolean(target.isPrimary));
+      setShowInForm(Boolean(target.showInForm));
+      setInitialState(target.initialState);
+      setLockedStates([...target.lockedStates]);
+      setEnabled(target.enabled);
+      setTransitions([...target.transitions]);
+    }
+  }, [workflowsQuery.data]);
+
+  const usedFieldIds = useMemo(
+    () => new Set(tracks.filter((tr) => tr.id !== loadedWorkflow?.id).map((tr) => tr.fieldId)),
+    [tracks, loadedWorkflow],
+  );
+
+  const unusedSelectFields = useMemo(
+    () => selectFields.filter((f) => !tracks.some((tr) => tr.fieldId === f.id)),
+    [selectFields, tracks],
+  );
 
   const selectedField = useMemo(
     () => selectFields.find((f) => f.id === fieldId) ?? null,
@@ -98,7 +170,23 @@ export function ModelWorkflowCard({
   const invalidateWorkflowAndCatalog = (): void => {
     clearCatalogEtagCache();
     void queryClient.invalidateQueries({ queryKey: queryKeys.meta.workflow(modelId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.meta.workflows(modelId) });
     void queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  };
+
+  const handleSelectTrack = (wf: WorkflowDto): void => {
+    setActiveTrackId(wf.id);
+    applyWorkflowToForm(wf);
+  };
+
+  const handleStartNewTrack = (): void => {
+    const nextField = unusedSelectFields[0];
+    if (!nextField) {
+      toast.error(t("builder.workflows.noAvailableSelectFields"));
+      return;
+    }
+    setActiveTrackId("new");
+    applyWorkflowToForm(null, nextField);
   };
 
   const handleFieldChange = (nextFieldId: string): void => {
@@ -126,14 +214,22 @@ export function ModelWorkflowCard({
     }
     setSaving(true);
     try {
-      const saved = await upsertModelWorkflow(modelId, {
+      const payload = {
         ...(loadedWorkflow ? { baseRevision: loadedWorkflow.revision } : {}),
         fieldId,
+        label: label.trim().length > 0 ? label.trim() : null,
+        isPrimary,
+        showInForm,
+        position: loadedWorkflow ? (loadedWorkflow.position ?? 0) : tracks.length,
         initialState,
         lockedStates,
         transitions,
         enabled,
-      });
+      };
+      const saved = loadedWorkflow
+        ? await updateWorkflowById(loadedWorkflow.id, payload)
+        : await createWorkflow(modelId, payload);
+      setActiveTrackId(saved.id);
       setLoadedWorkflow(saved);
       invalidateWorkflowAndCatalog();
       toast.success(t("builder.workflows.savedToast"));
@@ -148,7 +244,8 @@ export function ModelWorkflowCard({
     if (!loadedWorkflow) return;
     setSaving(true);
     try {
-      await deleteModelWorkflow(modelId);
+      await deleteWorkflowById(loadedWorkflow.id);
+      setActiveTrackId("new");
       setLoadedWorkflow(null);
       setLockedStates([]);
       setTransitions([]);
@@ -204,7 +301,64 @@ export function ModelWorkflowCard({
           <p className="text-sm text-muted-foreground">{t("builder.workflows.noSelectFields")}</p>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* M51: Multi-track switcher bar */}
+            <div
+              data-testid="wf-track-switcher"
+              className="flex flex-wrap items-center gap-2 border-b border-border pb-3"
+            >
+              {tracks.map((tr) => {
+                const isActive = activeTrackId === tr.id;
+                const trackName = tr.label?.trim() || tr.fieldApiName;
+                return (
+                  <Button
+                    key={tr.id}
+                    type="button"
+                    size="sm"
+                    variant={isActive ? "default" : "outline"}
+                    data-testid={`wf-track-tab-${tr.fieldApiName}`}
+                    onClick={() => handleSelectTrack(tr)}
+                    className="gap-1.5"
+                  >
+                    {tr.isPrimary && (
+                      <Star
+                        className="h-3 w-3 shrink-0"
+                        aria-hidden="true"
+                        data-testid={`wf-track-primary-icon-${tr.fieldApiName}`}
+                      />
+                    )}
+                    <span>{trackName}</span>
+                    {tr.isPrimary && (
+                      <Badge
+                        variant={isActive ? "secondary" : "outline"}
+                        className="ms-1 px-1.5 py-0 text-[10px]"
+                      >
+                        {t("builder.workflows.primaryBadge")}
+                      </Badge>
+                    )}
+                  </Button>
+                );
+              })}
+              {activeTrackId === "new" && tracks.length > 0 && (
+                <Badge variant="default" data-testid="wf-track-tab-new">
+                  {t("builder.workflows.newTrackBadge")}
+                </Badge>
+              )}
+              {tracks.length > 0 && unusedSelectFields.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  data-testid="wf-add-track-btn"
+                  onClick={handleStartNewTrack}
+                  className="gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("builder.workflows.addTrackBtn")}</span>
+                </Button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <Label htmlFor="wf-field-select">{t("builder.workflows.statusField")}</Label>
                 <select
@@ -215,11 +369,22 @@ export function ModelWorkflowCard({
                   onChange={(e) => handleFieldChange(e.target.value)}
                 >
                   {selectFields.map((f) => (
-                    <option key={f.id} value={f.id}>
+                    <option key={f.id} value={f.id} disabled={usedFieldIds.has(f.id)}>
                       {f.label}
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="wf-label-input">{t("builder.workflows.trackLabel")}</Label>
+                <Input
+                  id="wf-label-input"
+                  value={label}
+                  placeholder={t("builder.workflows.trackLabelPlaceholder")}
+                  data-testid="wf-label-input"
+                  onChange={(e) => setLabel(e.target.value)}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -239,7 +404,7 @@ export function ModelWorkflowCard({
                 </select>
               </div>
 
-              <div className="flex items-end pb-2">
+              <div className="flex flex-col justify-end gap-2 pb-1">
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -251,6 +416,30 @@ export function ModelWorkflowCard({
                   <span>{t("builder.workflows.enabled")}</span>
                 </label>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 rounded-md border border-border bg-muted/20 px-3 py-2.5">
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={isPrimary}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                  data-testid="wf-primary-checkbox"
+                  onChange={(e) => setIsPrimary(e.target.checked)}
+                />
+                <span>{t("builder.workflows.primaryTrackToggle")}</span>
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={showInForm}
+                  className="h-4 w-4 rounded border-input accent-primary"
+                  data-testid="wf-show-in-form-checkbox"
+                  onChange={(e) => setShowInForm(e.target.checked)}
+                />
+                <span>{t("builder.workflows.showInFormToggle")}</span>
+              </label>
             </div>
 
             {options.length > 0 && (

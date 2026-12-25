@@ -23,6 +23,10 @@ export const WorkflowDtoSchema = z.object({
   modelId: z.string().min(1),
   fieldId: z.string().min(1),
   fieldApiName: ApiNameSchema,
+  label: z.string().trim().min(1).max(120).nullable().optional(),
+  isPrimary: z.boolean().optional(),
+  showInForm: z.boolean().optional(),
+  position: z.number().int().min(0).optional(),
   initialState: z.string().min(1),
   lockedStates: z.array(z.string().min(1)),
   transitions: z.array(WorkflowTransitionSchema),
@@ -40,6 +44,10 @@ export const UpsertWorkflowInputSchema = z
   .object({
     baseRevision: z.number().int().min(1).optional(),
     fieldId: z.string().min(1),
+    label: z.string().trim().min(1).max(120).nullable().optional(),
+    isPrimary: z.boolean().optional(),
+    showInForm: z.boolean().default(false),
+    position: z.number().int().min(0).default(0),
     initialState: z.string().min(1),
     lockedStates: z.array(z.string().min(1)).default([]),
     transitions: z.array(WorkflowTransitionSchema).default([]),
@@ -69,7 +77,12 @@ export const CatalogWorkflowTransitionSchema = WorkflowTransitionSchema.omit({
 export type CatalogWorkflowTransition = z.infer<typeof CatalogWorkflowTransitionSchema>;
 
 export const CatalogWorkflowSchema = z.object({
+  id: z.string().min(1).optional(),
   fieldApiName: ApiNameSchema,
+  label: z.string().trim().min(1).max(120).nullable().optional(),
+  isPrimary: z.boolean().optional(),
+  showInForm: z.boolean().optional(),
+  position: z.number().int().min(0).optional(),
   initialState: z.string().min(1),
   lockedStates: z.array(z.string().min(1)),
   transitions: z.array(CatalogWorkflowTransitionSchema),
@@ -78,6 +91,8 @@ export type CatalogWorkflow = z.infer<typeof CatalogWorkflowSchema>;
 
 export const WorkflowTransitionExecuteInputSchema = z.object({
   confirmed: z.boolean().optional(),
+  workflowId: z.string().min(1).optional(),
+  fieldApiName: ApiNameSchema.optional(),
 });
 export type WorkflowTransitionExecuteInput = z.infer<typeof WorkflowTransitionExecuteInputSchema>;
 

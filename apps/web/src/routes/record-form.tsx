@@ -70,14 +70,23 @@ import { pushRecentRecord } from "@/lib/workbench-prefs";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
 import { SmartStatButtonsBar } from "@/features/records/SmartStatButtonsBar";
+import { SecondaryWorkflowTracksBar } from "@/features/records/SecondaryWorkflowTracksBar";
 import { WorkflowStatusBar } from "@/features/records/WorkflowStatusBar";
+import {
+  getModelWorkflows,
+  getPrimaryWorkflow,
+  getSecondaryWorkflows,
+  isFieldControlledByAnyWorkflow,
+  isHiddenWorkflowField,
+  isRecordLockedByAnyWorkflow,
+} from "@/features/records/workflow-helpers";
 import { isRecordArchived, isRecordFormReadOnly } from "@/features/records/history-helpers";
 import { evaluateFormUiRules } from "@/features/records/ui-rules";
 import {
   applyDynamicOverrideToField,
   mergeDynamicFieldOverrides,
 } from "@/features/records/dynamic-overrides";
-import { isProtectedWorkflowField, isRecordStateLocked } from "@/features/records/workflow-helpers";
+
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { triggerFieldChange, triggerOnLoad } from "@/lib/api/actions";
@@ -281,7 +290,10 @@ function RecordFormEditor({
   const [activeTabId, setActiveTabId] = useState<string>(() => resolvedLayout.tabs[0]?.id ?? "");
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
   const isArchived = isRecordArchived(loadedRecord);
-  const isStateLocked = !isCreateMode && isRecordStateLocked(model.workflow, loadedRecord);
+  const primaryWorkflow = getPrimaryWorkflow(model);
+  const secondaryWorkflows = getSecondaryWorkflows(model);
+  const allWorkflows = getModelWorkflows(model);
+  const isStateLocked = !isCreateMode && isRecordLockedByAnyWorkflow(model, loadedRecord);
   const isReadOnly =
     isRecordFormReadOnly({
       isCreateMode,
@@ -316,8 +328,8 @@ function RecordFormEditor({
 
   function buildCreateInitialValues(model: CatalogModel): FormValues {
     const base = recordToFormValues(model, null);
-    if (model.workflow) {
-      base[model.workflow.fieldApiName] = model.workflow.initialState;
+    for (const wf of getModelWorkflows(model)) {
+      base[wf.fieldApiName] = wf.initialState;
     }
     return base;
   }
@@ -342,8 +354,8 @@ function RecordFormEditor({
           }
         }
       }
-      if (model.workflow) {
-        base[model.workflow.fieldApiName] = model.workflow.initialState;
+      for (const wf of allWorkflows) {
+        base[wf.fieldApiName] = wf.initialState;
       }
       return base;
     }
@@ -1244,8 +1256,8 @@ function RecordFormEditor({
                     cloned[f.apiName] = "";
                   }
                 }
-                if (model.workflow) {
-                  cloned[model.workflow.fieldApiName] = model.workflow.initialState;
+                for (const wf of allWorkflows) {
+                  cloned[wf.fieldApiName] = wf.initialState;
                 }
                 navigate(`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`, {
                   state: { duplicateFrom: cloned },
@@ -1277,9 +1289,43 @@ function RecordFormEditor({
         </div>
       </div>
 
-      {!isCreateMode && loadedRecord && model.workflow && (
+      {!isCreateMode && loadedRecord && primaryWorkflow && (
         <WorkflowStatusBar
-          workflow={model.workflow}
+          workflow={primaryWorkflow}
+          model={model}
+          record={loadedRecord}
+          companyCode={companyCode}
+          companyId={companyId}
+          appApiName={appApiName}
+          isArchived={isArchived}
+          onBeforeTransition={(proceed) => {
+            if (isDirty) {
+              setPendingDirtyAction(() => proceed);
+              return false;
+            }
+            return true;
+          }}
+          onTransitionSuccess={(updated) => {
+            setLoadedRecord(updated);
+            reset(recordToFormValues(model, updated));
+            setFormDirty(false);
+            setBannerError(null);
+          }}
+          onRefresh={async () => {
+            await refetchRecord();
+          }}
+          onHighlightField={(fieldName, msg) => {
+            setHighlightedFields((prev) => ({
+              ...prev,
+              [fieldName]: msg ?? "",
+            }));
+          }}
+        />
+      )}
+
+      {!isCreateMode && loadedRecord && secondaryWorkflows.length > 0 && (
+        <SecondaryWorkflowTracksBar
+          workflows={secondaryWorkflows}
           model={model}
           record={loadedRecord}
           companyCode={companyCode}
@@ -1438,7 +1484,8 @@ function RecordFormEditor({
                 if (
                   uiRuleState.hiddenFields.has(field.apiName) ||
                   override?.hidden === true ||
-                  condState?.visible === false
+                  condState?.visible === false ||
+                  isHiddenWorkflowField(model, field.apiName)
                 ) {
                   return null;
                 }
@@ -1452,7 +1499,7 @@ function RecordFormEditor({
                   uiRuleState.readonlyFields.has(field.apiName) ||
                   condState?.readonly === true ||
                   override?.readOnly === true ||
-                  isProtectedWorkflowField(model.workflow, field.apiName, isCreateMode);
+                  isFieldControlledByAnyWorkflow(model, field.apiName);
                 const highlightMsg = highlightedFields[field.apiName];
                 const isHighlighted = highlightMsg !== undefined;
                 const inputId = `field-${field.apiName}`;
@@ -1595,7 +1642,8 @@ function RecordFormEditor({
                       (f) =>
                         !uiRuleState.hiddenFields.has(f.apiName) &&
                         dynamicOverrides[f.apiName]?.hidden !== true &&
-                        fieldConditionsByApiName.get(f.apiName)?.visible !== false,
+                        fieldConditionsByApiName.get(f.apiName)?.visible !== false &&
+                        !isHiddenWorkflowField(model, f.apiName),
                     );
                     if (sectionFields.length === 0) {
                       return null;

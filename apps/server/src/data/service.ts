@@ -344,23 +344,25 @@ export class RecordService {
           assertWriteFieldsAllowed(user, rt, body as Record<string, unknown>);
         }
 
-        if (rt.workflow && bodyObj) {
-          const wfFieldApi = rt.workflow.fieldApiName;
-          const suppliedState = bodyObj[wfFieldApi];
-          if (
-            wfFieldApi in bodyObj &&
-            suppliedState !== undefined &&
-            suppliedState !== null &&
-            suppliedState !== ""
-          ) {
-            if (suppliedState !== rt.workflow.initialState) {
-              throw new DataError(
-                "INVALID_INITIAL_STATE",
-                `Initial state for "${wfFieldApi}" must be "${rt.workflow.initialState}"`,
-              );
+        if (bodyObj) {
+          for (const wf of rt.workflows) {
+            const wfFieldApi = wf.fieldApiName;
+            const suppliedState = bodyObj[wfFieldApi];
+            if (
+              wfFieldApi in bodyObj &&
+              suppliedState !== undefined &&
+              suppliedState !== null &&
+              suppliedState !== ""
+            ) {
+              if (suppliedState !== wf.initialState) {
+                throw new DataError(
+                  "INVALID_INITIAL_STATE",
+                  `Initial state for "${wfFieldApi}" must be "${wf.initialState}"`,
+                );
+              }
+            } else {
+              bodyObj[wfFieldApi] = wf.initialState;
             }
-          } else {
-            bodyObj[wfFieldApi] = rt.workflow.initialState;
           }
         }
 
@@ -624,29 +626,28 @@ export class RecordService {
             }
           }
 
-          if (rt.workflow) {
-            const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
-            if (wfField) {
-              const currentState = String(
-                FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(
-                  existingRow[wfField.physicalColumn],
-                  wfField,
-                ) ?? "",
+          for (const wf of rt.workflows) {
+            const wfField = rt.fieldsByApiName.get(wf.fieldApiName);
+            if (!wfField) continue;
+            const currentState = String(
+              FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(
+                existingRow[wfField.physicalColumn],
+                wfField,
+              ) ?? "",
+            );
+            if (wf.lockedStates.includes(currentState)) {
+              throw new DataError(
+                "RECORD_STATE_LOCKED",
+                `Record is in locked state "${currentState}" and cannot be modified`,
               );
-              if (rt.workflow.lockedStates.includes(currentState)) {
+            }
+            if (validation.dbValues.has(wfField)) {
+              const nextState = String(validation.dbValues.get(wfField) ?? "");
+              if (nextState !== currentState) {
                 throw new DataError(
-                  "RECORD_STATE_LOCKED",
-                  `Record is in locked state "${currentState}" and cannot be modified`,
+                  "WORKFLOW_STATE_PROTECTED",
+                  `Field "${wfField.apiName}" is controlled by a workflow and cannot be edited directly`,
                 );
-              }
-              if (validation.dbValues.has(wfField)) {
-                const nextState = String(validation.dbValues.get(wfField) ?? "");
-                if (nextState !== currentState) {
-                  throw new DataError(
-                    "WORKFLOW_STATE_PROTECTED",
-                    `Field "${wfField.apiName}" is controlled by a workflow and cannot be edited directly`,
-                  );
-                }
               }
             }
           }
@@ -839,18 +840,17 @@ export class RecordService {
       throw new DataError("RECORD_NOT_FOUND", `Record "${id}" not found`);
     }
 
-    if (rt.workflow) {
-      const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
-      if (wfField) {
-        const currentState = String(
-          FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(row[wfField.physicalColumn], wfField) ?? "",
+    for (const wf of rt.workflows) {
+      const wfField = rt.fieldsByApiName.get(wf.fieldApiName);
+      if (!wfField) continue;
+      const currentState = String(
+        FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(row[wfField.physicalColumn], wfField) ?? "",
+      );
+      if (wf.lockedStates.includes(currentState)) {
+        throw new DataError(
+          "RECORD_STATE_LOCKED",
+          `Record is in locked state "${currentState}" and cannot be archived`,
         );
-        if (rt.workflow.lockedStates.includes(currentState)) {
-          throw new DataError(
-            "RECORD_STATE_LOCKED",
-            `Record is in locked state "${currentState}" and cannot be archived`,
-          );
-        }
       }
     }
 
@@ -1117,34 +1117,47 @@ export class RecordService {
             ? await compileRecordRuleCondition(exec, rt, user, "delete", companyId, 1)
             : null;
 
-          if (rt.workflow) {
-            const wfField = rt.fieldsByApiName.get(rt.workflow.fieldApiName);
-            if (wfField) {
-              let lockCondSql = '"id" = $1';
-              const lockCondParams: unknown[] = [id];
-              if (deleteRuleCond) {
-                lockCondSql = `${lockCondSql} AND (${deleteRuleCond.sql})`;
-                lockCondParams.push(...deleteRuleCond.params);
-              }
-              const lockScope = applyCompanyScope(rt, companyId, {
-                sql: lockCondSql,
-                params: lockCondParams,
-              });
-              const lockRes = await exec.executeQuery<Record<string, unknown>>(
-                CompiledQuery.raw(
-                  `SELECT "${wfField.physicalColumn}" FROM ${tableRefSql(rt)} WHERE ${lockScope.sql} FOR UPDATE`,
-                  lockScope.params,
-                ),
-              );
-              const lockRow = lockRes.rows[0];
-              if (lockRow) {
+          const wfFields = rt.workflows
+            .map((wf) => ({ wf, wfField: rt.fieldsByApiName.get(wf.fieldApiName) }))
+            .filter(
+              (
+                entry,
+              ): entry is {
+                wf: (typeof rt.workflows)[number];
+                wfField: NonNullable<typeof entry.wfField>;
+              } => Boolean(entry.wfField),
+            );
+
+          if (wfFields.length > 0) {
+            let lockCondSql = '"id" = $1';
+            const lockCondParams: unknown[] = [id];
+            if (deleteRuleCond) {
+              lockCondSql = `${lockCondSql} AND (${deleteRuleCond.sql})`;
+              lockCondParams.push(...deleteRuleCond.params);
+            }
+            const lockScope = applyCompanyScope(rt, companyId, {
+              sql: lockCondSql,
+              params: lockCondParams,
+            });
+            const selectCols = wfFields
+              .map(({ wfField }) => `"${wfField.physicalColumn}"`)
+              .join(", ");
+            const lockRes = await exec.executeQuery<Record<string, unknown>>(
+              CompiledQuery.raw(
+                `SELECT ${selectCols} FROM ${tableRefSql(rt)} WHERE ${lockScope.sql} FOR UPDATE`,
+                lockScope.params,
+              ),
+            );
+            const lockRow = lockRes.rows[0];
+            if (lockRow) {
+              for (const { wf, wfField } of wfFields) {
                 const currentState = String(
                   FIELD_RUNTIME_REGISTRY[wfField.type].fromDb(
                     lockRow[wfField.physicalColumn],
                     wfField,
                   ) ?? "",
                 );
-                if (rt.workflow.lockedStates.includes(currentState)) {
+                if (wf.lockedStates.includes(currentState)) {
                   throw new DataError(
                     "RECORD_STATE_LOCKED",
                     `Record is in locked state "${currentState}" and cannot be deleted`,

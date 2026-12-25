@@ -3081,3 +3081,29 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Appended `v2.5` deferred items to `docs/deferred.md`.
   - Added `apps/server/test/m50.smart-buttons.gate.test.ts` (`D249`–`D252`), `apps/web/src/test/m50.smart-buttons.gate.test.tsx` (`V253`–`V256`), and `apps/web/e2e/m50.smart-buttons.spec.ts` (`M195`–`M196`).
   - Updated `scripts/verify-gate.mjs` (`D` `252`, `V` `256`, `M` `196` → `1199` total).
+
+## M51 — Statusbar-Only Workflow State Fields & Multi-State / Multi-Track Workflows
+
+- **Migration `036_multi_workflows.ts` & DB Schema (`apps/server/src/db/`):**
+  - Dropped `_sys_workflows_model_id_key` (`UNIQUE(model_id)`), added `uq_sys_workflows_model_field` (`UNIQUE(model_id, field_id)`).
+  - Added `label` (`text`), `is_primary` (`boolean`, not null, default `false`, backfilling existing rows to `true`), `show_in_form` (`boolean`, not null, default `false`), and `position` (`integer`, not null, default `0`) with clean `down()` rollback.
+  - Registered in `migrate.ts` and updated `SysWorkflowsTable` in `client.ts`.
+- **Shared Contract (`packages/shared/src/workflows.ts`, `catalog.ts`, `packages.ts`):**
+  - Extended `WorkflowDtoSchema`, `UpsertWorkflowInputSchema`, `CatalogWorkflowSchema`, and `SmappWorkflowSchema` with optional `label`, `isPrimary`, `showInForm` (default `false`), and `position` (default `0`).
+  - Added optional `id` on `CatalogWorkflowSchema`, optional `workflows?: CatalogWorkflow[]` on `CatalogModelSchema` (keeping `workflow` as the primary track), and optional `workflowId`/`fieldApiName` on `WorkflowTransitionExecuteInputSchema`.
+- **Server Multi-Workflow Service, Runtime, Executor, Routes & Packages:**
+  - `WorkflowService`: added `listWorkflowsByModelId`, `createWorkflow` (demoting prior primary in same transaction when `isPrimary: true`), `updateWorkflowById`, `deleteWorkflowById`, keeping `getWorkflowByModelId`/`upsertWorkflow`/`deleteWorkflow` backward compatible on the primary track.
+  - `ModelRuntime` & `catalog.ts`: loaded all active workflow tracks into `runtime.workflows` / `model.workflows` with `workflow` pointing to the primary (or first) track.
+  - `RecordService`: initialized `initialState` for every active track on `createRecord`; enforced `WORKFLOW_STATE_PROTECTED` for every active track's state field and `RECORD_STATE_LOCKED` if any active track is in a locked state across `updateRecord`, `archiveRecord`, and `deleteRecord`.
+  - `WorkflowExecutor`: resolved target track by `workflowId`, `fieldApiName`, or matching transition name across active tracks.
+  - `routes/workflows.ts`: added `GET /meta/models/:modelId/workflows`, `POST /meta/models/:modelId/workflows`, `PUT /meta/workflows/:workflowId`, and `DELETE /meta/workflows/:workflowId`.
+  - `packages/exporter.ts` & `applier.ts`: round-tripped multi-track workflows keyed by `(model_id, field_id)` while preserving legacy single-workflow `.smapp` compatibility.
+- **Web Runtime & Multi-Track Builder UI (`apps/web/src/`):**
+  - Added `getModelWorkflows`, `getPrimaryWorkflow`, `getSecondaryWorkflows`, `isHiddenWorkflowField`, `isRecordLockedByAnyWorkflow`, and `isFieldControlledByAnyWorkflow` in `workflow-helpers.ts`.
+  - Updated `record-form.tsx` to hide workflow state fields with `showInForm !== true` (auto-hiding empty sections), initialize all tracks' `initialState` in create/duplicate mode, lock the form if any track is locked, and render `SecondaryWorkflowTracksBar` right below `WorkflowStatusBar`.
+  - Added `SecondaryWorkflowTracksBar.tsx` and updated `WorkflowStatusBar.tsx` + `lib/api/workflows.ts` to pass `workflowId` and `fieldApiName` on transition execution.
+  - Enhanced `ModelWorkflowCard.tsx` with track switcher bar (`Primary` badge + tab per track + **"+ Add State Track"**), **Track Label** input, **Primary Track** toggle, and **"Show state field in form body"** toggle (default OFF), with zero `eslint-disable`.
+  - Added 100% EN/AR i18n parity keys under `builder.workflows.*`.
+- **Gate Tests & Registry (`1209` Total):**
+  - Added `apps/server/test/m51.multi-workflows.gate.test.ts` (`D253`–`D256`), `apps/web/src/test/m51.multi-workflows.gate.test.tsx` (`V257`–`V260`), and `apps/web/e2e/m51.multi-workflows.spec.ts` (`M197`–`M198`).
+  - Updated `scripts/verify-gate.mjs` (`D` end `256`, `V` end `260`, `M` end `198` → `1209` total).
