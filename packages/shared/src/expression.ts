@@ -600,7 +600,103 @@ function evaluateBuiltin(name: string, args: EvalValue[]): EvalValue {
   }
 }
 
-function evaluateNode(node: ExpressionAst, record: Record<string, unknown>): EvalValue {
+export const ROLLUP_FUNCTIONS = [
+  "sumLines",
+  "countLines",
+  "avgLines",
+  "minLines",
+  "maxLines",
+] as const;
+
+export type RollupFunctionName = (typeof ROLLUP_FUNCTIONS)[number];
+
+export interface EvaluateOptions {
+  linesByField?: Record<string, readonly Record<string, unknown>[]>;
+}
+
+const ROLLUP_FUNCTION_SET = new Set<string>(ROLLUP_FUNCTIONS);
+
+export function isRollupFunction(name: string): name is RollupFunctionName {
+  return ROLLUP_FUNCTION_SET.has(name);
+}
+
+function extractRollupArgName(node: ExpressionAst | undefined, context: string): string {
+  if (!node) {
+    throw new ExpressionEvaluationError(`Missing argument for ${context}`);
+  }
+  if (node.type === "field") {
+    return node.name;
+  }
+  if (node.type === "string" && FIELD_IDENT_RE.test(node.value)) {
+    return node.value;
+  }
+  throw new ExpressionEvaluationError(`Expected field identifier for ${context}`);
+}
+
+function evaluateRollupCall(
+  name: RollupFunctionName,
+  args: readonly ExpressionAst[],
+  options?: EvaluateOptions,
+): EvalValue {
+  if (name === "countLines") {
+    if (args.length !== 1) {
+      throw new ExpressionEvaluationError("countLines() expects 1 argument");
+    }
+    const o2mField = extractRollupArgName(args[0], "countLines()");
+    const lines = options?.linesByField?.[o2mField];
+    return new Decimal(lines ? lines.length : 0);
+  }
+
+  if (args.length !== 2) {
+    throw new ExpressionEvaluationError(`${name}() expects 2 arguments`);
+  }
+  const o2mField = extractRollupArgName(args[0], `${name}()`);
+  const childField = extractRollupArgName(args[1], `${name}()`);
+  const lines = options?.linesByField?.[o2mField] ?? [];
+
+  if (name === "sumLines") {
+    let total = new Decimal(0);
+    for (const line of lines) {
+      const dec = tryToDecimal(toEvalValue(line[childField]));
+      if (dec !== null) {
+        total = total.add(dec);
+      }
+    }
+    return total;
+  }
+
+  const values: Decimal[] = [];
+  for (const line of lines) {
+    const dec = tryToDecimal(toEvalValue(line[childField]));
+    if (dec !== null) {
+      values.push(dec);
+    }
+  }
+
+  if (values.length === 0) {
+    return null;
+  }
+
+  if (name === "minLines") {
+    return Decimal.min(values);
+  }
+  if (name === "maxLines") {
+    return Decimal.max(values);
+  }
+
+  // avgLines
+  let sum = new Decimal(0);
+  for (const v of values) {
+    sum = sum.add(v);
+  }
+  return sum.div(new Decimal(values.length));
+}
+
+function evaluateNode(
+  node: ExpressionAst,
+  record: Record<string, unknown>,
+  options?: EvaluateOptions,
+): EvalValue {
   switch (node.type) {
     case "number":
       return new Decimal(node.value);
@@ -613,7 +709,7 @@ function evaluateNode(node: ExpressionAst, record: Record<string, unknown>): Eva
     case "field":
       return toEvalValue(record[node.name]);
     case "unary": {
-      const arg = evaluateNode(node.arg, record);
+      const arg = evaluateNode(node.arg, record, options);
       if (node.op === "!") {
         return !isTruthy(arg);
       }
@@ -622,18 +718,18 @@ function evaluateNode(node: ExpressionAst, record: Record<string, unknown>): Eva
     }
     case "binary": {
       if (node.op === "&&") {
-        const left = evaluateNode(node.left, record);
+        const left = evaluateNode(node.left, record, options);
         if (!isTruthy(left)) return false;
-        return isTruthy(evaluateNode(node.right, record));
+        return isTruthy(evaluateNode(node.right, record, options));
       }
       if (node.op === "||") {
-        const left = evaluateNode(node.left, record);
+        const left = evaluateNode(node.left, record, options);
         if (isTruthy(left)) return true;
-        return isTruthy(evaluateNode(node.right, record));
+        return isTruthy(evaluateNode(node.right, record, options));
       }
 
-      const left = evaluateNode(node.left, record);
-      const right = evaluateNode(node.right, record);
+      const left = evaluateNode(node.left, record, options);
+      const right = evaluateNode(node.right, record, options);
 
       if (node.op === "==" || node.op === "!=") {
         let eq: boolean;
@@ -679,13 +775,16 @@ function evaluateNode(node: ExpressionAst, record: Record<string, unknown>): Eva
       break;
     }
     case "ternary": {
-      const cond = evaluateNode(node.cond, record);
+      const cond = evaluateNode(node.cond, record, options);
       return isTruthy(cond)
-        ? evaluateNode(node.whenTrue, record)
-        : evaluateNode(node.whenFalse, record);
+        ? evaluateNode(node.whenTrue, record, options)
+        : evaluateNode(node.whenFalse, record, options);
     }
     case "call": {
-      const evaluatedArgs = node.args.map((arg) => evaluateNode(arg, record));
+      if (isRollupFunction(node.name)) {
+        return evaluateRollupCall(node.name, node.args, options);
+      }
+      const evaluatedArgs = node.args.map((arg) => evaluateNode(arg, record, options));
       return evaluateBuiltin(node.name, evaluatedArgs);
     }
   }
@@ -696,9 +795,10 @@ export type ExpressionResult = string | boolean | null;
 export function evaluateExpression(
   sourceOrAst: string | ExpressionAst,
   record: Record<string, unknown>,
+  options?: EvaluateOptions,
 ): ExpressionResult {
   const ast = typeof sourceOrAst === "string" ? parseExpression(sourceOrAst) : sourceOrAst;
-  const result = evaluateNode(ast, record);
+  const result = evaluateNode(ast, record, options);
   if (result instanceof Decimal) {
     return result.toString();
   }
@@ -732,6 +832,15 @@ export function extractExpressionFieldRefs(sourceOrAst: string | ExpressionAst):
         walk(node.whenFalse);
         return;
       case "call":
+        if (isRollupFunction(node.name)) {
+          const firstArg = node.args[0];
+          if (firstArg?.type === "field") {
+            refs.add(firstArg.name);
+          } else if (firstArg?.type === "string" && FIELD_IDENT_RE.test(firstArg.value)) {
+            refs.add(firstArg.value);
+          }
+          return;
+        }
         for (const arg of node.args) {
           walk(arg);
         }

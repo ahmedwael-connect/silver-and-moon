@@ -132,11 +132,39 @@ export function BuilderScriptEditorPage(): ReactElement {
   }, [savedScript, hydratedRevision]);
 
   const parsedWatchFields = useMemo(() => {
-    if (savedScript?.trigger !== "field_change") {
+    if (savedScript?.trigger !== "field_change" && savedScript?.trigger !== "after_update") {
       return { ok: true as const, value: null };
     }
     return parseWatchFieldsInput(watchFieldsRaw);
   }, [savedScript?.trigger, watchFieldsRaw]);
+
+  const watchFieldChips = useMemo(() => {
+    const fields = modelDetailQuery.data?.fields ?? [];
+    const chips: string[] = [];
+    for (const f of fields) {
+      if (f.type === "one_to_many") {
+        chips.push(`${f.apiName}.*`);
+      } else if (f.type !== "many_to_many") {
+        chips.push(f.apiName);
+      }
+    }
+    return chips;
+  }, [modelDetailQuery.data]);
+
+  const toggleWatchFieldChip = useCallback(
+    (chip: string): void => {
+      const existing = watchFieldsRaw
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      if (existing.includes(chip)) {
+        setWatchFieldsRaw(existing.filter((s) => s !== chip).join(", "));
+      } else {
+        setWatchFieldsRaw([...existing, chip].join(", "));
+      }
+    },
+    [watchFieldsRaw],
+  );
 
   const dirty = useMemo(() => {
     if (!savedScript) return false;
@@ -186,7 +214,8 @@ export function BuilderScriptEditorPage(): ReactElement {
         label: label.trim(),
         sourceTs,
         enabled,
-        ...(savedScript.trigger === "field_change" && parsedWatchFields.ok
+        ...((savedScript.trigger === "field_change" || savedScript.trigger === "after_update") &&
+        parsedWatchFields.ok
           ? { watchFields: parsedWatchFields.value }
           : {}),
       });
@@ -359,16 +388,35 @@ export function BuilderScriptEditorPage(): ReactElement {
         </div>
       </div>
 
-      {savedScript.trigger === "field_change" && (
-        <div className="max-w-md space-y-1.5">
-          <Label htmlFor="editor-watch-fields">{t("builder.scripts.fields.watchFields")}</Label>
+      {(savedScript.trigger === "field_change" || savedScript.trigger === "after_update") && (
+        <div className="max-w-2xl space-y-2" data-testid="script-depends-watch-fields">
+          <div className="space-y-0.5">
+            <Label htmlFor="editor-watch-fields">{t("builder.scripts.dependsWatchTitle")}</Label>
+            <p className="text-xs text-muted-foreground">{t("builder.scripts.dependsWatchHint")}</p>
+          </div>
           <Input
             id="editor-watch-fields"
+            data-testid="editor-watch-fields-input"
             dir="ltr"
             value={watchFieldsRaw}
             onChange={(e) => setWatchFieldsRaw(e.target.value)}
-            placeholder={t("builder.scripts.watchFieldsPlaceholder")}
+            placeholder={t("builder.scripts.dependsWatchPlaceholder")}
           />
+          {watchFieldChips.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {watchFieldChips.map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  data-testid={`watch-chip-${chip}`}
+                  onClick={() => toggleWatchFieldChip(chip)}
+                  className="rounded-full border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-foreground transition-colors hover:border-primary hover:bg-primary/5"
+                >
+                  {chip}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -45,6 +45,15 @@ export function FieldLogicEditor({
     [siblingFields, field.apiName],
   );
 
+  const o2mSiblings = useMemo(
+    () =>
+      siblingFields.filter(
+        (s) =>
+          s.apiName.trim().length > 0 && s.apiName !== field.apiName && s.type === "one_to_many",
+      ),
+    [siblingFields, field.apiName],
+  );
+
   const formulaValidation = useMemo(() => {
     if (!canHaveFormula || !hasFormula) {
       return null;
@@ -191,6 +200,50 @@ export function FieldLogicEditor({
                     {sibling.apiName}
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {o2mSiblings.length > 0 && (
+            <div className="space-y-1" data-testid="field-logic-rollup-chips">
+              <div className="text-[11px] font-medium text-muted-foreground">
+                {t("builder.fieldLogic.rollupChipsLabel")}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {o2mSiblings.flatMap((o2m) => {
+                  const sumExpr = `sumLines(${o2m.apiName}, subtotal)`;
+                  const countExpr = `countLines(${o2m.apiName})`;
+                  const avgExpr = `avgLines(${o2m.apiName}, subtotal)`;
+                  return [
+                    <button
+                      key={`sum-${o2m.apiName}`}
+                      type="button"
+                      data-testid={`rollup-chip-sum-${o2m.apiName}`}
+                      onClick={() => insertToken(sumExpr)}
+                      className="rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 font-mono text-[11px] text-primary transition-colors hover:bg-primary/10"
+                    >
+                      {sumExpr}
+                    </button>,
+                    <button
+                      key={`count-${o2m.apiName}`}
+                      type="button"
+                      data-testid={`rollup-chip-count-${o2m.apiName}`}
+                      onClick={() => insertToken(countExpr)}
+                      className="rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 font-mono text-[11px] text-primary transition-colors hover:bg-primary/10"
+                    >
+                      {countExpr}
+                    </button>,
+                    <button
+                      key={`avg-${o2m.apiName}`}
+                      type="button"
+                      data-testid={`rollup-chip-avg-${o2m.apiName}`}
+                      onClick={() => insertToken(avgExpr)}
+                      className="rounded-full border border-primary/40 bg-primary/5 px-2 py-0.5 font-mono text-[11px] text-primary transition-colors hover:bg-primary/10"
+                    >
+                      {avgExpr}
+                    </button>,
+                  ];
+                })}
               </div>
             </div>
           )}

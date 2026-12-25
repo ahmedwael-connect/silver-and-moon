@@ -11,7 +11,7 @@ import {
   type OverviewAppDto,
 } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactElement, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -50,8 +50,11 @@ interface InlineChildField {
   label: string;
   apiName: string;
   apiNameTouched: boolean;
-  type: "text" | "number" | "decimal" | "boolean" | "date";
+  type: "text" | "number" | "decimal" | "boolean" | "date" | "select" | "many_to_one";
   required: boolean;
+  optionsRaw?: string;
+  targetModelId?: string;
+  formula?: string;
 }
 
 const INLINE_FIELD_TYPES: readonly InlineChildField["type"][] = [
@@ -60,7 +63,13 @@ const INLINE_FIELD_TYPES: readonly InlineChildField["type"][] = [
   "decimal",
   "boolean",
   "date",
+  "select",
+  "many_to_one",
 ];
+
+function supportsInlineFormula(type: InlineChildField["type"]): boolean {
+  return type === "text" || type === "number" || type === "decimal" || type === "boolean";
+}
 
 export function OneToManyWizardDialog({
   open,
@@ -323,13 +332,41 @@ export function OneToManyWizardDialog({
           setErrorMsg(t("builder.o2mWizard.errors.invalidChildField"));
           return;
         }
+        const config: Record<string, unknown> = {};
+        if (cf.type === "decimal") {
+          config.precision = 18;
+          config.scale = 2;
+        } else if (cf.type === "select") {
+          const opts = (cf.optionsRaw ?? "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s) => s.length > 0);
+          if (opts.length === 0) {
+            setErrorMsg(t("builder.o2mWizard.errors.invalidChildField"));
+            return;
+          }
+          config.options = opts.map((opt) => ({
+            value: slugifyApiName(opt, "field"),
+            label: opt,
+          }));
+        } else if (cf.type === "many_to_one") {
+          if (!cf.targetModelId) {
+            setErrorMsg(t("builder.o2mWizard.errors.selectTargetModel"));
+            return;
+          }
+          config.targetModelId = cf.targetModelId;
+          config.onDelete = "set_null";
+        }
+        if (supportsInlineFormula(cf.type) && cf.formula && cf.formula.trim().length > 0) {
+          config.formula = cf.formula.trim();
+        }
         validChildFields.push({
           apiName: fApi,
           label: fLabel,
           type: cf.type,
           required: cf.required,
           unique: false,
-          config: cf.type === "decimal" ? { precision: 18, scale: 2 } : {},
+          config,
         });
       }
 
@@ -725,109 +762,224 @@ export function OneToManyWizardDialog({
               </div>
 
               <div className="space-y-2 border-t border-border pt-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label>{t("builder.o2mWizard.initialFieldsLabel")}</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="o2m-wizard-add-child-field"
-                    onClick={() =>
-                      setChildFields((prev) => [
-                        ...prev,
-                        {
-                          key: `cf_${Date.now()}_${prev.length}`,
-                          label: "",
-                          apiName: "",
-                          apiNameTouched: false,
-                          type: "text",
-                          required: false,
-                        },
-                      ])
-                    }
-                    className="h-7 gap-1 px-2 text-xs"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t("builder.o2mWizard.addChildField")}</span>
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      data-testid="o2m-wizard-order-line-preset"
+                      onClick={() => {
+                        const ts = Date.now();
+                        setChildFields([
+                          {
+                            key: `cf_prod_${ts}`,
+                            label: "Product",
+                            apiName: "product",
+                            apiNameTouched: true,
+                            type: "text",
+                            required: true,
+                          },
+                          {
+                            key: `cf_qty_${ts}`,
+                            label: "Quantity",
+                            apiName: "quantity",
+                            apiNameTouched: true,
+                            type: "decimal",
+                            required: true,
+                          },
+                          {
+                            key: `cf_price_${ts}`,
+                            label: "Unit Price",
+                            apiName: "unit_price",
+                            apiNameTouched: true,
+                            type: "decimal",
+                            required: true,
+                          },
+                          {
+                            key: `cf_sub_${ts}`,
+                            label: "Subtotal",
+                            apiName: "subtotal",
+                            apiNameTouched: true,
+                            type: "decimal",
+                            required: false,
+                            formula: "round(quantity * unit_price, 2)",
+                          },
+                        ]);
+                      }}
+                      className="h-7 gap-1 px-2 text-xs"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t("builder.o2mWizard.insertOrderLinePreset")}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      data-testid="o2m-wizard-add-child-field"
+                      onClick={() =>
+                        setChildFields((prev) => [
+                          ...prev,
+                          {
+                            key: `cf_${Date.now()}_${prev.length}`,
+                            label: "",
+                            apiName: "",
+                            apiNameTouched: false,
+                            type: "text",
+                            required: false,
+                          },
+                        ])
+                      }
+                      className="h-7 gap-1 px-2 text-xs"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t("builder.o2mWizard.addChildField")}</span>
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   {childFields.map((cf, idx) => (
                     <div
                       key={cf.key}
                       data-testid={`o2m-wizard-child-field-${idx}`}
-                      className="flex flex-wrap items-center gap-1.5"
+                      className="space-y-1.5 rounded-md border border-border/70 bg-background/60 p-2"
                     >
-                      <Input
-                        value={cf.label}
-                        placeholder={t("builder.names.label")}
-                        data-testid={`o2m-wizard-child-field-label-${idx}`}
-                        className="h-8 min-w-[120px] flex-1 text-xs"
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setChildFields((prev) =>
-                            prev.map((row) =>
-                              row.key === cf.key
-                                ? {
-                                    ...row,
-                                    label: val,
-                                    ...(row.apiNameTouched
-                                      ? {}
-                                      : { apiName: slugifyApiName(val, "field") }),
-                                  }
-                                : row,
-                            ),
-                          );
-                        }}
-                      />
-                      <Input
-                        value={cf.apiName}
-                        placeholder={t("builder.names.apiName")}
-                        data-testid={`o2m-wizard-child-field-api-${idx}`}
-                        dir="ltr"
-                        className="h-8 min-w-[110px] flex-1 font-mono text-xs"
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setChildFields((prev) =>
-                            prev.map((row) =>
-                              row.key === cf.key
-                                ? { ...row, apiName: val, apiNameTouched: true }
-                                : row,
-                            ),
-                          );
-                        }}
-                      />
-                      <select
-                        value={cf.type}
-                        data-testid={`o2m-wizard-child-field-type-${idx}`}
-                        onChange={(e) => {
-                          const val = e.target.value as InlineChildField["type"];
-                          setChildFields((prev) =>
-                            prev.map((row) => (row.key === cf.key ? { ...row, type: val } : row)),
-                          );
-                        }}
-                        className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                      >
-                        {INLINE_FIELD_TYPES.map((ft) => (
-                          <option key={ft} value={ft}>
-                            {t(`builder.fieldEditor.types.${ft}`)}
-                          </option>
-                        ))}
-                      </select>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={childFields.length <= 1}
-                        aria-label={t("common.delete")}
-                        onClick={() =>
-                          setChildFields((prev) => prev.filter((row) => row.key !== cf.key))
-                        }
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Input
+                          value={cf.label}
+                          placeholder={t("builder.names.label")}
+                          data-testid={`o2m-wizard-child-field-label-${idx}`}
+                          className="h-8 min-w-[120px] flex-1 text-xs"
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setChildFields((prev) =>
+                              prev.map((row) =>
+                                row.key === cf.key
+                                  ? {
+                                      ...row,
+                                      label: val,
+                                      ...(row.apiNameTouched
+                                        ? {}
+                                        : { apiName: slugifyApiName(val, "field") }),
+                                    }
+                                  : row,
+                              ),
+                            );
+                          }}
+                        />
+                        <Input
+                          value={cf.apiName}
+                          placeholder={t("builder.names.apiName")}
+                          data-testid={`o2m-wizard-child-field-api-${idx}`}
+                          dir="ltr"
+                          className="h-8 min-w-[110px] flex-1 font-mono text-xs"
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setChildFields((prev) =>
+                              prev.map((row) =>
+                                row.key === cf.key
+                                  ? { ...row, apiName: val, apiNameTouched: true }
+                                  : row,
+                              ),
+                            );
+                          }}
+                        />
+                        <select
+                          value={cf.type}
+                          data-testid={`o2m-wizard-child-field-type-${idx}`}
+                          onChange={(e) => {
+                            const val = e.target.value as InlineChildField["type"];
+                            setChildFields((prev) =>
+                              prev.map((row) => (row.key === cf.key ? { ...row, type: val } : row)),
+                            );
+                          }}
+                          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          {INLINE_FIELD_TYPES.map((ft) => (
+                            <option key={ft} value={ft}>
+                              {t(`builder.fieldEditor.types.${ft}`)}
+                            </option>
+                          ))}
+                        </select>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={childFields.length <= 1}
+                          aria-label={t("common.delete")}
+                          onClick={() =>
+                            setChildFields((prev) => prev.filter((row) => row.key !== cf.key))
+                          }
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
+
+                      {cf.type === "select" && (
+                        <Input
+                          value={cf.optionsRaw ?? ""}
+                          placeholder={t("builder.o2mWizard.selectOptionsPlaceholder")}
+                          data-testid={`o2m-wizard-child-field-options-${idx}`}
+                          className="h-7 text-xs"
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setChildFields((prev) =>
+                              prev.map((row) =>
+                                row.key === cf.key ? { ...row, optionsRaw: val } : row,
+                              ),
+                            );
+                          }}
+                        />
+                      )}
+
+                      {cf.type === "many_to_one" && (
+                        <select
+                          value={cf.targetModelId ?? ""}
+                          data-testid={`o2m-wizard-child-field-target-${idx}`}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setChildFields((prev) =>
+                              prev.map((row) =>
+                                row.key === cf.key ? { ...row, targetModelId: val } : row,
+                              ),
+                            );
+                          }}
+                          className="flex h-7 w-full rounded-md border border-input bg-background px-2 text-xs"
+                        >
+                          <option value="">{t("builder.o2mWizard.selectTargetPlaceholder")}</option>
+                          {overviewApps.flatMap((app) =>
+                            app.models.map((m) => {
+                              const label = `${app.label} — ${m.label} (${m.apiName})`;
+                              return (
+                                <option key={m.id} value={m.id}>
+                                  {label}
+                                </option>
+                              );
+                            }),
+                          )}
+                        </select>
+                      )}
+
+                      {supportsInlineFormula(cf.type) && (
+                        <Input
+                          value={cf.formula ?? ""}
+                          dir="ltr"
+                          placeholder={t("builder.o2mWizard.inlineFormulaPlaceholder")}
+                          data-testid={`o2m-wizard-child-field-formula-${idx}`}
+                          className="h-7 font-mono text-xs"
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setChildFields((prev) =>
+                              prev.map((row) =>
+                                row.key === cf.key ? { ...row, formula: val } : row,
+                              ),
+                            );
+                          }}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

@@ -1,4 +1,4 @@
-import { ApiNameSchema, type ScriptDto, type ScriptTrigger } from "@erp/shared";
+import { type ScriptDto, type ScriptTrigger, WatchFieldPathSchema } from "@erp/shared";
 
 export const SCRIPT_STARTER_TEMPLATES: Record<ScriptTrigger, string> = {
   before_create: [
@@ -98,7 +98,7 @@ export function parseWatchFieldsInput(raw: string): ParseWatchFieldsResult {
   const unique: string[] = [];
   const seen = new Set<string>();
   for (const part of parts) {
-    const check = ApiNameSchema.safeParse(part);
+    const check = WatchFieldPathSchema.safeParse(part);
     if (!check.success) {
       return { ok: false, invalidField: part };
     }

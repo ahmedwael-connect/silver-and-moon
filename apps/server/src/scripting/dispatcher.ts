@@ -11,7 +11,15 @@ import {
 } from "@erp/shared";
 import type { AttachmentService } from "../attachments/service.js";
 import { recordCompatNotices } from "../compat/service.js";
+import { DataError } from "../data/errors.js";
 import type { RelationActorContext } from "../data/relations.js";
+import {
+  extractDraftLinesFromBody,
+  findAffectedParents,
+  MAX_DEPENDS_CASCADE_DEPTH,
+  recomputeParentRollupsInTrx,
+  watchFieldsMatchChildChange,
+} from "../data/rollups.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
@@ -91,6 +99,8 @@ export interface CreateWithHooksParams {
   companyId: string | null;
   correlationId: string | null;
   depth?: number;
+  cascadeDepth?: number;
+  skipParentCascade?: boolean;
   budget?: HookBudget;
   authorizeModel?: RelationActorContext["authorizeModel"];
 }
@@ -107,6 +117,7 @@ export interface UpdateWithHooksParams {
   ifMatch: Date | null;
   correlationId: string | null;
   depth?: number;
+  cascadeDepth?: number;
   budget?: HookBudget;
   authorizeModel?: RelationActorContext["authorizeModel"];
 }
@@ -122,6 +133,7 @@ export interface DeleteWithHooksParams {
   ifMatch: Date | null;
   correlationId: string | null;
   depth?: number;
+  cascadeDepth?: number;
   budget?: HookBudget;
 }
 
@@ -132,6 +144,7 @@ interface LoadedHookScript {
   trigger: ScriptTrigger;
   compiled_js: string;
   sdk_version: SdkVersion | null;
+  watch_fields?: string[] | null;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -269,12 +282,177 @@ export class ScriptDispatcher {
   ): Promise<LoadedHookScript[]> {
     return executor
       .selectFrom("_sys_scripts")
-      .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version"])
+      .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version", "watch_fields"])
       .where("model_id", "=", modelId)
       .where("enabled", "=", true)
       .where("trigger", "=", trigger)
       .orderBy("name", "asc")
       .execute();
+  }
+
+  private async loadDependsHooks(
+    executor: DbExecutor,
+    modelId: string,
+  ): Promise<LoadedHookScript[]> {
+    return executor
+      .selectFrom("_sys_scripts")
+      .select(["id", "name", "revision", "trigger", "compiled_js", "sdk_version", "watch_fields"])
+      .where("model_id", "=", modelId)
+      .where("enabled", "=", true)
+      .where("trigger", "in", ["field_change", "after_update"])
+      .where("watch_fields", "is not", null)
+      .orderBy("name", "asc")
+      .execute();
+  }
+
+  private async dispatchParentDependsScripts(params: {
+    trx: DbExecutor;
+    parentRuntime: ModelRuntime;
+    parentId: string;
+    o2mFieldApiName: string;
+    changedChildFields: readonly string[];
+    actor: AuthUser;
+    companyId: string | null;
+    correlationId: string | null;
+    depth: number;
+    cascadeDepth: number;
+    budget: HookBudget;
+  }): Promise<void> {
+    if (params.cascadeDepth >= MAX_DEPENDS_CASCADE_DEPTH) {
+      return;
+    }
+
+    const candidates = await this.loadDependsHooks(params.trx, params.parentRuntime.modelId);
+    const matching = candidates.filter((script) =>
+      watchFieldsMatchChildChange(
+        Array.isArray(script.watch_fields) ? script.watch_fields : null,
+        params.o2mFieldApiName,
+        params.changedChildFields,
+      ),
+    );
+    if (matching.length === 0) {
+      return;
+    }
+
+    const currentParent = await new QueryService(params.trx, this.cache, this.logError).getRecord(
+      params.parentRuntime.appApiName,
+      params.parentRuntime.modelApiName,
+      params.parentId,
+      {},
+      undefined,
+      params.parentRuntime,
+      params.companyId,
+      params.actor,
+    );
+
+    const patches: Record<string, unknown>[] = [];
+    await this.executeHookBatch({
+      trx: params.trx,
+      appId: params.parentRuntime.appId,
+      scripts: matching,
+      actor: params.actor,
+      companyId: params.companyId,
+      correlationId: params.correlationId,
+      depth: params.depth + 1,
+      budget: params.budget,
+      buildCtx: () => ({
+        trigger: "field_change",
+        dryRun: false,
+        record: currentParent,
+        previous: currentParent,
+        field: `${params.o2mFieldApiName}.${params.changedChildFields[0] ?? "*"}`,
+        value: null,
+        user: { id: params.actor.id, roles: params.actor.roles },
+        companyId: params.companyId,
+      }),
+      onHookResult: (script, result) => {
+        if (isPlainObject(result)) {
+          const patch =
+            isPlainObject(result.patch) && Object.keys(result).length === 1 ? result.patch : result;
+          for (const key of Object.keys(patch)) {
+            if (BLOCKED_SYSTEM_FIELDS.has(key)) {
+              throw new ScriptError(
+                "INVALID_INPUT",
+                `Script "${script.name}" cannot override system field "${key}"`,
+                400,
+              );
+            }
+          }
+          if (Object.keys(patch).length > 0) {
+            patches.push(patch);
+          }
+        }
+      },
+    });
+
+    if (patches.length > 0) {
+      const mergedPatch: Record<string, unknown> = {};
+      for (const p of patches) {
+        Object.assign(mergedPatch, p);
+      }
+      await this.updateRecordWithHooks({
+        trx: params.trx,
+        appApiName: params.parentRuntime.appApiName,
+        modelApiName: params.parentRuntime.modelApiName,
+        id: params.parentId,
+        body: mergedPatch,
+        actor: params.actor,
+        runtime: params.parentRuntime,
+        companyId: params.companyId,
+        ifMatch: null,
+        correlationId: params.correlationId,
+        depth: params.depth + 1,
+        cascadeDepth: params.cascadeDepth + 1,
+        budget: params.budget,
+      });
+    }
+  }
+
+  private async cascadeToParentsInTrx(params: {
+    trx: DbExecutor;
+    childRuntime: ModelRuntime;
+    childRecords: ReadonlyArray<Record<string, unknown> | null | undefined>;
+    changedChildFields: readonly string[];
+    actor: AuthUser;
+    companyId: string | null;
+    correlationId: string | null;
+    depth: number;
+    cascadeDepth: number;
+    budget: HookBudget;
+  }): Promise<void> {
+    if (params.cascadeDepth >= MAX_DEPENDS_CASCADE_DEPTH) {
+      return;
+    }
+
+    const targets = await findAffectedParents(
+      params.trx,
+      this.cache,
+      params.childRuntime,
+      params.childRecords,
+    );
+    for (const target of targets) {
+      await recomputeParentRollupsInTrx({
+        trx: params.trx,
+        cache: this.cache,
+        parentRuntime: target.parentRuntime,
+        parentId: target.parentId,
+        companyId: params.companyId,
+        actorId: params.actor.id,
+      });
+      await this.dispatchParentDependsScripts({
+        trx: params.trx,
+        parentRuntime: target.parentRuntime,
+        parentId: target.parentId,
+        o2mFieldApiName: target.o2mFieldApiName,
+        changedChildFields: params.changedChildFields,
+        actor: params.actor,
+        companyId: params.companyId,
+        correlationId: params.correlationId,
+        depth: params.depth,
+        cascadeDepth: params.cascadeDepth,
+        budget: params.budget,
+      });
+    }
   }
 
   private async flushLogs(logs: readonly PendingScriptLog[]): Promise<void> {
@@ -503,6 +681,7 @@ export class ScriptDispatcher {
 
   async createRecordWithHooks(params: CreateWithHooksParams): Promise<DataRecord> {
     const depth = params.depth ?? 0;
+    const cascadeDepth = params.cascadeDepth ?? 0;
     if (depth > this.maxDepth) {
       throw new ScriptError(
         "SCRIPT_RECURSION_LIMIT",
@@ -511,6 +690,8 @@ export class ScriptDispatcher {
       );
     }
 
+    const { cleanBody, draftLines } = extractDraftLinesFromBody(params.body);
+
     const runtime =
       params.runtime ??
       (await new RecordService(params.trx ?? this.db, this.cache, this.logError).resolveRuntime(
@@ -518,7 +699,10 @@ export class ScriptDispatcher {
         params.modelApiName,
       ));
 
-    if (!params.trx) {
+    const hasM2oFields = runtime.fields.some((f) => f.type === "many_to_one");
+    const needsTransaction = draftLines !== null || hasM2oFields;
+
+    if (!params.trx && !needsTransaction) {
       const [hasHooks, hasRules] = await Promise.all([
         this.hasEnabledHooks(this.db, runtime.modelId, ["before_create", "after_create"]),
         this.hasEnabledRules(this.db, runtime.modelId),
@@ -534,7 +718,7 @@ export class ScriptDispatcher {
           ).createRecord(
             params.appApiName,
             params.modelApiName,
-            params.body,
+            cleanBody,
             params.actor.id,
             runtime,
             params.companyId,
@@ -551,7 +735,7 @@ export class ScriptDispatcher {
     const isTopLevel = params.trx === undefined;
 
     const runInTrx = async (trx: DbExecutor): Promise<DataRecord> => {
-      const payloadWithDefaults = applyFieldDefaults(runtime, params.body);
+      const payloadWithDefaults = applyFieldDefaults(runtime, cleanBody);
       let currentBody = await evaluateModelRules({
         trx,
         runtime,
@@ -583,7 +767,7 @@ export class ScriptDispatcher {
         },
       });
 
-      const created = await new RecordService(trx, this.cache, this.logError).createRecord(
+      let created = await new RecordService(trx, this.cache, this.logError).createRecord(
         params.appApiName,
         params.modelApiName,
         currentBody,
@@ -593,6 +777,89 @@ export class ScriptDispatcher {
         this.buildRelationActor(params, depth, budget),
         params.actor,
       );
+
+      if (draftLines) {
+        const draftEntries = Object.entries(draftLines);
+        for (const [o2mFieldApiName, rows] of draftEntries) {
+          const o2mField = runtime.fields.find(
+            (f) => f.apiName === o2mFieldApiName && f.type === "one_to_many",
+          );
+          if (!o2mField || !o2mField.relation?.targetModelId || !o2mField.relation.inverseFieldId) {
+            throw new DataError(
+              "VALIDATION_FAILED",
+              `Draft lines field "${o2mFieldApiName}" is not a valid one_to_many field on "${runtime.modelApiName}"`,
+            );
+          }
+
+          const targetRuntime = await this.cache.getById(trx, o2mField.relation.targetModelId);
+          if (!targetRuntime) {
+            throw new DataError(
+              "MODEL_NOT_FOUND",
+              `Target model for one_to_many field "${o2mFieldApiName}" not found`,
+            );
+          }
+
+          const inverseField = targetRuntime.fields.find(
+            (f) => f.id === o2mField.relation?.inverseFieldId,
+          );
+          if (!inverseField) {
+            throw new DataError(
+              "INVALID_REFERENCE",
+              `Inverse field for one_to_many field "${o2mFieldApiName}" not found`,
+            );
+          }
+
+          if (params.authorizeModel) {
+            await params.authorizeModel(targetRuntime.modelId, "create");
+          }
+
+          for (const row of rows) {
+            await this.createRecordWithHooks({
+              trx,
+              appApiName: targetRuntime.appApiName,
+              modelApiName: targetRuntime.modelApiName,
+              body: { ...row, [inverseField.apiName]: created.id },
+              actor: params.actor,
+              runtime: targetRuntime,
+              companyId: params.companyId,
+              correlationId: params.correlationId,
+              depth: depth + 1,
+              cascadeDepth: cascadeDepth + 1,
+              skipParentCascade: true,
+              budget,
+              authorizeModel: params.authorizeModel,
+            });
+          }
+        }
+
+        const rollupRes = await recomputeParentRollupsInTrx({
+          trx,
+          cache: this.cache,
+          parentRuntime: runtime,
+          parentId: created.id,
+          companyId: params.companyId,
+          actorId: params.actor.id,
+        });
+        if (rollupRes) {
+          created = rollupRes.updatedRecord;
+        }
+
+        for (const [o2mFieldApiName] of draftEntries) {
+          await this.dispatchParentDependsScripts({
+            trx,
+            parentRuntime: runtime,
+            parentId: created.id,
+            o2mFieldApiName,
+            changedChildFields: ["*"],
+            actor: params.actor,
+            companyId: params.companyId,
+            correlationId: params.correlationId,
+            depth,
+            cascadeDepth,
+            budget,
+          });
+        }
+      }
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_create");
       await this.executeHookBatch({
@@ -613,6 +880,21 @@ export class ScriptDispatcher {
           companyId: params.companyId,
         }),
       });
+
+      if (!params.skipParentCascade && hasM2oFields) {
+        await this.cascadeToParentsInTrx({
+          trx,
+          childRuntime: runtime,
+          childRecords: [created],
+          changedChildFields: ["*"],
+          actor: params.actor,
+          companyId: params.companyId,
+          correlationId: params.correlationId,
+          depth,
+          cascadeDepth,
+          budget,
+        });
+      }
 
       return created;
     };
@@ -637,6 +919,7 @@ export class ScriptDispatcher {
 
   async updateRecordWithHooks(params: UpdateWithHooksParams): Promise<DataRecord> {
     const depth = params.depth ?? 0;
+    const cascadeDepth = params.cascadeDepth ?? 0;
     if (depth > this.maxDepth) {
       throw new ScriptError(
         "SCRIPT_RECURSION_LIMIT",
@@ -652,7 +935,9 @@ export class ScriptDispatcher {
         params.modelApiName,
       ));
 
-    if (!params.trx) {
+    const hasM2oFields = runtime.fields.some((f) => f.type === "many_to_one");
+
+    if (!params.trx && !hasM2oFields) {
       const [hasHooks, hasRules] = await Promise.all([
         this.hasEnabledHooks(this.db, runtime.modelId, ["before_update", "after_update"]),
         this.hasEnabledRules(this.db, runtime.modelId),
@@ -763,6 +1048,32 @@ export class ScriptDispatcher {
         }),
       });
 
+      if (hasM2oFields) {
+        const changedFields = runtime.fields
+          .filter((f) => {
+            const prev = previous[f.apiName];
+            const next = updated[f.apiName];
+            if (prev === next) return false;
+            if (prev === null || prev === undefined) return next !== null && next !== undefined;
+            if (next === null || next === undefined) return true;
+            return String(prev) !== String(next);
+          })
+          .map((f) => f.apiName);
+
+        await this.cascadeToParentsInTrx({
+          trx,
+          childRuntime: runtime,
+          childRecords: [previous, updated],
+          changedChildFields: changedFields,
+          actor: params.actor,
+          companyId: params.companyId,
+          correlationId: params.correlationId,
+          depth,
+          cascadeDepth,
+          budget,
+        });
+      }
+
       return updated;
     };
 
@@ -786,6 +1097,7 @@ export class ScriptDispatcher {
 
   async deleteRecordWithHooks(params: DeleteWithHooksParams): Promise<void> {
     const depth = params.depth ?? 0;
+    const cascadeDepth = params.cascadeDepth ?? 0;
     if (depth > this.maxDepth) {
       throw new ScriptError(
         "SCRIPT_RECURSION_LIMIT",
@@ -801,7 +1113,9 @@ export class ScriptDispatcher {
         params.modelApiName,
       ));
 
-    if (!params.trx) {
+    const hasM2oFields = runtime.fields.some((f) => f.type === "many_to_one");
+
+    if (!params.trx && !hasM2oFields) {
       const hasHooks = await this.hasEnabledHooks(this.db, runtime.modelId, [
         "before_delete",
         "after_delete",
@@ -886,6 +1200,21 @@ export class ScriptDispatcher {
           companyId: params.companyId,
         }),
       });
+
+      if (hasM2oFields) {
+        await this.cascadeToParentsInTrx({
+          trx,
+          childRuntime: runtime,
+          childRecords: [previous],
+          changedChildFields: ["*"],
+          actor: params.actor,
+          companyId: params.companyId,
+          correlationId: params.correlationId,
+          depth,
+          cascadeDepth,
+          budget,
+        });
+      }
     };
 
     if (!isTopLevel && params.trx) {

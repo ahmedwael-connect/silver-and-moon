@@ -546,13 +546,43 @@ function RecordFormEditor({
     [model.uiRules, watchedValues],
   );
 
-  // Evaluate no-code formulas live and derive per-field conditional UI states
+  // Evaluate no-code formulas live (including cross-line O2M rollups) and derive conditional UI states
   const evaluatedFormRecord = useMemo(() => {
     const hasFormulas = model.fields.some((f) => isFormulaField(f));
     if (!hasFormulas) {
       return watchedValues as Record<string, unknown>;
     }
-    return evaluateModelFormulas(model.fields, watchedValues as Record<string, unknown>);
+    const linesByField: Record<string, Record<string, unknown>[]> = {};
+    for (const field of model.fields) {
+      if (field.type !== "one_to_many") continue;
+      const raw = watchedValues[field.apiName];
+      if (typeof raw !== "string" || raw.trim().length === 0) {
+        linesByField[field.apiName] = [];
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(raw) as {
+          rows?: Array<{ deleted?: boolean; unlinked?: boolean; data?: Record<string, unknown> }>;
+          initialRows?: Record<string, unknown>[];
+        };
+        if (Array.isArray(parsed.rows)) {
+          linesByField[field.apiName] = parsed.rows
+            .filter((r) => !r.deleted && !r.unlinked)
+            .map((r) => r.data ?? {});
+        } else if (Array.isArray(parsed.initialRows)) {
+          linesByField[field.apiName] = parsed.initialRows;
+        } else if (Array.isArray(parsed)) {
+          linesByField[field.apiName] = parsed as Record<string, unknown>[];
+        } else {
+          linesByField[field.apiName] = [];
+        }
+      } catch {
+        linesByField[field.apiName] = [];
+      }
+    }
+    return evaluateModelFormulas(model.fields, watchedValues as Record<string, unknown>, {
+      linesByField,
+    });
   }, [model.fields, watchedValues]);
 
   const fieldConditionsByApiName = useMemo(() => {
@@ -841,9 +871,51 @@ function RecordFormEditor({
             .map((f) => f.apiName),
         );
         const rawPayload = formValuesToCreatePayload(model, values);
-        const payload = Object.fromEntries(
+        const payload: Record<string, unknown> = Object.fromEntries(
           Object.entries(rawPayload).filter(([key]) => !readonlySet.has(key)),
         );
+        const draftLines: Record<string, Record<string, unknown>[]> = {};
+        for (const field of model.fields) {
+          if (field.type !== "one_to_many") continue;
+          const raw = values[field.apiName];
+          if (typeof raw !== "string" || raw.trim().length === 0) continue;
+          try {
+            const parsed = JSON.parse(raw) as {
+              rows?: Array<{
+                deleted?: boolean;
+                unlinked?: boolean;
+                data?: Record<string, unknown>;
+              }>;
+            };
+            if (!Array.isArray(parsed.rows)) continue;
+            const targetModel =
+              field.relation && resolveTargetModel
+                ? resolveTargetModel(field.relation.app, field.relation.model)
+                : undefined;
+            const formulaSet = new Set(
+              (targetModel?.fields ?? []).filter((f) => isFormulaField(f)).map((f) => f.apiName),
+            );
+            const activeRows = parsed.rows
+              .filter((r) => !r.deleted && !r.unlinked)
+              .map((r) => {
+                const cleaned: Record<string, unknown> = {};
+                for (const [k, v] of Object.entries(r.data ?? {})) {
+                  if (formulaSet.has(k)) continue;
+                  if (v === "" || v === undefined) continue;
+                  cleaned[k] = v;
+                }
+                return cleaned;
+              });
+            if (activeRows.length > 0) {
+              draftLines[field.apiName] = activeRows;
+            }
+          } catch {
+            // Ignore malformed JSON draft state
+          }
+        }
+        if (Object.keys(draftLines).length > 0) {
+          payload._draftLines = draftLines;
+        }
         createMutation.mutate(payload);
         return;
       }

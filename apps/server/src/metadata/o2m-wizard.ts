@@ -11,7 +11,11 @@ import type { DbClient } from "../db/client.js";
 import { assertAppUnlocked } from "../packages/locks.js";
 import { type DdlFieldPlanInput, planCreateModel } from "./ddl.js";
 import { MetadataError } from "./errors.js";
-import { validateFieldDefinition, verifyFieldSequences } from "./field-types.js";
+import {
+  assertValidModelFormulas,
+  validateFieldDefinition,
+  verifyFieldSequences,
+} from "./field-types.js";
 import { generateId, physicalJunctionTableName } from "./ids.js";
 import { validateApiName } from "./names.js";
 import { applyModelChangeInTrx } from "./rebuild/executor.js";
@@ -100,6 +104,15 @@ async function createChildModelInTrx(
     trx,
     appId,
     validatedFields.map((f) => ({ apiName: f.input.apiName, config: f.validated.config })),
+  );
+
+  assertValidModelFormulas(
+    validatedFields.map((f) => ({
+      apiName: f.input.apiName,
+      type: f.input.type,
+      required: f.input.required,
+      config: f.validated.config,
+    })),
   );
 
   const existingModel = await trx

@@ -3107,3 +3107,26 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Gate Tests & Registry (`1209` Total):**
   - Added `apps/server/test/m51.multi-workflows.gate.test.ts` (`D253`–`D256`), `apps/web/src/test/m51.multi-workflows.gate.test.tsx` (`V257`–`V260`), and `apps/web/e2e/m51.multi-workflows.spec.ts` (`M197`–`M198`).
   - Updated `scripts/verify-gate.mjs` (`D` end `256`, `V` end `260`, `M` end `198` → `1209` total).
+
+## M52 — O2M Full Line Field Builder, Cross-Line Rollup Formulas, `@depends` Reactive Computes & Draft O2M Lines
+
+- **Built:**
+  - **Shared (`packages/shared/src/`):**
+    - `expression.ts`: Added `EvaluateOptions.linesByField`, `ROLLUP_FUNCTIONS`, `isRollupFunction`, and Decimal-safe `sumLines`, `countLines`, `avgLines`, `minLines`, `maxLines` built-ins; updated `extractExpressionFieldRefs` to track `o2mField` without flagging `childField` as an unknown parent field.
+    - `field-logic.ts`: Exported `extractFormulaLineRefs`, updated `validateModelFormulas` to enforce `one_to_many` target type for rollup functions, and extended `evaluateModelFormulas(fields, record, options?)` to forward `linesByField`.
+    - `scripting.ts`: Added `WATCH_FIELD_PATH_REGEX` & `WatchFieldPathSchema` allowing 1-hop child dot-paths (`<o2mField>.<childField>` / `<o2mField>.*`) in `watchFields`.
+  - **Server (`apps/server/src/`):**
+    - `data/rollups.ts`: Added `extractDraftLinesFromBody`, `getReferencedRollupO2mFields`, `loadLinesByO2mField`, `recomputeParentRollupsInTrx`, `findAffectedParents`, `watchFieldsMatchChildChange`, and `MAX_DEPENDS_CASCADE_DEPTH = 2`.
+    - `scripting/dispatcher.ts`: Wired atomic `_draftLines` insertion on `createRecordWithHooks` (with parent rollup recomputation and `@depends` dispatch inside the same transaction), plus automatic parent rollup recalculation & `@depends` cascade on child create/update/reassign/delete (guarded by cascade depth `2`).
+    - `metadata/o2m-wizard.ts`: Added `assertValidModelFormulas` inside `createChildModelInTrx` to validate inline child formula fields atomically.
+  - **Web (`apps/web/src/`):**
+    - `OneToManyWizardDialog.tsx`: Upgraded inline child fields to support `select` (comma-separated options), `many_to_one` (target model picker), and inline `formula`, plus 1-click **"Insert Order Line Preset"**.
+    - `FieldLogicEditor.tsx`: Added clickable Rollup Chips (`sumLines`, `countLines`, `avgLines`) for every `one_to_many` field on the model.
+    - `OneToManyTableWidget.tsx`: Added live child formula evaluation on row add/cell edit and rendered formula columns read-only.
+    - `record-form.tsx`: Extracted active draft O2M rows into `linesByField` for live parent `evaluateModelFormulas` rollups before Save, and attached `_draftLines` atomically on create submit.
+    - `builder-script-editor.tsx` & `script-editor-helpers.ts`: Updated `watchFields` validation to `WatchFieldPathSchema`, labeled UI as **`@depends` Watch Fields** with helper hint and clickable scalar / `<o2mField>.*` chips (enabled for `field_change` and `after_update`).
+    - `en.json` & `ar.json`: Added 8 new i18n keys with 100% EN/AR parity.
+  - **Gate Tests & Registry:** Added `apps/server/test/m52.o2m-rollups-depends.gate.test.ts` (`D257`–`D260`), `apps/web/src/test/m52.o2m-rollups-depends.gate.test.tsx` (`V261`–`V264`), `apps/web/e2e/m52.o2m-rollups-depends.spec.ts` (`M199`–`M200`), and updated `scripts/verify-gate.mjs` (`1219/1219`).
+- **Migrations:** Zero DB migrations.
+- **New Dependencies:** Zero new npm dependencies.
+- **Deferred:** None. Server Testcontainers live DB execution deferred to GitHub Actions CI (Docker socket unavailable locally).

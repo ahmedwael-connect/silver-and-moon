@@ -2,7 +2,9 @@ import {
   type CatalogField,
   type CatalogModel,
   type DataRecord,
+  evaluateModelFormulas,
   extractSelectOptions,
+  isFormulaField,
   type RelationOptionItem,
 } from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
@@ -298,6 +300,24 @@ export function OneToManyTableWidget({
     onChange(JSON.stringify({ rows: nextRows, diff }));
   };
 
+  const hasChildFormulas = useMemo(
+    () => (targetModel ? targetModel.fields.some((f) => isFormulaField(f)) : false),
+    [targetModel],
+  );
+
+  const applyChildFormulas = (data: Record<string, unknown>): Record<string, unknown> => {
+    if (!targetModel || !hasChildFormulas) return data;
+    const computed = evaluateModelFormulas(targetModel.fields, data);
+    const next: Record<string, unknown> = { ...data };
+    for (const f of targetModel.fields) {
+      if (isFormulaField(f)) {
+        const val = computed[f.apiName];
+        next[f.apiName] = val === null || val === undefined ? "" : val;
+      }
+    }
+    return next;
+  };
+
   const handleAddRow = (): void => {
     keyCounterRef.current += 1;
     const initialData: Record<string, unknown> = {};
@@ -314,7 +334,7 @@ export function OneToManyTableWidget({
       ...rows,
       {
         localKey: `new_${Date.now()}_${keyCounterRef.current}`,
-        data: initialData,
+        data: applyChildFormulas(initialData),
       },
     ];
     emitChange(nextRows);
@@ -371,7 +391,7 @@ export function OneToManyTableWidget({
       if (r.localKey !== localKey) return r;
       return {
         ...r,
-        data: { ...r.data, [col.apiName]: nextVal },
+        data: applyChildFormulas({ ...r.data, [col.apiName]: nextVal }),
       };
     });
     emitChange(nextRows);
@@ -432,6 +452,7 @@ export function OneToManyTableWidget({
                     const cellVal = row.data[col.apiName];
                     const strVal = cellVal === null || cellVal === undefined ? "" : String(cellVal);
                     const cellTestId = `o2m-cell-${field.apiName}-${idx}-${col.apiName}`;
+                    const cellDisabled = disabled || isFormulaField(col);
 
                     return (
                       <td key={col.apiName} className="px-2 py-1.5 align-middle">
@@ -441,7 +462,7 @@ export function OneToManyTableWidget({
                             aria-label={col.label}
                             data-testid={cellTestId}
                             checked={Boolean(cellVal === true || cellVal === "true")}
-                            disabled={disabled}
+                            disabled={cellDisabled}
                             onChange={(e) => handleCellChange(row.localKey, col, e.target.checked)}
                             onBlur={onBlur}
                             className="h-4 w-4 rounded border-input"
@@ -451,7 +472,7 @@ export function OneToManyTableWidget({
                             aria-label={col.label}
                             data-testid={cellTestId}
                             value={strVal}
-                            disabled={disabled}
+                            disabled={cellDisabled}
                             onChange={(e) => handleCellChange(row.localKey, col, e.target.value)}
                             onBlur={onBlur}
                             className="flex h-8 w-full min-w-28 rounded-md border border-input bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -470,7 +491,7 @@ export function OneToManyTableWidget({
                             childModel={relation.model}
                             value={strVal}
                             initialLabel={row.labels?.[col.apiName]}
-                            disabled={disabled}
+                            disabled={cellDisabled}
                             companyCode={companyCode}
                             companyId={companyId}
                             resolveTargetModel={resolveTargetModel}
@@ -487,7 +508,7 @@ export function OneToManyTableWidget({
                             aria-label={col.label}
                             data-testid={cellTestId}
                             value={strVal ? utcIsoToLocalInput(strVal) : ""}
-                            disabled={disabled}
+                            disabled={cellDisabled}
                             onChange={(e) => {
                               const raw = e.target.value;
                               if (!raw) {
@@ -517,7 +538,7 @@ export function OneToManyTableWidget({
                             aria-label={col.label}
                             data-testid={cellTestId}
                             value={strVal}
-                            disabled={disabled}
+                            disabled={cellDisabled}
                             onChange={(e) => {
                               const raw = e.target.value;
                               if (col.type === "number") {

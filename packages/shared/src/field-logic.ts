@@ -2,8 +2,11 @@ import { z } from "zod";
 import { type FilterLeaf, type FilterNode, FilterNodeSchema } from "./data.js";
 import { Decimal } from "./decimal.js";
 import {
+  type EvaluateOptions,
+  type ExpressionAst,
   ExpressionSyntaxError,
   extractExpressionFieldRefs,
+  isRollupFunction,
   MAX_EXPRESSION_LENGTH,
   parseExpression,
   evaluateExpression,
@@ -74,17 +77,86 @@ export function getFieldUiConditions(field: {
   return parsed.success ? parsed.data : null;
 }
 
+export interface FormulaLineRef {
+  o2mField: string;
+  childField?: string;
+  fn: string;
+}
+
+const LINE_REF_IDENT_RE = /^[a-z][a-z0-9_]*$/;
+
+function getAstIdentArg(node: ExpressionAst | undefined): string | null {
+  if (!node) return null;
+  if (node.type === "field") return node.name;
+  if (node.type === "string" && LINE_REF_IDENT_RE.test(node.value)) return node.value;
+  return null;
+}
+
+/**
+ * Extracts cross-line rollup references (`sumLines`, `countLines`, `avgLines`, `minLines`, `maxLines`)
+ * from a formula expression or parsed AST.
+ */
+export function extractFormulaLineRefs(sourceOrAst: string | ExpressionAst): FormulaLineRef[] {
+  const ast = typeof sourceOrAst === "string" ? parseExpression(sourceOrAst) : sourceOrAst;
+  const refs: FormulaLineRef[] = [];
+
+  function walk(node: ExpressionAst): void {
+    switch (node.type) {
+      case "number":
+      case "string":
+      case "boolean":
+      case "null":
+      case "field":
+        return;
+      case "unary":
+        walk(node.arg);
+        return;
+      case "binary":
+        walk(node.left);
+        walk(node.right);
+        return;
+      case "ternary":
+        walk(node.cond);
+        walk(node.whenTrue);
+        walk(node.whenFalse);
+        return;
+      case "call":
+        if (isRollupFunction(node.name)) {
+          const o2mField = getAstIdentArg(node.args[0]);
+          if (o2mField) {
+            const childField =
+              node.name === "countLines" ? undefined : getAstIdentArg(node.args[1]);
+            refs.push(
+              childField ? { o2mField, childField, fn: node.name } : { o2mField, fn: node.name },
+            );
+          }
+          return;
+        }
+        for (const arg of node.args) {
+          walk(arg);
+        }
+        return;
+    }
+  }
+
+  walk(ast);
+  return refs;
+}
+
 /**
  * Validates all formula definitions in a model:
  * 1. Target field type must be one of `text`, `number`, `decimal`, `boolean`.
  * 2. Expression must parse cleanly via `parseExpression`.
  * 3. Every referenced field identifier must exist on the model.
- * 4. Dependency graph across formula fields must be acyclic.
+ * 4. Every rollup function (`sumLines`, `countLines`, `avgLines`, `minLines`, `maxLines`)
+ *    must reference an existing `one_to_many` field on the model.
+ * 5. Dependency graph across formula fields must be acyclic.
  */
 export function validateModelFormulas(
   fields: readonly FieldLogicDescriptor[],
 ): FormulaValidationResult {
   const issues: FormulaValidationIssue[] = [];
+  const fieldByName = new Map(fields.map((f) => [f.apiName, f]));
   const allApiNames = new Set(fields.map((f) => f.apiName));
   const formulaFields: Array<{ apiName: string; formula: string; refs: string[] }> = [];
   const formulaNames = new Set<string>();
@@ -105,9 +177,11 @@ export function validateModelFormulas(
     }
 
     let refs: string[];
+    let lineRefs: FormulaLineRef[];
     try {
       const ast = parseExpression(formula);
       refs = extractExpressionFieldRefs(ast);
+      lineRefs = extractFormulaLineRefs(ast);
     } catch (err) {
       const msg =
         err instanceof ExpressionSyntaxError
@@ -136,6 +210,20 @@ export function validateModelFormulas(
       }
     }
 
+    let hasInvalidRollup = false;
+    for (const lineRef of lineRefs) {
+      const target = fieldByName.get(lineRef.o2mField);
+      if (target && target.type !== "one_to_many") {
+        hasInvalidRollup = true;
+        issues.push({
+          fieldApiName: field.apiName,
+          code: "UNSUPPORTED_TYPE",
+          ref: lineRef.o2mField,
+          message: `${lineRef.fn}() on "${field.apiName}" requires "${lineRef.o2mField}" to be a one_to_many field`,
+        });
+      }
+    }
+
     if (refs.includes(field.apiName)) {
       issues.push({
         fieldApiName: field.apiName,
@@ -146,7 +234,7 @@ export function validateModelFormulas(
       continue;
     }
 
-    if (!hasUnknownRef) {
+    if (!hasUnknownRef && !hasInvalidRollup) {
       formulaFields.push({ apiName: field.apiName, formula, refs });
       formulaNames.add(field.apiName);
     }
@@ -289,6 +377,7 @@ function coerceFormulaResult(raw: string | boolean | null, field: FieldLogicDesc
 export function evaluateModelFormulas(
   fields: readonly FieldLogicDescriptor[],
   record: Record<string, unknown>,
+  options?: EvaluateOptions,
 ): Record<string, unknown> {
   const working: Record<string, unknown> = { ...record };
   const fieldByName = new Map<string, FieldLogicDescriptor>();
@@ -311,7 +400,7 @@ export function evaluateModelFormulas(
     if (formula === null) continue;
 
     try {
-      const rawResult = evaluateExpression(formula, working);
+      const rawResult = evaluateExpression(formula, working, options);
       working[apiName] = coerceFormulaResult(rawResult, field);
     } catch {
       working[apiName] = null;

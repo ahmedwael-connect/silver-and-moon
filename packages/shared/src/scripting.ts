@@ -42,6 +42,16 @@ export const ScriptFieldErrorSchema = z.object({
 
 export type ScriptFieldError = z.infer<typeof ScriptFieldErrorSchema>;
 
+export const WATCH_FIELD_PATH_REGEX = /^[a-z][a-z0-9_]*(\.([a-z][a-z0-9_]*|\*))?$/;
+
+export const WatchFieldPathSchema = z
+  .string()
+  .trim()
+  .regex(
+    WATCH_FIELD_PATH_REGEX,
+    "Watch field must be a field apiName or 1-hop child dot-path (e.g. order_lines.subtotal or order_lines.*)",
+  );
+
 export const ScriptDtoSchema = z.object({
   id: z.string().min(1),
   appId: z.string().min(1),
@@ -49,7 +59,7 @@ export const ScriptDtoSchema = z.object({
   name: ApiNameSchema,
   label: z.string().min(1),
   trigger: ScriptTriggerSchema,
-  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
+  watchFields: z.array(WatchFieldPathSchema).max(50).nullable().optional(),
   sourceTs: z.string(),
   sealed: z.boolean().optional(),
   packageManaged: z.boolean().optional(),
@@ -99,7 +109,7 @@ export const CreateScriptInputSchema = z.object({
   name: ApiNameSchema,
   label: z.string().trim().min(1).max(120),
   trigger: ScriptTriggerSchema,
-  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
+  watchFields: z.array(WatchFieldPathSchema).max(50).nullable().optional(),
   sourceTs: z.string().min(1),
   enabled: z.boolean().optional(),
 });
@@ -111,7 +121,7 @@ export const UpdateScriptInputSchema = z.object({
   label: z.string().trim().min(1).max(120).optional(),
   trigger: ScriptTriggerSchema.optional(),
   modelId: z.string().min(1).nullable().optional(),
-  watchFields: z.array(ApiNameSchema).max(50).nullable().optional(),
+  watchFields: z.array(WatchFieldPathSchema).max(50).nullable().optional(),
   sourceTs: z.string().min(1).optional(),
   enabled: z.boolean().optional(),
 });
