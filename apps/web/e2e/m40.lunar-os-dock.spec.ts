@@ -143,7 +143,7 @@ test.describe("M40 Brushed-Silver Brand Logo & Lunar OS Desktop Dock (M175–M17
     expect(enLaunchpadScan.violations).toEqual([]);
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "AR" }).click();
+    await page.getByTestId("language-switcher").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     const arDesktopScan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(arDesktopScan.violations).toEqual([]);

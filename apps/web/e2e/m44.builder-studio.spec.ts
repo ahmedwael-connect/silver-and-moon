@@ -172,7 +172,7 @@ test.describe("M44 Split-Screen Builder Studio, Field Presets & Quick-Duplicate 
 
     // Switch to Arabic RTL
     await page.evaluate(() => {
-      window.localStorage.setItem("erp.locale", "ar");
+      window.localStorage.setItem("erp:lang", "ar");
     });
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
