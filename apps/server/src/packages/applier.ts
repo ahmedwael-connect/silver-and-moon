@@ -1378,6 +1378,31 @@ export async function applyAppPackage(
       }
     }
 
+    // 9a. Restore app main screen dashboard pointer (M53)
+    if (pkg.manifest.defaultDashboardName !== undefined) {
+      if (pkg.manifest.defaultDashboardName === null) {
+        await trx
+          .updateTable("_sys_apps")
+          .set({ default_dashboard_id: null })
+          .where("id", "=", appId)
+          .execute();
+      } else {
+        const homeDash = await trx
+          .selectFrom("_sys_dashboards")
+          .select("id")
+          .where("app_id", "=", appId)
+          .where("name", "=", pkg.manifest.defaultDashboardName)
+          .executeTakeFirst();
+        if (homeDash) {
+          await trx
+            .updateTable("_sys_apps")
+            .set({ default_dashboard_id: homeDash.id })
+            .where("id", "=", appId)
+            .execute();
+        }
+      }
+    }
+
     // 9b. App Menus (M21/M30: after dashboards so dashboard menu items resolve real dashboard_id)
     if (pkg.menus && pkg.menus.length > 0) {
       const byKey = new Map<string, SmappMenuNode>();

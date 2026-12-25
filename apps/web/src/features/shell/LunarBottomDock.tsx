@@ -4,7 +4,10 @@ import { type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
-import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
+import {
+  getAppLandingPath,
+  resolveAppIconConfig,
+} from "@/features/shell/circular-launcher-helpers";
 import { cn } from "@/lib/utils";
 
 export interface LunarBottomDockProps {
@@ -87,12 +90,12 @@ export function LunarBottomDock({
             />
             {quickApps.map((app) => {
               const firstModel = app.models[0];
-              if (!firstModel) return null;
+              if (!firstModel && !app.defaultDashboardId) return null;
               const iconConfig = resolveAppIconConfig(app.apiName, app.iconConfig);
               return (
                 <Link
                   key={app.apiName}
-                  to={`/c/${companyCode}/apps/${app.apiName}/${firstModel.apiName}`}
+                  to={getAppLandingPath(companyCode, app)}
                   aria-label={app.label}
                   data-testid={`dock-app-${app.apiName}`}
                   onClick={() => onOpenApp(app.apiName)}

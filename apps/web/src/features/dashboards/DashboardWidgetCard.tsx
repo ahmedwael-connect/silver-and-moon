@@ -3,11 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart3, PieChart, Table2 } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link, useInRouterContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { runAggregate } from "@/lib/api/analytics";
 import { queryKeys } from "@/lib/query-keys";
 import { computeBarChartItems, computeDonutSlices, formatAggregateMetric } from "./chart-helpers";
+
+export function buildKpiDrillDownUrl(companyCode: string, widget: DashboardWidget): string {
+  const base = `/c/${encodeURIComponent(companyCode)}/apps/${encodeURIComponent(widget.appApiName)}/${encodeURIComponent(widget.modelApiName)}`;
+  const filter = widget.query?.filter;
+  if (!filter) {
+    return base;
+  }
+  return `${base}?domain=${encodeURIComponent(JSON.stringify(filter))}`;
+}
 
 export interface DashboardWidgetCardProps {
   widget: DashboardWidget;
@@ -23,6 +33,7 @@ export function DashboardWidgetCard({
   initialData,
 }: DashboardWidgetCardProps): ReactElement {
   const { t } = useTranslation();
+  const inRouter = useInRouterContext();
   const [showTable, setShowTable] = useState(false);
 
   const queryInput = useMemo<AggregateQueryInput>(() => {
@@ -42,6 +53,7 @@ export function DashboardWidgetCard({
       groupBy,
       metrics,
       limit: widget.limit ?? 20,
+      ...(widget.query?.filter ? { filter: widget.query.filter } : {}),
       ...(widget.type === "bar" || widget.type === "donut"
         ? { sort: [{ by: widget.metric.alias, dir: "desc" as const }] }
         : {}),
@@ -121,7 +133,7 @@ export function DashboardWidgetCard({
         ? `${widget.metric.fn}(${widget.metric.field})`
         : widget.metric.fn;
       const kpiSubtitle = `${widget.modelApiName} · ${metricExpr}`;
-      return (
+      const kpiBody = (
         <div className="space-y-1">
           <p className="text-3xl font-bold tracking-tight tabular-nums">
             {formatAggregateMetric(value)}
@@ -129,6 +141,32 @@ export function DashboardWidgetCard({
           <p className="text-xs text-muted-foreground">{kpiSubtitle}</p>
         </div>
       );
+      if (widget.appApiName && widget.modelApiName) {
+        const drillDownUrl = buildKpiDrillDownUrl(companyCode, widget);
+        const linkClass =
+          "block rounded-md transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+        if (inRouter) {
+          return (
+            <Link
+              to={drillDownUrl}
+              data-testid={`dashboard-kpi-link-${widget.id}`}
+              className={linkClass}
+            >
+              {kpiBody}
+            </Link>
+          );
+        }
+        return (
+          <a
+            href={drillDownUrl}
+            data-testid={`dashboard-kpi-link-${widget.id}`}
+            className={linkClass}
+          >
+            {kpiBody}
+          </a>
+        );
+      }
+      return kpiBody;
     }
 
     if (widget.type === "table" || showTable) {

@@ -16,7 +16,7 @@ export function CompanyDashboardsPage(): ReactElement {
 
   const dashboardsQuery = useQuery({
     queryKey: queryKeys.data.dashboards(),
-    queryFn: listRuntimeDashboards,
+    queryFn: () => listRuntimeDashboards(),
   });
 
   const dashboards = dashboardsQuery.data?.dashboards ?? [];

@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppIconStudio } from "@/features/builder/AppIconStudio";
 import { AppCompatibilityCard } from "@/features/builder/AppCompatibilityCard";
+import { AppDashboardsCard } from "@/features/builder/AppDashboardsCard";
 import { AppErDiagram } from "@/features/builder/AppErDiagram";
 import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
 import { AppMenuTreeEditor } from "@/features/builder/AppMenuTreeEditor";
@@ -290,6 +291,12 @@ export function BuilderModelsPage(): ReactElement {
           )}
         </div>
       )}
+
+      <AppDashboardsCard
+        appId={currentApp.id}
+        defaultDashboardId={currentApp.defaultDashboardId ?? null}
+        isLocked={Boolean(currentApp.isLocked)}
+      />
 
       <AppMenuTreeEditor appId={currentApp.id} models={currentApp.models} />
 

@@ -107,6 +107,7 @@ export const SmappManifestSchema = z.object({
   description: z.string().trim().max(1000).optional(),
   author: z.string().trim().max(120).optional(),
   iconConfig: AppIconConfigSchema.nullable().optional(),
+  defaultDashboardName: ApiNameSchema.nullable().optional(),
   exportedAt: z.string().min(1),
   depends: z.array(ApiNameSchema).optional(),
   dependencies: z.array(SmappDependencySchema).default([]),

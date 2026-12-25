@@ -59,8 +59,9 @@ export async function deleteModelIndex(modelId: string, indexId: string): Promis
   );
 }
 
-export async function listDashboards(): Promise<DashboardListResponse> {
-  return apiRequest<DashboardListResponse>("/meta/dashboards", {
+export async function listDashboards(appId?: string): Promise<DashboardListResponse> {
+  const qs = appId ? `?appId=${encodeURIComponent(appId)}` : "";
+  return apiRequest<DashboardListResponse>(`/meta/dashboards${qs}`, {
     schema: DashboardListResponseSchema,
   });
 }
@@ -96,8 +97,9 @@ export async function deleteDashboard(dashboardId: string): Promise<void> {
   });
 }
 
-export async function listRuntimeDashboards(): Promise<DashboardListResponse> {
-  return apiRequest<DashboardListResponse>("/data/dashboards", {
+export async function listRuntimeDashboards(appId?: string): Promise<DashboardListResponse> {
+  const qs = appId ? `?appId=${encodeURIComponent(appId)}` : "";
+  return apiRequest<DashboardListResponse>(`/data/dashboards${qs}`, {
     schema: DashboardListResponseSchema,
   });
 }

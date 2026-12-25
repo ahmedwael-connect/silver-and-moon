@@ -76,6 +76,7 @@ export class CatalogService {
         "api_name",
         "label",
         "icon_config",
+        "default_dashboard_id",
         sql<RawCatalogWizard[]>`coalesce((
           select json_agg(
             json_build_object(
@@ -578,7 +579,7 @@ export class CatalogService {
       modelsByApp.set(m.app_id, list);
     }
 
-    const [menuRows, settingAppRows] = await Promise.all([
+    const [menuRows, settingAppRows, defaultDashboardRows] = await Promise.all([
       this.db
         .selectFrom("_sys_app_menus as mn")
         .leftJoin("_sys_models as m", "m.id", "mn.model_id")
@@ -601,7 +602,22 @@ export class CatalogService {
         .orderBy("mn.created_at", "asc")
         .execute(),
       this.db.selectFrom("_sys_setting_definitions").select("app_id").distinct().execute(),
+      (() => {
+        const ids = apps
+          .map((a) => a.default_dashboard_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0);
+        if (ids.length === 0) {
+          return Promise.resolve([]);
+        }
+        return this.db
+          .selectFrom("_sys_dashboards")
+          .select(["id", "app_id", "enabled", "allowed_roles"])
+          .where("id", "in", ids)
+          .execute();
+      })(),
     ]);
+
+    const dashboardById = new Map(defaultDashboardRows.map((d) => [d.id, d]));
 
     const appsWithSettings = new Set(settingAppRows.map((r) => r.app_id));
     const menuNodesByApp = new Map<string, AppMenuNodeDto[]>();
@@ -670,10 +686,21 @@ export class CatalogService {
         }));
       const rawMenus = menuNodesByApp.get(a.id) ?? [];
       const menus = rawMenus.length > 0 ? pruneMenuTree(buildMenuTree(rawMenus)) : [];
+      let visibleDefaultDashboardId: string | null = null;
+      if (a.default_dashboard_id) {
+        const dash = dashboardById.get(a.default_dashboard_id);
+        if (dash && dash.app_id === a.id && dash.enabled) {
+          const allowed = Array.isArray(dash.allowed_roles) ? dash.allowed_roles : [];
+          if (isAdmin || allowed.length === 0 || allowed.some((r) => user.roles.includes(r))) {
+            visibleDefaultDashboardId = dash.id;
+          }
+        }
+      }
       catalogApps.push({
         apiName: a.api_name,
         label: a.label,
         iconConfig: parseStoredIconConfig(a.icon_config),
+        defaultDashboardId: visibleDefaultDashboardId,
         models,
         wizards: permittedWizards,
         menus,

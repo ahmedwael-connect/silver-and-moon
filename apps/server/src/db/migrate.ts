@@ -39,6 +39,7 @@ import { rlsHookHelpersMigration } from "./migrations/033_rls_hook_helpers.js";
 import { recordRulesAndFieldAclMigration } from "./migrations/034_record_rules_and_field_acl.js";
 import { fieldAttachmentsMigration } from "./migrations/035_field_attachments.js";
 import { multiWorkflowsMigration } from "./migrations/036_multi_workflows.js";
+import { appHomeDashboardMigration } from "./migrations/037_app_home_dashboard.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -77,6 +78,7 @@ const migrations: Record<string, Migration> = {
   "034_record_rules_and_field_acl": recordRulesAndFieldAclMigration,
   "035_field_attachments": fieldAttachmentsMigration,
   "036_multi_workflows": multiWorkflowsMigration,
+  "037_app_home_dashboard": appHomeDashboardMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

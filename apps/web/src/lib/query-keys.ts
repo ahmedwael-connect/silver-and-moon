@@ -32,7 +32,8 @@ export const queryKeys = {
     activities: (companyCode: string, app: string, model: string, id: string) =>
       ["data", companyCode, app, model, "activities", id] as const,
     mentionableUsers: (companyCode: string) => ["data", companyCode, "mentionable-users"] as const,
-    dashboards: () => ["data", "dashboards"] as const,
+    dashboards: (appId?: string) =>
+      appId ? (["data", "dashboards", appId] as const) : (["data", "dashboards"] as const),
     aggregate: (
       companyCode: string,
       app: string,
@@ -73,7 +74,8 @@ export const queryKeys = {
     schedules: (params?: Record<string, unknown>) => ["meta", "schedules", params ?? {}] as const,
     schedulesAll: () => ["meta", "schedules"] as const,
     indexes: (modelId: string) => ["meta", "indexes", modelId] as const,
-    dashboards: () => ["meta", "dashboards"] as const,
+    dashboards: (appId?: string) =>
+      appId ? (["meta", "dashboards", appId] as const) : (["meta", "dashboards"] as const),
     dashboard: (dashboardId: string) => ["meta", "dashboard", dashboardId] as const,
     openApiSpec: () => ["meta", "openapi-spec"] as const,
     packagesHistory: (appId?: string) => ["meta", "packages", "history", appId ?? "all"] as const,

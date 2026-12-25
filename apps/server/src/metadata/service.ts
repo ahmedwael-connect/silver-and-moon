@@ -165,12 +165,45 @@ export class MetadataService {
       const nextLabel = parsed.data.label ?? existing.label;
       const nextIconConfig =
         validatedIconConfig !== undefined ? validatedIconConfig : (existing.iconConfig ?? null);
+      let nextDefaultDashboardId = existing.defaultDashboardId ?? null;
+
+      if (parsed.data.defaultDashboardId !== undefined) {
+        if (parsed.data.defaultDashboardId === null) {
+          nextDefaultDashboardId = null;
+        } else {
+          const dashboardRow = await trx
+            .selectFrom("_sys_dashboards")
+            .select(["id", "app_id", "enabled"])
+            .where("id", "=", parsed.data.defaultDashboardId)
+            .executeTakeFirst();
+          if (!dashboardRow) {
+            throw new MetadataError(
+              "INVALID_INPUT",
+              `Dashboard "${parsed.data.defaultDashboardId}" not found`,
+            );
+          }
+          if (dashboardRow.app_id !== appId) {
+            throw new MetadataError(
+              "INVALID_INPUT",
+              `Dashboard "${parsed.data.defaultDashboardId}" does not belong to app "${existing.apiName}"`,
+            );
+          }
+          if (!dashboardRow.enabled) {
+            throw new MetadataError(
+              "INVALID_INPUT",
+              `Dashboard "${parsed.data.defaultDashboardId}" is disabled and cannot be set as the main screen`,
+            );
+          }
+          nextDefaultDashboardId = dashboardRow.id;
+        }
+      }
 
       await trx
         .updateTable("_sys_apps")
         .set({
           label: nextLabel,
           icon_config: nextIconConfig,
+          default_dashboard_id: nextDefaultDashboardId,
         })
         .where("id", "=", appId)
         .execute();

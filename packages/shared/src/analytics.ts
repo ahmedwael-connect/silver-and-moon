@@ -98,6 +98,13 @@ export type AggregateResult = z.infer<typeof AggregateResultSchema>;
 export const DASHBOARD_WIDGET_TYPES = ["kpi", "bar", "donut", "table"] as const;
 export type DashboardWidgetType = (typeof DASHBOARD_WIDGET_TYPES)[number];
 
+export const DashboardWidgetQuerySchema = z
+  .object({
+    filter: FilterNodeSchema.optional(),
+  })
+  .strict();
+export type DashboardWidgetQuery = z.infer<typeof DashboardWidgetQuerySchema>;
+
 export const DashboardWidgetSchema = z
   .object({
     id: z.string().trim().min(1).max(100),
@@ -109,6 +116,7 @@ export const DashboardWidgetSchema = z
     dateBucket: z.enum(DATE_BUCKETS).optional(),
     metric: AggregateMetricItemSchema,
     metrics: z.array(AggregateMetricItemSchema).min(1).max(10).optional(),
+    query: DashboardWidgetQuerySchema.optional(),
     limit: z.number().int().min(1).max(200).optional(),
   })
   .strict();

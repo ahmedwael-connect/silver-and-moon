@@ -26,6 +26,7 @@ import { BuilderWizardsPage } from "@/routes/builder-wizards";
 import { CompanyDashboardsPage } from "@/routes/company-dashboards";
 import { CompanyHomePage } from "@/routes/company-home";
 import { AccountSecurityPage } from "@/routes/account-security";
+import { AppDashboardPage } from "@/routes/app-dashboard";
 import { AppSettingsPage } from "@/routes/app-settings";
 import { DbManagerPage } from "@/routes/db-manager";
 import { LoginPage } from "@/routes/login";
@@ -87,6 +88,7 @@ export const appRoutes: RouteObject[] = [
                 children: [
                   { index: true, element: <CompanyHomePage /> },
                   { path: "dashboards", element: <CompanyDashboardsPage /> },
+                  { path: "apps/:app/dashboard", element: <AppDashboardPage /> },
                   { path: "apps/:app/settings", element: <AppSettingsPage /> },
                   { path: "app/:app/settings", element: <AppSettingsPage /> },
                   { path: "apps/:app/:model", element: <RecordListPage /> },

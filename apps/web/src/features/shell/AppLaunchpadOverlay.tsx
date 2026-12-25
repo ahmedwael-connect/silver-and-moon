@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
-import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
+import {
+  getAppLandingPath,
+  resolveAppIconConfig,
+} from "@/features/shell/circular-launcher-helpers";
 import { cn } from "@/lib/utils";
 
 export interface AppLaunchpadOverlayProps {
@@ -145,12 +148,9 @@ export function AppLaunchpadOverlay({
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {filteredApps.map((app) => {
-              const firstModel = app.models[0];
               const isPinned = pinnedApiNames.has(app.apiName);
               const iconConfig = resolveAppIconConfig(app.apiName, app.iconConfig);
-              const to = firstModel
-                ? `/c/${companyCode}/apps/${app.apiName}/${firstModel.apiName}`
-                : `/c/${companyCode}`;
+              const to = getAppLandingPath(companyCode, app);
 
               return (
                 <div

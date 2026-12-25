@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
-import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
+import {
+  getAppLandingPath,
+  resolveAppIconConfig,
+} from "@/features/shell/circular-launcher-helpers";
 import { cn } from "@/lib/utils";
 
 export interface LunarDesktopLauncherProps {
@@ -21,11 +24,7 @@ const SPRING_CLASS =
   "transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none";
 
 function getAppEntryRoute(companyCode: string, app: CatalogApp): string {
-  const firstModel = app.models[0];
-  if (!firstModel) {
-    return `/c/${companyCode}`;
-  }
-  return `/c/${companyCode}/apps/${app.apiName}/${firstModel.apiName}`;
+  return getAppLandingPath(companyCode, app);
 }
 
 export function LunarDesktopLauncher({

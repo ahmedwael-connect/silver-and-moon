@@ -8,17 +8,27 @@ export async function registerDashboardRoutes(
   authedPreHandler: preHandlerHookHandler | preHandlerHookHandler[],
 ): Promise<void> {
   // Runtime endpoint (registered before /data/:app/:model routes)
-  app.get("/data/dashboards", { preHandler: authedPreHandler }, async (request) => {
-    const roles = request.user?.roles ?? [];
-    const dashboards = await service.listRuntimeDashboards(roles);
-    return { dashboards };
-  });
+  app.get<{ Querystring: { appId?: string } }>(
+    "/data/dashboards",
+    { preHandler: authedPreHandler },
+    async (request) => {
+      const roles = request.user?.roles ?? [];
+      const appId = request.query.appId?.trim() || undefined;
+      const dashboards = await service.listRuntimeDashboards(roles, appId);
+      return { dashboards };
+    },
+  );
 
   // Admin builder CRUD endpoints
-  app.get("/meta/dashboards", { preHandler: adminPreHandler }, async () => {
-    const dashboards = await service.listDashboards();
-    return { dashboards };
-  });
+  app.get<{ Querystring: { appId?: string } }>(
+    "/meta/dashboards",
+    { preHandler: adminPreHandler },
+    async (request) => {
+      const appId = request.query.appId?.trim() || undefined;
+      const dashboards = await service.listDashboards(appId);
+      return { dashboards };
+    },
+  );
 
   app.post("/meta/dashboards", { preHandler: adminPreHandler }, async (request, reply) => {
     const created = await service.createDashboard(request.body, request.user?.id ?? null);

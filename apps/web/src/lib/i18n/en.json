@@ -3057,6 +3057,22 @@
       "limitLabel": "Max groups",
       "saveWidget": "Save widget"
     },
+    "appCard": {
+      "heading": "App Dashboards",
+      "description": "Manage dashboards scoped to this app and choose which one opens as the main screen.",
+      "newButton": "New Dashboard",
+      "empty": "No dashboards are linked to this app yet.",
+      "mainScreenBadge": "Main Screen",
+      "setMainScreen": "Set as Main Screen",
+      "unsetMainScreen": "Unset Main Screen",
+      "mainScreenSetToast": "App main screen updated.",
+      "mainScreenClearedToast": "App main screen cleared."
+    },
+    "appDashboard": {
+      "tabLabel": "Dashboard",
+      "heading": "{{app}} Dashboard",
+      "empty": "No dashboard is configured for this app yet."
+    },
     "runtime": {
       "heading": "Dashboards",
       "empty": "No dashboards are available for your account.",

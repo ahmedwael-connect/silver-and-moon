@@ -147,6 +147,7 @@ export const CatalogAppSchema = z.object({
   apiName: z.string(),
   label: z.string(),
   iconConfig: AppIconConfigSchema.nullable().optional(),
+  defaultDashboardId: z.string().nullable().optional(),
   models: z.array(CatalogModelSchema),
   wizards: z.array(CatalogWizardSchema).optional(),
   menus: z.array(AppMenuTreeNodeDtoSchema).default([]),

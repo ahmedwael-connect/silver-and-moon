@@ -48,6 +48,7 @@ export interface SysAppsTable {
   label: string;
   version: Generated<string>;
   icon_config: Generated<AppIconConfig | null>;
+  default_dashboard_id: Generated<string | null>;
   is_locked: Generated<boolean>;
   publisher_key_id: Generated<string | null>;
   publisher_name: Generated<string | null>;

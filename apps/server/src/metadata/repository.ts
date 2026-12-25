@@ -71,6 +71,7 @@ function toAppDto(row: {
   label: string;
   version: string;
   icon_config?: unknown;
+  default_dashboard_id?: string | null;
   is_locked?: boolean;
   publisher_key_id?: string | null;
   publisher_name?: string | null;
@@ -84,6 +85,7 @@ function toAppDto(row: {
     version: row.version,
     physicalSchema: physicalSchemaName(row.id),
     iconConfig: parseStoredIconConfig(row.icon_config),
+    defaultDashboardId: row.default_dashboard_id ?? null,
     isLocked: row.is_locked ?? false,
     publisherKeyId: row.publisher_key_id ?? null,
     publisherName: row.publisher_name ?? null,
@@ -480,6 +482,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
         "api_name",
         "label",
         "icon_config",
+        "default_dashboard_id",
         "is_locked",
         "publisher_key_id",
         "publisher_name",
@@ -538,6 +541,7 @@ export async function getMetaOverview(db: DbExecutor): Promise<MetaOverviewRespo
       apiName: app.api_name,
       label: app.label,
       iconConfig: parseStoredIconConfig(app.icon_config),
+      defaultDashboardId: app.default_dashboard_id ?? null,
       isLocked: app.is_locked,
       publisherKeyId: app.publisher_key_id,
       publisherName: app.publisher_name,

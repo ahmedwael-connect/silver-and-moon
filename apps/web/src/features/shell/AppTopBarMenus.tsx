@@ -127,12 +127,29 @@ export interface AppTopBarMenusProps {
 }
 
 export function AppTopBarMenus({ app, companyCode }: AppTopBarMenusProps): ReactElement {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.language ?? "en";
+
+  const pinnedDashboardTab = app.defaultDashboardId ? (
+    <NavLink
+      to={`/c/${encodeURIComponent(companyCode)}/apps/${encodeURIComponent(app.apiName)}/dashboard`}
+      data-testid="submenu-app-dashboard"
+      className={({ isActive }) =>
+        cn(
+          "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
+        )
+      }
+    >
+      <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{t("dashboards.appDashboard.tabLabel")}</span>
+    </NavLink>
+  ) : null;
 
   if (!app.menus || app.menus.length === 0) {
     return (
       <div className="flex flex-wrap items-center gap-1" data-testid="app-flat-menus">
+        {pinnedDashboardTab}
         {app.models.map((modelItem) => (
           <NavLink
             key={modelItem.apiName}
@@ -154,6 +171,7 @@ export function AppTopBarMenus({ app, companyCode }: AppTopBarMenusProps): React
 
   return (
     <div className="flex flex-wrap items-center gap-1" data-testid="app-nested-menus">
+      {pinnedDashboardTab}
       {app.menus.map((node) => {
         const label = resolveMenuLabel(node, language);
         if (node.kind === "folder") {

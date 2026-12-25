@@ -88,7 +88,16 @@ export async function exportAppPackage(
 
   const app = await db
     .selectFrom("_sys_apps")
-    .select(["id", "api_name", "label", "version", "icon_config", "is_locked", "sdk_version"])
+    .select([
+      "id",
+      "api_name",
+      "label",
+      "version",
+      "icon_config",
+      "default_dashboard_id",
+      "is_locked",
+      "sdk_version",
+    ])
     .where("id", "=", appId)
     .executeTakeFirst();
 
@@ -709,10 +718,14 @@ export async function exportAppPackage(
   // Dashboards
   const dashboardRows = await db
     .selectFrom("_sys_dashboards")
-    .select(["name", "label", "description", "widgets", "allowed_roles", "enabled"])
+    .select(["id", "name", "label", "description", "widgets", "allowed_roles", "enabled"])
     .where("app_id", "=", appId)
     .orderBy("name", "asc")
     .execute();
+
+  const defaultDashboardName = app.default_dashboard_id
+    ? (dashboardRows.find((d) => d.id === app.default_dashboard_id)?.name ?? null)
+    : null;
 
   const dashboards: SmappDashboard[] = dashboardRows.map((d) => ({
     name: d.name,
@@ -912,6 +925,7 @@ export async function exportAppPackage(
       ...(input.description ? { description: input.description } : {}),
       ...(input.author ? { author: input.author } : {}),
       ...(iconConfig !== null ? { iconConfig } : {}),
+      ...(defaultDashboardName !== null ? { defaultDashboardName } : {}),
       exportedAt: new Date().toISOString(),
       dependencies,
     },

@@ -183,3 +183,28 @@ export function resolveAppIconConfig(
     bgColor,
   };
 }
+
+export interface AppLandingTarget {
+  apiName: string;
+  defaultDashboardId?: string | null;
+  models: readonly { apiName: string }[];
+}
+
+/**
+ * Computes the canonical landing route when opening an app from the Lunar OS
+ * desktop, dock, launchpad, or circular launcher.
+ * Routes to the app's main dashboard when configured, otherwise falls back to
+ * the first accessible model, or the company home screen.
+ */
+export function getAppLandingPath(companyCode: string, app: AppLandingTarget): string {
+  const safeCompany = encodeURIComponent(companyCode);
+  const safeApp = encodeURIComponent(app.apiName);
+  if (app.defaultDashboardId) {
+    return `/c/${safeCompany}/apps/${safeApp}/dashboard`;
+  }
+  const firstModel = app.models[0];
+  if (firstModel) {
+    return `/c/${safeCompany}/apps/${safeApp}/${encodeURIComponent(firstModel.apiName)}`;
+  }
+  return `/c/${safeCompany}`;
+}

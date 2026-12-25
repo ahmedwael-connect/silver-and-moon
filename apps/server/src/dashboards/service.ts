@@ -46,25 +46,25 @@ function toDto(row: {
 export class DashboardService {
   constructor(private readonly db: DbClient) {}
 
-  async listDashboards(): Promise<DashboardDto[]> {
-    const rows = await this.db
-      .selectFrom("_sys_dashboards")
-      .selectAll()
-      .orderBy("label", "asc")
-      .orderBy("name", "asc")
-      .execute();
+  async listDashboards(appId?: string): Promise<DashboardDto[]> {
+    let query = this.db.selectFrom("_sys_dashboards").selectAll();
+    if (appId) {
+      query = query.where("app_id", "=", appId);
+    }
+    const rows = await query.orderBy("label", "asc").orderBy("name", "asc").execute();
     return rows.map(toDto);
   }
 
-  async listRuntimeDashboards(callerRoles: readonly string[]): Promise<DashboardDto[]> {
+  async listRuntimeDashboards(
+    callerRoles: readonly string[],
+    appId?: string,
+  ): Promise<DashboardDto[]> {
     const roleSet = new Set(callerRoles);
-    const rows = await this.db
-      .selectFrom("_sys_dashboards")
-      .selectAll()
-      .where("enabled", "=", true)
-      .orderBy("label", "asc")
-      .orderBy("name", "asc")
-      .execute();
+    let query = this.db.selectFrom("_sys_dashboards").selectAll().where("enabled", "=", true);
+    if (appId) {
+      query = query.where("app_id", "=", appId);
+    }
+    const rows = await query.orderBy("label", "asc").orderBy("name", "asc").execute();
 
     return rows
       .filter(

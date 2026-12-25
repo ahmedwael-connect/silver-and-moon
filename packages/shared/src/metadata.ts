@@ -146,10 +146,15 @@ export const UpdateAppInputSchema = z
   .object({
     label: z.string().trim().min(1, "Label is required").max(120).optional(),
     iconConfig: AppIconConfigSchema.nullable().optional(),
+    defaultDashboardId: z.string().min(1).nullable().optional(),
   })
-  .refine((v) => v.label !== undefined || v.iconConfig !== undefined, {
-    message: "At least one of label or iconConfig must be provided",
-  });
+  .refine(
+    (v) =>
+      v.label !== undefined || v.iconConfig !== undefined || v.defaultDashboardId !== undefined,
+    {
+      message: "At least one of label, iconConfig, or defaultDashboardId must be provided",
+    },
+  );
 export type UpdateAppInput = z.infer<typeof UpdateAppInputSchema>;
 
 export const SELECT_OPTION_COLORS = [
@@ -207,6 +212,7 @@ export interface AppDto {
   version: string;
   physicalSchema: string;
   iconConfig?: AppIconConfig | null;
+  defaultDashboardId?: string | null;
   isLocked?: boolean;
   publisherKeyId?: string | null;
   publisherName?: string | null;
@@ -583,6 +589,7 @@ export interface OverviewAppDto {
   apiName: string;
   label: string;
   iconConfig?: AppIconConfig | null;
+  defaultDashboardId?: string | null;
   isLocked?: boolean;
   publisherKeyId?: string | null;
   publisherName?: string | null;
@@ -601,6 +608,7 @@ export const AppDtoSchema = z.object({
   version: z.string(),
   physicalSchema: z.string(),
   iconConfig: AppIconConfigSchema.nullable().optional(),
+  defaultDashboardId: z.string().nullable().optional(),
   isLocked: z.boolean().optional(),
   publisherKeyId: z.string().nullable().optional(),
   publisherName: z.string().nullable().optional(),
@@ -703,6 +711,7 @@ export const OverviewAppDtoSchema = z.object({
   apiName: z.string(),
   label: z.string(),
   iconConfig: AppIconConfigSchema.nullable().optional(),
+  defaultDashboardId: z.string().nullable().optional(),
   isLocked: z.boolean().optional(),
   publisherKeyId: z.string().nullable().optional(),
   publisherName: z.string().nullable().optional(),

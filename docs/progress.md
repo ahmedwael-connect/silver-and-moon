@@ -3130,3 +3130,33 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Migrations:** Zero DB migrations.
 - **New Dependencies:** Zero new npm dependencies.
 - **Deferred:** None. Server Testcontainers live DB execution deferred to GitHub Actions CI (Docker socket unavailable locally).
+
+## M53 — App-Scoped Dashboard Builder & "Set Dashboard as App Main Screen" Toggle
+
+- **Built:**
+  - **Migration & DB Schema (`apps/server/src/db/`):**
+    - Added `037_app_home_dashboard.ts` adding nullable `default_dashboard_id` (`text`, FK → `_sys_dashboards(id) ON DELETE SET NULL`) + partial index on `_sys_apps`, with clean `down()` rollback.
+    - Registered in `migrate.ts` and typed on `SysAppsTable` in `client.ts`.
+  - **Shared Contract (`packages/shared/src/`):**
+    - Added optional `defaultDashboardId?: string | null` on `UpdateAppInputSchema`, `AppDto`, `OverviewAppDto`, `AppDtoSchema`, `OverviewAppDtoSchema`, and `CatalogAppSchema`.
+    - Added optional `defaultDashboardName?: string | null` on `SmappManifestSchema`.
+    - Added optional `query: { filter?: FilterNode }` on `DashboardWidgetSchema` for typed KPI drill-down filters.
+  - **Server API, Catalog & `.smapp` Round-Trip (`apps/server/src/`):**
+    - Updated `metadata/repository.ts` & `metadata/service.ts` so `PATCH /meta/apps/:appId` validates and sets/clears `defaultDashboardId` (verifying existence, `app_id = appId`, and `enabled = true`), throwing `MetadataError("INVALID_INPUT", ...)` (`400`) otherwise.
+    - Updated `dashboards/service.ts` & `routes/dashboards.ts` to support optional `?appId=` filtering on `GET /meta/dashboards` and `GET /data/dashboards`.
+    - Updated `data/catalog.ts` to expose `defaultDashboardId` on `CatalogApp` only when the referenced dashboard is enabled and allowed for the caller's roles (or admin); otherwise `null`.
+    - Updated `packages/exporter.ts` & `packages/applier.ts` to round-trip `defaultDashboardName` ↔ `default_dashboard_id`.
+  - **Web App Dashboard Route, Dock Routing, KPI Drill-Down & Builder Card (`apps/web/src/`):**
+    - Added `getAppLandingPath(companyCode, app)` in `features/shell/circular-launcher-helpers.ts` and wired it into `LunarDesktopLauncher`, `LunarBottomDock`, `AppLaunchpadOverlay`, and `CircularAppLauncher`.
+    - Created `routes/app-dashboard.tsx` (`AppDashboardPage`) and wired `/c/:companyCode/apps/:app/dashboard` in `app/router.tsx` (with switcher when multiple enabled app dashboards exist).
+    - Pinned a **"Dashboard"** tab first in `AppTopBarMenus.tsx` when `app.defaultDashboardId` is set.
+    - Upgraded `DashboardWidgetCard.tsx` with `buildKpiDrillDownUrl` and clickable KPI drill-down `<Link>` to `/c/:company/apps/:app/:model` (appending `?domain=...` when `widget.query.filter` is set).
+    - Created `features/builder/AppDashboardsCard.tsx` and mounted it inside `routes/builder-models.tsx` (`/builder/apps/:app`) with **"+ New Dashboard"**, **"Edit"**, and a 1-click **"Main Screen" toggle**.
+    - Updated `lib/api/analytics.ts` and `lib/query-keys.ts` to accept optional `appId`.
+    - Added 100% EN/AR i18n parity keys under `dashboards.appCard.*` and `dashboards.appDashboard.*`.
+  - **Gate Tests & Registry (`1229` Total):**
+    - Added `apps/server/test/m53.app-dashboards.gate.test.ts` (`D261`–`D264`), `apps/web/src/test/m53.app-dashboards.gate.test.tsx` (`V265`–`V268`), and `apps/web/e2e/m53.app-dashboards.spec.ts` (`M201`–`M202`).
+    - Updated `scripts/verify-gate.mjs` (`D` end `264`, `V` end `268`, `M` end `202` → `1229` total).
+- **Migrations:** 1 additive migration (`037_app_home_dashboard.ts`).
+- **New Dependencies:** Zero new npm dependencies.
+- **Deferred:** Server Testcontainers live DB execution deferred to GitHub Actions CI (Docker socket unavailable locally).

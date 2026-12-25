@@ -35,7 +35,7 @@ export function BuilderDashboardsPage(): ReactElement {
 
   const dashboardsQuery = useQuery({
     queryKey: queryKeys.meta.dashboards(),
-    queryFn: listDashboards,
+    queryFn: () => listDashboards(),
   });
 
   const createMutation = useMutation({

@@ -13,6 +13,7 @@ import { AppIconBadge } from "@/features/shell/AppIconBadge";
 import {
   computeCircularRingPositions,
   computeProximityScale,
+  getAppLandingPath,
   resolveAppIconConfig,
 } from "@/features/shell/circular-launcher-helpers";
 import { cn } from "@/lib/utils";
@@ -71,11 +72,11 @@ export function CircularAppLauncher(): ReactElement {
 
     for (const app of apps) {
       const firstModel = app.models[0];
-      if (!firstModel) continue;
+      if (!firstModel && !app.defaultDashboardId) continue;
       items.push({
         id: `app-${app.apiName}`,
         label: app.label,
-        to: `/c/${company.code}/apps/${app.apiName}/${firstModel.apiName}`,
+        to: getAppLandingPath(company.code, app),
         iconConfig: resolveAppIconConfig(app.apiName, app.iconConfig),
         testId: `launcher-tile-app-${app.apiName}`,
       });
