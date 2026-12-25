@@ -261,9 +261,18 @@ describe("M24 Zero-Rewrite Version Compatibility Engine — Server Gate (D153–
       ],
     };
 
-    const payload = getSmappSigningPayload(
-      rawV1Unsigned as Parameters<typeof getSmappSigningPayload>[0],
-    );
+    const sigMeta = {
+      algorithm: "ed25519" as const,
+      keyId: keypair.keyId,
+      publisher: publisherName,
+      signedAt: "2025-01-01T00:00:00.000Z",
+      locked: false,
+      requiresLicense: false,
+    };
+    const payload = getSmappSigningPayload({
+      ...rawV1Unsigned,
+      signature: sigMeta,
+    } as Parameters<typeof getSmappSigningPayload>[0]);
     const signatureBase64 = crypto
       .sign(null, Buffer.from(payload, "utf8"), keypair.privateKeyPem)
       .toString("base64");
@@ -271,12 +280,7 @@ describe("M24 Zero-Rewrite Version Compatibility Engine — Server Gate (D153–
     const signedRawV1 = {
       ...rawV1Unsigned,
       signature: {
-        algorithm: "ed25519" as const,
-        keyId: keypair.keyId,
-        publisher: publisherName,
-        signedAt: "2025-01-01T00:00:00.000Z",
-        locked: false,
-        requiresLicense: false,
+        ...sigMeta,
         signatureBase64,
       },
     };

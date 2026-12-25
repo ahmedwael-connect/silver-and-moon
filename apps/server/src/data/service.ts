@@ -21,7 +21,7 @@ import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
 import { assertWriteFieldsAllowed, stripUnreadableRecord } from "./field-acl.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import { computeFieldDiff, insertRecordHistory } from "./history.js";
-import { compileRecordRuleCondition } from "./record-rules.js";
+import { compileRecordRuleCondition, type RecordRuleAction } from "./record-rules.js";
 import {
   applyRelationMutations,
   assertIdsSatisfyDomain,
@@ -115,6 +115,31 @@ export function selectColumnsSql(runtime: ModelRuntime, tableAlias?: string): st
 
 export function tableRefSql(runtime: ModelRuntime): string {
   return `"${runtime.physicalSchema}"."${runtime.physicalTable}"`;
+}
+
+export async function checkRecordMatchesRule(
+  db: DbExecutor,
+  runtime: ModelRuntime,
+  recordId: string,
+  user: AuthUser,
+  action: RecordRuleAction,
+  companyId: string | null,
+): Promise<boolean> {
+  const ruleCond = await compileRecordRuleCondition(db, runtime, user, action, companyId, 1);
+  if (!ruleCond) {
+    return true;
+  }
+  const scoped = applyCompanyScope(runtime, companyId, {
+    sql: `"id" = $1 AND (${ruleCond.sql})`,
+    params: [recordId, ...ruleCond.params],
+  });
+  const checkRes = await db.executeQuery<{ id: string }>(
+    CompiledQuery.raw(
+      `SELECT "id" FROM ${tableRefSql(runtime)} WHERE ${scoped.sql} LIMIT 1`,
+      scoped.params,
+    ),
+  );
+  return checkRes.rows.length > 0;
 }
 
 function toIsoTimestamp(value: unknown): string {

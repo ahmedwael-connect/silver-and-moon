@@ -559,17 +559,23 @@ describe("M30 Scripting Engine, Packages, App Gallery & Metadata Rebuild Integri
       ],
     });
 
-    const payloadBytes = Buffer.from(getSmappSigningPayload(basePkg), "utf8");
+    const sigMeta = {
+      algorithm: "ed25519" as const,
+      keyId,
+      publisher: "M30 Publisher",
+      signedAt: "2026-01-01T00:00:00.000Z",
+      locked: true,
+      requiresLicense: false,
+    };
+    const payloadBytes = Buffer.from(
+      getSmappSigningPayload({ ...basePkg, signature: sigMeta }),
+      "utf8",
+    );
     const sigB64 = sign(null, payloadBytes, privateKey).toString("base64");
     const signedPkg: SmappPackage = {
       ...basePkg,
       signature: {
-        algorithm: "ed25519",
-        keyId,
-        publisher: "M30 Publisher",
-        signedAt: "2026-01-01T00:00:00.000Z",
-        locked: true,
-        requiresLicense: false,
+        ...sigMeta,
         signatureBase64: sigB64,
       },
     };

@@ -8,14 +8,12 @@ import {
   DEFAULT_ATTACHMENT_MAX_BYTES,
   validateUuid,
 } from "@erp/shared";
-import { CompiledQuery, type Selectable } from "kysely";
+import type { Selectable } from "kysely";
 import { DataError } from "../data/errors.js";
 import { canReadField, canWriteField } from "../data/field-acl.js";
 import { PermissionService } from "../data/permissions.js";
-import { compileRecordRuleCondition } from "../data/record-rules.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
-import { applyCompanyScope } from "../data/scope.js";
-import { RecordService, tableRefSql } from "../data/service.js";
+import { checkRecordMatchesRule, RecordService } from "../data/service.js";
 import type { DbClient, SysAttachmentsTable } from "../db/client.js";
 import { AttachmentError } from "./errors.js";
 import { type MalwareScanner, NoopMalwareScanner } from "./scanner.js";
@@ -197,28 +195,16 @@ export class AttachmentService {
     const ruleAction: "read" | "update" | "delete" = Array.isArray(requiredAction)
       ? requiredAction[0]
       : requiredAction;
-    const ruleCond = await compileRecordRuleCondition(
+    const allowed = await checkRecordMatchesRule(
       this.db,
       runtime,
+      recordId,
       authUser,
       ruleAction,
       companyId,
-      1,
     );
-    if (ruleCond) {
-      const scoped = applyCompanyScope(runtime, companyId, {
-        sql: `"id" = $1 AND (${ruleCond.sql})`,
-        params: [recordId, ...ruleCond.params],
-      });
-      const checkRes = await this.db.executeQuery<{ id: string }>(
-        CompiledQuery.raw(
-          `SELECT "id" FROM ${tableRefSql(runtime)} WHERE ${scoped.sql} LIMIT 1`,
-          scoped.params,
-        ),
-      );
-      if (checkRes.rows.length === 0) {
-        throw new DataError("RECORD_NOT_FOUND", `Record "${recordId}" not found`);
-      }
+    if (!allowed) {
+      throw new DataError("RECORD_NOT_FOUND", `Record "${recordId}" not found`);
     }
 
     return { runtime, record };
@@ -672,31 +658,16 @@ export class AttachmentService {
     }
 
     if (row.record_id) {
-      const ruleCond = await compileRecordRuleCondition(
+      const allowed = await checkRecordMatchesRule(
         this.db,
         runtime,
+        row.record_id,
         authUser,
         "read",
         companyId,
-        1,
       );
-      if (ruleCond) {
-        const scoped = applyCompanyScope(runtime, companyId, {
-          sql: `"id" = $1 AND (${ruleCond.sql})`,
-          params: [row.record_id, ...ruleCond.params],
-        });
-        const checkRes = await this.db.executeQuery<{ id: string }>(
-          CompiledQuery.raw(
-            `SELECT "id" FROM ${tableRefSql(runtime)} WHERE ${scoped.sql} LIMIT 1`,
-            scoped.params,
-          ),
-        );
-        if (checkRes.rows.length === 0) {
-          throw new AttachmentError(
-            "ATTACHMENT_NOT_FOUND",
-            `Attachment "${attachmentId}" not found`,
-          );
-        }
+      if (!allowed) {
+        throw new AttachmentError("ATTACHMENT_NOT_FOUND", `Attachment "${attachmentId}" not found`);
       }
     }
 
