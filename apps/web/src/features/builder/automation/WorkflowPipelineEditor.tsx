@@ -323,7 +323,7 @@ export function WorkflowPipelineEditor({
                     isInitial
                       ? "border-primary bg-primary text-primary-foreground"
                       : isLocked
-                        ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                        ? "border-amber-600/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
                         : "border-border bg-muted/30 text-foreground",
                   )}
                 >
@@ -517,9 +517,9 @@ export function WorkflowPipelineEditor({
           className="space-y-3 rounded-md border border-border bg-background p-3.5"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-            <h5 className="text-xs font-semibold">
+            <h4 className="text-xs font-semibold">
               {t("builder.workflowPipeline.inspectorTitle")}
-            </h5>
+            </h4>
             {selection.kind !== "none" && (
               <Button
                 type="button"

@@ -247,7 +247,7 @@ export function SettingsRolesPage(): ReactElement {
                         className={cn(
                           "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs",
                           active
-                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            ? "bg-primary-foreground text-primary font-medium"
                             : "bg-muted text-muted-foreground",
                         )}
                       >
@@ -260,7 +260,7 @@ export function SettingsRolesPage(): ReactElement {
                         className={cn(
                           "rounded px-1.5 py-0.5 text-xs",
                           active
-                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            ? "bg-primary-foreground text-primary font-medium"
                             : "bg-amber-500/15 text-amber-700",
                         )}
                       >
@@ -271,7 +271,7 @@ export function SettingsRolesPage(): ReactElement {
                   <div
                     className={cn(
                       "flex flex-wrap gap-2 text-xs",
-                      active ? "text-primary-foreground/80" : "text-muted-foreground",
+                      active ? "text-primary-foreground" : "text-muted-foreground",
                     )}
                   >
                     {!r.isBuiltIn && r.modelCount === 0 && r.userCount > 0 ? (

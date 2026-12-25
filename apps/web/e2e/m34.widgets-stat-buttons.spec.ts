@@ -177,7 +177,7 @@ test.describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (M15
     });
 
     await expect(page.getByTestId("download-media-doc")).toBeVisible();
-    await page.getByRole("button", { name: /^Save$/i }).click();
+    await page.getByTestId("save-record-btn").click();
     await expect(page.getByText(/saved/i).first()).toBeVisible({ timeout: 10_000 });
   });
 
@@ -190,7 +190,7 @@ test.describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (M15
     await page.getByTestId("rating-star-rating-5").click();
     await page.getByTestId("date-popover-trigger-joined_on").click();
     await page.getByTestId("date-popover-today-joined_on").click();
-    await page.getByRole("button", { name: /^Save$/i }).click();
+    await page.getByTestId("save-record-btn").click();
     await expect(page.getByText(/saved/i).first()).toBeVisible({ timeout: 10_000 });
 
     await page.goto(`/c/MAIN/apps/${appApi}/customer`);

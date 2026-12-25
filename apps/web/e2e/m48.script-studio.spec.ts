@@ -85,7 +85,7 @@ test.describe("M48 LunarScript Studio (M190–M193)", () => {
             type: "decimal",
             required: false,
             unique: false,
-            config: {},
+            config: { precision: 18, scale: 2 },
           },
         ],
       },

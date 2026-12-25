@@ -209,7 +209,7 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
     await loginViaUi(page, readerEmail, basePassword);
     await expect(page).toHaveURL(/\/c\/MAIN/);
 
-    await expect(page.locator(`a[href="/c/MAIN/apps/${appApi}/invoice"]`)).toBeVisible();
+    await expect(page.getByTestId(`launcher-app-${appApi}`)).toBeVisible();
     await expect(page.locator(`a[href="/c/MAIN/apps/${appApi}/secret_ledger"]`)).toHaveCount(0);
 
     await page.goto(`/c/MAIN/apps/${appApi}/secret_ledger`);

@@ -124,6 +124,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
         name: `Cairo Tech ${uniqueSuffix}`,
         industry: "technology",
         tier: "enterprise",
+        tax_registration_number: `TRN-${uniqueSuffix}`,
         city: "Cairo",
       },
     });

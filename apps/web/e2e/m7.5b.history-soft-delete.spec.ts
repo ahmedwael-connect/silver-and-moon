@@ -19,6 +19,8 @@ let appId = "";
 
 async function ensureChatterOpen(page: Page): Promise<void> {
   const toggle = page.getByTestId("chatter-drawer-toggle");
+  const list = page.getByTestId("record-history-list");
+  await toggle.or(list).first().waitFor({ state: "visible", timeout: 15_000 });
   if (await toggle.isVisible()) {
     await toggle.click();
   }

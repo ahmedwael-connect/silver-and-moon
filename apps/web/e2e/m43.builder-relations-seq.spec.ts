@@ -88,7 +88,7 @@ test.describe("M43 Zero-Friction O2M Wizard, Visual Domain Builder & Inline Sequ
     await page.getByTestId("o2m-wizard-submit").click();
 
     await expect(page.getByTestId("o2m-wizard-dialog")).toBeHidden();
-    await expect(page.getByText("Order Lines")).toBeVisible();
+    await expect(page.getByTestId("structure-field-row-order_lines")).toBeVisible();
   });
 
   test("M180: Configure a relation domain with VisualDomainBuilder (zero raw JSON) and verify picker filters live", async ({

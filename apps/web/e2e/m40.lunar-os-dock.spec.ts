@@ -48,7 +48,7 @@ test.describe("M40 Brushed-Silver Brand Logo & Lunar OS Desktop Dock (M175–M17
         email: adminEmail,
         password: adminPassword,
         displayName: "M40 Admin",
-        roleNames: ["admin"],
+        roles: ["admin"],
         companyIds: [mainCompany.id],
       },
     });

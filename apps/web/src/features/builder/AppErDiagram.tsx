@@ -496,7 +496,6 @@ export function AppErDiagram({ app, overviewApps }: AppErDiagramProps): ReactEle
               className="pointer-events-none absolute inset-0"
               width={canvasBounds.width}
               height={canvasBounds.height}
-              aria-hidden="true"
             >
               {edgeGeometry.map(({ edge, geometry }) => {
                 const isSelected = edge.id === selectedEdgeId;

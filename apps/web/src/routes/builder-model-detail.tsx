@@ -906,7 +906,7 @@ export function BuilderModelDetailPage(): ReactElement {
                   </div>
                 )}
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0}>
                   <table className="w-full border-collapse text-start text-sm">
                     <thead>
                       <tr className="border-b border-border text-xs uppercase text-muted-foreground">

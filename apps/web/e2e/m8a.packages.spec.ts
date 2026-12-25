@@ -145,7 +145,7 @@ test.describe("M8a App Packaging & Upgrades E2E Gate (M79-M82)", () => {
     await page.goto(`/c/MAIN/apps/${importedAppApi}/note/new`);
     await page.getByLabel("Title").fill("Imported Note 1");
     await page.getByTestId("save-record-btn").click();
-    await expect(page.getByRole("heading", { name: "Edit Note" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Imported Note 1" })).toBeVisible();
     await expect(page.getByLabel("Title")).toHaveValue("Imported Note 1");
   });
 
