@@ -16,6 +16,7 @@ import {
   SmappLicenseTokenSchema,
   type SmappMenuNode,
   type SmappPackage,
+  validateUuid,
 } from "@erp/shared";
 import { sql } from "kysely";
 import type { TrustedPublicKey } from "../config.js";
@@ -1391,7 +1392,6 @@ export async function applyAppPackage(
       const existingDash = await trx
         .selectFrom("_sys_dashboards")
         .select(["id", "app_id", "revision"])
-        .where("app_id", "=", appId)
         .where("name", "=", d.name)
         .executeTakeFirst();
 
@@ -1399,6 +1399,7 @@ export async function applyAppPackage(
         await trx
           .updateTable("_sys_dashboards")
           .set({
+            app_id: appId,
             label: d.label,
             description: d.description ?? null,
             widgets: sql`${JSON.stringify(d.widgets)}::jsonb`,
@@ -1667,7 +1668,7 @@ export async function applyAppPackage(
     // 11b. Packaged shared saved views (M39: idempotent upsert of scope='company'; never touches personal/role views)
     if (pkg.savedViews && pkg.savedViews.length > 0) {
       let ownerUserId = actorId;
-      if (!ownerUserId) {
+      if (!ownerUserId || !validateUuid(ownerUserId)) {
         const fallbackUser = await trx
           .selectFrom("_sys_users")
           .select(["id"])

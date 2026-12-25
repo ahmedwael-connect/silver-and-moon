@@ -686,19 +686,23 @@ describe("M22 Dynamic Relations (O2M Record Picker & Domain Filters) — Server 
 
     const customerFieldPkg = orderModelPkg?.fields.find((f) => f.apiName === "customer");
     const tasksFieldPkg = orderModelPkg?.fields.find((f) => f.apiName === "tasks");
-    expect(customerFieldPkg?.config.domain).toEqual({ field: "active", op: "eq", value: true });
-    expect(tasksFieldPkg?.config.domain).toEqual({ field: "active", op: "eq", value: true });
-    expect(tasksFieldPkg?.config.allowLinkExisting).toBe(true);
-    expect(tasksFieldPkg?.config.allowCreateNew).toBe(true);
-    expect(tasksFieldPkg?.config.allowReassign).toBe(false);
+    expect(customerFieldPkg?.relation?.domain).toEqual({
+      field: "active",
+      op: "eq",
+      value: true,
+    });
+    expect(tasksFieldPkg?.relation?.domain).toEqual({ field: "active", op: "eq", value: true });
+    expect(tasksFieldPkg?.relation?.allowLinkExisting).toBe(true);
+    expect(tasksFieldPkg?.relation?.allowCreateNew).toBe(true);
+    expect(tasksFieldPkg?.relation?.allowReassign).toBe(false);
 
     // Re-plan as an upgrade with modified O2M flags -> valid plan
     const cloned = structuredClone(exported);
     cloned.manifest.version = "1.0.1";
     const clonedOrder = cloned.models.find((m) => m.apiName === "order");
     const clonedTasks = clonedOrder?.fields.find((f) => f.apiName === "tasks");
-    if (clonedTasks) {
-      clonedTasks.config.allowReassign = true;
+    if (clonedTasks?.relation) {
+      clonedTasks.relation.allowReassign = true;
     }
 
     const planRes = await planAppPackage(db, { package: cloned });
@@ -714,7 +718,7 @@ describe("M22 Dynamic Relations (O2M Record Picker & Domain Filters) — Server 
     const reTasks = reExported.models
       .find((m) => m.apiName === "order")
       ?.fields.find((f) => f.apiName === "tasks");
-    expect(reTasks?.config.allowReassign).toBe(true);
+    expect(reTasks?.relation?.allowReassign).toBe(true);
   });
 
   it("D144: Cross-company records never leak in relation-options and cannot be linked via O2M", async () => {

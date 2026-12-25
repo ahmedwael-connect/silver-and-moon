@@ -1,6 +1,7 @@
 import {
   PackageApplyResponseSchema,
   PackagePlanResponseSchema,
+  PLATFORM_VERSION,
   SmappPackageSchema,
   StarterAppListResponseSchema,
 } from "@erp/shared";
@@ -105,7 +106,7 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
     expect(contactsSummary).toMatchObject({
       apiName: "contacts",
       label: "Contacts",
-      version: "1.0.0",
+      version: PLATFORM_VERSION,
       modelCount: 2,
       installedVersion: null,
       isLocked: false,
@@ -114,8 +115,8 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
     expect(salesSummary).toMatchObject({
       apiName: "sales",
       label: "Sales",
-      version: "1.0.0",
-      modelCount: 2,
+      version: PLATFORM_VERSION,
+      modelCount: 3,
       installedVersion: null,
       isLocked: false,
     });

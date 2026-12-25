@@ -1,6 +1,7 @@
 import {
   PackageApplyResponseSchema,
   PackagePlanResponseSchema,
+  PLATFORM_VERSION,
   SmappPackageSchema,
   StarterAppListResponseSchema,
 } from "@erp/shared";
@@ -176,14 +177,14 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     expect(invSummary).toMatchObject({
       apiName: "inventory",
       label: "Inventory",
-      version: "1.0.0",
+      version: PLATFORM_VERSION,
       modelCount: 3,
       dependencies: [{ appApiName: "sales", modelApiNames: ["product"] }],
     });
     expect(accSummary).toMatchObject({
       apiName: "accounting",
       label: "Accounting",
-      version: "1.0.0",
+      version: PLATFORM_VERSION,
       modelCount: 5,
       dependencies: [
         { appApiName: "contacts", modelApiNames: ["company_account", "contact"] },

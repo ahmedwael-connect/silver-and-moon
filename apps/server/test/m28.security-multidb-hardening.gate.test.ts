@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
+import { PLATFORM_VERSION } from "@erp/shared";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { Client } from "pg";
@@ -128,7 +129,7 @@ describe("M28 Critical Security, Multi-DB Isolation, RLS & Production Boot (D181
       ],
       { cwd: process.cwd() },
     );
-    expect(stdout).toBe("2.0.0");
+    expect(stdout).toBe(PLATFORM_VERSION);
   });
 
   it("D182: /db/manager/create updates MAIN company in-place (companyCount=1), /db/list caches, and logout clears sm_db", async () => {
