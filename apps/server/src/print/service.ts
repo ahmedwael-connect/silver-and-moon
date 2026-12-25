@@ -15,6 +15,7 @@ import {
 import type { Selectable } from "kysely";
 import { DataError } from "../data/errors.js";
 import { canReadField } from "../data/field-acl.js";
+import { MAX_LIMIT } from "../data/filter.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
@@ -294,26 +295,36 @@ export class PrintTemplateService {
         }
       }
 
-      const childRes = await this.queryService.listRecords(
-        targetRuntime.appApiName,
-        targetRuntime.modelApiName,
-        {
-          limit: 500,
-          filter: JSON.stringify({
-            match: "all",
-            conditions: [{ field: inverseField.apiName, op: "eq", value: recordId }],
-          }),
-          ...(childM2OFields.length > 0 ? { expand: childM2OFields.join(",") } : {}),
-        },
-        async (targetModelId) => {
-          await this.permissions.assertPermission(user, targetModelId, "read");
-        },
-        targetRuntime,
-        companyId,
-        user,
-      );
+      const maxPrintLines = 500;
+      const allLines: Record<string, unknown>[] = [];
+      let offset = 0;
+      while (allLines.length < maxPrintLines) {
+        const batchSize = Math.min(MAX_LIMIT, maxPrintLines - allLines.length);
+        const childRes = await this.queryService.listRecords(
+          targetRuntime.appApiName,
+          targetRuntime.modelApiName,
+          {
+            limit: batchSize,
+            offset,
+            filter: JSON.stringify({
+              match: "all",
+              conditions: [{ field: inverseField.apiName, op: "eq", value: recordId }],
+            }),
+            ...(childM2OFields.length > 0 ? { expand: childM2OFields.join(",") } : {}),
+          },
+          async (targetModelId) => {
+            await this.permissions.assertPermission(user, targetModelId, "read");
+          },
+          targetRuntime,
+          companyId,
+          user,
+        );
+        allLines.push(...childRes.data);
+        if (childRes.data.length < batchSize) break;
+        offset += childRes.data.length;
+      }
 
-      expanded[f.apiName] = childRes.data;
+      expanded[f.apiName] = allLines;
     }
 
     return expanded;

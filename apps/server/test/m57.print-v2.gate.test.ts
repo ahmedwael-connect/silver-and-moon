@@ -204,27 +204,60 @@ describe("M57 Print Engine v2 (D272–D279)", () => {
     const invFkFieldId = lineDetail.fields.find((f) => f.apiName === "invoice_id")?.id ?? "";
     expect(invFkFieldId).toBeTruthy();
 
+    // Add O2M field `lines` on invoice via standard plan + apply desiredSpec
+    const invDetailRes = await app.inject({
+      method: "GET",
+      url: `/meta/models/${invoiceModelId}`,
+      headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
+    });
+    const invDetail = invDetailRes.json() as {
+      apiName: string;
+      label: string;
+      scope: "company" | "shared";
+      revision: number;
+      fields: Array<{
+        id: string;
+        apiName: string;
+        label: string;
+        type: string;
+        required: boolean;
+        unique: boolean;
+        config: Record<string, unknown>;
+      }>;
+    };
+    const desiredSpec = {
+      apiName: invDetail.apiName,
+      label: invDetail.label,
+      scope: invDetail.scope,
+      fields: [
+        ...invDetail.fields.map((f) => ({
+          id: f.id,
+          apiName: f.apiName,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+          unique: f.unique,
+          config: f.config,
+        })),
+        {
+          apiName: "lines",
+          label: "Lines",
+          type: "one_to_many",
+          required: false,
+          unique: false,
+          config: {
+            targetModelId: lineModelId,
+            inverseFieldId: invFkFieldId,
+          },
+        },
+      ],
+    };
+
     const planRes = await app.inject({
       method: "POST",
       url: `/meta/models/${invoiceModelId}/plan`,
       headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
-      payload: {
-        ops: [
-          {
-            op: "add_field",
-            field: {
-              apiName: "lines",
-              label: "Lines",
-              type: "one_to_many",
-              required: false,
-              config: {
-                targetModelId: lineModelId,
-                inverseFieldId: invFkFieldId,
-              },
-            },
-          },
-        ],
-      },
+      payload: desiredSpec,
     });
     expect(planRes.statusCode).toBe(200);
     const planHash = (planRes.json() as { planHash: string }).planHash;
@@ -233,7 +266,12 @@ describe("M57 Print Engine v2 (D272–D279)", () => {
       method: "POST",
       url: `/meta/models/${invoiceModelId}/apply`,
       headers: { Authorization: `Bearer ${ADMIN_TOKEN}` },
-      payload: { planHash, confirmWarnings: true },
+      payload: {
+        baseRevision: invDetail.revision,
+        planHash,
+        desiredSpec,
+        acknowledgements: [],
+      },
     });
     expect(applyPlanRes.statusCode).toBe(200);
 
