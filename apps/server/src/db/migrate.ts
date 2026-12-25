@@ -49,6 +49,7 @@ import { docConversionsMigration } from "./migrations/043_doc_conversions.js";
 import { automationsMigration } from "./migrations/044_automations.js";
 import { portalLinksMigration } from "./migrations/045_portal_links.js";
 import { customViewsV2Migration } from "./migrations/046_custom_views_v2.js";
+import { rlsM58M65GrantsMigration } from "./migrations/047_rls_m58_m65_grants.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -97,6 +98,7 @@ const migrations: Record<string, Migration> = {
   "044_automations": automationsMigration,
   "045_portal_links": portalLinksMigration,
   "046_custom_views_v2": customViewsV2Migration,
+  "047_rls_m58_m65_grants": rlsM58M65GrantsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

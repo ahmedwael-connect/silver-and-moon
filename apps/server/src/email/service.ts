@@ -15,7 +15,7 @@ import {
   type SendRecordEmailResponse,
   type UpdateEmailTemplateInput,
 } from "@erp/shared";
-import type { Selectable } from "kysely";
+import { type Selectable, sql } from "kysely";
 import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
@@ -592,21 +592,18 @@ export class EmailTemplateService {
         attachments: attachmentMetas,
         jobId: enqueued.id,
       };
-      await this.db
-        .insertInto("_sys_chatter_messages")
-        .values({
-          id: chatterMessageId,
-          app_id: runtime.appId,
-          model_id: runtime.modelId,
-          record_id: params.recordId,
-          company_id: runtime.scope === "company" ? params.companyId : null,
-          author_id: params.user.id ?? null,
-          body: params.input.subject,
-          mentions: JSON.stringify([]),
-          message_kind: "email",
-          email_meta: JSON.stringify(meta),
-        })
-        .execute();
+      await sql`
+        SELECT "public"."sm_hook_insert_chatter_email"(
+          ${chatterMessageId}::uuid,
+          ${runtime.appId}::text,
+          ${runtime.modelId}::text,
+          ${params.recordId}::uuid,
+          ${runtime.scope === "company" ? params.companyId : null}::uuid,
+          ${params.user.id ?? null}::text,
+          ${params.input.subject}::text,
+          ${JSON.stringify(meta)}::jsonb
+        )
+      `.execute(this.db);
     }
 
     return {

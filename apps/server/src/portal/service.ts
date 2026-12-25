@@ -40,7 +40,9 @@ function toIsoOrNull(value: Date | string | null | undefined): string | null {
   return toIso(value);
 }
 
-function toDto(row: Selectable<SysPortalLinksTable>): PortalLinkDto {
+function toDto(
+  row: Omit<Selectable<SysPortalLinksTable>, "token_hash" | "decision_ip">,
+): PortalLinkDto {
   return {
     id: row.id,
     tokenPrefix: row.token_prefix,
@@ -254,7 +256,29 @@ export class PortalLinkService {
         created_by: params.actorId,
         created_at: now,
       })
-      .returningAll()
+      .returning([
+        "id",
+        "token_prefix",
+        "app_id",
+        "model_id",
+        "record_id",
+        "company_id",
+        "print_template_name",
+        "lang",
+        "expires_at",
+        "revoked_at",
+        "allow_action",
+        "approve_transition",
+        "reject_transition",
+        "decision",
+        "signer_name",
+        "decision_comment",
+        "decided_at",
+        "view_count",
+        "last_viewed_at",
+        "created_by",
+        "created_at",
+      ])
       .executeTakeFirstOrThrow();
 
     return {

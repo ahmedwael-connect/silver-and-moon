@@ -374,7 +374,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     expect(posRegister.mountMode).toBe("page");
     expect(posRegister.fullScreen).toBe(true);
     expect(posRegister.compiledJs).toContain("sm.ui.h");
-    expect(posRegister.compiledJs).toContain("sm.ui.Fragment");
+    expect(posRegister.compiledJs).toContain("mount(PosRegisterApp");
 
     const sessionSummary = await service.getRuntimeView("pos", "session_summary", ["user"]);
     expect(sessionSummary.mountMode).toBe("form_widget");

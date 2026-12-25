@@ -148,6 +148,56 @@ export async function ensureAppUserGrants<DB>(db: Kysely<DB>): Promise<void> {
         IF to_regprocedure('public.sm_hook_list_record_rules(text)') IS NOT NULL THEN
           GRANT EXECUTE ON FUNCTION "public"."sm_hook_list_record_rules"(text) TO "sm_app_user";
         END IF;
+        IF to_regprocedure('public.sm_hook_insert_chatter_email(uuid,text,text,uuid,uuid,text,text,jsonb)') IS NOT NULL THEN
+          GRANT EXECUTE ON FUNCTION "public"."sm_hook_insert_chatter_email"(uuid, text, text, uuid, uuid, text, text, jsonb) TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_email_templates') IS NOT NULL THEN
+          GRANT SELECT ON TABLE "public"."_sys_email_templates" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_currencies') IS NOT NULL THEN
+          GRANT SELECT ON TABLE "public"."_sys_currencies" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_exchange_rates') IS NOT NULL THEN
+          GRANT SELECT ON TABLE "public"."_sys_exchange_rates" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_doc_conversions') IS NOT NULL THEN
+          GRANT SELECT ON TABLE "public"."_sys_doc_conversions" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_record_reversals') IS NOT NULL THEN
+          GRANT SELECT, INSERT ON TABLE "public"."_sys_record_reversals" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_doc_links') IS NOT NULL THEN
+          GRANT SELECT, INSERT ON TABLE "public"."_sys_doc_links" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_doc_line_links') IS NOT NULL THEN
+          GRANT SELECT, INSERT ON TABLE "public"."_sys_doc_line_links" TO "sm_app_user";
+        END IF;
+        IF to_regclass('public._sys_portal_links') IS NOT NULL THEN
+          GRANT INSERT ON TABLE "public"."_sys_portal_links" TO "sm_app_user";
+          GRANT SELECT (
+            "id",
+            "token_prefix",
+            "app_id",
+            "model_id",
+            "record_id",
+            "company_id",
+            "print_template_name",
+            "lang",
+            "expires_at",
+            "revoked_at",
+            "allow_action",
+            "approve_transition",
+            "reject_transition",
+            "decision",
+            "signer_name",
+            "decision_comment",
+            "decided_at",
+            "view_count",
+            "last_viewed_at",
+            "created_by",
+            "created_at"
+          ) ON TABLE "public"."_sys_portal_links" TO "sm_app_user";
+        END IF;
       END
       $$;
     `.execute(db);
