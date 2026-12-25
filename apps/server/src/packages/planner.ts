@@ -7,6 +7,7 @@ import {
   type DesiredModelSpec,
   type LicenseStatus,
   type PackageIssue,
+  type PackageModelExtensionPlanSummary,
   type PackageModelPlanSummary,
   type PackagePlanInput,
   type PackagePlanResponse,
@@ -23,6 +24,7 @@ import { getTrustedPublicKeys, verifySmappPackageSignature } from "./crypto.js";
 import { PackageError } from "./errors.js";
 import { evaluateLicenseToken } from "./licenses.js";
 import { assertPackageVersionCompatible, migrateSmappPackage } from "./migrator.js";
+import { buildExtensionFieldConfig, isOwnedByExtension } from "./model-extensions.js";
 
 const RawPlanEnvelopeSchema = z.object({
   package: z.unknown(),
@@ -139,6 +141,26 @@ export async function planAppPackage(
   }
   for (const model of pkg.models) {
     for (const field of model.fields) {
+      if (field.relation && field.relation.targetAppApiName !== pkg.manifest.apiName) {
+        let set = requiredDeps.get(field.relation.targetAppApiName);
+        if (!set) {
+          set = new Set<string>();
+          requiredDeps.set(field.relation.targetAppApiName, set);
+        }
+        set.add(field.relation.targetModelApiName);
+      }
+    }
+  }
+  for (const ext of pkg.modelExtensions ?? []) {
+    if (ext.targetAppApiName !== pkg.manifest.apiName) {
+      let set = requiredDeps.get(ext.targetAppApiName);
+      if (!set) {
+        set = new Set<string>();
+        requiredDeps.set(ext.targetAppApiName, set);
+      }
+      set.add(ext.targetModelApiName);
+    }
+    for (const field of ext.fields ?? []) {
       if (field.relation && field.relation.targetAppApiName !== pkg.manifest.apiName) {
         let set = requiredDeps.get(field.relation.targetAppApiName);
         if (!set) {
@@ -571,6 +593,202 @@ export async function planAppPackage(
     });
   }
 
+  // 4. Plan cross-app model extensions (additive fields, lock/collision/conflict detection)
+  const localModelApiNames = new Set(pkg.models.map((m) => m.apiName));
+  const modelExtensionPlans: PackageModelExtensionPlanSummary[] = [];
+  for (const ext of pkg.modelExtensions ?? []) {
+    const extFields = ext.fields ?? [];
+    const targetKey = `${ext.targetAppApiName}.${ext.targetModelApiName}`;
+    const targetApp = appByApiName.get(ext.targetAppApiName);
+    const targetModelSummary = modelLookupByAppAndName.get(targetKey);
+
+    if (targetApp?.is_locked && ext.targetAppApiName !== pkg.manifest.apiName) {
+      blockers.push({
+        code: "APP_LOCKED",
+        message: `Cannot extend locked target app "${ext.targetAppApiName}"`,
+        target: targetKey,
+      });
+    }
+
+    if (!targetApp || !targetModelSummary) {
+      modelExtensionPlans.push({
+        targetAppApiName: ext.targetAppApiName,
+        targetModelApiName: ext.targetModelApiName,
+        newFieldCount: extFields.length,
+        existingFieldCount: 0,
+        newFieldApiNames: extFields.map((f) => f.apiName),
+        scriptCount: ext.scripts?.length ?? 0,
+        actionCount: ext.actions?.length ?? 0,
+        formLayoutPatchCount: ext.formLayoutPatches?.length ?? 0,
+        viewDecorationCount: ext.viewDecorations?.length ?? 0,
+        statButtonCount: ext.statButtons?.length ?? 0,
+      });
+      continue;
+    }
+
+    const currentTarget = await getModelWithFields(db, targetModelSummary.id);
+    const existingByApi = new Map((currentTarget?.fields ?? []).map((f) => [f.apiName, f]));
+    const newFieldApiNames: string[] = [];
+    const newFieldsToPlan: SmappField[] = [];
+    let existingFieldCount = 0;
+
+    for (const extField of extFields) {
+      const existingField = existingByApi.get(extField.apiName);
+      if (existingField) {
+        existingFieldCount += 1;
+        if (existingField.type !== extField.type) {
+          blockers.push({
+            code: "PACKAGE_INVALID",
+            message: `Extension field "${targetKey}.${extField.apiName}" has incompatible type "${extField.type}" (existing field is "${existingField.type}")`,
+            target: `${targetKey}.${extField.apiName}`,
+          });
+        }
+      } else {
+        newFieldApiNames.push(extField.apiName);
+        if (isRelationFieldType(extField.type) && extField.relation) {
+          const relTargetKey = `${extField.relation.targetAppApiName}.${extField.relation.targetModelApiName}`;
+          const relTarget = modelLookupByAppAndName.get(relTargetKey);
+          const isPendingLocalTarget =
+            !relTarget &&
+            extField.relation.targetAppApiName === pkg.manifest.apiName &&
+            localModelApiNames.has(extField.relation.targetModelApiName);
+          if (!relTarget && !isPendingLocalTarget) {
+            if (extField.relation.targetAppApiName === pkg.manifest.apiName) {
+              blockers.push({
+                code: "PACKAGE_INVALID",
+                message: `Extension relation field "${targetKey}.${extField.apiName}" references unknown target model "${relTargetKey}"`,
+                target: `${targetKey}.${extField.apiName}`,
+              });
+            }
+          } else if (relTarget) {
+            newFieldsToPlan.push(extField);
+          }
+        } else {
+          newFieldsToPlan.push(extField);
+        }
+      }
+    }
+
+    if (currentTarget && newFieldsToPlan.length > 0) {
+      const desiredFields: DesiredFieldSpec[] = currentTarget.fields.map((ef) => ({
+        id: ef.id,
+        apiName: ef.apiName,
+        label: ef.label,
+        type: ef.type,
+        required: ef.required,
+        unique: ef.unique,
+        config: ef.config,
+      }));
+      for (const nf of newFieldsToPlan) {
+        let relTargetModelId: string | undefined;
+        if (isRelationFieldType(nf.type) && nf.relation) {
+          relTargetModelId = modelLookupByAppAndName.get(
+            `${nf.relation.targetAppApiName}.${nf.relation.targetModelApiName}`,
+          )?.id;
+        }
+        let relInverseFieldId: string | undefined;
+        if (nf.type === "one_to_many" && relTargetModelId && nf.relation?.inverseFieldApiName) {
+          const inv = await db
+            .selectFrom("_sys_fields")
+            .select("id")
+            .where("model_id", "=", relTargetModelId)
+            .where("api_name", "=", nf.relation.inverseFieldApiName)
+            .where("status", "=", "active")
+            .executeTakeFirst();
+          relInverseFieldId = inv?.id;
+        }
+        desiredFields.push({
+          clientKey: `ext_${nf.apiName}`,
+          apiName: nf.apiName,
+          label: nf.label,
+          type: nf.type,
+          required: nf.required,
+          unique: nf.unique,
+          config: buildExtensionFieldConfig(nf, relTargetModelId, relInverseFieldId),
+        });
+      }
+
+      const extPlan = await planModelChange(
+        db,
+        currentTarget.id,
+        {
+          apiName: currentTarget.apiName,
+          label: currentTarget.label,
+          fields: desiredFields,
+        },
+        { allowPackageManaged: true },
+      );
+
+      if (extPlan.highestClass === "blocked") {
+        const blockedReason =
+          extPlan.steps.find((s) => s.class === "blocked")?.blockedReason ??
+          `Extension on "${targetKey}" is blocked`;
+        blockers.push({
+          code: "PLAN_BLOCKED",
+          message: blockedReason,
+          target: targetKey,
+        });
+      } else if (
+        extPlan.highestClass === "destructive" ||
+        extPlan.highestClass === "needs_confirmation" ||
+        extPlan.warnings.length > 0
+      ) {
+        warnings.push({
+          code: "MODEL_REBUILD_WARNING",
+          message:
+            extPlan.warnings[0] ??
+            `Extension on "${targetKey}" requires ${extPlan.highestClass} schema changes`,
+          target: targetKey,
+        });
+      }
+    }
+
+    for (const sc of ext.scripts ?? []) {
+      const existingScript = await db
+        .selectFrom("_sys_scripts")
+        .select(["id"])
+        .where("app_id", "=", targetApp.id)
+        .where("name", "=", sc.name)
+        .executeTakeFirst();
+      if (existingScript && !isOwnedByExtension(existingScript.id, pkg.manifest.apiName)) {
+        blockers.push({
+          code: "PACKAGE_INVALID",
+          message: `Extension script "${ext.targetAppApiName}.${sc.name}" collides with an existing script not owned by "${pkg.manifest.apiName}"`,
+          target: `${targetKey}.${sc.name}`,
+        });
+      }
+    }
+
+    for (const a of ext.actions ?? []) {
+      const existingAction = await db
+        .selectFrom("_sys_actions")
+        .select(["id"])
+        .where("model_id", "=", targetModelSummary.id)
+        .where("name", "=", a.name)
+        .executeTakeFirst();
+      if (existingAction && !isOwnedByExtension(existingAction.id, pkg.manifest.apiName)) {
+        blockers.push({
+          code: "PACKAGE_INVALID",
+          message: `Extension action "${targetKey}.${a.name}" collides with an existing action not owned by "${pkg.manifest.apiName}"`,
+          target: `${targetKey}.${a.name}`,
+        });
+      }
+    }
+
+    modelExtensionPlans.push({
+      targetAppApiName: ext.targetAppApiName,
+      targetModelApiName: ext.targetModelApiName,
+      newFieldCount: newFieldApiNames.length,
+      existingFieldCount,
+      newFieldApiNames,
+      scriptCount: ext.scripts?.length ?? 0,
+      actionCount: ext.actions?.length ?? 0,
+      formLayoutPatchCount: ext.formLayoutPatches?.length ?? 0,
+      viewDecorationCount: ext.viewDecorations?.length ?? 0,
+      statButtonCount: ext.statButtons?.length ?? 0,
+    });
+  }
+
   return {
     mode,
     appApiName: pkg.manifest.apiName,
@@ -588,6 +806,7 @@ export async function planAppPackage(
     blockers,
     warnings,
     modelPlans,
+    ...(modelExtensionPlans.length > 0 ? { modelExtensions: modelExtensionPlans } : {}),
     itemCounts: {
       models: pkg.models.length,
       sequences: pkg.sequences.length,

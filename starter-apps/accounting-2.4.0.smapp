@@ -109,17 +109,17 @@
     ],
     "description": "Official lightweight double-entry Accounting starter app with GL accounts, balanced journal entries, 14% VAT customer invoices, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#f59e0b",
+      "color": "#ffffff",
+      "icon": "Wallet",
+      "kind": "preset",
+      "pinned": false
+    },
     "label": "Accounting",
     "minPlatformVersion": "2.4.0",
     "sdkVersion": "2.0",
-    "version": "2.4.0",
-    "iconConfig": {
-      "kind": "preset",
-      "icon": "Wallet",
-      "color": "#ffffff",
-      "bgColor": "#f59e0b",
-      "pinned": false
-    }
+    "version": "2.4.0"
   },
   "models": [
     {
@@ -554,10 +554,10 @@
           "config": {
             "currencyCode": "EGP",
             "defaultValue": "0.00",
+            "formula": "round(subtotal * (tax_rate / 100), 2)",
             "precision": 14,
             "scale": 2,
-            "widget": "currency",
-            "formula": "round(subtotal * (tax_rate / 100), 2)"
+            "widget": "currency"
           },
           "label": "Tax Amount",
           "required": false,
@@ -569,10 +569,10 @@
           "config": {
             "currencyCode": "EGP",
             "defaultValue": "0.00",
+            "formula": "round(subtotal + tax_amount, 2)",
             "precision": 14,
             "scale": 2,
-            "widget": "currency",
-            "formula": "round(subtotal + tax_amount, 2)"
+            "widget": "currency"
           },
           "label": "Total",
           "required": false,
@@ -598,10 +598,10 @@
           "config": {
             "currencyCode": "EGP",
             "defaultValue": "0.00",
+            "formula": "round(total - amount_paid, 2)",
             "precision": 14,
             "scale": 2,
-            "widget": "currency",
-            "formula": "round(total - amount_paid, 2)"
+            "widget": "currency"
           },
           "label": "Balance Due",
           "required": false,
@@ -1049,12 +1049,12 @@
       "watchFields": null
     },
     {
-      "name": "post_invoice_v4",
-      "label": "Post Invoice (LunarScript v4)",
-      "trigger": "action",
-      "modelApiName": "invoice",
       "enabled": true,
-      "sourceTs": "const balance = calc.round(record.balance_due ?? 0, 2);\nworkflow.go(\"post_invoice\");\nchatter.note(`Invoice posted with balance ${calc.money(balance)}`);\nui.toast(`Invoice posted (${calc.money(balance)})`, \"success\").refresh();"
+      "label": "Post Invoice (LunarScript v4)",
+      "modelApiName": "invoice",
+      "name": "post_invoice_v4",
+      "sourceTs": "const balance = calc.round(record.balance_due ?? 0, 2);\nworkflow.go(\"post_invoice\");\nchatter.note(`Invoice posted with balance ${calc.money(balance)}`);\nui.toast(`Invoice posted (${calc.money(balance)})`, \"success\").refresh();",
+      "trigger": "action"
     }
   ],
   "sequences": [

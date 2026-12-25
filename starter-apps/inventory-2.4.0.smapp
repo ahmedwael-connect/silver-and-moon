@@ -89,17 +89,17 @@
     ],
     "description": "Official Inventory starter app with warehouses, stock levels, auto-numbered stock moves, strict delivery stock enforcement, low-stock admin alerts, adjustment wizard, and inventory overview dashboard.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#10b981",
+      "color": "#ffffff",
+      "icon": "Package",
+      "kind": "preset",
+      "pinned": false
+    },
     "label": "Inventory",
     "minPlatformVersion": "2.4.0",
     "sdkVersion": "2.0",
-    "version": "2.4.0",
-    "iconConfig": {
-      "kind": "preset",
-      "icon": "Package",
-      "color": "#ffffff",
-      "bgColor": "#10b981",
-      "pinned": false
-    }
+    "version": "2.4.0"
   },
   "models": [
     {
@@ -568,12 +568,12 @@
       "watchFields": null
     },
     {
-      "name": "log_move_summary_v4",
-      "label": "Log Move Summary (LunarScript v4)",
-      "trigger": "action",
-      "modelApiName": "stock_move",
       "enabled": true,
-      "sourceTs": "const product = rel(\"product_id\");\nconst warehouse = rel(\"warehouse_id\");\nconst pName = product && typeof product.name === \"string\" ? product.name : \"Product\";\nconst wName = warehouse && typeof warehouse.name === \"string\" ? warehouse.name : \"Warehouse\";\nchatter.note(`Stock move ${String(record.move_number ?? \"\")} — ${pName} @ ${wName}`);\nui.toast(\"Move summary logged\", \"info\").refresh();"
+      "label": "Log Move Summary (LunarScript v4)",
+      "modelApiName": "stock_move",
+      "name": "log_move_summary_v4",
+      "sourceTs": "const product = rel(\"product_id\");\nconst warehouse = rel(\"warehouse_id\");\nconst pName = product && typeof product.name === \"string\" ? product.name : \"Product\";\nconst wName = warehouse && typeof warehouse.name === \"string\" ? warehouse.name : \"Warehouse\";\nchatter.note(`Stock move ${String(record.move_number ?? \"\")} — ${pName} @ ${wName}`);\nui.toast(\"Move summary logged\", \"info\").refresh();",
+      "trigger": "action"
     }
   ],
   "sequences": [

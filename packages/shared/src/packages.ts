@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ModelLedgerConfigSchema } from "./ledger.js";
-import { ModelViewConfigSchema } from "./view-config.js";
+import { ModelViewConfigSchema, RowDecorationRuleSchema } from "./view-config.js";
 import { APP_MENU_KINDS } from "./app-menus.js";
 import { SETTING_FIELD_TYPES, SettingOptionSchema } from "./app-settings.js";
 import {
@@ -168,6 +168,62 @@ export const SmappFormLayoutSchema = z.object({
   tabs: z.array(SmappFormLayoutTabSchema).max(20).optional(),
 });
 export type SmappFormLayout = z.infer<typeof SmappFormLayoutSchema>;
+
+export const FORM_LAYOUT_PATCH_OPS = [
+  "insert_after",
+  "insert_before",
+  "append_section",
+  "add_tab",
+  "hide_field",
+] as const;
+export type FormLayoutPatchOp = (typeof FORM_LAYOUT_PATCH_OPS)[number];
+export const FormLayoutPatchOpSchema = z.enum(FORM_LAYOUT_PATCH_OPS);
+
+export const SmappFormLayoutPatchSchema = z
+  .object({
+    op: FormLayoutPatchOpSchema,
+    target: ApiNameSchema.optional(),
+    field: ApiNameSchema.optional(),
+    section: SmappFormLayoutSectionSchema.optional(),
+    tab: SmappFormLayoutTabSchema.optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.op === "insert_after" || val.op === "insert_before") {
+      if (!val.target) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `formLayoutPatch op "${val.op}" requires "target"`,
+          path: ["target"],
+        });
+      }
+      if (!val.field) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `formLayoutPatch op "${val.op}" requires "field"`,
+          path: ["field"],
+        });
+      }
+    } else if (val.op === "append_section" && !val.section) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'formLayoutPatch op "append_section" requires "section"',
+        path: ["section"],
+      });
+    } else if (val.op === "add_tab" && !val.tab) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'formLayoutPatch op "add_tab" requires "tab"',
+        path: ["tab"],
+      });
+    } else if (val.op === "hide_field" && !val.field) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'formLayoutPatch op "hide_field" requires "field"',
+        path: ["field"],
+      });
+    }
+  });
+export type SmappFormLayoutPatch = z.infer<typeof SmappFormLayoutPatchSchema>;
 
 export const SmappModelSettingsSchema = z.object({
   displayFieldApiName: ApiNameSchema.optional(),
@@ -461,10 +517,23 @@ export const SmappSavedViewSchema = z.object({
 });
 export type SmappSavedView = z.infer<typeof SmappSavedViewSchema>;
 
+export const SmappModelExtensionSchema = z.object({
+  targetAppApiName: ApiNameSchema,
+  targetModelApiName: ApiNameSchema,
+  fields: z.array(SmappFieldSchema).optional(),
+  scripts: z.array(SmappScriptSchema).optional(),
+  actions: z.array(SmappActionSchema).optional(),
+  formLayoutPatches: z.array(SmappFormLayoutPatchSchema).optional(),
+  viewDecorations: z.array(RowDecorationRuleSchema).optional(),
+  statButtons: z.array(StatButtonOverrideSchema).max(20).optional(),
+});
+export type SmappModelExtension = z.infer<typeof SmappModelExtensionSchema>;
+
 export const SmappPackageSchema = z.object({
   formatVersion: z.union([z.literal(1), z.literal(2)]),
   manifest: SmappManifestSchema,
   models: z.array(SmappModelSchema).default([]),
+  modelExtensions: z.array(SmappModelExtensionSchema).optional(),
   sequences: z.array(SmappSequenceSchema).default([]),
   workflows: z.array(SmappWorkflowSchema).default([]),
   rules: z.array(SmappRuleSchema).default([]),
@@ -667,6 +736,22 @@ export const PackageItemCountsSchema = z.object({
 });
 export type PackageItemCounts = z.infer<typeof PackageItemCountsSchema>;
 
+export const PackageModelExtensionPlanSummarySchema = z.object({
+  targetAppApiName: ApiNameSchema,
+  targetModelApiName: ApiNameSchema,
+  newFieldCount: z.number().int().min(0),
+  existingFieldCount: z.number().int().min(0),
+  newFieldApiNames: z.array(ApiNameSchema),
+  scriptCount: z.number().int().min(0),
+  actionCount: z.number().int().min(0),
+  formLayoutPatchCount: z.number().int().min(0),
+  viewDecorationCount: z.number().int().min(0),
+  statButtonCount: z.number().int().min(0),
+});
+export type PackageModelExtensionPlanSummary = z.infer<
+  typeof PackageModelExtensionPlanSummarySchema
+>;
+
 export const PackagePlanResponseSchema = z.object({
   mode: PackageInstallModeSchema,
   appApiName: ApiNameSchema,
@@ -684,6 +769,7 @@ export const PackagePlanResponseSchema = z.object({
   blockers: z.array(PackageIssueSchema),
   warnings: z.array(PackageIssueSchema),
   modelPlans: z.array(PackageModelPlanSummarySchema),
+  modelExtensions: z.array(PackageModelExtensionPlanSummarySchema).optional(),
   itemCounts: PackageItemCountsSchema,
   hasPermissions: z.boolean(),
   compatibility: PackageCompatibilitySummarySchema.optional(),

@@ -24,17 +24,17 @@
     "dependencies": [],
     "description": "Official CRM starter app for managing company accounts, contacts, and quick sales order creation.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#6366f1",
+      "color": "#ffffff",
+      "icon": "Users",
+      "kind": "preset",
+      "pinned": true
+    },
     "label": "Contacts",
     "minPlatformVersion": "2.4.0",
     "sdkVersion": "2.0",
-    "version": "2.4.0",
-    "iconConfig": {
-      "kind": "preset",
-      "icon": "Users",
-      "color": "#ffffff",
-      "bgColor": "#6366f1",
-      "pinned": true
-    }
+    "version": "2.4.0"
   },
   "models": [
     {
@@ -131,15 +131,15 @@
           "apiName": "tax_registration_number",
           "config": {
             "uiConditions": {
-              "visibleWhen": {
-                "field": "is_vip",
-                "op": "eq",
-                "value": true
-              },
               "requiredWhen": {
                 "field": "tier",
                 "op": "eq",
                 "value": "enterprise"
+              },
+              "visibleWhen": {
+                "field": "is_vip",
+                "op": "eq",
+                "value": true
               }
             }
           },

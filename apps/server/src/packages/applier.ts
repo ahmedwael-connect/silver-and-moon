@@ -43,6 +43,7 @@ import { PACKAGE_ERROR_HTTP_STATUS, PackageError, type PackageErrorCode } from "
 import { upsertAppLicense } from "./licenses.js";
 import { SEALED_SOURCE_PLACEHOLDER } from "./locks.js";
 import { migrateSmappPackage } from "./migrator.js";
+import { applyModelExtensionsInTrx } from "./model-extensions.js";
 import { planAppPackage } from "./planner.js";
 
 const RawApplyEnvelopeSchema = z.object({
@@ -2007,6 +2008,19 @@ export async function applyAppPackage(
             .execute();
         }
       }
+    }
+
+    // 11f. Cross-app model extensions (M66: additive fields, scripts/actions, layout/view/statButton patches)
+    if (pkg.modelExtensions && pkg.modelExtensions.length > 0) {
+      await applyModelExtensionsInTrx(trx, {
+        extendingAppApiName: pkg.manifest.apiName,
+        extensions: pkg.modelExtensions,
+        targetModelLookup,
+        localScriptNameToId: scriptNameToId,
+        actorId,
+        markManaged: Boolean(markManaged),
+        confirmWarnings,
+      });
     }
 
     if (options?.onBeforeCommit) {
