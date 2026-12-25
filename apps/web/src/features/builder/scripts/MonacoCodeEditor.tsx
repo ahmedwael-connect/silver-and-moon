@@ -16,6 +16,7 @@ export interface MonacoEditorHandle {
 export interface MonacoCodeEditorProps {
   value: string;
   onChange: (nextValue: string) => void;
+  language?: string;
   dts?: string;
   modelDetail?: ModelWithFieldsDto | undefined;
   height?: string;
@@ -27,6 +28,7 @@ export interface MonacoCodeEditorProps {
 export default function MonacoCodeEditor({
   value,
   onChange,
+  language = "typescript",
   dts,
   modelDetail,
   height = "420px",
@@ -91,7 +93,8 @@ export default function MonacoCodeEditor({
     >
       <Editor
         height={height}
-        defaultLanguage="typescript"
+        language={language}
+        defaultLanguage={language}
         value={value}
         onChange={(next) => onChange(next ?? "")}
         onMount={handleMount}

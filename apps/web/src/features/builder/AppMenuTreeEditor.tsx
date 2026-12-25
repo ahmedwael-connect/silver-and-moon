@@ -16,8 +16,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "@/features/auth/AuthContext";
 import { listDashboards } from "@/lib/api/analytics";
 import { fetchAppMenus, replaceAppMenus } from "@/lib/api/app-menus";
+import { listCustomViews } from "@/lib/api/custom-views";
 
 export function computeMenuNodeDepth(
   nodes: readonly ReplaceAppMenuNodeInput[],
@@ -38,12 +40,21 @@ export function computeMenuNodeDepth(
 
 export interface AppMenuTreeEditorProps {
   appId: string;
+  appApiName?: string;
   models: readonly OverviewModelDto[];
 }
 
-export function AppMenuTreeEditor({ appId, models }: AppMenuTreeEditorProps): ReactElement {
+export function AppMenuTreeEditor({
+  appId,
+  appApiName,
+  models,
+}: AppMenuTreeEditorProps): ReactElement {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  const defaultCompanyCode =
+    user?.companies?.find((c) => c.isDefault)?.code ?? user?.companies?.[0]?.code ?? "MAIN";
 
   const [nodes, setNodes] = useState<ReplaceAppMenuNodeInput[]>([]);
   const [kind, setKind] = useState<AppMenuKind>("folder");
@@ -63,6 +74,12 @@ export function AppMenuTreeEditor({ appId, models }: AppMenuTreeEditorProps): Re
   const dashboardsQuery = useQuery({
     queryKey: ["builder", "dashboards"],
     queryFn: () => listDashboards(),
+  });
+
+  const customViewsQuery = useQuery({
+    queryKey: ["builder", "custom-views", appId],
+    queryFn: ({ signal }) => listCustomViews(appId, signal),
+    enabled: Boolean(appApiName),
   });
 
   useEffect(() => {
@@ -316,6 +333,37 @@ export function AppMenuTreeEditor({ appId, models }: AppMenuTreeEditorProps): Re
                 value={targetUrl}
                 onChange={(e) => setTargetUrl(e.target.value)}
               />
+            </div>
+          )}
+
+          {appApiName && (customViewsQuery.data?.length ?? 0) > 0 && (
+            <div className="space-y-1">
+              <Label htmlFor="menu-node-custom-view">
+                {t("builderMenus.customViewShortcutLabel")}
+              </Label>
+              <select
+                id="menu-node-custom-view"
+                data-testid="builder-menus-custom-view-shortcut"
+                defaultValue=""
+                onChange={(e) => {
+                  const chosen = customViewsQuery.data?.find((cv) => cv.apiName === e.target.value);
+                  if (!chosen) return;
+                  setKind("link");
+                  setLabel(chosen.label);
+                  setTargetUrl(
+                    `/c/${encodeURIComponent(defaultCompanyCode)}/apps/${encodeURIComponent(appApiName)}/views/${encodeURIComponent(chosen.apiName)}`,
+                  );
+                  e.target.value = "";
+                }}
+                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">{t("builderMenus.selectCustomView")}</option>
+                {(customViewsQuery.data ?? []).map((cv) => (
+                  <option key={cv.id} value={cv.apiName}>
+                    {cv.label}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 

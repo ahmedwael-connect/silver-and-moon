@@ -62,17 +62,57 @@ function extractErrorDetails(err: unknown): { code: string; message: string } {
   return { code: "RPC_ERROR", message: String(err) };
 }
 
+export interface CustomViewRpcLogEntry {
+  id: string;
+  timestamp: string;
+  method: string;
+  status: "ok" | "error" | "simulated";
+  durationMs: number;
+  summary: string;
+}
+
+const MUTATING_RPC_METHODS = new Set(["data.create", "data.update", "data.delete", "actions.run"]);
+
+function summarizeRpcParams(method: string, params: Record<string, unknown>): string {
+  const model = typeof params.model === "string" ? params.model : "";
+  const id = typeof params.id === "string" ? params.id : "";
+  const actionName = typeof params.actionName === "string" ? params.actionName : "";
+  if (method === "actions.run") {
+    return `${model}.${actionName}${id ? ` (${id})` : ""}`;
+  }
+  if (method === "ui.toast") {
+    return typeof params.message === "string" ? params.message : "";
+  }
+  if (method === "ui.navigate") {
+    return typeof params.to === "string" ? params.to : "";
+  }
+  if (model && id) return `${model}/${id}`;
+  if (model) return model;
+  return method;
+}
+
 export interface CustomViewHostProps {
   view: RuntimeCustomViewDto;
   className?: string;
+  readOnlyPreview?: boolean;
+  onRpcEvent?: (entry: CustomViewRpcLogEntry) => void;
 }
 
-export function CustomViewHost({ view, className }: CustomViewHostProps): ReactElement {
+export function CustomViewHost({
+  view,
+  className,
+  readOnlyPreview = false,
+  onRpcEvent,
+}: CustomViewHostProps): ReactElement {
   const { t, i18n } = useTranslation();
   const { company } = useCompany();
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
+  const readOnlyPreviewRef = useRef(readOnlyPreview);
+  readOnlyPreviewRef.current = readOnlyPreview;
+  const onRpcEventRef = useRef(onRpcEvent);
+  onRpcEventRef.current = onRpcEvent;
 
   const channelRef = useRef<{ key: string; id: string } | null>(null);
   const viewKey = `${view.id}:${view.revision}`;
@@ -164,6 +204,28 @@ export function CustomViewHost({ view, className }: CustomViewHostProps): ReactE
       };
 
       const params = req.params ?? {};
+      const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+      const summary = summarizeRpcParams(req.method, params);
+      const emitLog = (status: CustomViewRpcLogEntry["status"], customSummary?: string): void => {
+        const elapsed =
+          (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
+        onRpcEventRef.current?.({
+          id: `${req.requestId}_${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          method: req.method,
+          status,
+          durationMs: Math.max(0, Math.round(elapsed)),
+          summary: customSummary ?? summary,
+        });
+      };
+
+      if (readOnlyPreviewRef.current && MUTATING_RPC_METHODS.has(req.method)) {
+        const mockResult = { simulated: true, id: "preview_mock" };
+        emitLog("simulated", `${summary} (simulated)`);
+        respond(true, mockResult);
+        return;
+      }
+
       const dispatch = async (): Promise<unknown> => {
         switch (req.method) {
           case "data.list": {
@@ -299,8 +361,15 @@ export function CustomViewHost({ view, className }: CustomViewHostProps): ReactE
       };
 
       void dispatch()
-        .then((res) => respond(true, res))
-        .catch((err) => respond(false, undefined, extractErrorDetails(err)));
+        .then((res) => {
+          emitLog("ok");
+          respond(true, res);
+        })
+        .catch((err) => {
+          const details = extractErrorDetails(err);
+          emitLog("error", `${summary}: ${details.message}`);
+          respond(false, undefined, details);
+        });
     };
 
     window.addEventListener("message", handleMessage);

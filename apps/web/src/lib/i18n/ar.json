@@ -1988,6 +1988,58 @@
       "dirtyBadge": "تغييرات غير محفوظة",
       "discardChanges": "تجاهل"
     },
+    "customViews": {
+      "title": "العروض المخصصة",
+      "description": "أنشئ شاشات HTML/CSS/TypeScript معزولة مثل نقاط البيع والأكشاك ووحدات التحكم المخصصة.",
+      "newButton": "عرض مخصص جديد",
+      "emptyTitle": "لا توجد عروض مخصصة بعد",
+      "emptyDescription": "أنشئ عرضاً مخصصاً من قالب جاهز أو ابدأ من صفحة فارغة.",
+      "openStudio": "فتح الاستوديو",
+      "openLive": "فتح مباشر",
+      "delete": "حذف",
+      "enabledBadge": "مفعّل",
+      "disabledBadge": "معطّل",
+      "fullScreenBadge": "ملء الشاشة",
+      "revisionLabel": "v{{revision}}",
+      "packageManagedBadge": "حزمة",
+      "createDialogTitle": "إنشاء عرض مخصص",
+      "createDialogDescription": "اختر قالباً جاهزاً وأدخل البيانات الأساسية للعرض المخصص.",
+      "templateLabel": "القالب الابتدائي",
+      "templates": {
+        "pos_terminal": {
+          "title": "نقطة بيع (POS)",
+          "description": "شبكة بحث عن المنتجات بملء الشاشة وسلة مباشرة مع التحكم بالكمية وحساب الضريبة وإتمام الطلب."
+        },
+        "kiosk_lookup": {
+          "title": "كشك البحث والباركود",
+          "description": "شاشة بحث لمسية بالباركود أو الكلمات المفتاحية لعرض بطاقات السجلات."
+        },
+        "blank_canvas": {
+          "title": "صفحة فارغة",
+          "description": "بداية مبسطة من HTML وCSS وTypeScript متصلة بـ window.sm."
+        }
+      },
+      "fields": {
+        "label": "التسمية",
+        "apiName": "الاسم البرمجي",
+        "description": "الوصف",
+        "icon": "الأيقونة",
+        "fullScreen": "وضع ملء الشاشة (كشك)",
+        "enabled": "مفعّل",
+        "allowedRoles": "الأدوار المسموح بها (مفصولة بفاصلة)"
+      },
+      "errors": {
+        "labelRequired": "التسمية مطلوبة.",
+        "apiNameRequired": "الاسم البرمجي مطلوب.",
+        "apiNameInvalid": "يجب أن يتكون الاسم البرمجي من أحرف صغيرة وأرقام وشرطات سفلية."
+      },
+      "createdToast": "تم إنشاء العرض المخصص.",
+      "updatedToast": "تم حفظ العرض المخصص وترجمته بنجاح.",
+      "deletedToast": "تم حذف العرض المخصص.",
+      "deleteTitle": "حذف العرض المخصص",
+      "deleteDescription": "هل أنت متأكد من حذف \"{{label}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleteConfirm": "حذف العرض"
+    },
     "compatibility": {
       "title": "توافق الإصدارات",
       "description": "إصدار SDK المثبت للبرمجة النصية، وترحيلات الحزمة، وإشعارات الإيقاف أثناء التشغيل.",
@@ -3314,6 +3366,8 @@
     "dashboardLabel": "لوحة المعلومات",
     "selectDashboard": "اختر لوحة معلومات...",
     "urlLabel": "الرابط المستهدف",
+    "customViewShortcutLabel": "اختصار سريع: عرض مخصص",
+    "selectCustomView": "اختر عرضاً مخصصاً...",
     "addItem": "إضافة عنصر قائمة",
     "moveUp": "تحريك لأعلى",
     "moveDown": "تحريك لأسفل",
@@ -3467,6 +3521,36 @@
     "loadError": "تعذر تحميل العرض المخصص. يرجى المحاولة مرة أخرى.",
     "runtimeError": "خطأ في العرض المخصص: {{message}}",
     "dismissError": "إغلاق التنبيه",
-    "exitFullScreen": "الخروج من ملء الشاشة"
+    "exitFullScreen": "الخروج من ملء الشاشة",
+    "studio": {
+      "backToApp": "العودة للتطبيق",
+      "saveAndCompile": "حفظ وترجمة",
+      "saving": "جارٍ الحفظ...",
+      "refreshPreview": "تحديث المعاينة",
+      "openLive": "فتح مباشر",
+      "tabs": {
+        "html": "HTML",
+        "css": "CSS",
+        "ts": "TypeScript"
+      },
+      "previewHeading": "معاينة مباشرة معزولة",
+      "safePreviewLabel": "معاينة آمنة (للقراءة فقط)",
+      "liveWriteLabel": "كتابة مباشرة",
+      "safePreviewHint": "يتم محاكاة عمليات التعديل (الإنشاء والتحديث والحذف والإجراءات) دون الكتابة على الخادم.",
+      "liveWriteHint": "تحذير: ستُنفَّذ طلبات المعاينة مباشرة على بيانات الخادم.",
+      "compileErrorTitle": "خطأ في الترجمة",
+      "rpcLogTitle": "سجل نشاط RPC",
+      "rpcLogEmpty": "لم يتم تسجيل أي نشاط RPC بعد.",
+      "clearLog": "مسح",
+      "status": {
+        "ok": "نجاح",
+        "error": "خطأ",
+        "simulated": "محاكاة"
+      },
+      "durationMs": "{{ms}} مللي ثانية",
+      "unsavedBadge": "تغييرات غير محفوظة",
+      "packageManagedBanner": "هذا العرض مُدار عبر حزمة. التعديل للقراءة فقط.",
+      "metadataHeading": "الإعدادات"
+    }
   }
 }

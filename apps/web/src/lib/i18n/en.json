@@ -1988,6 +1988,58 @@
       "dirtyBadge": "Unsaved changes",
       "discardChanges": "Discard"
     },
+    "customViews": {
+      "title": "Custom Views",
+      "description": "Build sandboxed HTML/CSS/TypeScript screens such as POS terminals, kiosks, and custom consoles.",
+      "newButton": "New Custom View",
+      "emptyTitle": "No custom views yet",
+      "emptyDescription": "Create a custom view from a ready-to-use template or start from a blank canvas.",
+      "openStudio": "Open Studio",
+      "openLive": "Open Live",
+      "delete": "Delete",
+      "enabledBadge": "Enabled",
+      "disabledBadge": "Disabled",
+      "fullScreenBadge": "Full Screen",
+      "revisionLabel": "v{{revision}}",
+      "packageManagedBadge": "Package",
+      "createDialogTitle": "Create Custom View",
+      "createDialogDescription": "Choose a starter template and configure the basic details for your custom view.",
+      "templateLabel": "Starter Template",
+      "templates": {
+        "pos_terminal": {
+          "title": "POS Terminal",
+          "description": "Full-screen product search grid, live cart with quantity controls, tax calculator, and checkout."
+        },
+        "kiosk_lookup": {
+          "title": "Kiosk Lookup",
+          "description": "Touch-friendly barcode and keyword lookup screen displaying record cards."
+        },
+        "blank_canvas": {
+          "title": "Blank Canvas",
+          "description": "Minimal starter HTML, CSS, and TypeScript wired to window.sm."
+        }
+      },
+      "fields": {
+        "label": "Label",
+        "apiName": "API Name",
+        "description": "Description",
+        "icon": "Icon",
+        "fullScreen": "Full-screen kiosk layout",
+        "enabled": "Enabled",
+        "allowedRoles": "Allowed Roles (comma-separated)"
+      },
+      "errors": {
+        "labelRequired": "Label is required.",
+        "apiNameRequired": "API name is required.",
+        "apiNameInvalid": "API name must use lowercase letters, numbers, and underscores."
+      },
+      "createdToast": "Custom view created.",
+      "updatedToast": "Custom view saved and compiled.",
+      "deletedToast": "Custom view deleted.",
+      "deleteTitle": "Delete Custom View",
+      "deleteDescription": "Are you sure you want to delete \"{{label}}\"? This cannot be undone.",
+      "deleteConfirm": "Delete View"
+    },
     "compatibility": {
       "title": "Version Compatibility",
       "description": "Pinned Scripting SDK version, manifest migrations, and runtime deprecation notices.",
@@ -3314,6 +3366,8 @@
     "dashboardLabel": "Dashboard",
     "selectDashboard": "Select a dashboard...",
     "urlLabel": "Target URL",
+    "customViewShortcutLabel": "Quick link: Custom View",
+    "selectCustomView": "Pick a custom view...",
     "addItem": "Add menu item",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -3467,6 +3521,36 @@
     "loadError": "Unable to load this custom view. Please try again.",
     "runtimeError": "Custom view error: {{message}}",
     "dismissError": "Dismiss error",
-    "exitFullScreen": "Exit Full Screen"
+    "exitFullScreen": "Exit Full Screen",
+    "studio": {
+      "backToApp": "Back to App",
+      "saveAndCompile": "Save & Compile",
+      "saving": "Saving...",
+      "refreshPreview": "Refresh Preview",
+      "openLive": "Open Live",
+      "tabs": {
+        "html": "HTML",
+        "css": "CSS",
+        "ts": "TypeScript"
+      },
+      "previewHeading": "Live Sandbox Preview",
+      "safePreviewLabel": "Safe Preview (Read-Only)",
+      "liveWriteLabel": "Live Write",
+      "safePreviewHint": "Mutating calls (create, update, delete, actions) are simulated and do not write to the server.",
+      "liveWriteHint": "Warning: calls inside the preview will execute against live server data.",
+      "compileErrorTitle": "Compile Error",
+      "rpcLogTitle": "RPC Activity Log",
+      "rpcLogEmpty": "No RPC activity recorded yet.",
+      "clearLog": "Clear",
+      "status": {
+        "ok": "OK",
+        "error": "ERROR",
+        "simulated": "SIMULATED"
+      },
+      "durationMs": "{{ms}} ms",
+      "unsavedBadge": "Unsaved changes",
+      "packageManagedBanner": "This custom view is package-managed. Editing is read-only.",
+      "metadataHeading": "Settings"
+    }
   }
 }

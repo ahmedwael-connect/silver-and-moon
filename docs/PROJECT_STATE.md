@@ -155,3 +155,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M52` — O2M Full Line Field Builder, Cross-Line Rollup Formulas, `@depends` Reactive Computes & Draft O2M Lines (zero DB migrations, zero new dependencies, `1219/1219` gate scenarios, `D257`–`D260`, `V261`–`V264`, `M199`–`M200`)
 - `M53` — App-Scoped Dashboard Builder & "Set Dashboard as App Main Screen" Toggle (`037_app_home_dashboard.ts`, zero new dependencies, `1229/1229` gate scenarios, `D261`–`D264`, `V265`–`V268`, `M201`–`M202`)
 - `M54` — Sandboxed Custom Views Engine & Secure `sm.*` RPC Bridge (Odoo OWL-style) (`038_custom_views.ts`, zero new dependencies, `1239/1239` gate scenarios, `D265`–`D268`, `V269`–`V272`, `M203`–`M204`)
+- `M55` — Custom View Studio Editor, App Menu Tree Integration & Ready-to-Use POS/Kiosk Templates (zero DB migrations, zero server changes, zero new dependencies, `1247/1247` gate scenarios, `V273`–`V276`, `M205`–`M208`)

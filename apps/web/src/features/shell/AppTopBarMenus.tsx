@@ -1,5 +1,5 @@
 import type { AppMenuTreeNodeDto, CatalogApp } from "@erp/shared";
-import { ChevronDown, ExternalLink, Folder, LayoutDashboard } from "lucide-react";
+import { ChevronDown, Code2, ExternalLink, Folder, LayoutDashboard } from "lucide-react";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router-dom";
@@ -146,6 +146,23 @@ export function AppTopBarMenus({ app, companyCode }: AppTopBarMenusProps): React
     </NavLink>
   ) : null;
 
+  const customViewTabs = (app.customViews ?? []).map((cv) => (
+    <NavLink
+      key={cv.apiName}
+      to={`/c/${encodeURIComponent(companyCode)}/apps/${encodeURIComponent(app.apiName)}/views/${encodeURIComponent(cv.apiName)}`}
+      data-testid={`submenu-custom-view-${cv.apiName}`}
+      className={({ isActive }) =>
+        cn(
+          "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          isActive ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-accent",
+        )
+      }
+    >
+      <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{cv.label}</span>
+    </NavLink>
+  ));
+
   if (!app.menus || app.menus.length === 0) {
     return (
       <div className="flex flex-wrap items-center gap-1" data-testid="app-flat-menus">
@@ -165,6 +182,7 @@ export function AppTopBarMenus({ app, companyCode }: AppTopBarMenusProps): React
             {modelItem.label}
           </NavLink>
         ))}
+        {customViewTabs}
       </div>
     );
   }
@@ -242,6 +260,7 @@ export function AppTopBarMenus({ app, companyCode }: AppTopBarMenusProps): React
           </NavLink>
         );
       })}
+      {customViewTabs}
     </div>
   );
 }

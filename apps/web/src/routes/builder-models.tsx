@@ -28,6 +28,7 @@ import { AppDashboardsCard } from "@/features/builder/AppDashboardsCard";
 import { AppErDiagram } from "@/features/builder/AppErDiagram";
 import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
 import { AppMenuTreeEditor } from "@/features/builder/AppMenuTreeEditor";
+import { AppCustomViewsCard } from "@/features/builder/custom-views/AppCustomViewsCard";
 import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
 import { mapBuilderError } from "@/features/builder/builder-errors";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
@@ -298,7 +299,17 @@ export function BuilderModelsPage(): ReactElement {
         isLocked={Boolean(currentApp.isLocked)}
       />
 
-      <AppMenuTreeEditor appId={currentApp.id} models={currentApp.models} />
+      <AppCustomViewsCard
+        appId={currentApp.id}
+        appApiName={currentApp.apiName}
+        isLocked={Boolean(currentApp.isLocked)}
+      />
+
+      <AppMenuTreeEditor
+        appId={currentApp.id}
+        appApiName={currentApp.apiName}
+        models={currentApp.models}
+      />
 
       <SettingsSchemaCard appId={currentApp.id} />
 

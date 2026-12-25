@@ -10,6 +10,7 @@ import { UnsavedChangesProvider } from "@/features/records/UnsavedChangesContext
 import { SettingsShell } from "@/features/settings/SettingsShell";
 import { AppShell } from "@/features/shell/AppShell";
 import { BuilderAppsPage } from "@/routes/builder-apps";
+import { BuilderCustomViewEditorPage } from "@/routes/builder-custom-view-editor";
 import { BuilderGalleryPage } from "@/routes/builder-gallery";
 import { BuilderDashboardEditorPage } from "@/routes/builder-dashboard-editor";
 import { BuilderDashboardsPage } from "@/routes/builder-dashboards";
@@ -117,6 +118,7 @@ export const appRoutes: RouteObject[] = [
                   { path: "schedules", element: <BuilderSchedulesPage /> },
                   { path: "dashboards", element: <BuilderDashboardsPage /> },
                   { path: "dashboards/:dashboardId", element: <BuilderDashboardEditorPage /> },
+                  { path: "custom-views/:viewId", element: <BuilderCustomViewEditorPage /> },
                   { path: "packages", element: <BuilderPackagesPage /> },
                   { path: "gallery", element: <BuilderGalleryPage /> },
                   { path: "apps/:app", element: <BuilderModelsPage /> },

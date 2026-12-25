@@ -3187,3 +3187,32 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Migrations:** 1 additive migration (`038_custom_views.ts`).
 - **New Dependencies:** Zero new npm dependencies.
 - **Deferred:** Server Testcontainers live DB execution deferred to GitHub Actions CI (Docker socket unavailable locally).
+
+## M55 — Custom View Studio Editor, App Menu Tree Integration & Ready-to-Use POS/Kiosk Templates
+
+- **Built:**
+  - **Starter Templates & Ambient `window.sm` Types (`apps/web/src/features/builder/custom-views/templates.ts`):**
+    - Pure module with zero React dependencies.
+    - Exported `CUSTOM_VIEW_TEMPLATES` (`pos_terminal`, `kiosk_lookup`, `blank_canvas`) and `getCustomViewTemplate(...)` using logical CSS and `sm.*` RPC calls (no `fetch(` inside templates).
+    - Exported `CUSTOM_VIEW_SM_DTS` ambient TypeScript declarations for `window.sm` (`context`, `data.{list,get,create,update,delete}`, `actions.run`, `ui.{toast,navigate}`).
+  - **Safe Preview Mode & RPC Activity Log (`apps/web/src/features/custom-views/CustomViewHost.tsx`):**
+    - Exported `CustomViewRpcLogEntry` (`id`, `timestamp`, `method`, `status: "ok" | "error" | "simulated"`, `durationMs`, `summary`).
+    - Added optional `readOnlyPreview?: boolean` (intercepting `data.create`, `data.update`, `data.delete`, `actions.run` with `{ simulated: true, id: "preview_mock" }` without hitting server APIs) and `onRpcEvent?: (entry: CustomViewRpcLogEntry) => void`.
+  - **Monaco Language Prop (`apps/web/src/features/builder/scripts/MonacoCodeEditor.tsx`):**
+    - Added optional `language?: string` (default `"typescript"`) passed to `<Editor language={language} defaultLanguage={language} />`.
+  - **Builder App Card & Split-Screen Studio:**
+    - Added `apps/web/src/features/builder/custom-views/AppCustomViewsCard.tsx` mounted on `/builder/apps/:app` (`builder-models.tsx`) with view list, "+ New Custom View" dialog + template picker cards (`pos_terminal`, `kiosk_lookup`, `blank_canvas`), Open Studio link, Open Live link, and Delete confirmation.
+    - Added `apps/web/src/routes/builder-custom-view-editor.tsx` wired at `/builder/custom-views/:viewId` in `apps/web/src/app/router.tsx`:
+      - Left pane: metadata bar (`label`, `description`, `icon`, `allowedRoles`, `fullScreen`, `enabled`) + tabbed HTML / CSS / TypeScript `MonacoCodeEditor` (injecting `CUSTOM_VIEW_SM_DTS` on TS tab) + Save & Compile button with structured `COMPILE_ERROR` banner.
+      - Right pane: live `CustomViewHost` sandbox preview (wrapped in `CompanyProvider`) + Safe Preview (Read-Only) / Live Write toggle (defaulting to Safe Preview) + Refresh button + RPC Activity Log panel with Clear button.
+  - **App Topbar & Menu Tree Integration:**
+    - Updated `apps/web/src/features/shell/AppTopBarMenus.tsx` to render `app.customViews` links to `/c/:company/apps/:app/views/:viewName`.
+    - Updated `apps/web/src/features/builder/AppMenuTreeEditor.tsx` with a quick "Custom View" picker shortcut populating a menu link node cleanly (zero DB migration).
+  - **i18n (`en.json`, `ar.json`), Gate Tests & Registry (`1247` Total):**
+    - Added full EN/AR parity keys under `builder.customViews.*`, `customViews.studio.*`, and `builderMenus.{customViewShortcutLabel,selectCustomView}`.
+    - Added `apps/web/src/test/m55.custom-view-studio.gate.test.tsx` (`V273`–`V276`) and `apps/web/e2e/m55.custom-view-studio.spec.ts` (`M205`–`M208`).
+    - Updated `scripts/verify-gate.mjs` (`V` end `276`, `M` end `208` → `1247` total).
+- **Migrations:** Zero DB migrations.
+- **Server Changes:** Zero server changes.
+- **New Dependencies:** Zero new npm dependencies.
+- **Deferred:** Live Playwright browser execution against running stack deferred to GitHub Actions CI.
