@@ -45,6 +45,7 @@ import { printEngineV2Migration } from "./migrations/039_print_engine_v2.js";
 import { emailTemplatesMigration } from "./migrations/040_email_templates.js";
 import { multiCurrencyMigration } from "./migrations/041_multi_currency.js";
 import { immutableLedgerMigration } from "./migrations/042_immutable_ledger.js";
+import { docConversionsMigration } from "./migrations/043_doc_conversions.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -89,6 +90,7 @@ const migrations: Record<string, Migration> = {
   "040_email_templates": emailTemplatesMigration,
   "041_multi_currency": multiCurrencyMigration,
   "042_immutable_ledger": immutableLedgerMigration,
+  "043_doc_conversions": docConversionsMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

@@ -364,6 +364,9 @@ async function runInvocation(
           },
           _ledgerReverse: function(args) {
             return callHost("ledger.reverse", args);
+          },
+          _docConvert: function(args) {
+            return callHost("doc.convert", args);
           }
         };
         if (isLegacySdk) {
@@ -1008,6 +1011,14 @@ async function runInvocation(
               }
               return dbObj._ledgerReverse(args);
             }
+          }),
+          doc: Object.freeze({
+            convert: function(args) {
+              if (isDryRun) {
+                throw new Error("DRY_RUN_BLOCKED: doc.convert() is blocked in dry-run mode");
+              }
+              return dbObj._docConvert(args);
+            }
           })
         };
       })
@@ -1038,6 +1049,7 @@ async function runInvocation(
     const settingsObj = vm.getProp(privSdkCallRes.value, "settings");
     const currencyObj = vm.getProp(privSdkCallRes.value, "currency");
     const ledgerObj = vm.getProp(privSdkCallRes.value, "ledger");
+    const docObj = vm.getProp(privSdkCallRes.value, "doc");
     privSdkCallRes.value.dispose();
 
     // 5e. Build frozen env Fluent ORM SDK v3 inside QuickJS
@@ -1822,7 +1834,7 @@ async function runInvocation(
     lunarCallRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function (__hostCall stays private in SDK closures)
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, ledger, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, ledger, doc, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -1859,6 +1871,7 @@ async function runInvocation(
       settingsObj,
       currencyObj,
       ledgerObj,
+      docObj,
       envObj,
       relFnObj,
       linesFnObj,
@@ -1889,6 +1902,7 @@ async function runInvocation(
     settingsObj.dispose();
     currencyObj.dispose();
     ledgerObj.dispose();
+    docObj.dispose();
     envObj.dispose();
     relFnObj.dispose();
     linesFnObj.dispose();

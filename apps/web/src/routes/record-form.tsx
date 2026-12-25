@@ -15,6 +15,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  ArrowRightLeft,
   Asterisk,
   ChevronDown,
   ChevronLeft,
@@ -69,6 +70,8 @@ import { RecordChatterDrawer } from "@/features/records/RecordChatterDrawer";
 import { getRecordDisplayLabel } from "@/features/records/display-field";
 import { pushRecentRecord } from "@/lib/workbench-prefs";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
+import { ConvertDocumentDialog } from "@/features/records/ConvertDocumentDialog";
+import { RecordDocLinksBar } from "@/features/records/RecordDocLinksBar";
 import { ReverseEntryDialog } from "@/features/records/ReverseEntryDialog";
 import { SendByEmailDialog } from "@/features/records/SendByEmailDialog";
 import { SystemInfoPanel } from "@/features/records/SystemInfoPanel";
@@ -100,6 +103,7 @@ import {
   restoreRecord,
   updateRecord,
 } from "@/lib/api/data";
+import { listRuntimeDocConversions } from "@/lib/api/doc-conversions";
 import { getRecordReversalStatus } from "@/lib/api/ledger";
 import { ApiError, getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
@@ -295,11 +299,29 @@ function RecordFormEditor({
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
   const [sendEmailOpen, setSendEmailOpen] = useState(false);
   const [reverseDialogOpen, setReverseDialogOpen] = useState(false);
+  const [activeConversion, setActiveConversion] = useState<{
+    name: string;
+    label: string;
+  } | null>(null);
   const isArchived = isRecordArchived(loadedRecord);
   const primaryWorkflow = getPrimaryWorkflow(model);
   const secondaryWorkflows = getSecondaryWorkflows(model);
   const allWorkflows = getModelWorkflows(model);
   const ledgerEnabled = Boolean(model.ledgerConfig?.enabled);
+  const conversionsQuery = useQuery({
+    queryKey: ["data", companyCode, appApiName, model.apiName, "conversions"],
+    queryFn: ({ signal }) =>
+      listRuntimeDocConversions(
+        {
+          companyId,
+          app: appApiName,
+          model: model.apiName,
+        },
+        signal,
+      ),
+    enabled: !isCreateMode && Boolean(loadedRecord?.id),
+  });
+  const conversionRules = conversionsQuery.data ?? [];
   const reversalStatusQuery = useQuery({
     queryKey: ["data", companyCode, appApiName, model.apiName, loadedRecord?.id, "reversal"],
     queryFn: ({ signal }) =>
@@ -1265,6 +1287,23 @@ function RecordFormEditor({
               <span>{t("records.ledger.reverseEntryBtn")}</span>
             </Button>
           )}
+          {!isCreateMode &&
+            loadedRecord &&
+            !isArchived &&
+            conversionRules.map((rule) => (
+              <Button
+                key={rule.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid={`convert-doc-btn-${rule.name}`}
+                disabled={isSaving}
+                onClick={() => setActiveConversion({ name: rule.name, label: rule.label })}
+              >
+                <ArrowRightLeft className="me-1.5 h-4 w-4" aria-hidden="true" />
+                <span>{rule.label}</span>
+              </Button>
+            ))}
           {!isCreateMode && loadedRecord && (
             <Button
               type="button"
@@ -1487,6 +1526,16 @@ function RecordFormEditor({
               [fieldName]: msg ?? "",
             }));
           }}
+        />
+      )}
+
+      {!isCreateMode && loadedRecord && (
+        <RecordDocLinksBar
+          companyCode={companyCode}
+          companyId={companyId}
+          appApiName={appApiName}
+          modelApiName={model.apiName}
+          recordId={loadedRecord.id}
         />
       )}
 
@@ -2137,6 +2186,39 @@ function RecordFormEditor({
           onReversed={(reversalRecordId) => {
             void reversalStatusQuery.refetch();
             navigate(`${listPath}/${reversalRecordId}`);
+          }}
+        />
+      )}
+
+      {!isCreateMode && loadedRecord && activeConversion && (
+        <ConvertDocumentDialog
+          open={true}
+          onOpenChange={(next) => {
+            if (!next) {
+              setActiveConversion(null);
+            }
+          }}
+          companyId={companyId}
+          appApiName={appApiName}
+          modelApiName={model.apiName}
+          recordId={loadedRecord.id}
+          ruleName={activeConversion.name}
+          ruleLabel={activeConversion.label}
+          onConverted={(result) => {
+            void queryClient.invalidateQueries({
+              queryKey: [
+                "data",
+                companyCode,
+                appApiName,
+                model.apiName,
+                loadedRecord.id,
+                "doc-links",
+              ],
+            });
+            setActiveConversion(null);
+            navigate(
+              `/c/${companyCode}/apps/${result.targetAppApiName}/${result.targetModelApiName}/${result.targetRecordId}`,
+            );
           }}
         />
       )}

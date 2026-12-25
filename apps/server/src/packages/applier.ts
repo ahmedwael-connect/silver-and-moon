@@ -1875,6 +1875,74 @@ export async function applyAppPackage(
       }
     }
 
+    // 11d. Packaged document conversions (M61: upsert by (source_model_id, name))
+    if (pkg.docConversions && pkg.docConversions.length > 0) {
+      for (const dc of pkg.docConversions) {
+        const sourceModelId = modelApiToId.get(dc.sourceModelApiName);
+        const targetModelId = modelApiToId.get(dc.targetModelApiName);
+        if (!sourceModelId || !targetModelId) continue;
+
+        const existingDc = await trx
+          .selectFrom("_sys_doc_conversions")
+          .select(["id", "revision"])
+          .where("source_model_id", "=", sourceModelId)
+          .where("name", "=", dc.name)
+          .executeTakeFirst();
+
+        const lineMappingVal =
+          dc.lineMapping !== undefined && dc.lineMapping !== null
+            ? (sql`${JSON.stringify(dc.lineMapping)}::jsonb` as unknown as typeof dc.lineMapping)
+            : null;
+
+        if (existingDc) {
+          await trx
+            .updateTable("_sys_doc_conversions")
+            .set({
+              target_model_id: targetModelId,
+              label: dc.label,
+              state_field: dc.stateField ?? null,
+              allowed_states: sql`${JSON.stringify(dc.allowedStates)}::jsonb`,
+              header_mappings: sql`${JSON.stringify(dc.headerMappings)}::jsonb`,
+              line_mapping: lineMappingVal,
+              allow_partial: dc.allowPartial,
+              allow_multiple: dc.allowMultiple,
+              package_managed: markManaged,
+              enabled: dc.enabled,
+              revision: existingDc.revision + 1,
+              updated_by: actorId,
+              updated_at: now,
+            })
+            .where("id", "=", existingDc.id)
+            .execute();
+        } else {
+          await trx
+            .insertInto("_sys_doc_conversions")
+            .values({
+              id: `dc_${generateId()}`,
+              app_id: appId,
+              source_model_id: sourceModelId,
+              target_model_id: targetModelId,
+              name: dc.name,
+              label: dc.label,
+              state_field: dc.stateField ?? null,
+              allowed_states: sql`${JSON.stringify(dc.allowedStates)}::jsonb`,
+              header_mappings: sql`${JSON.stringify(dc.headerMappings)}::jsonb`,
+              line_mapping: lineMappingVal,
+              allow_partial: dc.allowPartial,
+              allow_multiple: dc.allowMultiple,
+              package_managed: markManaged,
+              enabled: dc.enabled,
+              revision: 1,
+              created_by: actorId,
+              updated_by: actorId,
+              created_at: now,
+              updated_at: now,
+            })
+            .execute();
+        }
+      }
+    }
+
     if (options?.onBeforeCommit) {
       await options.onBeforeCommit(trx);
     }

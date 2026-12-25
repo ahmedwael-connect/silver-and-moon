@@ -74,6 +74,7 @@ export const queryKeys = {
     schedules: (params?: Record<string, unknown>) => ["meta", "schedules", params ?? {}] as const,
     schedulesAll: () => ["meta", "schedules"] as const,
     indexes: (modelId: string) => ["meta", "indexes", modelId] as const,
+    docConversions: (modelId: string) => ["meta", "doc-conversions", modelId] as const,
     dashboards: (appId?: string) =>
       appId ? (["meta", "dashboards", appId] as const) : (["meta", "dashboards"] as const),
     dashboard: (dashboardId: string) => ["meta", "dashboard", dashboardId] as const,

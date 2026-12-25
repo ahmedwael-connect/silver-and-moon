@@ -30,6 +30,8 @@ import { SequenceService } from "../sequences/service.js";
 import { AppSettingsService } from "../settings/service.js";
 import { CurrencyService } from "../currencies/service.js";
 import { LedgerService } from "../ledger/service.js";
+import { DocConversionError } from "../doc-conversions/errors.js";
+import { DocConversionService } from "../doc-conversions/service.js";
 import { WorkflowExecutor } from "../workflows/executor.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
@@ -1220,6 +1222,45 @@ export function createSdkHostHandlers(
         });
       } catch (err) {
         if (err instanceof DataError) {
+          throw new ScriptError(err.code, err.message, err.statusCode);
+        }
+        throw err;
+      }
+    },
+
+    "doc.convert": async (rawArgs): Promise<unknown> => {
+      if (dryRun) {
+        throw new ScriptError("DRY_RUN_BLOCKED", "doc.convert() is blocked in dry-run mode", 400);
+      }
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const appName = asNonEmptyString(args.app, "app");
+      const modelName = asNonEmptyString(args.model, "model");
+      const recordId = asNonEmptyString(args.recordId, "recordId");
+      const ruleName = asNonEmptyString(args.rule, "rule");
+      const lines = Array.isArray(args.lines) ? args.lines : undefined;
+      const overrides =
+        args.overrides !== null &&
+        typeof args.overrides === "object" &&
+        !Array.isArray(args.overrides)
+          ? (args.overrides as Record<string, unknown>)
+          : undefined;
+      const docConversionService = new DocConversionService(trx as DbClient, cache, logError);
+      try {
+        return await docConversionService.executeConversion({
+          app: appName,
+          model: modelName,
+          recordId,
+          ruleName,
+          input: {
+            ...(lines !== undefined ? { lines } : {}),
+            ...(overrides !== undefined ? { overrides } : {}),
+          },
+          companyId,
+          user: actor,
+        });
+      } catch (err) {
+        if (err instanceof DataError || err instanceof DocConversionError) {
           throw new ScriptError(err.code, err.message, err.statusCode);
         }
         throw err;

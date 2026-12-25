@@ -9,6 +9,8 @@ import type {
   CompatNoticeSeverity,
   CurrencySymbolPosition,
   DashboardWidget,
+  DocFieldMapping,
+  DocLineMapping,
   FieldType,
   FilterNode,
   JobKind,
@@ -814,6 +816,53 @@ export interface SysRecordReversalsTable {
   created_at: Generated<Date>;
 }
 
+export interface SysDocConversionsTable {
+  id: string;
+  app_id: string;
+  source_model_id: string;
+  target_model_id: string;
+  name: string;
+  label: string;
+  state_field: string | null;
+  allowed_states: Generated<string[]>;
+  header_mappings: Generated<DocFieldMapping[]>;
+  line_mapping: DocLineMapping | null;
+  allow_partial: Generated<boolean>;
+  allow_multiple: Generated<boolean>;
+  package_managed: Generated<boolean>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysDocLinksTable {
+  id: string;
+  conversion_id: string | null;
+  conversion_name: string;
+  conversion_label: string;
+  company_id: string | null;
+  source_model_id: string;
+  source_record_id: string;
+  target_model_id: string;
+  target_record_id: string;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
+export interface SysDocLineLinksTable {
+  id: string;
+  doc_link_id: string;
+  conversion_id: string | null;
+  company_id: string | null;
+  source_line_id: string;
+  target_line_id: string;
+  converted_qty: string;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -869,6 +918,9 @@ export interface Database {
   _sys_currencies: SysCurrenciesTable;
   _sys_exchange_rates: SysExchangeRatesTable;
   _sys_record_reversals: SysRecordReversalsTable;
+  _sys_doc_conversions: SysDocConversionsTable;
+  _sys_doc_links: SysDocLinksTable;
+  _sys_doc_line_links: SysDocLineLinksTable;
 }
 
 export type DbClient = Kysely<Database>;

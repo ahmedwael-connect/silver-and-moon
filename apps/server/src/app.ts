@@ -105,6 +105,8 @@ import { CustomViewService } from "./custom-views/service.js";
 import { CurrencyError } from "./currencies/errors.js";
 import { CurrencyService } from "./currencies/service.js";
 import { LedgerService } from "./ledger/service.js";
+import { DocConversionError } from "./doc-conversions/errors.js";
+import { DocConversionService } from "./doc-conversions/service.js";
 import { ApiKeyService } from "./integrations/api-keys.js";
 import { IntegrationError } from "./integrations/errors.js";
 import { WebhookService, type WebhookHttpClient } from "./integrations/webhooks.js";
@@ -112,6 +114,7 @@ import { registerDashboardRoutes } from "./routes/dashboards.js";
 import { registerCustomViewRoutes } from "./routes/custom-views.js";
 import { registerCurrencyRoutes } from "./routes/currencies.js";
 import { registerLedgerRoutes } from "./routes/ledger.js";
+import { registerDocConversionRoutes } from "./routes/doc-conversions.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
 import type { HttpFetchTransport } from "./scripting/sdk-handlers.js";
 import { AppSecretsService } from "./scripting/secrets.js";
@@ -373,6 +376,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | EmailTemplateError
         | PrintTemplateError
         | DashboardError
+        | DocConversionError
         | IntegrationError
         | PackageError
         | DbManagerError
@@ -387,6 +391,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         });
       }
       if (error instanceof PrintTemplateError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof DocConversionError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -803,6 +816,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
   const ledgerService = new LedgerService(routableDb, runtimeCache, undefined, routableDataDb);
   await registerLedgerRoutes(app, routableDb, ledgerService, authedCsrfPreHandlers);
+  const docConversionService = new DocConversionService(
+    routableDb,
+    runtimeCache,
+    undefined,
+    routableDataDb,
+  );
+  await registerDocConversionRoutes(
+    app,
+    routableDb,
+    docConversionService,
+    adminPreHandlers,
+    authedCsrfPreHandlers,
+  );
   await registerIntegrationRoutes(
     app,
     routableDb,

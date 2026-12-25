@@ -19,6 +19,7 @@ import {
   type SmappCustomView,
   type SmappDashboard,
   type SmappDependency,
+  type SmappDocConversion,
   type SmappEmailTemplate,
   type SmappField,
   type SmappIndex,
@@ -990,6 +991,45 @@ export async function exportAppPackage(
     enabled: cv.enabled,
   }));
 
+  const docConversionRows = await db
+    .selectFrom("_sys_doc_conversions")
+    .select([
+      "source_model_id",
+      "target_model_id",
+      "name",
+      "label",
+      "state_field",
+      "allowed_states",
+      "header_mappings",
+      "line_mapping",
+      "allow_partial",
+      "allow_multiple",
+      "enabled",
+    ])
+    .where("app_id", "=", app.id)
+    .orderBy("name", "asc")
+    .execute();
+
+  const docConversions: SmappDocConversion[] = [];
+  for (const dc of docConversionRows) {
+    const sourceModelApiName = modelIdToApiName.get(dc.source_model_id);
+    const targetModelApiName = modelIdToApiName.get(dc.target_model_id);
+    if (!sourceModelApiName || !targetModelApiName) continue;
+    docConversions.push({
+      sourceModelApiName,
+      targetModelApiName,
+      name: dc.name,
+      label: dc.label,
+      ...(dc.state_field !== null ? { stateField: dc.state_field } : {}),
+      allowedStates: Array.isArray(dc.allowed_states) ? dc.allowed_states : [],
+      headerMappings: Array.isArray(dc.header_mappings) ? dc.header_mappings : [],
+      ...(dc.line_mapping !== null ? { lineMapping: dc.line_mapping } : {}),
+      allowPartial: dc.allow_partial,
+      allowMultiple: dc.allow_multiple,
+      enabled: dc.enabled,
+    });
+  }
+
   const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([appApiName, modelSet]) => ({
@@ -1032,6 +1072,7 @@ export async function exportAppPackage(
     ...(settingDefinitions.length > 0 ? { settingDefinitions } : {}),
     ...(savedViews.length > 0 ? { savedViews } : {}),
     ...(customViews.length > 0 ? { customViews } : {}),
+    ...(docConversions.length > 0 ? { docConversions } : {}),
   });
 
   const canonical = canonicalizeSmappJson(pkg);

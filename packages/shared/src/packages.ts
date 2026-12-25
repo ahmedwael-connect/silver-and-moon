@@ -11,6 +11,7 @@ import {
 import { PackageCompatibilitySummarySchema, SdkVersionSchema } from "./compat.js";
 import { DashboardWidgetSchema } from "./analytics.js";
 import { SmappCustomViewSchema } from "./custom-views.js";
+import { SmappDocConversionSchema } from "./doc-conversions.js";
 import { FilterNodeSchema, RoleNameSchema } from "./data.js";
 import { validateCronExpression } from "./jobs.js";
 import {
@@ -478,6 +479,7 @@ export const SmappPackageSchema = z.object({
   settingDefinitions: z.array(SmappSettingDefinitionSchema).optional(),
   savedViews: z.array(SmappSavedViewSchema).optional(),
   customViews: z.array(SmappCustomViewSchema).optional(),
+  docConversions: z.array(SmappDocConversionSchema).optional(),
   signature: SmappSignatureSchema.optional(),
 });
 export type SmappPackage = z.infer<typeof SmappPackageSchema>;
