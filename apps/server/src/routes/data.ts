@@ -12,6 +12,7 @@ import {
   OnLoadInputSchema,
   type RecordStatItem,
   RelationOptionsRequestSchema,
+  ResolveRelatedRequestSchema,
   UpdateSavedViewInputSchema,
   WizardSubmitInputSchema,
   WorkflowTransitionExecuteInputSchema,
@@ -833,6 +834,34 @@ export async function registerDataRoutes(
         actor: user,
         companyId: activeCompany?.id ?? null,
         correlationId: request.id,
+      });
+      return reply.status(200).send(res);
+    },
+  );
+
+  app.post<{ Params: { app: string; model: string } }>(
+    "/data/:app/:model/resolve-related",
+    { preHandler: authPreHandler },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const parsed = ResolveRelatedRequestSchema.safeParse(request.body ?? {});
+      if (!parsed.success) {
+        throw new DataError(
+          "VALIDATION_FAILED",
+          parsed.error.issues[0]?.message ?? "Invalid resolve-related request",
+        );
+      }
+      const activeCompany = await resolveActiveCompany(db, request);
+      const res = await records.resolveRelatedForForm({
+        app: request.params.app,
+        model: request.params.model,
+        changedField: parsed.data.changedField,
+        values: parsed.data.values,
+        companyId: activeCompany?.id ?? null,
+        user,
       });
       return reply.status(200).send(res);
     },

@@ -22,6 +22,7 @@ import {
 import { MetadataError } from "./errors.js";
 import {
   assertValidModelFormulas,
+  assertValidModelRelatedFields,
   validateFieldDefinition,
   verifyFieldSequences,
 } from "./field-types.js";
@@ -274,6 +275,13 @@ export class MetadataService {
     });
 
     assertValidModelFormulas(
+      validatedFields.map((f) => ({
+        apiName: f.input.apiName,
+        type: f.validated.type,
+        config: f.validated.config,
+      })),
+    );
+    assertValidModelRelatedFields(
       validatedFields.map((f) => ({
         apiName: f.input.apiName,
         type: f.validated.type,

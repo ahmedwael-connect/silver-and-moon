@@ -1,14 +1,26 @@
 import {
+  AUTO_FILL_OVERWRITE_MODES,
+  type AutoFillOverwriteMode,
   type FieldUiConditions,
   type FilterNode,
   supportsFormulaFieldType,
   validateModelFormulas,
 } from "@erp/shared";
-import { AlertCircle, CheckCircle2, Eye, FunctionSquare, Lock, ShieldAlert, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  FunctionSquare,
+  Link2,
+  Lock,
+  ShieldAlert,
+  X,
+} from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { DraftField } from "./draft";
 import { type DomainFieldOption, VisualDomainBuilder } from "./VisualDomainBuilder";
@@ -53,6 +65,66 @@ export function FieldLogicEditor({
       ),
     [siblingFields, field.apiName],
   );
+
+  const m2oSiblings = useMemo(
+    () =>
+      siblingFields.filter(
+        (s) =>
+          s.apiName.trim().length > 0 && s.apiName !== field.apiName && s.type === "many_to_one",
+      ),
+    [siblingFields, field.apiName],
+  );
+
+  const isScalarField =
+    field.type !== "many_to_one" &&
+    field.type !== "one_to_many" &&
+    field.type !== "many_to_many" &&
+    field.type !== "image" &&
+    field.type !== "file";
+
+  const relatedMode: "none" | "related" | "autoFill" = field.related
+    ? "related"
+    : field.autoFill
+      ? "autoFill"
+      : "none";
+
+  const activeViaField =
+    relatedMode === "related"
+      ? (field.related?.viaField ?? "")
+      : relatedMode === "autoFill"
+        ? (field.autoFill?.viaField ?? "")
+        : "";
+  const activeTargetField =
+    relatedMode === "related"
+      ? (field.related?.targetField ?? "")
+      : relatedMode === "autoFill"
+        ? (field.autoFill?.targetField ?? "")
+        : "";
+  const activeOverwrite: AutoFillOverwriteMode = field.autoFill?.overwrite ?? "if_empty";
+
+  const handleRelatedModeChange = (nextMode: "none" | "related" | "autoFill"): void => {
+    const defaultVia = m2oSiblings[0]?.apiName ?? "";
+    if (nextMode === "none") {
+      onChange({ related: null, autoFill: null });
+    } else if (nextMode === "related") {
+      onChange({
+        autoFill: null,
+        related: {
+          viaField: activeViaField || defaultVia,
+          targetField: activeTargetField,
+        },
+      });
+    } else {
+      onChange({
+        related: null,
+        autoFill: {
+          viaField: activeViaField || defaultVia,
+          targetField: activeTargetField,
+          overwrite: activeOverwrite,
+        },
+      });
+    }
+  };
 
   const formulaValidation = useMemo(() => {
     if (!canHaveFormula || !hasFormula) {
@@ -288,6 +360,138 @@ export function FieldLogicEditor({
                   <span>{issue.message}</span>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {isScalarField && m2oSiblings.length > 0 && (
+        <div
+          data-testid="field-related-autofill-editor"
+          className="space-y-2.5 rounded-md border border-border/70 bg-muted/20 p-2.5"
+        >
+          <div className="flex items-center gap-1.5 text-xs font-medium">
+            <Link2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span>{t("builder.relatedFields.title")}</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">{t("builder.relatedFields.hint")}</p>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="field-related-mode" className="text-xs">
+                {t("builder.relatedFields.modeLabel")}
+              </Label>
+              <select
+                id="field-related-mode"
+                data-testid="field-related-mode-select"
+                value={relatedMode}
+                onChange={(e) =>
+                  handleRelatedModeChange(e.target.value as "none" | "related" | "autoFill")
+                }
+                className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="none">{t("builder.relatedFields.modes.none")}</option>
+                <option value="related">{t("builder.relatedFields.modes.related")}</option>
+                <option value="autoFill">{t("builder.relatedFields.modes.autoFill")}</option>
+              </select>
+            </div>
+
+            {relatedMode !== "none" && (
+              <div className="space-y-1">
+                <Label htmlFor="field-related-via" className="text-xs">
+                  {t("builder.relatedFields.viaFieldLabel")}
+                </Label>
+                <select
+                  id="field-related-via"
+                  data-testid="field-related-via-select"
+                  value={activeViaField}
+                  onChange={(e) => {
+                    const viaField = e.target.value;
+                    if (relatedMode === "related") {
+                      onChange({ related: { viaField, targetField: activeTargetField } });
+                    } else {
+                      onChange({
+                        autoFill: {
+                          viaField,
+                          targetField: activeTargetField,
+                          overwrite: activeOverwrite,
+                        },
+                      });
+                    }
+                  }}
+                  className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {m2oSiblings.map((rel) => {
+                    const optionLabel = `${rel.label} (${rel.apiName})`;
+                    return (
+                      <option key={rel.apiName} value={rel.apiName}>
+                        {optionLabel}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {relatedMode !== "none" && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="field-related-target" className="text-xs">
+                  {t("builder.relatedFields.targetFieldLabel")}
+                </Label>
+                <Input
+                  id="field-related-target"
+                  data-testid="field-related-target-input"
+                  value={activeTargetField}
+                  placeholder={t("builder.relatedFields.targetFieldPlaceholder")}
+                  className="h-8 font-mono text-xs"
+                  onChange={(e) => {
+                    const targetField = e.target.value;
+                    if (relatedMode === "related") {
+                      onChange({ related: { viaField: activeViaField, targetField } });
+                    } else {
+                      onChange({
+                        autoFill: {
+                          viaField: activeViaField,
+                          targetField,
+                          overwrite: activeOverwrite,
+                        },
+                      });
+                    }
+                  }}
+                />
+              </div>
+
+              {relatedMode === "autoFill" && (
+                <div className="space-y-1">
+                  <Label htmlFor="field-autofill-overwrite" className="text-xs">
+                    {t("builder.relatedFields.overwriteLabel")}
+                  </Label>
+                  <select
+                    id="field-autofill-overwrite"
+                    data-testid="field-autofill-overwrite-select"
+                    value={activeOverwrite}
+                    onChange={(e) => {
+                      const overwrite = e.target.value as AutoFillOverwriteMode;
+                      onChange({
+                        autoFill: {
+                          viaField: activeViaField,
+                          targetField: activeTargetField,
+                          overwrite,
+                        },
+                      });
+                    }}
+                    className="flex h-8 w-full rounded-md border border-input bg-background px-2 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {AUTO_FILL_OVERWRITE_MODES.map((mode) => (
+                      <option key={mode} value={mode}>
+                        {t(`builder.relatedFields.overwriteModes.${mode}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
         </div>

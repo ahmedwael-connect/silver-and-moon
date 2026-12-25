@@ -58,6 +58,7 @@ export * from "./print-codes.js";
 export * from "./print-templates.js";
 export * from "./rebuild.js";
 export * from "./record-rules.js";
+export * from "./related-fields.js";
 export * from "./richtext.js";
 export * from "./routes.js";
 export * from "./rules.js";

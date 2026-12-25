@@ -1,5 +1,6 @@
 import {
   API_NAME_PATTERN,
+  type AutoFillFieldConfig,
   type CreateFieldInput,
   type CreateModelInput,
   type DesiredModelSpec,
@@ -11,6 +12,7 @@ import {
   type ModelScope,
   type ModelWithFieldsDto,
   type OnDeleteAction,
+  type RelatedFieldConfig,
   RESERVED_FIELD_NAMES,
   type SelectOptionColor,
   supportsFormulaFieldType,
@@ -60,6 +62,8 @@ export interface DraftField {
   displayStyle?: FieldDisplayStyle;
   formula?: string;
   uiConditions?: FieldUiConditions | null;
+  related?: RelatedFieldConfig | null;
+  autoFill?: AutoFillFieldConfig | null;
   readableRoles?: string[] | null;
   writableRoles?: string[] | null;
 }
@@ -375,6 +379,18 @@ export function draftFieldToConfig(field: DraftField): Record<string, unknown> {
       ...(field.displayStyle.width ? { width: field.displayStyle.width } : {}),
       ...(field.displayStyle.height ? { height: field.displayStyle.height } : {}),
       ...(field.displayStyle.fontSize ? { fontSize: field.displayStyle.fontSize } : {}),
+    };
+  }
+  if (field.related && field.related.viaField && field.related.targetField) {
+    config.related = {
+      viaField: field.related.viaField.trim(),
+      targetField: field.related.targetField.trim(),
+    };
+  } else if (field.autoFill && field.autoFill.viaField && field.autoFill.targetField) {
+    config.autoFill = {
+      viaField: field.autoFill.viaField.trim(),
+      targetField: field.autoFill.targetField.trim(),
+      overwrite: field.autoFill.overwrite ?? "if_empty",
     };
   }
 

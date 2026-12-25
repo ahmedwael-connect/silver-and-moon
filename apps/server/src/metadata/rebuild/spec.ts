@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { MetadataError } from "../errors.js";
 import {
   assertValidModelFormulas,
+  assertValidModelRelatedFields,
   type ValidatedFieldSpec,
   validateFieldDefinition,
 } from "../field-types.js";
@@ -132,6 +133,13 @@ export function validateDesiredModelSpec(
   });
 
   assertValidModelFormulas(
+    fields.map((f) => ({
+      apiName: f.input.apiName,
+      type: f.validated.type,
+      config: f.validated.config,
+    })),
+  );
+  assertValidModelRelatedFields(
     fields.map((f) => ({
       apiName: f.input.apiName,
       type: f.validated.type,

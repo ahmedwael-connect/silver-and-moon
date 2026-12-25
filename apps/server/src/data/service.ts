@@ -3,12 +3,16 @@ import {
   type AuthUser,
   type DataRecord,
   type ErrorDetail,
+  type ResolveRelatedResponse,
   checkDoubleEntryBalance,
   evaluateFilterNodeOnRecord,
   evaluateModelFormulas,
   getFieldUiConditions,
+  isEmptyFieldValue,
   isFormulaField,
   isRecordImmutableByLedgerConfig,
+  parseFieldAutoFillConfig,
+  parseFieldRelatedConfig,
   validateIsoDatetime,
   validateUuid,
 } from "@erp/shared";
@@ -23,6 +27,8 @@ import { DataError, isUndefinedSchemaError, mapPgError } from "./errors.js";
 import { assertWriteFieldsAllowed, stripUnreadableRecord } from "./field-acl.js";
 import { FIELD_RUNTIME_REGISTRY } from "./field-runtime.js";
 import { computeFieldDiff, insertRecordHistory } from "./history.js";
+import { PermissionService } from "./permissions.js";
+import { QueryService } from "./query.js";
 import { compileRecordRuleCondition, type RecordRuleAction } from "./record-rules.js";
 import {
   applyRelationMutations,
@@ -372,6 +378,203 @@ export class RecordService {
     }
   }
 
+  private async loadRelatedTargetRecord(
+    viaField: RuntimeField,
+    targetId: string,
+    companyId: string | null,
+    user: AuthUser | undefined,
+  ): Promise<DataRecord | null> {
+    const targetModelId = viaField.relation?.targetModelId;
+    if (!targetModelId || !validateUuid(targetId)) {
+      return null;
+    }
+    const targetRt = await this.cache.getById(this.db, targetModelId);
+    if (!targetRt) {
+      return null;
+    }
+    if (user) {
+      const canRead = await new PermissionService(this.db).hasPermission(
+        user,
+        targetRt.modelId,
+        "read",
+      );
+      if (!canRead) {
+        return null;
+      }
+    }
+    const queryService = new QueryService(this.db, this.cache, this.logError, this.dataDb);
+    try {
+      return await queryService.getRecord(
+        targetRt.appApiName,
+        targetRt.modelApiName,
+        targetId,
+        undefined,
+        undefined,
+        targetRt,
+        companyId,
+        user,
+      );
+    } catch (err) {
+      if (err instanceof DataError && err.code === "RECORD_NOT_FOUND") {
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Resolves `config.related` (always synced) and `config.autoFill` (copied on create if empty,
+   * or on update when `viaField` changes and `overwrite === "always"` or field is empty).
+   * Mutates `payload` in place and returns the map of fields that were updated.
+   */
+  async applyRelatedAndAutoFill(params: {
+    rt: ModelRuntime;
+    payload: Record<string, unknown>;
+    existing?: Record<string, unknown> | null;
+    companyId: string | null;
+    user?: AuthUser;
+    mode: "create" | "update";
+    onlyViaField?: string;
+  }): Promise<Record<string, unknown>> {
+    const { rt, payload, existing, companyId, user, mode, onlyViaField } = params;
+    const patch: Record<string, unknown> = {};
+
+    interface FieldLinkSpec {
+      field: RuntimeField;
+      kind: "related" | "autoFill";
+      viaFieldName: string;
+      targetField: string;
+      overwrite: "if_empty" | "always";
+    }
+
+    const byViaField = new Map<string, FieldLinkSpec[]>();
+    for (const field of rt.fields) {
+      const related = parseFieldRelatedConfig(field.config);
+      const autoFill = parseFieldAutoFillConfig(field.config);
+      const spec = related ?? autoFill;
+      if (!spec) continue;
+      if (onlyViaField && spec.viaField !== onlyViaField) continue;
+      const list = byViaField.get(spec.viaField) ?? [];
+      list.push({
+        field,
+        kind: related ? "related" : "autoFill",
+        viaFieldName: spec.viaField,
+        targetField: spec.targetField,
+        overwrite: autoFill ? autoFill.overwrite : "always",
+      });
+      byViaField.set(spec.viaField, list);
+    }
+
+    if (byViaField.size === 0) {
+      return patch;
+    }
+
+    for (const [viaFieldName, specs] of byViaField.entries()) {
+      const viaField = rt.fieldsByApiName.get(viaFieldName);
+      if (!viaField || viaField.type !== "many_to_one" || !viaField.relation?.targetModelId) {
+        continue;
+      }
+
+      const hasViaInPayload = Object.prototype.hasOwnProperty.call(payload, viaFieldName);
+      const rawTargetId = hasViaInPayload
+        ? payload[viaFieldName]
+        : existing
+          ? existing[viaFieldName]
+          : undefined;
+      const viaChanged =
+        mode === "update" &&
+        hasViaInPayload &&
+        (payload[viaFieldName] ?? null) !== (existing?.[viaFieldName] ?? null);
+
+      if (isEmptyFieldValue(rawTargetId)) {
+        for (const spec of specs) {
+          if (spec.kind === "related") {
+            payload[spec.field.apiName] = null;
+            patch[spec.field.apiName] = null;
+          }
+        }
+        continue;
+      }
+
+      if (typeof rawTargetId !== "string" || !validateUuid(rawTargetId)) {
+        continue;
+      }
+
+      const targetRecord = await this.loadRelatedTargetRecord(
+        viaField,
+        rawTargetId,
+        companyId,
+        user,
+      );
+      if (!targetRecord) {
+        continue;
+      }
+
+      for (const spec of specs) {
+        if (!Object.prototype.hasOwnProperty.call(targetRecord, spec.targetField)) {
+          continue;
+        }
+        const resolvedVal = targetRecord[spec.targetField] ?? null;
+        if (spec.kind === "related") {
+          payload[spec.field.apiName] = resolvedVal;
+          patch[spec.field.apiName] = resolvedVal;
+          continue;
+        }
+
+        const currentVal = Object.prototype.hasOwnProperty.call(payload, spec.field.apiName)
+          ? payload[spec.field.apiName]
+          : existing
+            ? existing[spec.field.apiName]
+            : undefined;
+        if (mode === "create") {
+          if (isEmptyFieldValue(payload[spec.field.apiName])) {
+            payload[spec.field.apiName] = resolvedVal;
+            patch[spec.field.apiName] = resolvedVal;
+          }
+        } else if (viaChanged && (spec.overwrite === "always" || isEmptyFieldValue(currentVal))) {
+          payload[spec.field.apiName] = resolvedVal;
+          patch[spec.field.apiName] = resolvedVal;
+        }
+      }
+    }
+
+    return patch;
+  }
+
+  async resolveRelatedForForm(params: {
+    app: string;
+    model: string;
+    changedField: string;
+    values: Record<string, unknown>;
+    companyId: string | null;
+    user: AuthUser;
+  }): Promise<ResolveRelatedResponse> {
+    const rt = await this.resolveRuntime(params.app, params.model);
+    await new PermissionService(this.db).assertPermission(params.user, rt.modelId, "read");
+    if (rt.scope === "company" && !params.companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    const workingValues: Record<string, unknown> = { ...params.values };
+    const changedVal = workingValues[params.changedField];
+    const patch = await this.applyRelatedAndAutoFill({
+      rt,
+      payload: {
+        ...workingValues,
+        [params.changedField]: changedVal ?? null,
+      },
+      existing: null,
+      companyId: params.companyId,
+      user: params.user,
+      mode: "update",
+      onlyViaField: params.changedField,
+    });
+    return { patch };
+  }
+
   async createRecord(
     appApiName: string,
     modelApiName: string,
@@ -487,6 +690,14 @@ export class RecordService {
                 });
               }
             }
+            await this.applyRelatedAndAutoFill({
+              rt,
+              payload: nextObj,
+              existing: null,
+              companyId,
+              user,
+              mode: "create",
+            });
             const hasFormulas = rt.fields.some((f) => isFormulaField(f));
             payload = hasFormulas ? evaluateModelFormulas(rt.fields, nextObj) : nextObj;
           }
@@ -775,6 +986,39 @@ export class RecordService {
           }
 
           const effectiveDbValues = new Map(validation.dbValues);
+          const beforeForLinks = serializeRow(existingRow, rt);
+          const hasRelatedOrAutoFill = rt.fields.some(
+            (f) =>
+              parseFieldRelatedConfig(f.config) !== null ||
+              parseFieldAutoFillConfig(f.config) !== null,
+          );
+          if (hasRelatedOrAutoFill) {
+            const patchCopy: Record<string, unknown> =
+              typeof body === "object" && body !== null && !Array.isArray(body)
+                ? { ...(body as Record<string, unknown>) }
+                : {};
+            const resolvedPatch = await this.applyRelatedAndAutoFill({
+              rt,
+              payload: patchCopy,
+              existing: beforeForLinks,
+              companyId,
+              user,
+              mode: "update",
+            });
+            if (Object.keys(resolvedPatch).length > 0) {
+              const resolvedValidation = validatePatchPayload(rt, resolvedPatch);
+              if (!resolvedValidation.ok) {
+                throw new DataError(
+                  "VALIDATION_FAILED",
+                  "Validation failed",
+                  resolvedValidation.errors,
+                );
+              }
+              for (const [field, val] of resolvedValidation.dbValues.entries()) {
+                effectiveDbValues.set(field, val);
+              }
+            }
+          }
           const hasFormulas = rt.fields.some((f) => isFormulaField(f));
           const hasRequiredWhen = rt.fields.some(
             (f) => getFieldUiConditions(f)?.requiredWhen != null,

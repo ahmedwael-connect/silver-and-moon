@@ -7,6 +7,8 @@ import {
   evaluateModelFormulas,
   isFormulaField,
   isSequenceFieldReadonly,
+  parseFieldAutoFillConfig,
+  parseFieldRelatedConfig,
   validateUuid,
 } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,6 +102,7 @@ import {
   createRecord,
   deleteRecord,
   fetchRecord,
+  resolveRelatedFields,
   restoreRecord,
   updateRecord,
 } from "@/lib/api/data";
@@ -530,6 +533,56 @@ function RecordFormEditor({
     navigate,
     t,
   ]);
+
+  const relatedMirrorFields = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of model.fields) {
+      if (parseFieldRelatedConfig(f.config)) {
+        set.add(f.apiName);
+      }
+    }
+    return set;
+  }, [model.fields]);
+
+  const relatedSourceFields = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of model.fields) {
+      const rel = parseFieldRelatedConfig(f.config);
+      if (rel) set.add(rel.viaField);
+      const af = parseFieldAutoFillConfig(f.config);
+      if (af) set.add(af.viaField);
+    }
+    return set;
+  }, [model.fields]);
+
+  const resolveRelatedSeqRef = useRef(0);
+  const triggerResolveRelated = useCallback(
+    (fieldName: string, nextValue: string) => {
+      if (isReadOnly || !relatedSourceFields.has(fieldName)) {
+        return;
+      }
+      const seq = (resolveRelatedSeqRef.current += 1);
+      const snapshotValues: FormValues = { ...getValues(), [fieldName]: nextValue };
+      const apiValues = formValuesToCreatePayload(model, snapshotValues);
+      void resolveRelatedFields({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        changedField: fieldName,
+        values: apiValues,
+      })
+        .then((res) => {
+          if (seq !== resolveRelatedSeqRef.current) {
+            return;
+          }
+          mergeFieldChangeValues(model.fields, res.patch, getValues(), setValue);
+        })
+        .catch(() => {
+          // Non-fatal preview/auto-fill lookup failure; server enforces related fields on save
+        });
+    },
+    [isReadOnly, relatedSourceFields, getValues, model, companyId, appApiName, setValue],
+  );
 
   const scheduleFieldChange = useCallback(
     (fieldName: string, nextValue: string) => {
@@ -1716,10 +1769,12 @@ function RecordFormEditor({
                 }
                 const effectiveField = applyDynamicOverrideToField(field, override);
                 const isFormula = isFormulaField(field);
+                const isRelatedMirror = relatedMirrorFields.has(field.apiName);
                 const isFieldRequired = effectiveField.required || condState?.required === true;
                 const isFieldReadOnly =
                   field.readonly === true ||
                   isFormula ||
+                  isRelatedMirror ||
                   isSequenceFieldReadonly(field) ||
                   uiRuleState.readonlyFields.has(field.apiName) ||
                   condState?.readonly === true ||
@@ -1769,6 +1824,15 @@ function RecordFormEditor({
                           {t("builder.fieldLogic.formulaReadonlyBadge")}
                         </span>
                       )}
+                      {isRelatedMirror && (
+                        <span
+                          data-testid={`related-badge-${effectiveField.apiName}`}
+                          title={t("builder.relatedFields.mirrorReadonlyTitle")}
+                          className="ms-1 rounded border border-border bg-muted px-1 font-mono text-[10px] text-muted-foreground"
+                        >
+                          {t("builder.relatedFields.mirrorReadonlyBadge")}
+                        </span>
+                      )}
                       {isFieldRequired && (
                         <>
                           <Asterisk className="h-3 w-3 text-destructive" aria-hidden="true" />
@@ -1801,6 +1865,7 @@ function RecordFormEditor({
                           }
                           onChange={(nextVal) => {
                             rhfField.onChange(nextVal);
+                            triggerResolveRelated(field.apiName, nextVal);
                             scheduleFieldChange(field.apiName, nextVal);
                           }}
                           onBlur={rhfField.onBlur}

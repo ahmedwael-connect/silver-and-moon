@@ -1,4 +1,5 @@
 import {
+  AutoFillFieldConfigSchema,
   FieldDisplayStyleSchema,
   FieldFormulaSchema,
   type FieldType,
@@ -11,10 +12,13 @@ import {
   type OnDeleteAction,
   OneToManyFieldConfigSchema,
   type ParsedCreateFieldInput,
+  RelatedFieldConfigSchema,
   type RelationKind,
   SelectOptionSchema,
   TextFieldConfigSchema,
   WIDGETS_BY_FIELD_TYPE,
+  parseFieldAutoFillConfig,
+  parseFieldRelatedConfig,
   validateBooleanValue,
   validateCalendarDate,
   validateDecimalString,
@@ -87,6 +91,18 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
         }
       }
 
+      if (
+        parsed.data.related !== undefined &&
+        parsed.data.related !== null &&
+        parsed.data.autoFill !== undefined &&
+        parsed.data.autoFill !== null
+      ) {
+        throw new MetadataError(
+          "INVALID_FIELD_CONFIG",
+          `Field "${field.apiName}" cannot have both "related" and "autoFill" configured`,
+        );
+      }
+
       if (options.validateFlags) {
         options.validateFlags(field, parsed.data);
       }
@@ -107,6 +123,8 @@ function defineFieldType<TConfig extends Record<string, unknown>>(options: {
 const textConfigSchema = TextFieldConfigSchema.extend({
   formula: FieldFormulaSchema.nullable().optional(),
   uiConditions: FieldUiConditionsSchema.nullable().optional(),
+  related: RelatedFieldConfigSchema.nullable().optional(),
+  autoFill: AutoFillFieldConfigSchema.nullable().optional(),
 })
   .strict()
   .default({});
@@ -117,6 +135,8 @@ const defaultOnlyConfigSchema = z
     widget: FieldWidgetSchema.optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
     uiConditions: FieldUiConditionsSchema.nullable().optional(),
+    related: RelatedFieldConfigSchema.nullable().optional(),
+    autoFill: AutoFillFieldConfigSchema.nullable().optional(),
   })
   .strict()
   .default({});
@@ -128,6 +148,8 @@ const formulaCapableDefaultConfigSchema = z
     displayStyle: FieldDisplayStyleSchema.optional(),
     formula: FieldFormulaSchema.nullable().optional(),
     uiConditions: FieldUiConditionsSchema.nullable().optional(),
+    related: RelatedFieldConfigSchema.nullable().optional(),
+    autoFill: AutoFillFieldConfigSchema.nullable().optional(),
   })
   .strict()
   .default({});
@@ -146,6 +168,8 @@ const decimalConfigSchema = z
     displayStyle: FieldDisplayStyleSchema.optional(),
     formula: FieldFormulaSchema.nullable().optional(),
     uiConditions: FieldUiConditionsSchema.nullable().optional(),
+    related: RelatedFieldConfigSchema.nullable().optional(),
+    autoFill: AutoFillFieldConfigSchema.nullable().optional(),
   })
   .strict()
   .refine((c) => c.scale <= c.precision, {
@@ -198,6 +222,8 @@ const selectConfigSchema = z
     widget: FieldWidgetSchema.optional(),
     displayStyle: FieldDisplayStyleSchema.optional(),
     uiConditions: FieldUiConditionsSchema.nullable().optional(),
+    related: RelatedFieldConfigSchema.nullable().optional(),
+    autoFill: AutoFillFieldConfigSchema.nullable().optional(),
   })
   .strict();
 
@@ -435,6 +461,46 @@ export function assertValidModelFormulas(
         message: issue.message,
       })),
     );
+  }
+}
+
+/**
+ * Validates that every `config.related` and `config.autoFill` references an existing
+ * `many_to_one` field on the same model, and that no field sets both.
+ */
+export function assertValidModelRelatedFields(
+  fields: ReadonlyArray<{
+    apiName: string;
+    type: FieldType;
+    config?: Record<string, unknown>;
+  }>,
+): void {
+  const byApiName = new Map(fields.map((f) => [f.apiName, f]));
+  for (const field of fields) {
+    const related = parseFieldRelatedConfig(field.config);
+    const autoFill = parseFieldAutoFillConfig(field.config);
+    if (related && autoFill) {
+      throw new MetadataError(
+        "INVALID_FIELD_CONFIG",
+        `Field "${field.apiName}" cannot have both "related" and "autoFill" configured`,
+      );
+    }
+    const spec = related ?? autoFill;
+    if (!spec) continue;
+    const key = related ? "related" : "autoFill";
+    const via = byApiName.get(spec.viaField);
+    if (!via) {
+      throw new MetadataError(
+        "INVALID_FIELD_CONFIG",
+        `Field "${field.apiName}" ${key}.viaField "${spec.viaField}" does not exist on this model`,
+      );
+    }
+    if (via.type !== "many_to_one") {
+      throw new MetadataError(
+        "INVALID_FIELD_CONFIG",
+        `Field "${field.apiName}" ${key}.viaField "${spec.viaField}" must be a many_to_one field`,
+      );
+    }
   }
 }
 

@@ -14,6 +14,8 @@ import {
   type RelationOptionsRequest,
   type RelationOptionsResponse,
   RelationOptionsResponseSchema,
+  type ResolveRelatedResponse,
+  ResolveRelatedResponseSchema,
   type SingleDataResponse,
 } from "@erp/shared";
 import { z } from "zod";
@@ -276,6 +278,31 @@ export async function queryModelPivot(
     companyId: params.companyId,
     body: params.query,
     schema: PivotResultSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export interface ResolveRelatedFieldsParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  changedField: string;
+  values: Record<string, unknown>;
+}
+
+export async function resolveRelatedFields(
+  params: ResolveRelatedFieldsParams,
+  signal?: AbortSignal,
+): Promise<ResolveRelatedResponse> {
+  const path = `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/resolve-related`;
+  return apiRequest<ResolveRelatedResponse>(path, {
+    method: "POST",
+    companyId: params.companyId,
+    body: {
+      changedField: params.changedField,
+      values: params.values,
+    },
+    schema: ResolveRelatedResponseSchema,
     ...(signal ? { signal } : {}),
   });
 }

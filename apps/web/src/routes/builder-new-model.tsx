@@ -1,4 +1,4 @@
-import { API_NAME_PATTERN, type ModelScope } from "@erp/shared";
+import { API_NAME_PATTERN, FIELD_TYPES, type FieldType, type ModelScope } from "@erp/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { mapBuilderError } from "@/features/builder/builder-errors";
 import {
+  createEmptyDraftField,
   type DraftField,
   type DraftModel,
   draftModelToCreateInput,
@@ -39,6 +40,8 @@ import {
 import { FieldEditorDialog } from "@/features/builder/FieldEditorDialog";
 import { duplicateDraftField } from "@/features/builder/field-presets";
 import { FieldPresetsDialog } from "@/features/builder/FieldPresetsDialog";
+import { MODEL_BLUEPRINTS, type ModelBlueprintId } from "@/features/builder/model-blueprints";
+import { ModelLivePreviewPane } from "@/features/builder/ModelLivePreviewPane";
 import { slugifyApiName } from "@/features/builder/slugify";
 import { useMetaOverview } from "@/features/builder/useMetaOverview";
 import { useUnsavedChanges } from "@/features/records/UnsavedChangesContext";
@@ -71,9 +74,14 @@ export function CreateModelWizardPage(): ReactElement {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [presetsOpen, setPresetsOpen] = useState(false);
+  const [selectedBlueprint, setSelectedBlueprint] = useState<ModelBlueprintId>("blank");
+  const [quickLabel, setQuickLabel] = useState("");
+  const [quickType, setQuickType] = useState<FieldType>("text");
+  const [quickRequired, setQuickRequired] = useState(false);
 
   const allowNavigationRef = useRef(false);
   const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const quickKeyCounterRef = useRef(0);
 
   const isDirty =
     draft.label.trim().length > 0 || draft.apiName.trim().length > 0 || draft.fields.length > 0;
@@ -258,8 +266,51 @@ export function CreateModelWizardPage(): ReactElement {
     toast.success(t("builder.presets.duplicatedToast", { apiName: duplicated.apiName }));
   };
 
+  const handleSelectBlueprint = (blueprintId: ModelBlueprintId): void => {
+    const bp = MODEL_BLUEPRINTS.find((item) => item.id === blueprintId);
+    if (!bp) return;
+    setSelectedBlueprint(bp.id);
+    setFieldsError(null);
+    setDraft((prev) => ({
+      ...prev,
+      scope: bp.defaultScope,
+      fields: bp.buildFields(),
+    }));
+  };
+
+  const handleQuickAddField = (): void => {
+    const trimmedLabel = quickLabel.trim();
+    if (trimmedLabel.length === 0) {
+      return;
+    }
+    const existingSet = new Set(draft.fields.map((f) => f.apiName.toLowerCase()));
+    const baseName = slugifyApiName(trimmedLabel, "field") || "field";
+    let candidate = baseName;
+    let suffix = 2;
+    while (existingSet.has(candidate.toLowerCase())) {
+      candidate = `${baseName}_${suffix}`;
+      suffix += 1;
+    }
+    quickKeyCounterRef.current += 1;
+    const newField = createEmptyDraftField(`quick_${quickKeyCounterRef.current}`, quickType);
+    newField.label = trimmedLabel;
+    newField.apiName = candidate;
+    newField.apiNameTouched = true;
+    newField.required = quickRequired;
+    if (quickType === "select") {
+      newField.selectOptions = [
+        { value: "option_1", label: "Option 1", color: "secondary" },
+        { value: "option_2", label: "Option 2", color: "info" },
+      ];
+    }
+    setFieldsError(null);
+    setDraft((prev) => ({ ...prev, fields: [...prev.fields, newField] }));
+    setQuickLabel("");
+    setQuickRequired(false);
+  };
+
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className={step === 2 ? "mx-auto max-w-6xl space-y-6" : "mx-auto max-w-3xl space-y-6"}>
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("builder.wizard.heading")}</h1>
         <nav aria-label={t("builder.wizard.heading")} className="mt-3 flex flex-wrap gap-2">
@@ -357,6 +408,35 @@ export function CreateModelWizardPage(): ReactElement {
               )}
             </div>
 
+            <div className="space-y-2">
+              <div className="space-y-0.5">
+                <div className="text-sm font-medium">{t("builder.blueprints.heading")}</div>
+                <p className="text-xs text-muted-foreground">{t("builder.blueprints.subtitle")}</p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {MODEL_BLUEPRINTS.map((bp) => {
+                  const isSelected = selectedBlueprint === bp.id;
+                  return (
+                    <button
+                      key={bp.id}
+                      type="button"
+                      data-testid={`model-blueprint-${bp.id}`}
+                      aria-pressed={isSelected}
+                      onClick={() => handleSelectBlueprint(bp.id)}
+                      className={`rounded-lg border p-3 text-start transition-colors ${
+                        isSelected
+                          ? "border-primary bg-primary/5 ring-1 ring-primary"
+                          : "border-border hover:bg-accent/40"
+                      }`}
+                    >
+                      <div className="text-sm font-medium">{t(bp.labelKey)}</div>
+                      <p className="mt-1 text-xs text-muted-foreground">{t(bp.descriptionKey)}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">{t("builder.wizard.scopeLabel")}</legend>
               {(["company", "shared"] as const).map((sc: ModelScope) => (
@@ -411,157 +491,226 @@ export function CreateModelWizardPage(): ReactElement {
       )}
 
       {step === 2 && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-4">
-            <h2
-              ref={stepHeadingRef}
-              tabIndex={-1}
-              className="text-lg font-semibold leading-none tracking-tight focus:outline-none"
-            >
-              {t("builder.wizard.stepFields")}
-            </h2>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="wizard-insert-preset-btn"
-                onClick={() => setPresetsOpen(true)}
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+              <h2
+                ref={stepHeadingRef}
+                tabIndex={-1}
+                className="text-lg font-semibold leading-none tracking-tight focus:outline-none"
               >
-                <Layers className="me-1.5 h-4 w-4" aria-hidden="true" />
-                <span>{t("builder.presets.insertButton")}</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                data-testid="wizard-add-field-btn"
-                onClick={() => {
-                  setEditingIndex(null);
-                  setEditorOpen(true);
-                }}
-              >
-                <Plus className="me-1.5 h-4 w-4" aria-hidden="true" />
-                <span>{t("builder.wizard.addField")}</span>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {fieldsError && (
-              <div
-                role="alert"
-                data-testid="wizard-fields-error"
-                className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-              >
-                {fieldsError}
+                {t("builder.wizard.stepFields")}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="wizard-insert-preset-btn"
+                  onClick={() => setPresetsOpen(true)}
+                >
+                  <Layers className="me-1.5 h-4 w-4" aria-hidden="true" />
+                  <span>{t("builder.presets.insertButton")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="wizard-add-field-btn"
+                  onClick={() => {
+                    setEditingIndex(null);
+                    setEditorOpen(true);
+                  }}
+                >
+                  <Plus className="me-1.5 h-4 w-4" aria-hidden="true" />
+                  <span>{t("builder.wizard.addField")}</span>
+                </Button>
               </div>
-            )}
-
-            {draft.fields.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("builder.wizard.noFieldsHint")}</p>
-            ) : (
-              <ul className="space-y-2">
-                {draft.fields.map((field, idx) => (
-                  <li
-                    key={field.clientKey}
-                    data-testid={`draft-field-row-${field.apiName}`}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{field.label}</span>
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {field.apiName}
-                        </span>
-                        <Badge variant="outline">
-                          {t(`builder.fieldEditor.types.${field.type}`)}
-                        </Badge>
-                        {field.required && (
-                          <Badge variant="secondary">
-                            {t("builder.fieldEditor.requiredLabel")}
-                          </Badge>
-                        )}
-                        {field.unique && (
-                          <Badge variant="secondary">{t("builder.fieldEditor.uniqueLabel")}</Badge>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={idx === 0}
-                        aria-label={`${t("builder.wizard.moveUp")} ${field.label}`}
-                        data-testid={`move-field-up-${idx}`}
-                        onClick={() => moveField(idx, -1)}
-                      >
-                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={idx === draft.fields.length - 1}
-                        aria-label={`${t("builder.wizard.moveDown")} ${field.label}`}
-                        data-testid={`move-field-down-${idx}`}
-                        onClick={() => moveField(idx, 1)}
-                      >
-                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${t("builder.presets.duplicateField")} ${field.label}`}
-                        data-testid={`duplicate-field-${idx}`}
-                        onClick={() => handleDuplicateField(idx)}
-                      >
-                        <Copy className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${t("builder.wizard.editField")} ${field.label}`}
-                        data-testid={`edit-field-${idx}`}
-                        onClick={() => {
-                          setEditingIndex(idx);
-                          setEditorOpen(true);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`${t("builder.wizard.removeField")} ${field.label}`}
-                        data-testid={`remove-field-${idx}`}
-                        onClick={() => removeField(idx)}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                data-testid="wizard-prev-btn"
-                onClick={() => setStep(1)}
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div
+                data-testid="quick-add-field-bar"
+                className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2.5"
               >
-                {t("builder.wizard.previous")}
-              </Button>
-              <Button type="button" data-testid="wizard-next-btn" onClick={() => setStep(3)}>
-                {t("builder.wizard.next")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+                <Input
+                  data-testid="quick-add-field-label"
+                  value={quickLabel}
+                  placeholder={t("builder.quickAdd.labelPlaceholder")}
+                  className="min-w-[160px] flex-1 bg-background"
+                  onChange={(e) => setQuickLabel(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleQuickAddField();
+                    }
+                  }}
+                />
+                <select
+                  data-testid="quick-add-field-type"
+                  aria-label={t("builder.quickAdd.typeAria")}
+                  value={quickType}
+                  onChange={(e) => setQuickType(e.target.value as FieldType)}
+                  className="flex h-9 rounded-md border border-input bg-background px-2.5 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {FIELD_TYPES.filter(
+                    (ft) => ft !== "one_to_many" && ft !== "many_to_one" && ft !== "many_to_many",
+                  ).map((ft) => (
+                    <option key={ft} value={ft}>
+                      {t(`builder.fieldEditor.types.${ft}`)}
+                    </option>
+                  ))}
+                </select>
+                <label className="flex items-center gap-1.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={quickRequired}
+                    onChange={(e) => setQuickRequired(e.target.checked)}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  <span>{t("builder.quickAdd.required")}</span>
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="quick-add-field-btn"
+                  disabled={quickLabel.trim().length === 0}
+                  onClick={handleQuickAddField}
+                >
+                  <Plus className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("builder.quickAdd.addButton")}</span>
+                </Button>
+              </div>
+
+              {fieldsError && (
+                <div
+                  role="alert"
+                  data-testid="wizard-fields-error"
+                  className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {fieldsError}
+                </div>
+              )}
+
+              {draft.fields.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("builder.wizard.noFieldsHint")}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {draft.fields.map((field, idx) => (
+                    <li
+                      key={field.clientKey}
+                      data-testid={`draft-field-row-${field.apiName}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{field.label}</span>
+                          <span className="font-mono text-xs text-muted-foreground">
+                            {field.apiName}
+                          </span>
+                          <Badge variant="outline">
+                            {t(`builder.fieldEditor.types.${field.type}`)}
+                          </Badge>
+                          {field.required && (
+                            <Badge variant="secondary">
+                              {t("builder.fieldEditor.requiredLabel")}
+                            </Badge>
+                          )}
+                          {field.unique && (
+                            <Badge variant="secondary">
+                              {t("builder.fieldEditor.uniqueLabel")}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={idx === 0}
+                          aria-label={`${t("builder.wizard.moveUp")} ${field.label}`}
+                          data-testid={`move-field-up-${idx}`}
+                          onClick={() => moveField(idx, -1)}
+                        >
+                          <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={idx === draft.fields.length - 1}
+                          aria-label={`${t("builder.wizard.moveDown")} ${field.label}`}
+                          data-testid={`move-field-down-${idx}`}
+                          onClick={() => moveField(idx, 1)}
+                        >
+                          <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${t("builder.presets.duplicateField")} ${field.label}`}
+                          data-testid={`duplicate-field-${idx}`}
+                          onClick={() => handleDuplicateField(idx)}
+                        >
+                          <Copy className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${t("builder.wizard.editField")} ${field.label}`}
+                          data-testid={`edit-field-${idx}`}
+                          onClick={() => {
+                            setEditingIndex(idx);
+                            setEditorOpen(true);
+                          }}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`${t("builder.wizard.removeField")} ${field.label}`}
+                          data-testid={`remove-field-${idx}`}
+                          onClick={() => removeField(idx)}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="flex justify-between">
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-testid="wizard-prev-btn"
+                  onClick={() => setStep(1)}
+                >
+                  {t("builder.wizard.previous")}
+                </Button>
+                <Button type="button" data-testid="wizard-next-btn" onClick={() => setStep(3)}>
+                  {t("builder.wizard.next")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <aside className="xl:sticky xl:top-4">
+            <ModelLivePreviewPane
+              modelLabel={draft.label || t("builder.wizard.heading")}
+              modelApiName={draft.apiName || "new_model"}
+              fields={draft.fields.map((field) => ({
+                id: field.clientKey,
+                field,
+                isNew: true,
+              }))}
+            />
+          </aside>
+        </div>
       )}
 
       {step === 3 && (

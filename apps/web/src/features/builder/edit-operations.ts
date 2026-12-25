@@ -10,6 +10,8 @@ import {
   type FieldWidget,
   FilterNodeSchema,
   type ModelWithFieldsDto,
+  parseFieldAutoFillConfig,
+  parseFieldRelatedConfig,
   type SelectOption,
   validateBooleanValue,
   validateCalendarDate,
@@ -118,6 +120,9 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
       ? FieldUiConditionsSchema.safeParse(field.config.uiConditions)
       : null;
 
+  const parsedRelated = parseFieldRelatedConfig(field.config);
+  const parsedAutoFill = parseFieldAutoFillConfig(field.config);
+
   return {
     clientKey: field.id,
     label: field.label,
@@ -159,6 +164,8 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
     ...(parsedUiConditions && parsedUiConditions.success
       ? { uiConditions: parsedUiConditions.data }
       : {}),
+    ...(parsedRelated ? { related: parsedRelated } : {}),
+    ...(parsedAutoFill ? { autoFill: parsedAutoFill } : {}),
     ...(field.readableRoles !== undefined ? { readableRoles: field.readableRoles } : {}),
     ...(field.writableRoles !== undefined ? { writableRoles: field.writableRoles } : {}),
   };

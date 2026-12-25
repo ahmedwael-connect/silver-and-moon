@@ -2223,6 +2223,67 @@
         "saveFailed": "Failed to save conversion rule.",
         "deleteFailed": "Failed to delete conversion rule."
       }
+    },
+    "blueprints": {
+      "heading": "Start from a blueprint",
+      "subtitle": "Pick an ERP template to pre-populate common fields. You can customize everything in the next step.",
+      "items": {
+        "blank": {
+          "label": "Blank Model",
+          "description": "Start from scratch and add only the fields you need."
+        },
+        "master_data": {
+          "label": "Master Data",
+          "description": "Name, unique code, email, phone, active toggle, and notes."
+        },
+        "document": {
+          "label": "Business Document",
+          "description": "Number, date, status, subtotal, tax amount, total, and notes."
+        },
+        "ledger_entry": {
+          "label": "Ledger Entry",
+          "description": "Entry number, date, reference, debit, credit, and posting status."
+        },
+        "pipeline_task": {
+          "label": "Pipeline Task",
+          "description": "Title, stage, priority, due date, and description."
+        }
+      }
+    },
+    "quickAdd": {
+      "labelPlaceholder": "Quick-add field label (press Enter)...",
+      "typeAria": "Quick-add field type",
+      "required": "Required",
+      "addButton": "Add"
+    },
+    "workbenchTabs": {
+      "ariaLabel": "Model builder sections",
+      "fields": "Fields",
+      "views": "Views & Layout",
+      "automation": "Automation",
+      "documents": "Documents",
+      "security": "Security & Ledger",
+      "all": "All Sections"
+    },
+    "relatedFields": {
+      "title": "Related / Auto-Fill",
+      "hint": "Mirror a field from a linked record (read-only) or auto-fill a value when the link changes.",
+      "modeLabel": "Behavior",
+      "modes": {
+        "none": "Independent field",
+        "related": "Related mirror (read-only)",
+        "autoFill": "Auto-fill default (editable)"
+      },
+      "viaFieldLabel": "Via relation field",
+      "targetFieldLabel": "Target field API name",
+      "targetFieldPlaceholder": "e.g. email or unit_price",
+      "overwriteLabel": "Overwrite mode",
+      "overwriteModes": {
+        "if_empty": "Only if empty",
+        "always": "Always overwrite on change"
+      },
+      "mirrorReadonlyBadge": "Related",
+      "mirrorReadonlyTitle": "Read-only mirror field resolved from the linked record."
     }
   },
   "settings": {
