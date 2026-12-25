@@ -81,6 +81,7 @@ import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
 import { ModelRulesCard } from "@/features/builder/automation/ModelRulesCard";
 import { ModelIndexesCard } from "@/features/builder/ModelIndexesCard";
 import { ModelDocConversionsCard } from "@/features/builder/doc-conversions/ModelDocConversionsCard";
+import { ModelAutomationsCard } from "@/features/builder/automations/ModelAutomationsCard";
 import { ModelLedgerCard } from "@/features/builder/ModelLedgerCard";
 import { ModelRecordRulesCard } from "@/features/builder/ModelRecordRulesCard";
 import { ModelWorkflowCard } from "@/features/builder/automation/ModelWorkflowCard";
@@ -1312,6 +1313,7 @@ export function BuilderModelDetailPage(): ReactElement {
       {(activeTab === "automation" || activeTab === "all") && (
         <div data-testid="model-workbench-panel-automation" className="space-y-6">
           <ModelWorkflowCard appId={model.appId} modelId={model.id} fields={model.fields} />
+          <ModelAutomationsCard modelId={model.id} modelLabel={model.label} fields={model.fields} />
           <ModelDocConversionsCard
             modelId={model.id}
             fields={model.fields}

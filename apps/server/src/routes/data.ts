@@ -31,7 +31,7 @@ import { queryRelationOptions } from "../data/relations.js";
 import { type ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { resolveStatButtonsForModel } from "../data/stat-buttons.js";
 import { GlobalSearchService } from "../data/search.js";
-import { parseIfMatchHeader, RecordService } from "../data/service.js";
+import { parseIfMatchHeader, type AutomationTriggerHook, RecordService } from "../data/service.js";
 import { SavedViewsService } from "../data/views.js";
 import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
@@ -46,6 +46,7 @@ export interface DataRoutesOptions {
   dataDb?: DbClient;
   secretsService?: AppSecretsService;
   httpFetchTransport?: HttpFetchTransport;
+  onAutomationTrigger?: AutomationTriggerHook;
 }
 
 export async function registerDataRoutes(
@@ -84,6 +85,7 @@ export async function registerDataRoutes(
     secretsService,
     httpFetchTransport,
   );
+  const onAutomationTrigger = options?.onAutomationTrigger;
   const workflowExecutor = new WorkflowExecutor(
     db,
     cache,
@@ -91,10 +93,11 @@ export async function registerDataRoutes(
     secretsService,
     httpFetchTransport,
     dataDb,
+    onAutomationTrigger,
   );
   const queries = new QueryService(db, cache, logError, dataDb);
   const aggregateService = new AggregateService(db, dataDb, cache);
-  const records = new RecordService(db, cache, logError, dataDb);
+  const records = new RecordService(db, cache, logError, dataDb, onAutomationTrigger);
   const csvService = new CsvService(db, cache, logError, dataDb);
   const globalSearch = new GlobalSearchService(db, cache, queries);
   const bulkService = new BulkService({

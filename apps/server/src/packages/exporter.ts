@@ -19,6 +19,7 @@ import {
   type SmappCustomView,
   type SmappDashboard,
   type SmappDependency,
+  type SmappAutomation,
   type SmappDocConversion,
   type SmappEmailTemplate,
   type SmappField,
@@ -1030,6 +1031,40 @@ export async function exportAppPackage(
     });
   }
 
+  const automationRows = await db
+    .selectFrom("_sys_automations")
+    .select([
+      "model_id",
+      "name",
+      "label",
+      "trigger",
+      "watch_fields",
+      "target_state",
+      "condition_filter",
+      "actions",
+      "enabled",
+    ])
+    .where("app_id", "=", app.id)
+    .orderBy("name", "asc")
+    .execute();
+
+  const automations: SmappAutomation[] = [];
+  for (const auto of automationRows) {
+    const modelApiName = modelIdToApiName.get(auto.model_id);
+    if (!modelApiName) continue;
+    automations.push({
+      modelApiName,
+      name: auto.name,
+      label: auto.label,
+      trigger: auto.trigger,
+      watchFields: Array.isArray(auto.watch_fields) ? auto.watch_fields : [],
+      ...(auto.target_state !== null ? { targetState: auto.target_state } : {}),
+      ...(auto.condition_filter !== null ? { conditionFilter: auto.condition_filter } : {}),
+      actions: Array.isArray(auto.actions) ? auto.actions : [],
+      enabled: auto.enabled,
+    });
+  }
+
   const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([appApiName, modelSet]) => ({
@@ -1073,6 +1108,7 @@ export async function exportAppPackage(
     ...(savedViews.length > 0 ? { savedViews } : {}),
     ...(customViews.length > 0 ? { customViews } : {}),
     ...(docConversions.length > 0 ? { docConversions } : {}),
+    ...(automations.length > 0 ? { automations } : {}),
   });
 
   const canonical = canonicalizeSmappJson(pkg);

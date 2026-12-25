@@ -1943,6 +1943,69 @@ export async function applyAppPackage(
       }
     }
 
+    // 11e. Packaged automations (M63: upsert by (model_id, name))
+    if (pkg.automations && pkg.automations.length > 0) {
+      for (const auto of pkg.automations) {
+        const modelId = modelApiToId.get(auto.modelApiName);
+        if (!modelId) continue;
+
+        const existingAuto = await trx
+          .selectFrom("_sys_automations")
+          .select(["id", "revision"])
+          .where("model_id", "=", modelId)
+          .where("name", "=", auto.name)
+          .executeTakeFirst();
+
+        const conditionFilterVal =
+          auto.conditionFilter !== undefined && auto.conditionFilter !== null
+            ? (sql`${JSON.stringify(auto.conditionFilter)}::jsonb` as unknown as typeof auto.conditionFilter)
+            : null;
+
+        if (existingAuto) {
+          await trx
+            .updateTable("_sys_automations")
+            .set({
+              label: auto.label,
+              trigger: auto.trigger,
+              watch_fields: sql`${JSON.stringify(auto.watchFields)}::jsonb`,
+              target_state: auto.targetState ?? null,
+              condition_filter: conditionFilterVal,
+              actions: sql`${JSON.stringify(auto.actions)}::jsonb`,
+              package_managed: markManaged,
+              enabled: auto.enabled,
+              revision: existingAuto.revision + 1,
+              updated_by: actorId,
+              updated_at: now,
+            })
+            .where("id", "=", existingAuto.id)
+            .execute();
+        } else {
+          await trx
+            .insertInto("_sys_automations")
+            .values({
+              id: `auto_${generateId()}`,
+              app_id: appId,
+              model_id: modelId,
+              name: auto.name,
+              label: auto.label,
+              trigger: auto.trigger,
+              watch_fields: sql`${JSON.stringify(auto.watchFields)}::jsonb`,
+              target_state: auto.targetState ?? null,
+              condition_filter: conditionFilterVal,
+              actions: sql`${JSON.stringify(auto.actions)}::jsonb`,
+              package_managed: markManaged,
+              enabled: auto.enabled,
+              revision: 1,
+              created_by: actorId,
+              updated_by: actorId,
+              created_at: now,
+              updated_at: now,
+            })
+            .execute();
+        }
+      }
+    }
+
     if (options?.onBeforeCommit) {
       await options.onBeforeCommit(trx);
     }

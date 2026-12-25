@@ -16,7 +16,7 @@ import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
 import type { ModelRuntimeCache } from "../data/runtime.js";
-import { assertValidUuid, RecordService } from "../data/service.js";
+import { assertValidUuid, type AutomationTriggerHook, RecordService } from "../data/service.js";
 import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
@@ -88,6 +88,7 @@ export class WorkflowExecutor {
     private readonly secretsService?: AppSecretsService,
     private readonly httpFetchTransport?: HttpFetchTransport,
     private readonly dataDb?: DbClient,
+    private readonly onAutomationTrigger?: AutomationTriggerHook,
   ) {
     this.dispatcher = new ScriptDispatcher(db, cache, {
       ...(logError ? { logError } : {}),
@@ -131,14 +132,65 @@ export class WorkflowExecutor {
     };
 
     try {
-      return await withCompanyDbContext(
+      let stateChangePayload: {
+        appId: string;
+        modelId: string;
+        toState: string;
+        record: Record<string, unknown>;
+        scopedCompanyId: string | null;
+      } | null = null;
+      const result = await withCompanyDbContext(
         {
           db: this.db,
           dataDb: this.dataDb,
           companyId: params.companyId,
         },
-        (trx) => this.executeTransitionInTrx(trx, params, budget, 0),
+        async (trx) => {
+          const res = await this.executeTransitionInTrx(trx, params, budget, 0);
+          const runtime = await this.cache.resolveByApiName(
+            trx,
+            params.appApiName,
+            params.modelApiName,
+          );
+          if (runtime) {
+            const transition = runtime.workflows
+              .flatMap((wf) => wf.transitions)
+              .find((t) => t.name === params.transitionName);
+            if (transition) {
+              stateChangePayload = {
+                appId: runtime.appId,
+                modelId: runtime.modelId,
+                toState: transition.toState,
+                record: res.record as Record<string, unknown>,
+                scopedCompanyId: runtime.scope === "company" ? params.companyId : null,
+              };
+            }
+          }
+          return res;
+        },
       );
+      if (this.onAutomationTrigger && stateChangePayload) {
+        const payload = stateChangePayload as {
+          appId: string;
+          modelId: string;
+          toState: string;
+          record: Record<string, unknown>;
+          scopedCompanyId: string | null;
+        };
+        await this.onAutomationTrigger({
+          appId: payload.appId,
+          modelId: payload.modelId,
+          appApiName: params.appApiName,
+          modelApiName: params.modelApiName,
+          recordId: params.recordId,
+          trigger: "on_state_change",
+          record: payload.record,
+          toState: payload.toState,
+          companyId: payload.scopedCompanyId,
+          user: params.actor,
+        });
+      }
+      return result;
     } finally {
       await this.flushLogs(budget.logs);
     }

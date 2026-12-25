@@ -105,6 +105,8 @@ import { CustomViewService } from "./custom-views/service.js";
 import { CurrencyError } from "./currencies/errors.js";
 import { CurrencyService } from "./currencies/service.js";
 import { LedgerService } from "./ledger/service.js";
+import { AutomationError } from "./automations/errors.js";
+import { AutomationService } from "./automations/service.js";
 import { DocConversionError } from "./doc-conversions/errors.js";
 import { DocConversionService } from "./doc-conversions/service.js";
 import { ApiKeyService } from "./integrations/api-keys.js";
@@ -114,6 +116,7 @@ import { registerDashboardRoutes } from "./routes/dashboards.js";
 import { registerCustomViewRoutes } from "./routes/custom-views.js";
 import { registerCurrencyRoutes } from "./routes/currencies.js";
 import { registerLedgerRoutes } from "./routes/ledger.js";
+import { registerAutomationRoutes } from "./routes/automations.js";
 import { registerDocConversionRoutes } from "./routes/doc-conversions.js";
 import { registerIntegrationRoutes } from "./routes/integrations.js";
 import type { HttpFetchTransport } from "./scripting/sdk-handlers.js";
@@ -377,6 +380,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | PrintTemplateError
         | DashboardError
         | DocConversionError
+        | AutomationError
         | IntegrationError
         | PackageError
         | DbManagerError
@@ -400,6 +404,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         return reply.status(error.statusCode).send(body);
       }
       if (error instanceof DocConversionError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof AutomationError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -829,6 +842,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     adminPreHandlers,
     authedCsrfPreHandlers,
   );
+  const automationService = new AutomationService(routableDb, runtimeCache, routableDataDb, {
+    docConversionService,
+    logError: (err) => {
+      app.log.error({ err }, "Automation engine error");
+    },
+  });
+  await registerAutomationRoutes(app, routableDb, automationService, adminPreHandlers);
   await registerIntegrationRoutes(
     app,
     routableDb,
@@ -846,6 +866,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     ...(routableDataDb ? { dataDb: routableDataDb } : {}),
     secretsService,
     ...(options.httpFetchTransport ? { httpFetchTransport: options.httpFetchTransport } : {}),
+    onAutomationTrigger: (ctx) => automationService.dispatchTrigger(ctx),
   });
   await registerChatterRoutes(app, routableDb, authedCsrfPreHandlers, adminPreHandlers, {
     runtimeCache,
@@ -887,6 +908,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     runtimeCache,
     printTemplateService,
   );
+  automationService.setEmailTemplateService(emailTemplateService);
   await registerEmailTemplateRoutes(
     app,
     routableDb,

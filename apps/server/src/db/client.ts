@@ -6,6 +6,9 @@ import type {
   ApiKeyScope,
   AppIconConfig,
   AppMenuKind,
+  AutomationActionStep,
+  AutomationRunStatus,
+  AutomationTrigger,
   CompatNoticeSeverity,
   CurrencySymbolPosition,
   DashboardWidget,
@@ -863,6 +866,40 @@ export interface SysDocLineLinksTable {
   created_at: Generated<Date>;
 }
 
+export interface SysAutomationsTable {
+  id: string;
+  app_id: string;
+  model_id: string;
+  name: string;
+  label: string;
+  trigger: AutomationTrigger;
+  watch_fields: Generated<string[]>;
+  target_state: string | null;
+  condition_filter: FilterNode | null;
+  actions: Generated<AutomationActionStep[]>;
+  package_managed: Generated<boolean>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface SysAutomationRunsTable {
+  id: string;
+  automation_id: string;
+  company_id: string | null;
+  record_id: string;
+  trigger: AutomationTrigger;
+  status: AutomationRunStatus;
+  steps_executed: Generated<number>;
+  duration_ms: Generated<number>;
+  error: string | null;
+  actor_id: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -921,6 +958,8 @@ export interface Database {
   _sys_doc_conversions: SysDocConversionsTable;
   _sys_doc_links: SysDocLinksTable;
   _sys_doc_line_links: SysDocLineLinksTable;
+  _sys_automations: SysAutomationsTable;
+  _sys_automation_runs: SysAutomationRunsTable;
 }
 
 export type DbClient = Kysely<Database>;

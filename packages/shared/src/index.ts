@@ -31,6 +31,7 @@ export * from "./app-menus.js";
 export * from "./app-settings.js";
 export * from "./attachments.js";
 export * from "./auth.js";
+export * from "./automations.js";
 export * from "./catalog.js";
 export * from "./chatter.js";
 export * from "./companies.js";

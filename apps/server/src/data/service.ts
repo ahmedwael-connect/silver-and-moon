@@ -17,6 +17,7 @@ import {
   validateUuid,
 } from "@erp/shared";
 import { CompiledQuery, type Kysely } from "kysely";
+import type { AutomationTriggerContext } from "../automations/service.js";
 import type { Database, DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import { enqueueMatchingWebhooks } from "../integrations/webhooks.js";
@@ -316,12 +317,15 @@ async function assertLedgerFiscalOpen(
   }
 }
 
+export type AutomationTriggerHook = (ctx: AutomationTriggerContext) => Promise<void>;
+
 export class RecordService {
   constructor(
     private readonly db: DbExecutor,
     private readonly cache: ModelRuntimeCache,
     private readonly logError?: (err: unknown) => void,
     private readonly dataDb?: DbClient,
+    private readonly onAutomationTrigger?: AutomationTriggerHook,
   ) {}
 
   async resolveRuntime(appApiName: string, modelApiName: string): Promise<ModelRuntime> {
@@ -797,7 +801,7 @@ export class RecordService {
           return user ? stripUnreadableRecord(user, rt, created) : created;
         };
 
-        return withCompanyDbContext(
+        const createdRecord = await withCompanyDbContext(
           {
             db: this.db,
             dataDb: this.dataDb,
@@ -805,6 +809,20 @@ export class RecordService {
           },
           (trx) => runInsert(trx),
         );
+        if (this.onAutomationTrigger) {
+          await this.onAutomationTrigger({
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            recordId: createdRecord.id,
+            trigger: "on_create",
+            record: createdRecord as Record<string, unknown>,
+            companyId: rt.scope === "company" ? companyId : null,
+            user: user ?? { id: userId, roles: [] },
+          });
+        }
+        return createdRecord;
       },
       this.logError,
     );
@@ -861,6 +879,7 @@ export class RecordService {
     ifMatch: Date | null = null,
     relationActor?: RelationActorContext,
     user?: AuthUser,
+    automationMeta?: { depth?: number; visited?: Set<string> },
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -1147,7 +1166,7 @@ export class RecordService {
           return user ? stripUnreadableRecord(user, rt, after) : after;
         };
 
-        return withCompanyDbContext(
+        const updatedRecord = await withCompanyDbContext(
           {
             db: this.db,
             dataDb: this.dataDb,
@@ -1155,6 +1174,27 @@ export class RecordService {
           },
           (trx) => runUpdate(trx),
         );
+        if (this.onAutomationTrigger) {
+          const changedFields =
+            typeof body === "object" && body !== null && !Array.isArray(body)
+              ? Object.keys(body as Record<string, unknown>)
+              : [];
+          await this.onAutomationTrigger({
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            recordId: id,
+            trigger: "on_update",
+            record: updatedRecord as Record<string, unknown>,
+            changedFields,
+            companyId: rt.scope === "company" ? companyId : null,
+            user: user ?? { id: userId, roles: [] },
+            ...(automationMeta?.depth !== undefined ? { depth: automationMeta.depth } : {}),
+            ...(automationMeta?.visited !== undefined ? { visited: automationMeta.visited } : {}),
+          });
+        }
+        return updatedRecord;
       },
       this.logError,
     );
@@ -1324,7 +1364,7 @@ export class RecordService {
             `Soft delete is not enabled for model "${appApiName}.${modelApiName}"`,
           );
         }
-        return withCompanyDbContext(
+        const archivedRecord = await withCompanyDbContext(
           {
             db: this.db,
             dataDb: this.dataDb,
@@ -1332,6 +1372,20 @@ export class RecordService {
           },
           (trx) => this.archiveInTrx(trx, rt, id, userId, companyId, ifMatch, user),
         );
+        if (this.onAutomationTrigger) {
+          await this.onAutomationTrigger({
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            recordId: id,
+            trigger: "on_archive_or_delete",
+            record: archivedRecord as Record<string, unknown>,
+            companyId: rt.scope === "company" ? companyId : null,
+            user: user ?? { id: userId ?? "system", roles: [] },
+          });
+        }
+        return archivedRecord;
       },
       this.logError,
     );
@@ -1651,6 +1705,19 @@ export class RecordService {
           },
           (trx) => runDelete(trx),
         );
+        if (this.onAutomationTrigger) {
+          await this.onAutomationTrigger({
+            appId: rt.appId,
+            modelId: rt.modelId,
+            appApiName: rt.appApiName,
+            modelApiName: rt.modelApiName,
+            recordId: id,
+            trigger: "on_archive_or_delete",
+            record: { id },
+            companyId: rt.scope === "company" ? companyId : null,
+            user: user ?? { id: userId ?? "system", roles: [] },
+          });
+        }
       },
       this.logError,
     );
