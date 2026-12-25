@@ -910,33 +910,29 @@ export class DocConversionService {
           .execute();
       }
 
-      await tx
-        .insertInto("_sys_chatter_messages")
-        .values([
-          {
-            id: randomUUID(),
-            app_id: sourceRuntime.appId,
-            model_id: sourceRuntime.modelId,
-            record_id: params.recordId,
-            company_id: sourceRuntime.scope === "company" ? params.companyId : null,
-            author_id: params.user.id ?? null,
-            body: `Converted via "${rule.label}" to ${targetRuntime.appApiName}.${targetRuntime.modelApiName} (${targetRecord.id})`,
-            mentions: JSON.stringify([]),
-            message_kind: "system",
-          },
-          {
-            id: randomUUID(),
-            app_id: targetRuntime.appId,
-            model_id: targetRuntime.modelId,
-            record_id: targetRecord.id,
-            company_id: targetRuntime.scope === "company" ? params.companyId : null,
-            author_id: params.user.id ?? null,
-            body: `Created via "${rule.label}" from ${sourceRuntime.appApiName}.${sourceRuntime.modelApiName} (${params.recordId})`,
-            mentions: JSON.stringify([]),
-            message_kind: "system",
-          },
-        ])
-        .execute();
+      const authorId = params.user.id ?? null;
+      await sql`
+        SELECT "public"."sm_hook_insert_chatter_system"(
+          ${randomUUID()}::uuid,
+          ${sourceRuntime.appId}::text,
+          ${sourceRuntime.modelId}::text,
+          ${params.recordId}::uuid,
+          ${sourceRuntime.scope === "company" ? params.companyId : null}::uuid,
+          ${authorId}::text,
+          ${`Converted via "${rule.label}" to ${targetRuntime.appApiName}.${targetRuntime.modelApiName} (${targetRecord.id})`}::text
+        )
+      `.execute(tx);
+      await sql`
+        SELECT "public"."sm_hook_insert_chatter_system"(
+          ${randomUUID()}::uuid,
+          ${targetRuntime.appId}::text,
+          ${targetRuntime.modelId}::text,
+          ${targetRecord.id}::uuid,
+          ${targetRuntime.scope === "company" ? params.companyId : null}::uuid,
+          ${authorId}::text,
+          ${`Created via "${rule.label}" from ${sourceRuntime.appApiName}.${sourceRuntime.modelApiName} (${params.recordId})`}::text
+        )
+      `.execute(tx);
 
       return {
         docLinkId,

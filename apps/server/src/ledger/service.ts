@@ -12,6 +12,7 @@ import {
   isRecordImmutableByLedgerConfig,
   negateDecimalValue,
 } from "@erp/shared";
+import { sql } from "kysely";
 import { DataError } from "../data/errors.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
@@ -479,33 +480,29 @@ export class LedgerService {
 
     const chatterCompanyId = runtime.scope === "company" ? params.companyId : null;
     const reasonSuffix = reason ? ` — Reason: ${reason}` : "";
-    await this.db
-      .insertInto("_sys_chatter_messages")
-      .values([
-        {
-          id: randomUUID(),
-          app_id: runtime.appId,
-          model_id: runtime.modelId,
-          record_id: params.recordId,
-          company_id: chatterCompanyId,
-          author_id: params.user.id ?? null,
-          body: `Reversed on ${reversalDate} by reversal record ${reversalRecord.id}${reasonSuffix}`,
-          mentions: JSON.stringify([]),
-          message_kind: "system",
-        },
-        {
-          id: randomUUID(),
-          app_id: runtime.appId,
-          model_id: runtime.modelId,
-          record_id: reversalRecord.id,
-          company_id: chatterCompanyId,
-          author_id: params.user.id ?? null,
-          body: `Reversal of record ${params.recordId} on ${reversalDate}${reasonSuffix}`,
-          mentions: JSON.stringify([]),
-          message_kind: "system",
-        },
-      ])
-      .execute();
+    const authorId = params.user.id ?? null;
+    await sql`
+      SELECT "public"."sm_hook_insert_chatter_system"(
+        ${randomUUID()}::uuid,
+        ${runtime.appId}::text,
+        ${runtime.modelId}::text,
+        ${params.recordId}::uuid,
+        ${chatterCompanyId}::uuid,
+        ${authorId}::text,
+        ${`Reversed on ${reversalDate} by reversal record ${reversalRecord.id}${reasonSuffix}`}::text
+      )
+    `.execute(this.db);
+    await sql`
+      SELECT "public"."sm_hook_insert_chatter_system"(
+        ${randomUUID()}::uuid,
+        ${runtime.appId}::text,
+        ${runtime.modelId}::text,
+        ${reversalRecord.id}::uuid,
+        ${chatterCompanyId}::uuid,
+        ${authorId}::text,
+        ${`Reversal of record ${params.recordId} on ${reversalDate}${reasonSuffix}`}::text
+      )
+    `.execute(this.db);
 
     return {
       reversalRecord,
