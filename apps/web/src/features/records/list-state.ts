@@ -6,6 +6,7 @@ import {
   type FieldType,
   type FilterLeaf,
   type FilterNode,
+  FilterNodeSchema,
   UI_FILTER_OPERATORS_BY_FIELD_TYPE,
   UI_SYSTEM_COLUMN_FILTER_OPERATORS,
   UI_SYSTEM_COLUMN_NAMES,
@@ -47,9 +48,16 @@ export interface SortEntry {
   direction: "asc" | "desc";
 }
 
+export interface ListPrefill {
+  field: string;
+  value: string;
+}
+
 export interface ListUrlState {
   q: string;
   filter: UiFilterState;
+  domain?: FilterNode | null;
+  prefill?: ListPrefill | null;
   sort: SortEntry[];
   page: number;
   size: PageSize;
@@ -453,6 +461,46 @@ export function decodeListUrlState(
     }
   }
 
+  // 5b. Extra domain FilterNode AST (from Smart Button drill-downs)
+  let domain: FilterNode | null = null;
+  const rawDomain = searchParams.get("domain");
+  if (rawDomain !== null && rawDomain !== "") {
+    if (rawDomain.length > MAX_URL_FILTER_LENGTH) {
+      hadInvalidUrlState = true;
+    } else {
+      try {
+        const parsedJson: unknown = JSON.parse(rawDomain);
+        const parsedDomain = FilterNodeSchema.safeParse(parsedJson);
+        if (!parsedDomain.success) {
+          hadInvalidUrlState = true;
+        } else {
+          domain = parsedDomain.data;
+        }
+      } catch {
+        hadInvalidUrlState = true;
+      }
+    }
+  }
+
+  // 5c. Prefill target for "+ New" links (format: <field>:<recordId>)
+  let prefill: ListPrefill | null = null;
+  const rawPrefill = searchParams.get("prefill");
+  if (rawPrefill !== null && rawPrefill !== "") {
+    const colonIdx = rawPrefill.indexOf(":");
+    if (colonIdx > 0) {
+      const prefillField = rawPrefill.slice(0, colonIdx);
+      const prefillValue = rawPrefill.slice(colonIdx + 1);
+      const targetField = model.fields.find((f) => f.apiName === prefillField);
+      if (targetField && targetField.type === "many_to_one" && UUID_PATTERN.test(prefillValue)) {
+        prefill = { field: prefillField, value: prefillValue };
+      } else {
+        hadInvalidUrlState = true;
+      }
+    } else {
+      hadInvalidUrlState = true;
+    }
+  }
+
   let archived: ArchivedFilter = "active";
   const rawArchived = searchParams.get("archived");
   if (rawArchived !== null && rawArchived !== "") {
@@ -524,6 +572,8 @@ export function decodeListUrlState(
   return {
     q,
     filter,
+    ...(domain ? { domain } : {}),
+    ...(prefill ? { prefill } : {}),
     sort,
     page,
     size,
@@ -546,6 +596,12 @@ export function encodeListUrlState(state: ListUrlState): URLSearchParams {
   }
   if (state.filter.conditions.length > 0) {
     params.set("f", JSON.stringify(state.filter));
+  }
+  if (state.domain) {
+    params.set("domain", JSON.stringify(state.domain));
+  }
+  if (state.prefill) {
+    params.set("prefill", `${state.prefill.field}:${state.prefill.value}`);
   }
   if (state.sort.length > 0) {
     params.set("sort", serializeSortEntries(state.sort));
@@ -632,17 +688,22 @@ export function buildQuickSearchAst(
 }
 
 /**
- * Combines the UI filter AST and quick-search AST with `and` when both are present.
+ * Combines the UI filter AST, quick-search AST, and optional drill-down domain AST
+ * with `and` when multiple are present.
  */
 export function buildCombinedFilterAst(
   filter: UiFilterState,
   q: string,
   model: Pick<CatalogModel, "fields">,
+  extraDomain?: FilterNode | null,
 ): FilterNode | null {
+  const parts: FilterNode[] = [];
   const uiAst = buildUiFilterAst(filter);
   const quickAst = buildQuickSearchAst(q, model);
-  if (uiAst && quickAst) {
-    return { and: [uiAst, quickAst] };
-  }
-  return uiAst ?? quickAst ?? null;
+  if (uiAst) parts.push(uiAst);
+  if (quickAst) parts.push(quickAst);
+  if (extraDomain) parts.push(extraDomain);
+  if (parts.length === 0) return null;
+  if (parts.length === 1) return parts[0] ?? null;
+  return { and: parts };
 }

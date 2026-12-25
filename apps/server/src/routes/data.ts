@@ -3,7 +3,9 @@ import {
   type AuthUser,
   BulkOperationSchema,
   CreateSavedViewInputSchema,
+  evaluateFilterNodeOnRecord,
   FieldChangeInputSchema,
+  type FilterNode,
   type ImportColumnMapping,
   ImportColumnMappingSchema,
   MAX_CSV_IMPORT_BYTES,
@@ -896,7 +898,7 @@ export async function registerDataRoutes(
       );
 
       // Verify parent record exists and is visible under company scope & M32 record rules.
-      await queries.getRecord(
+      const parentRecord = await queries.getRecord(
         request.params.app,
         request.params.model,
         request.params.id,
@@ -915,16 +917,25 @@ export async function registerDataRoutes(
 
       const stats: RecordStatItem[] = [];
       for (const btn of statButtons) {
+        if (btn.visibleWhen && !evaluateFilterNodeOnRecord(btn.visibleWhen, parentRecord)) {
+          continue;
+        }
+
+        const linkFilter: FilterNode = {
+          field: btn.filterField,
+          op: "eq",
+          value: request.params.id,
+        };
+        const strictFilter: FilterNode = btn.domain
+          ? { and: [linkFilter, btn.domain] }
+          : linkFilter;
+
         try {
           const listRes = await queries.listRecords(
             btn.app,
             btn.model,
             {
-              filter: JSON.stringify({
-                field: btn.filterField,
-                op: "eq",
-                value: request.params.id,
-              }),
+              filter: JSON.stringify(strictFilter),
               limit: 1,
               offset: 0,
               withTotal: true,
@@ -934,6 +945,56 @@ export async function registerDataRoutes(
             companyId,
             authUser,
           );
+
+          const count = listRes.page.total ?? 0;
+          if (btn.hideWhenZero && count === 0) {
+            continue;
+          }
+
+          const firstRow = count === 1 ? listRes.data[0] : undefined;
+          const singleRecordId =
+            firstRow && typeof firstRow["id"] === "string" ? firstRow["id"] : null;
+
+          let metricValue: number | null = null;
+          if ((btn.metric === "sum" || btn.metric === "avg") && btn.metricField) {
+            try {
+              const targetRt = await cache.resolveByApiName(db, btn.app, btn.model);
+              if (!targetRt) {
+                metricValue = null;
+              } else {
+                await permissions.assertPermission(authUser, targetRt.modelId, "read");
+                const aggRes = await aggregateService.aggregate(
+                  targetRt,
+                  companyId,
+                  {
+                    groupBy: [],
+                    metrics: [
+                      {
+                        fn: btn.metric,
+                        field: btn.metricField,
+                        alias: "metric_val",
+                      },
+                    ],
+                    filter: strictFilter,
+                    limit: 1,
+                  },
+                  authUser,
+                );
+                const rawVal = aggRes.rows[0]?.["metric_val"];
+                if (typeof rawVal === "number" && Number.isFinite(rawVal)) {
+                  metricValue = rawVal;
+                } else if (typeof rawVal === "string" && rawVal.trim().length > 0) {
+                  const parsed = Number(rawVal);
+                  metricValue = Number.isFinite(parsed) ? parsed : null;
+                } else {
+                  metricValue = 0;
+                }
+              }
+            } catch {
+              metricValue = null;
+            }
+          }
+
           stats.push({
             key: btn.key,
             app: btn.app,
@@ -941,7 +1002,16 @@ export async function registerDataRoutes(
             filterField: btn.filterField,
             label: btn.label,
             ...(btn.icon ? { icon: btn.icon } : {}),
-            count: listRes.page.total ?? 0,
+            count,
+            ...(btn.domain !== undefined ? { domain: btn.domain } : {}),
+            ...(btn.metric ? { metric: btn.metric } : {}),
+            ...(btn.metricFormat ? { metricFormat: btn.metricFormat } : {}),
+            ...(btn.metric === "sum" || btn.metric === "avg" ? { metricValue } : {}),
+            ...(btn.accent ? { accent: btn.accent } : {}),
+            ...(btn.openSingleDirectly !== undefined
+              ? { openSingleDirectly: btn.openSingleDirectly }
+              : {}),
+            ...(singleRecordId ? { singleRecordId } : {}),
           });
         } catch (err) {
           if (

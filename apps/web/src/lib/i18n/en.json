@@ -305,6 +305,79 @@
     "pagerStatus": "{{current}} / {{total}}"
   },
   "builder": {
+    "statButtons": {
+      "title": "Smart Stat Buttons",
+      "description": "Configure Odoo-style relational metric buttons shown at the top of record forms.",
+      "addButton": "Add Smart Button",
+      "emptyTitle": "No smart button overrides configured yet",
+      "emptyDescription": "Auto-discovered incoming relations appear automatically on forms. Add a rule to customize metrics, domains, icons, accents, or add a custom button.",
+      "targetSummary": "{{app}}.{{model}} · {{field}}",
+      "customBadge": "Custom",
+      "hiddenBadge": "Hidden",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "show": "Show",
+      "hide": "Hide",
+      "edit": "Edit",
+      "delete": "Delete",
+      "saveBtn": "Save Smart Buttons",
+      "savingBtn": "Saving...",
+      "savedToast": "Smart buttons saved (rev {{revision}}).",
+      "dialogAddTitle": "Add Smart Button",
+      "dialogEditTitle": "Edit Smart Button",
+      "dialogDescription": "Choose the target model, link field, metric, accent color, custom filter domain, and visibility rules.",
+      "appLabel": "Target App",
+      "modelLabel": "Target Model",
+      "linkFieldLabel": "Link Field (on target model)",
+      "linkFieldPlaceholder": "e.g. customer",
+      "labelLabel": "Button Label",
+      "labelPlaceholder": "e.g. Open Invoices",
+      "iconLabel": "Icon",
+      "accentLabel": "Accent Color",
+      "metricLabel": "Metric",
+      "metricCount": "Count",
+      "metricSum": "Sum",
+      "metricAvg": "Average",
+      "metricFieldLabel": "Metric Field",
+      "metricFormatLabel": "Format",
+      "formatNumber": "Number",
+      "formatCurrency": "Currency",
+      "formatPercent": "Percent",
+      "openSingleLabel": "Open single record directly when count is 1",
+      "hideWhenZeroLabel": "Hide button when count is 0",
+      "domainLabel": "Custom Domain (filters related records)",
+      "visibleWhenLabel": "Visible When (evaluates parent record)",
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "selectApp": "Select app...",
+      "selectModel": "Select model...",
+      "selectField": "Select field...",
+      "validationRequired": "App, model, and link field are required.",
+      "validationMetricField": "Please choose a numeric field for sum or average metrics.",
+      "icons": {
+        "link": "Link",
+        "file": "Document",
+        "package": "Package",
+        "users": "Users",
+        "layers": "Layers",
+        "chart": "Chart",
+        "dollar": "Currency",
+        "receipt": "Receipt",
+        "cart": "Cart",
+        "trending": "Trending",
+        "clock": "Clock",
+        "tag": "Tag",
+        "briefcase": "Briefcase"
+      },
+      "accents": {
+        "default": "Neutral",
+        "primary": "Primary",
+        "emerald": "Emerald",
+        "amber": "Amber",
+        "rose": "Rose",
+        "violet": "Violet"
+      }
+    },
     "title": "Builder",
     "backToApp": "Back to app",
     "navAria": "Builder navigation",
@@ -2736,6 +2809,10 @@
       "previewHtml": "Print Preview (HTML)",
       "previewDialogTitle": "Print Preview — {{label}}",
       "previewDialogDesc": "Sandboxed preview rendered with the active company and record data."
+    },
+    "drillDown": {
+      "banner": "Showing related records filtered by a Smart Button drill-down.",
+      "clearFilter": "Clear filter"
     }
   },
   "workflows": {
@@ -3048,7 +3125,8 @@
       "starLabel": "{{count}} out of 5 stars"
     },
     "statButtons": {
-      "ariaLabel": "Related record counters"
+      "ariaLabel": "Related record counters",
+      "countParen": "({{count}})"
     },
     "media": {
       "uploadImage": "Upload image",

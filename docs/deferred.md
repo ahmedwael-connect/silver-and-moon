@@ -75,3 +75,8 @@
 - **Deferred from M14:** Pinning/reordering apps in `CircularAppLauncher` manually (currently ordered by catalog order), and upgrading starter `.smapp` packages with explicit `manifest.iconConfig` (currently resolved via `OFFICIAL_APP_ICONS` defaults in `resolveAppIconConfig`) — deferred to `M15`+.
 - **Deferred from M15:** Select-all-across-pages (server-side query-based bulk selection beyond the current page / `MAX_BULK_IDS = 200` cap), saved view sharing via direct per-user ACLs (beyond `personal`/`role`/`company`), and `.smapp` packaging of default saved views — deferred to `M16`+.
 - **Deferred from M16:** Re-compiling dependent scripts automatically on `library` update (callers recompile on next edit/save or package apply), cross-app shared library imports, and OAuth2 token-refresh flows in `http.fetch` — deferred to `v2.0`.
+- **Deferred to `v2.5` (from M50 planning):**
+  - Multi-Currency & Exchange Rates
+  - Email Templates & Auto-Send
+  - Visual Print Designer & Batch Print
+  - Append-Only Ledger Reversals

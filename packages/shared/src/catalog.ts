@@ -2,11 +2,15 @@ import { z } from "zod";
 import { AppMenuTreeNodeDtoSchema } from "./app-menus.js";
 import { CatalogActionSchema } from "./actions.js";
 import { CatalogActivityTypeSchema } from "./chatter.js";
+import { FilterNodeSchema } from "./filter-ast.js";
 import {
   AppIconConfigSchema,
   FieldTypeSchema,
   ModelScopeSchema,
   RelationKindSchema,
+  StatButtonAccentSchema,
+  StatButtonMetricFormatSchema,
+  StatButtonMetricSchema,
 } from "./metadata.js";
 import { CatalogPrintTemplateSchema } from "./print-templates.js";
 import { CatalogUiRuleSchema } from "./rules.js";
@@ -80,6 +84,15 @@ export const StatButtonSchema = z.object({
   label: z.string(),
   icon: z.string().optional(),
   position: z.number().int().optional(),
+  domain: FilterNodeSchema.nullable().optional(),
+  visibleWhen: FilterNodeSchema.nullable().optional(),
+  hideWhenZero: z.boolean().optional(),
+  isCustom: z.boolean().optional(),
+  metric: StatButtonMetricSchema.optional(),
+  metricField: z.string().optional(),
+  metricFormat: StatButtonMetricFormatSchema.optional(),
+  accent: StatButtonAccentSchema.optional(),
+  openSingleDirectly: z.boolean().optional(),
 });
 export type StatButton = z.infer<typeof StatButtonSchema>;
 
@@ -91,6 +104,13 @@ export const RecordStatItemSchema = z.object({
   label: z.string(),
   icon: z.string().optional(),
   count: z.number().int().min(0),
+  domain: FilterNodeSchema.nullable().optional(),
+  metric: StatButtonMetricSchema.optional(),
+  metricFormat: StatButtonMetricFormatSchema.optional(),
+  metricValue: z.number().nullable().optional(),
+  accent: StatButtonAccentSchema.optional(),
+  openSingleDirectly: z.boolean().optional(),
+  singleRecordId: z.string().nullable().optional(),
 });
 export type RecordStatItem = z.infer<typeof RecordStatItemSchema>;
 

@@ -617,6 +617,33 @@ function RecordListView({
     );
   }, [activeView, activeDateField, activeCalendarMonth]);
 
+  const combinedExtraFilterAst = useMemo<FilterNode | undefined>(() => {
+    const parts: FilterNode[] = [];
+    if (calendarRangeFilter) parts.push(calendarRangeFilter);
+    if (decoded.domain) parts.push(decoded.domain);
+    if (parts.length === 0) return undefined;
+    if (parts.length === 1) return parts[0];
+    return { and: parts };
+  }, [calendarRangeFilter, decoded.domain]);
+
+  const newRecordHref = useMemo(() => {
+    const base = `/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`;
+    if (decoded.prefill) {
+      const sp = new URLSearchParams();
+      sp.set("prefill", `${decoded.prefill.field}:${decoded.prefill.value}`);
+      return `${base}?${sp.toString()}`;
+    }
+    return base;
+  }, [companyCode, appApiName, model.apiName, decoded.prefill]);
+
+  const hasDrilldownFilter = useMemo(() => {
+    if (decoded.domain || decoded.prefill) return true;
+    return decoded.filter.conditions.some((cond) => {
+      const f = model.fields.find((item) => item.apiName === cond.field);
+      return f?.type === "many_to_one" && cond.op === "eq";
+    });
+  }, [decoded.domain, decoded.prefill, decoded.filter.conditions, model.fields]);
+
   const listQuery = useRecordList({
     companyCode,
     companyId,
@@ -630,7 +657,7 @@ function RecordListView({
     filter: decoded.filter,
     archived: decoded.archived,
     ...(activeView !== "table" ? { limitOverride: 200 } : {}),
-    ...(calendarRangeFilter ? { extraFilterAst: calendarRangeFilter } : {}),
+    ...(combinedExtraFilterAst ? { extraFilterAst: combinedExtraFilterAst } : {}),
     onStaleCatalogDetected: handleStaleCatalogDetected,
   });
 
@@ -750,6 +777,8 @@ function RecordListView({
       ...current,
       q: "",
       filter: { match: "all", conditions: [] },
+      domain: null,
+      prefill: null,
       archived: "active",
       page: 1,
     });
@@ -928,7 +957,7 @@ function RecordListView({
   async function handleExportCsv(): Promise<void> {
     setIsExporting(true);
     try {
-      const filterAst = buildCombinedFilterAst(decoded.filter, decoded.q, model);
+      const filterAst = buildCombinedFilterAst(decoded.filter, decoded.q, model, decoded.domain);
       const sortStr = serializeSortEntries(decoded.sort);
       await exportRecordsCsv({
         companyId,
@@ -949,7 +978,7 @@ function RecordListView({
   async function handleExportXlsx(): Promise<void> {
     setIsExportingXlsx(true);
     try {
-      const filterAst = buildCombinedFilterAst(decoded.filter, decoded.q, model);
+      const filterAst = buildCombinedFilterAst(decoded.filter, decoded.q, model, decoded.domain);
       const sortStr = serializeSortEntries(decoded.sort);
       const lang: "en" | "ar" = i18n.language?.startsWith("ar") ? "ar" : "en";
       await exportRecordsXlsx({
@@ -1210,7 +1239,7 @@ function RecordListView({
           </Button>
           {model.permissions.create && (
             <Button asChild size="sm" data-testid="new-record-btn" className="gap-1.5">
-              <Link to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`}>
+              <Link to={newRecordHref}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>{t("list.newRecord")}</span>
               </Link>
@@ -1282,6 +1311,29 @@ function RecordListView({
         </div>
       )}
 
+      {hasDrilldownFilter && (
+        <div
+          role="status"
+          data-testid="drilldown-filter-banner"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground"
+        >
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>{t("records.drillDown.banner")}</span>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-testid="drilldown-filter-clear-btn"
+            onClick={handleClearAllFilters}
+            className="h-7 px-2 text-xs"
+          >
+            {t("records.drillDown.clearFilter")}
+          </Button>
+        </div>
+      )}
+
       <ListOmnibar
         model={model}
         companyCode={companyCode}
@@ -1346,7 +1398,7 @@ function RecordListView({
           model={model}
           appApiName={appApiName}
           companyId={companyId}
-          filter={buildCombinedFilterAst(decoded.filter, decoded.q, model)}
+          filter={buildCombinedFilterAst(decoded.filter, decoded.q, model, decoded.domain)}
           archived={decoded.archived}
           onDrillDown={(drillFilter: FilterNode) => {
             const extractLeaves = (node: FilterNode): UiFilterState["conditions"] => {
@@ -1429,7 +1481,7 @@ function RecordListView({
                     data-testid="empty-create-first-btn"
                     className="gap-1.5"
                   >
-                    <Link to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/new`}>
+                    <Link to={newRecordHref}>
                       <Plus className="h-4 w-4" aria-hidden="true" />
                       <span>{t("list.createFirstRecord")}</span>
                     </Link>
@@ -1464,7 +1516,7 @@ function RecordListView({
               visibleColumns={tableColumns
                 .map((c) => c.field)
                 .filter((f): f is CatalogField => f !== undefined)}
-              filter={buildCombinedFilterAst(decoded.filter, decoded.q, model)}
+              filter={buildCombinedFilterAst(decoded.filter, decoded.q, model, decoded.domain)}
               archived={decoded.archived}
               refreshKey={groupedRefreshKey}
               onRowClick={handleRowActivate}

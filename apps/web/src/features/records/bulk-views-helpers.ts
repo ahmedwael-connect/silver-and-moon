@@ -9,6 +9,8 @@ import {
 const EXPLICIT_LIST_URL_KEYS = [
   "q",
   "f",
+  "domain",
+  "prefill",
   "sort",
   "page",
   "size",

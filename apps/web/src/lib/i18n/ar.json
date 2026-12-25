@@ -305,6 +305,79 @@
     "pagerStatus": "{{current}} / {{total}}"
   },
   "builder": {
+    "statButtons": {
+      "title": "الأزرار الذكية للإحصاءات",
+      "description": "اضبط أزرار المؤشرات العلائقية على طراز Odoo التي تظهر أعلى نماذج السجلات.",
+      "addButton": "إضافة زر ذكي",
+      "emptyTitle": "لا توجد تخصيصات للأزرار الذكية بعد",
+      "emptyDescription": "تظهر العلاقات الواردة المكتشفة تلقائيًا على النماذج. أضف قاعدة لتخصيص المقاييس أو النطاقات أو الأيقونات أو الألوان أو إضافة زر مخصص.",
+      "targetSummary": "{{app}}.{{model}} · {{field}}",
+      "customBadge": "مخصص",
+      "hiddenBadge": "مخفي",
+      "moveUp": "تحريك للأعلى",
+      "moveDown": "تحريك للأسفل",
+      "show": "إظهار",
+      "hide": "إخفاء",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "saveBtn": "حفظ الأزرار الذكية",
+      "savingBtn": "جارٍ الحفظ...",
+      "savedToast": "تم حفظ الأزرار الذكية (المراجعة {{revision}}).",
+      "dialogAddTitle": "إضافة زر ذكي",
+      "dialogEditTitle": "تعديل زر ذكي",
+      "dialogDescription": "اختر النموذج المستهدف وحقل الربط والمقياس واللون ونطاق التصفية المخصص وشروط الظهور.",
+      "appLabel": "التطبيق المستهدف",
+      "modelLabel": "النموذج المستهدف",
+      "linkFieldLabel": "حقل الربط (في النموذج المستهدف)",
+      "linkFieldPlaceholder": "مثال: customer",
+      "labelLabel": "عنوان الزر",
+      "labelPlaceholder": "مثال: الفواتير المفتوحة",
+      "iconLabel": "الأيقونة",
+      "accentLabel": "اللون المميز",
+      "metricLabel": "المقياس",
+      "metricCount": "العدد",
+      "metricSum": "المجموع",
+      "metricAvg": "المتوسط",
+      "metricFieldLabel": "حقل المقياس",
+      "metricFormatLabel": "التنسيق",
+      "formatNumber": "رقم",
+      "formatCurrency": "عملة",
+      "formatPercent": "نسبة مئوية",
+      "openSingleLabel": "فتح السجل مباشرة عندما يكون العدد 1",
+      "hideWhenZeroLabel": "إخفاء الزر عندما يكون العدد 0",
+      "domainLabel": "نطاق مخصص (تصفية السجلات المرتبطة)",
+      "visibleWhenLabel": "يظهر عندما (تقييم السجل الأب)",
+      "cancel": "إلغاء",
+      "apply": "تطبيق",
+      "selectApp": "اختر تطبيقًا...",
+      "selectModel": "اختر نموذجًا...",
+      "selectField": "اختر حقلًا...",
+      "validationRequired": "التطبيق والنموذج وحقل الربط مطلوبة.",
+      "validationMetricField": "يرجى اختيار حقل رقمي لمقاييس المجموع أو المتوسط.",
+      "icons": {
+        "link": "رابط",
+        "file": "مستند",
+        "package": "طرد",
+        "users": "مستخدمون",
+        "layers": "طبقات",
+        "chart": "مخطط",
+        "dollar": "عملة",
+        "receipt": "إيصال",
+        "cart": "سلة",
+        "trending": "اتجاه",
+        "clock": "ساعة",
+        "tag": "وسم",
+        "briefcase": "حقيبة"
+      },
+      "accents": {
+        "default": "محايد",
+        "primary": "أساسي",
+        "emerald": "زمردي",
+        "amber": "كهرماني",
+        "rose": "وردي",
+        "violet": "بنفسجي"
+      }
+    },
     "title": "المُنشئ",
     "backToApp": "العودة للتطبيق",
     "navAria": "تنقل المُنشئ",
@@ -2736,6 +2809,10 @@
       "previewHtml": "معاينة الطباعة (HTML)",
       "previewDialogTitle": "معاينة الطباعة — {{label}}",
       "previewDialogDesc": "معاينة معزولة معروضة ببيانات الشركة النشطة والسجل."
+    },
+    "drillDown": {
+      "banner": "يتم عرض السجلات المرتبطة المصفّاة عبر زر ذكي.",
+      "clearFilter": "مسح التصفية"
     }
   },
   "workflows": {
@@ -3048,7 +3125,8 @@
       "starLabel": "{{count}} من 5 نجوم"
     },
     "statButtons": {
-      "ariaLabel": "عدادات السجلات المرتبطة"
+      "ariaLabel": "عدادات السجلات المرتبطة",
+      "countParen": "({{count}})"
     },
     "media": {
       "uploadImage": "رفع صورة",

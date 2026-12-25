@@ -329,13 +329,26 @@ function RecordFormEditor({
       if (routeState?.duplicateFrom && typeof routeState.duplicateFrom === "object") {
         Object.assign(base, routeState.duplicateFrom);
       }
+      const searchParams = new URLSearchParams(location.search);
+      const rawPrefill = searchParams.get("prefill");
+      if (rawPrefill) {
+        const colonIdx = rawPrefill.indexOf(":");
+        if (colonIdx > 0) {
+          const prefillField = rawPrefill.slice(0, colonIdx);
+          const prefillValue = rawPrefill.slice(colonIdx + 1);
+          const matchingField = model.fields.find((f) => f.apiName === prefillField);
+          if (matchingField && matchingField.type === "many_to_one" && prefillValue.length > 0) {
+            base[prefillField] = prefillValue;
+          }
+        }
+      }
       if (model.workflow) {
         base[model.workflow.fieldApiName] = model.workflow.initialState;
       }
       return base;
     }
     return recordToFormValues(model, loadedRecord);
-  }, [model, loadedRecord, isCreateMode, location.state]);
+  }, [model, loadedRecord, isCreateMode, location.state, location.search]);
 
   const formResolver: Resolver<FormValues> = useCallback(
     async (values) => {
@@ -1391,13 +1404,14 @@ function RecordFormEditor({
       <div className="xl:flex xl:items-start xl:gap-5">
         <div className="mx-auto w-full max-w-5xl min-w-0 flex-1 space-y-6">
           {!isCreateMode && initialRecord && (
-            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+            <div className="flex flex-wrap items-center justify-end">
               <SmartStatButtonsBar
                 companyCode={companyCode}
                 companyId={companyId}
                 app={appApiName}
                 model={model.apiName}
                 recordId={initialRecord.id}
+                variant="header"
               />
             </div>
           )}

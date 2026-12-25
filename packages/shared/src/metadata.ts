@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FilterNodeSchema } from "./filter-ast.js";
 
 export const FIELD_TYPES = [
   "text",
@@ -340,6 +341,25 @@ export const FormLayoutSchema = z
   .strict();
 export type FormLayout = z.infer<typeof FormLayoutSchema>;
 
+export const STAT_BUTTON_METRICS = ["count", "sum", "avg"] as const;
+export const StatButtonMetricSchema = z.enum(STAT_BUTTON_METRICS);
+export type StatButtonMetric = z.infer<typeof StatButtonMetricSchema>;
+
+export const STAT_BUTTON_METRIC_FORMATS = ["number", "currency", "percent"] as const;
+export const StatButtonMetricFormatSchema = z.enum(STAT_BUTTON_METRIC_FORMATS);
+export type StatButtonMetricFormat = z.infer<typeof StatButtonMetricFormatSchema>;
+
+export const STAT_BUTTON_ACCENTS = [
+  "default",
+  "primary",
+  "emerald",
+  "amber",
+  "rose",
+  "violet",
+] as const;
+export const StatButtonAccentSchema = z.enum(STAT_BUTTON_ACCENTS);
+export type StatButtonAccent = z.infer<typeof StatButtonAccentSchema>;
+
 export const StatButtonOverrideSchema = z
   .object({
     appApiName: ApiNameSchema,
@@ -349,6 +369,15 @@ export const StatButtonOverrideSchema = z
     icon: z.string().trim().min(1).max(60).optional(),
     hidden: z.boolean().optional(),
     position: z.number().int().min(0).max(1000).optional(),
+    domain: FilterNodeSchema.nullable().optional(),
+    visibleWhen: FilterNodeSchema.nullable().optional(),
+    hideWhenZero: z.boolean().optional(),
+    isCustom: z.boolean().optional(),
+    metric: StatButtonMetricSchema.optional(),
+    metricField: ApiNameSchema.optional(),
+    metricFormat: StatButtonMetricFormatSchema.optional(),
+    accent: StatButtonAccentSchema.optional(),
+    openSingleDirectly: z.boolean().optional(),
   })
   .strict();
 export type StatButtonOverride = z.infer<typeof StatButtonOverrideSchema>;

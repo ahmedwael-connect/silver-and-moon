@@ -3062,3 +3062,22 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
   - Added `apps/web/src/test/m49.v23-release.gate.test.tsx` (`V251`–`V252`).
   - Added `apps/web/e2e/m49.v23-release.spec.ts` (`M194`).
   - Updated `scripts/verify-gate.mjs` (`D` end `248`, `V` end `252`, `M` end `194` → `1189` total scenarios).
+
+## M50 — Odoo-Grade Smart Stat Buttons (Fix, Rich Metrics, Visual Builder, Custom Domains & Drill-Down Context)
+
+- **Shared Contract (`packages/shared/src/filter-ast.ts`, `metadata.ts`, `data.ts`, `catalog.ts`):**
+  - Extracted canonical `FilterOperator` / `FilterLeaf` / `FilterNode` schemas to `filter-ast.ts` (re-exported by `data.ts`) to avoid circular imports.
+  - Extended `StatButtonOverrideSchema`, `StatButtonSchema`, and `RecordStatItemSchema` with optional backward-compatible fields: `domain`, `visibleWhen`, `hideWhenZero`, `isCustom`, `metric` (`count`/`sum`/`avg`), `metricField`, `metricFormat` (`number`/`currency`/`percent`), `accent`, `openSingleDirectly`, `metricValue`, and `singleRecordId`.
+- **Server Resolution & `/stats` Engine (`apps/server/src/data/stat-buttons.ts`, `apps/server/src/routes/data.ts`):**
+  - `resolveStatButtonsBatch` and `resolveStatButtonsForModel` merge rich override fields onto auto-discovered incoming `many_to_one` buttons and append validated `isCustom: true` buttons (enforcing active/installed target models and read ACLs).
+  - `GET /data/:app/:model/:id/stats` evaluates `visibleWhen` against the loaded parent record via `evaluateFilterNodeOnRecord`, AND-combines `btn.domain` with `{ field: btn.filterField, op: "eq", value: id }`, captures `singleRecordId` when `count === 1`, skips buttons when `hideWhenZero && count === 0`, and computes `sum`/`avg` `metricValue` via `AggregateService`.
+- **Web Runtime (`SmartStatButtonsBar.tsx`, `record-form.tsx`, `record-list.tsx`, `list-state.ts`, `bulk-views-helpers.ts`):**
+  - Upgraded `SmartStatButtonsBar` to an Odoo-style top button box aligned to the end of the Form Sheet header (`variant="header"`), formatting `currency`/`percent`/`number` metrics with accent tints, jumping straight to `/:singleRecordId` when `openSingleDirectly && count === 1 && singleRecordId`, and emitting strict `?f=`, optional `?domain=`, and `&prefill=<filterField>:<recordId>`.
+  - Parsed `?domain=` and `?prefill=` in `list-state.ts`, merged `domain` into `buildCombinedFilterAst` and `extraFilterAst`, treated `domain`/`prefill` as explicit URL params in `hasExplicitListUrlParams`, rendered a dismissible `drilldown-filter-banner`, forwarded `?prefill=` onto `+ New` links, and pre-filled `many_to_one` fields in `record-form.tsx` create mode.
+- **Visual Builder (`apps/web/src/features/builder/ModelStatButtonsCard.tsx` + `builder-model-detail.tsx`):**
+  - Added full Smart Button manager card with Up/Down reorder, Hide/Show toggle, Delete, Edit, and **"+ Add Smart Button"** dialog featuring `VisualDomainBuilder` for both Custom Domain (child fields) and Visible When (parent fields), icon/accent pickers, metrics, `openSingleDirectly`, and `hideWhenZero`.
+  - Added full EN/AR i18n keys (`builder.statButtons.*`, `records.drillDown.*`) with 100% parity and logical Tailwind utilities only.
+- **Deferred Log, Gate Tests & Registry (`1199` total):**
+  - Appended `v2.5` deferred items to `docs/deferred.md`.
+  - Added `apps/server/test/m50.smart-buttons.gate.test.ts` (`D249`–`D252`), `apps/web/src/test/m50.smart-buttons.gate.test.tsx` (`V253`–`V256`), and `apps/web/e2e/m50.smart-buttons.spec.ts` (`M195`–`M196`).
+  - Updated `scripts/verify-gate.mjs` (`D` `252`, `V` `256`, `M` `196` → `1199` total).

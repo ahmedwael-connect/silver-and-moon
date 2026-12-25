@@ -71,6 +71,7 @@ import { FieldPresetsDialog } from "@/features/builder/FieldPresetsDialog";
 import { FormLayoutBuilderCard } from "@/features/builder/FormLayoutBuilderCard";
 import { ModelLivePreviewPane } from "@/features/builder/ModelLivePreviewPane";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
+import { ModelStatButtonsCard } from "@/features/builder/ModelStatButtonsCard";
 import { OneToManyWizardDialog } from "@/features/builder/OneToManyWizardDialog";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
@@ -1144,6 +1145,7 @@ export function BuilderModelDetailPage(): ReactElement {
                     await detailQuery.refetch();
                   }}
                 />
+                <ModelStatButtonsCard model={model} disabled={hasPendingChanges} />
                 <FormLayoutBuilderCard
                   model={model}
                   disabled={hasPendingChanges}
