@@ -94,7 +94,8 @@ describe("M57 Print Engine v2 (D272–D279)", () => {
       payload: { code: "M57B", name: "M57 Branch B" },
     });
     expect(compBRes.statusCode).toBe(201);
-    companyBId = (compBRes.json() as { id: string }).id;
+    companyBId = (compBRes.json() as { data: { id: string } }).data.id;
+    expect(companyBId).toBeTruthy();
 
     // Create app + product + invoice + invoice_line with inverse O2M
     const appRes = await app.inject({
