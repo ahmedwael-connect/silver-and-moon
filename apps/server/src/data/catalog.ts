@@ -710,8 +710,9 @@ export class CatalogService {
 
     const catalogApps: CatalogApp[] = [];
     for (const a of apps) {
-      const models = modelsByApp.get(a.id);
-      if (!models || models.length === 0) {
+      const models = modelsByApp.get(a.id) ?? [];
+      const appCustomViews = customViewsByApp.get(a.id) ?? [];
+      if (models.length === 0 && appCustomViews.length === 0) {
         continue;
       }
       const rawWizards = Array.isArray(a.wizards) ? a.wizards : [];

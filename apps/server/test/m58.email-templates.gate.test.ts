@@ -429,8 +429,8 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
       printService,
       attachmentService,
     });
-    const processed = await worker.runOnce();
-    expect(processed).toBe(true);
+    const processed = await worker.processNextJob();
+    expect(processed).not.toBeNull();
 
     const captured = mailer.getCaptured();
     expect(captured.length).toBe(1);
@@ -470,7 +470,7 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
       printService,
       attachmentService,
     });
-    await worker.runOnce();
+    await worker.processNextJob();
 
     const chatterRow = await db
       .selectFrom("_sys_chatter_messages")

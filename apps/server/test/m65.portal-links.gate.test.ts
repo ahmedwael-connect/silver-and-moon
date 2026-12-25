@@ -632,6 +632,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       url: "/meta/actions",
       headers: authAdmin(),
       payload: {
+        appId,
         modelId: quoteModelId,
         scriptId,
         name: "create_portal_link_action",

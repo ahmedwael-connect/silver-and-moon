@@ -85,6 +85,10 @@ function buildExtensionPackage(version = "1.0.0"): SmappPackage {
             label: "Credit Limit",
             type: "decimal",
             required: false,
+            config: {
+              precision: 18,
+              scale: 2,
+            },
           },
           {
             apiName: "tier",

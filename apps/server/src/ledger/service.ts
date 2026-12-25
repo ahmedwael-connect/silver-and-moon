@@ -30,7 +30,10 @@ export function extractIsoDateOnly(raw: unknown): string | null {
     if (Number.isNaN(raw.getTime())) {
       return null;
     }
-    return raw.toISOString().slice(0, 10);
+    const year = String(raw.getFullYear()).padStart(4, "0");
+    const month = String(raw.getMonth() + 1).padStart(2, "0");
+    const day = String(raw.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   }
   if (typeof raw === "string") {
     const trimmed = raw.trim();

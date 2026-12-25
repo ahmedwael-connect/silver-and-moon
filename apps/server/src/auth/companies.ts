@@ -29,7 +29,10 @@ function formatDateOnly(value: string | Date | null | undefined): string | null 
     return null;
   }
   if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+    const year = String(value.getFullYear()).padStart(4, "0");
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   }
   return value.slice(0, 10);
 }

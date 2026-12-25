@@ -219,6 +219,19 @@ export async function registerDataRoutes(
         authorizeModel: (targetModelId, action) =>
           permissions.assertPermission(authUser, targetModelId, action),
       });
+      if (onAutomationTrigger) {
+        await onAutomationTrigger({
+          appId: runtime.appId,
+          modelId: runtime.modelId,
+          appApiName: runtime.appApiName,
+          modelApiName: runtime.modelApiName,
+          recordId: created.id,
+          trigger: "on_create",
+          record: created as Record<string, unknown>,
+          companyId: runtime.scope === "company" ? companyId : null,
+          user: authUser,
+        });
+      }
       return reply.status(201).send({ data: created });
     },
   );
@@ -654,6 +667,24 @@ export async function registerDataRoutes(
         authorizeModel: (targetModelId, action) =>
           permissions.assertPermission(authUser, targetModelId, action),
       });
+      if (onAutomationTrigger) {
+        const changedFields =
+          typeof request.body === "object" && request.body !== null && !Array.isArray(request.body)
+            ? Object.keys(request.body as Record<string, unknown>)
+            : [];
+        await onAutomationTrigger({
+          appId: runtime.appId,
+          modelId: runtime.modelId,
+          appApiName: runtime.appApiName,
+          modelApiName: runtime.modelApiName,
+          recordId: request.params.id,
+          trigger: "on_update",
+          record: updated as Record<string, unknown>,
+          changedFields,
+          companyId: runtime.scope === "company" ? companyId : null,
+          user: authUser,
+        });
+      }
       return { data: updated };
     },
   );
@@ -680,6 +711,19 @@ export async function registerDataRoutes(
         ifMatch,
         correlationId: request.id,
       });
+      if (onAutomationTrigger) {
+        await onAutomationTrigger({
+          appId: runtime.appId,
+          modelId: runtime.modelId,
+          appApiName: runtime.appApiName,
+          modelApiName: runtime.modelApiName,
+          recordId: request.params.id,
+          trigger: "on_archive_or_delete",
+          record: { id: request.params.id },
+          companyId: runtime.scope === "company" ? companyId : null,
+          user: authUser,
+        });
+      }
       return reply.status(204).send();
     },
   );

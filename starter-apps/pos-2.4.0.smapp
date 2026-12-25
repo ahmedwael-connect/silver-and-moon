@@ -88,9 +88,7 @@
       "fields": [
         {
           "apiName": "barcode",
-          "config": {
-            "placeholder": "EAN-13 / UPC"
-          },
+          "config": {},
           "label": "Barcode",
           "required": false,
           "type": "text",

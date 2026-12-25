@@ -13,12 +13,13 @@ import {
   type ScriptVersionDto,
   type UpdateScriptInput,
 } from "@erp/shared";
+import { CurrencyService } from "../currencies/service.js";
 import type { DbClient } from "../db/client.js";
 import { generateId } from "../metadata/ids.js";
 import { assertPackageItemUnlocked, SEALED_SOURCE_PLACEHOLDER } from "../packages/locks.js";
 import { compileScriptSource, type LibraryScriptSource } from "./compiler.js";
 import { ScriptError } from "./errors.js";
-import { runSandboxedScript } from "./runner.js";
+import { type HostBridgeHandler, runSandboxedScript } from "./runner.js";
 
 function mapPgCode(err: unknown): string | undefined {
   if (typeof err === "object" && err !== null && "code" in err) {
@@ -732,18 +733,74 @@ export class ScriptService {
       .executeTakeFirst();
     const effectiveSdkVersion = script.sdk_version ?? appRow?.sdk_version ?? LATEST_SDK_VERSION;
 
+    const companyId = input.companyId ?? null;
+    const currencyService = new CurrencyService(this.db);
+    const readOnlyHostHandlers: Record<string, HostBridgeHandler> = {
+      "currency.base": async (): Promise<string> => {
+        if (!companyId) {
+          throw new ScriptError("INVALID_INPUT", "currency.base requires an active company", 400);
+        }
+        return currencyService.getCompanyBaseCurrency(companyId);
+      },
+      "currency.rate": async (rawArgs): Promise<string> => {
+        if (!companyId) {
+          throw new ScriptError("INVALID_INPUT", "currency.rate requires an active company", 400);
+        }
+        const args =
+          typeof rawArgs === "object" && rawArgs !== null && !Array.isArray(rawArgs)
+            ? (rawArgs as Record<string, unknown>)
+            : {};
+        const code = typeof args.code === "string" && args.code.length > 0 ? args.code : "";
+        if (!code) {
+          throw new ScriptError("INVALID_INPUT", 'Expected non-empty string for "code"', 400);
+        }
+        const date = typeof args.date === "string" && args.date.length > 0 ? args.date : undefined;
+        return currencyService.resolveRateToBase(companyId, code, date);
+      },
+      "currency.convert": async (rawArgs): Promise<unknown> => {
+        if (!companyId) {
+          throw new ScriptError(
+            "INVALID_INPUT",
+            "currency.convert requires an active company",
+            400,
+          );
+        }
+        const args =
+          typeof rawArgs === "object" && rawArgs !== null && !Array.isArray(rawArgs)
+            ? (rawArgs as Record<string, unknown>)
+            : {};
+        const amount =
+          typeof args.amount === "string" || typeof args.amount === "number"
+            ? String(args.amount)
+            : "";
+        const from = typeof args.from === "string" && args.from.length > 0 ? args.from : "";
+        if (!from) {
+          throw new ScriptError("INVALID_INPUT", 'Expected non-empty string for "from"', 400);
+        }
+        const to = typeof args.to === "string" && args.to.length > 0 ? args.to : undefined;
+        const date = typeof args.date === "string" && args.date.length > 0 ? args.date : undefined;
+        return currencyService.convert(companyId, {
+          amount,
+          from,
+          ...(to ? { to } : {}),
+          ...(date ? { date } : {}),
+        });
+      },
+    };
+
     const runResult = await runSandboxedScript({
       compiledJs,
       sdkVersion: effectiveSdkVersion,
       platformVersion: PLATFORM_VERSION,
       ...(input.nowIso !== undefined ? { nowIso: input.nowIso } : {}),
+      hostHandlers: readOnlyHostHandlers,
       ctx: {
         trigger: script.trigger,
         dryRun: true,
         record: input.record,
         previous: input.previous ?? null,
         user: actor ? { id: actor.id, roles: actor.roles } : null,
-        companyId: input.companyId ?? null,
+        companyId,
       },
     });
 
