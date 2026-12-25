@@ -1837,7 +1837,16 @@
       "deletedToast": "تم حذف قالب الطباعة.",
       "previewLangEn": "إنجليزي (EN)",
       "previewLangAr": "عربي (AR)",
-      "paperBadge": "{{size}} · {{orientation}}"
+      "paperBadge": "{{size}} · {{orientation}}",
+      "snippetsLabel": "إدراج مقتطف",
+      "snippetO2m": "جدول البنود",
+      "snippetQr": "رمز QR",
+      "snippetBarcode": "باركود",
+      "snippetZatca": "رمز زاتكا QR",
+      "snippetMoney": "تنسيق العملة",
+      "headerHtmlLabel": "ترويسة متكررة (HTML)",
+      "footerHtmlLabel": "تذييل متكرر (HTML)",
+      "showPageNumbersLabel": "إظهار أرقام الصفحات (صفحة X من Y)"
     },
     "formLayout": {
       "heading": "تخطيط النموذج",
@@ -3265,7 +3274,12 @@
     "successDeleted": "تم حذف {{count}} سجل(ات)",
     "successAction": "تم تنفيذ الإجراء على {{count}} سجل(ات)",
     "failedRecordDetail": "فشل في السجل {{id}} — تم التراجع عن جميع التغييرات.",
-    "noEditableFields": "لا توجد حقول قابلة للتعديل الجماعي في هذا النموذج."
+    "noEditableFields": "لا توجد حقول قابلة للتعديل الجماعي في هذا النموذج.",
+    "printPdf": "طباعة PDF",
+    "printing": "جارٍ الطباعة...",
+    "printTemplateLabel": "قالب الطباعة",
+    "printLimitExceeded": "تدعم الطباعة الجماعية بحد أقصى {{max}} سجل في المرة الواحدة.",
+    "printSuccess": "تم تنزيل ملف PDF مجمع لـ {{count}} سجل(ات)."
   },
   "savedViews": {
     "barLabel": "العروض المحفوظة",

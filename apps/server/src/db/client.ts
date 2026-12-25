@@ -468,6 +468,9 @@ export interface SysPrintTemplatesTable {
   direction: string;
   html_body: string;
   css: string;
+  header_html: Generated<string>;
+  footer_html: Generated<string>;
+  show_page_numbers: Generated<boolean>;
   package_managed: Generated<boolean>;
   enabled: boolean;
   revision: number;

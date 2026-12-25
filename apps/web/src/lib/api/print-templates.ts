@@ -161,3 +161,55 @@ export async function downloadRecordPdf(params: RecordPrintParams): Promise<void
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
+
+export interface BatchPrintParams {
+  companyId: string | null;
+  app: string;
+  model: string;
+  templateName: string;
+  recordIds: readonly string[];
+  lang: "en" | "ar";
+}
+
+export async function downloadBatchPrintPdf(params: BatchPrintParams): Promise<void> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (params.companyId) {
+    headers["X-Company-Id"] = params.companyId;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `/data/${encodeURIComponent(params.app)}/${encodeURIComponent(params.model)}/print-batch`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers,
+        body: JSON.stringify({
+          templateName: params.templateName,
+          recordIds: [...params.recordIds],
+          lang: params.lang,
+        }),
+      },
+    );
+  } catch {
+    throw new NetworkError();
+  }
+
+  if (!response.ok) {
+    return parseErrorResponse(response);
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = `${params.model}-${params.templateName}-batch-${params.recordIds.length}.pdf`;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}

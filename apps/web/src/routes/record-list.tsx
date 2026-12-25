@@ -73,6 +73,8 @@ import {
   togglePinnedView,
   type ListDensity,
 } from "@/lib/workbench-prefs";
+import { downloadBatchPrintPdf } from "@/lib/api/print-templates";
+import { ApiError } from "@/lib/errors";
 import { SaveViewDialog } from "@/features/records/SaveViewDialog";
 import {
   clearSavedColumnIds,
@@ -1004,6 +1006,28 @@ function RecordListView({
     (decoded.archived ?? "active") !== "active";
   const isEmptyResult = !listQuery.isInitialLoading && !listQuery.pageError && rows.length === 0;
 
+  const bulkPrintMutation = useMutation({
+    mutationFn: (templateName: string) =>
+      downloadBatchPrintPdf({
+        companyId,
+        app: appApiName,
+        model: model.apiName,
+        templateName,
+        recordIds: Array.from(selectedIds),
+        lang: i18n.language === "ar" ? "ar" : "en",
+      }),
+    onSuccess: () => {
+      toast.success(t("bulk.printSuccess", { count: selectedIds.size }));
+    },
+    onError: (err) => {
+      const msg =
+        err instanceof ApiError
+          ? t(`errors.${err.code}`, { defaultValue: err.message })
+          : t("common.unexpectedError");
+      toast.error(msg);
+    },
+  });
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1389,6 +1413,8 @@ function RecordListView({
             actionName,
           })
         }
+        onBulkPrint={(templateName) => bulkPrintMutation.mutate(templateName)}
+        isPrinting={bulkPrintMutation.isPending}
       />
 
       {listQuery.pageError ? (

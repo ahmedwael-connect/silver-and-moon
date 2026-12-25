@@ -35,6 +35,9 @@ export interface PrintTemplateFormValues {
   direction: PrintDirection;
   htmlBody: string;
   css: string;
+  headerHtml: string;
+  footerHtml: string;
+  showPageNumbers: boolean;
   enabled: boolean;
 }
 
@@ -70,6 +73,9 @@ export function PrintTemplateEditorDialog({
   const [direction, setDirection] = useState<PrintDirection>("auto");
   const [htmlBody, setHtmlBody] = useState("");
   const [css, setCss] = useState("");
+  const [headerHtml, setHeaderHtml] = useState("");
+  const [footerHtml, setFooterHtml] = useState("");
+  const [showPageNumbers, setShowPageNumbers] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [previewLang, setPreviewLang] = useState<"en" | "ar">(i18n.language === "ar" ? "ar" : "en");
 
@@ -83,6 +89,9 @@ export function PrintTemplateEditorDialog({
       setDirection(initialTemplate.direction);
       setHtmlBody(initialTemplate.htmlBody);
       setCss(initialTemplate.css);
+      setHeaderHtml(initialTemplate.headerHtml ?? "");
+      setFooterHtml(initialTemplate.footerHtml ?? "");
+      setShowPageNumbers(initialTemplate.showPageNumbers ?? false);
       setEnabled(initialTemplate.enabled);
     } else {
       setName("");
@@ -94,6 +103,9 @@ export function PrintTemplateEditorDialog({
       setCss(
         ".print-header { margin-bottom: 16px; border-bottom: 2px solid #111827; padding-bottom: 8px; }",
       );
+      setHeaderHtml("");
+      setFooterHtml("");
+      setShowPageNumbers(false);
       setEnabled(true);
     }
   }, [open, initialTemplate, modelLabel, fields]);
@@ -106,13 +118,29 @@ export function PrintTemplateEditorDialog({
         title: label || modelLabel,
         htmlBody,
         css,
+        headerHtml,
+        footerHtml,
+        showPageNumbers,
         paperSize,
         orientation,
         direction,
         lang: previewLang,
         fields,
       }),
-    [label, modelLabel, htmlBody, css, paperSize, orientation, direction, previewLang, fields],
+    [
+      label,
+      modelLabel,
+      htmlBody,
+      css,
+      headerHtml,
+      footerHtml,
+      showPageNumbers,
+      paperSize,
+      orientation,
+      direction,
+      previewLang,
+      fields,
+    ],
   );
 
   const insertToken = (token: string): void => {
@@ -141,6 +169,9 @@ export function PrintTemplateEditorDialog({
       direction,
       htmlBody,
       css,
+      headerHtml,
+      footerHtml,
+      showPageNumbers,
       enabled,
     });
   };
@@ -274,6 +305,69 @@ export function PrintTemplateEditorDialog({
                 </Button>
               ))}
             </div>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("builder.printTemplates.snippetsLabel")}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                data-testid="print-snippet-o2m"
+                onClick={() =>
+                  insertToken(
+                    `\n<table>\n  <thead><tr><th>#</th><th>Item</th><th>Total</th></tr></thead>\n  <tbody>\n    {{#each record.lines}}\n    <tr><td>{{rowIndex}}</td><td>{{product_id.name}}</td><td>{{money total "EGP"}}</td></tr>\n    {{/each}}\n  </tbody>\n</table>\n`,
+                  )
+                }
+              >
+                {t("builder.printTemplates.snippetO2m")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                data-testid="print-snippet-qr"
+                onClick={() => insertToken(`{{qr record.id}}`)}
+              >
+                {t("builder.printTemplates.snippetQr")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                data-testid="print-snippet-barcode"
+                onClick={() => insertToken(`{{barcode record.name}}`)}
+              >
+                {t("builder.printTemplates.snippetBarcode")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                data-testid="print-snippet-zatca"
+                onClick={() =>
+                  insertToken(
+                    `{{zatcaQr company.name "300000000000003" record.created_at record.total record.tax_amount}}`,
+                  )
+                }
+              >
+                {t("builder.printTemplates.snippetZatca")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                data-testid="print-snippet-money"
+                onClick={() => insertToken(`{{money record.total "EGP"}}`)}
+              >
+                {t("builder.printTemplates.snippetMoney")}
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -308,16 +402,64 @@ export function PrintTemplateEditorDialog({
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={enabled}
-                  disabled={isSubmitting}
-                  data-testid="pt-enabled-checkbox"
-                  onChange={(e) => setEnabled(e.target.checked)}
-                />
-                <span>{t("builder.printTemplates.enabledLabel")}</span>
-              </label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="pt-header-html">
+                    {t("builder.printTemplates.headerHtmlLabel")}
+                  </Label>
+                  <textarea
+                    id="pt-header-html"
+                    dir="ltr"
+                    rows={2}
+                    value={headerHtml}
+                    disabled={isSubmitting}
+                    data-testid="pt-header-html-input"
+                    placeholder="<span>{{company.name}}</span>"
+                    onChange={(e) => setHeaderHtml(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background p-2 font-mono text-xs shadow-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="pt-footer-html">
+                    {t("builder.printTemplates.footerHtmlLabel")}
+                  </Label>
+                  <textarea
+                    id="pt-footer-html"
+                    dir="ltr"
+                    rows={2}
+                    value={footerHtml}
+                    disabled={isSubmitting}
+                    data-testid="pt-footer-html-input"
+                    placeholder="<span>{{company.code}}</span>"
+                    onChange={(e) => setFooterHtml(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background p-2 font-mono text-xs shadow-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={enabled}
+                    disabled={isSubmitting}
+                    data-testid="pt-enabled-checkbox"
+                    onChange={(e) => setEnabled(e.target.checked)}
+                  />
+                  <span>{t("builder.printTemplates.enabledLabel")}</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={showPageNumbers}
+                    disabled={isSubmitting}
+                    data-testid="print-show-page-numbers"
+                    onChange={(e) => setShowPageNumbers(e.target.checked)}
+                  />
+                  <span>{t("builder.printTemplates.showPageNumbersLabel")}</span>
+                </label>
+              </div>
             </div>
 
             <div className="flex flex-col space-y-2">

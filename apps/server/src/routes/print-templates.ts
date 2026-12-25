@@ -1,4 +1,5 @@
 import {
+  BatchPrintRequestSchema,
   CreatePrintTemplateInputSchema,
   PRINT_DOCUMENT_CSP,
   UpdatePrintTemplateInputSchema,
@@ -96,6 +97,37 @@ export async function registerPrintTemplateRoutes(
         reply.header("Content-Type", "text/html; charset=utf-8");
         return reply.send(result.html);
       }
+
+      reply.header("Content-Disposition", `attachment; filename="${result.filename}"`);
+      reply.header("X-Content-Type-Options", "nosniff");
+      reply.header("Cache-Control", "private, no-store");
+      reply.header("Content-Type", "application/pdf");
+      return reply.send(result.buffer);
+    },
+  );
+
+  app.post<{
+    Params: { app: string; model: string };
+  }>(
+    "/data/:app/:model/print-batch",
+    { preHandler: dataAuthPreHandlers },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const body = BatchPrintRequestSchema.parse(request.body);
+      const activeCompany = await resolveActiveCompany(db, request);
+
+      const result = await service.renderBatchRecords({
+        app: request.params.app,
+        model: request.params.model,
+        recordIds: body.recordIds,
+        templateName: body.templateName,
+        lang: body.lang,
+        companyId: activeCompany?.id ?? null,
+        user,
+      });
 
       reply.header("Content-Disposition", `attachment; filename="${result.filename}"`);
       reply.header("X-Content-Type-Options", "nosniff");

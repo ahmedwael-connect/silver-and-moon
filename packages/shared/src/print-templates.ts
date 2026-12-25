@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ApiNameSchema } from "./metadata.js";
+import { encodeZatcaTlvBase64, generateCode128Svg, generateQrSvg } from "./print-codes.js";
 
 export const PRINT_PAPER_SIZES = ["A4", "Letter"] as const;
 export type PrintPaperSize = (typeof PRINT_PAPER_SIZES)[number];
@@ -15,6 +16,7 @@ export const PrintDirectionSchema = z.enum(PRINT_DIRECTIONS);
 
 export const PRINT_MAX_NESTING_DEPTH = 10;
 export const PRINT_MAX_OUTPUT_BYTES = 512 * 1024;
+export const PRINT_BATCH_MAX_RECORDS = 50;
 export const PRINT_DOCUMENT_CSP =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:;";
 export const PRINT_ARABIC_FONT_STACK =
@@ -87,17 +89,80 @@ const formatScalar = (value: unknown): string => {
   return "";
 };
 
+/**
+ * Parses whitespace-separated template helper arguments, preserving quoted literals.
+ */
+const tokenizeHelperArgs = (raw: string): string[] => {
+  const args: string[] = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw)) !== null) {
+    if (m[1] !== undefined) args.push(`"${m[1]}"`);
+    else if (m[2] !== undefined) args.push(`"${m[2]}"`);
+    else if (m[3] !== undefined) args.push(m[3]);
+  }
+  return args;
+};
+
+const resolveHelperArg = (
+  token: string | undefined,
+  context: Record<string, unknown>,
+  itemScope?: ItemScope,
+): unknown => {
+  if (token === undefined) return undefined;
+  if (token.startsWith('"') && token.endsWith('"')) {
+    return token.slice(1, -1);
+  }
+  if (token === "true") return true;
+  if (token === "false") return false;
+  if (token === "null") return null;
+  if (/^-?\d+(?:\.\d+)?$/.test(token)) return Number(token);
+  return resolvePath(context, token, itemScope);
+};
+
+const formatNumberValue = (value: unknown, decimals: number): string => {
+  const num = typeof value === "number" ? value : Number.parseFloat(formatScalar(value));
+  if (!Number.isFinite(num)) return "";
+  const safeDecimals = Math.max(0, Math.min(8, Math.round(decimals)));
+  return num.toLocaleString("en-US", {
+    minimumFractionDigits: safeDecimals,
+    maximumFractionDigits: safeDecimals,
+  });
+};
+
+const formatMoneyValue = (value: unknown, currency: string): string => {
+  const formatted = formatNumberValue(value, 2);
+  if (formatted.length === 0) return "";
+  return currency.length > 0 ? `${formatted} ${currency}` : formatted;
+};
+
+const formatDateValue = (value: unknown): string => {
+  const raw = formatScalar(value).trim();
+  if (raw.length === 0) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+    return raw.slice(0, 10);
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toISOString().slice(0, 10);
+};
+
 type TemplateNode =
   | { type: "text"; value: string }
   | { type: "var"; path: string }
+  | { type: "helper"; name: string; args: string[] }
   | { type: "if"; path: string; truthy: TemplateNode[]; falsy: TemplateNode[] }
+  | { type: "eq"; left: string; right: string; truthy: TemplateNode[]; falsy: TemplateNode[] }
   | { type: "each"; path: string; body: TemplateNode[] };
 
 const TOKEN_RE = /\{\{([\s\S]*?)\}\}/g;
 
+const BUILTIN_HELPERS = new Set(["money", "number", "date", "qr", "barcode", "zatcaQr"]);
+
 interface BlockFrame {
-  kind: "if" | "each";
+  kind: "if" | "eq" | "each";
   path: string;
+  right?: string;
   primary: TemplateNode[];
   secondary: TemplateNode[];
   inElse: boolean;
@@ -137,12 +202,42 @@ const parseTemplate = (template: string): TemplateNode[] => {
         secondary: [],
         inElse: false,
       });
+    } else if (tag.startsWith("#eq ")) {
+      if (stack.length + 1 > PRINT_MAX_NESTING_DEPTH) {
+        throw new Error(
+          `Print template nesting depth exceeds maximum of ${PRINT_MAX_NESTING_DEPTH}`,
+        );
+      }
+      const eqArgs = tokenizeHelperArgs(tag.slice(4).trim());
+      if (eqArgs.length < 2) {
+        throw new Error("{{#eq}} requires two arguments");
+      }
+      stack.push({
+        kind: "eq",
+        path: eqArgs[0] ?? "",
+        right: eqArgs[1] ?? "",
+        primary: [],
+        secondary: [],
+        inElse: false,
+      });
     } else if (tag === "else") {
       const top = stack[stack.length - 1];
-      if (!top || top.kind !== "if" || top.inElse) {
+      if (!top || (top.kind !== "if" && top.kind !== "eq") || top.inElse) {
         throw new Error("Unexpected {{else}} tag in print template");
       }
       top.inElse = true;
+    } else if (tag === "/eq") {
+      const top = stack.pop();
+      if (!top || top.kind !== "eq") {
+        throw new Error("Unexpected {{/eq}} tag in print template");
+      }
+      currentList().push({
+        type: "eq",
+        left: top.path,
+        right: top.right ?? "",
+        truthy: top.primary,
+        falsy: top.secondary,
+      });
     } else if (tag === "/if") {
       const top = stack.pop();
       if (!top || top.kind !== "if") {
@@ -178,7 +273,13 @@ const parseTemplate = (template: string): TemplateNode[] => {
         body: top.primary,
       });
     } else if (tag.length > 0) {
-      currentList().push({ type: "var", path: tag });
+      const parts = tokenizeHelperArgs(tag);
+      const head = parts[0] ?? "";
+      if (parts.length > 1 && BUILTIN_HELPERS.has(head)) {
+        currentList().push({ type: "helper", name: head, args: parts.slice(1) });
+      } else {
+        currentList().push({ type: "var", path: tag });
+      }
     }
   }
 
@@ -211,13 +312,68 @@ const evaluateNodes = (
         chunks.push(node.value);
         break;
       case "var": {
+        if (node.path === "rowIndex") {
+          chunks.push(itemScope ? String(itemScope.index + 1) : "");
+          break;
+        }
         const val = resolvePath(context, node.path, itemScope);
         chunks.push(escapeHtml(formatScalar(val)));
+        break;
+      }
+      case "helper": {
+        if (node.name === "money") {
+          const val = resolveHelperArg(node.args[0], context, itemScope);
+          const currency = formatScalar(resolveHelperArg(node.args[1], context, itemScope));
+          chunks.push(escapeHtml(formatMoneyValue(val, currency)));
+        } else if (node.name === "number") {
+          const val = resolveHelperArg(node.args[0], context, itemScope);
+          const decRaw = resolveHelperArg(node.args[1], context, itemScope);
+          const dec = typeof decRaw === "number" ? decRaw : 2;
+          chunks.push(escapeHtml(formatNumberValue(val, dec)));
+        } else if (node.name === "date") {
+          const val = resolveHelperArg(node.args[0], context, itemScope);
+          chunks.push(escapeHtml(formatDateValue(val)));
+        } else if (node.name === "qr") {
+          const payload = formatScalar(resolveHelperArg(node.args[0], context, itemScope));
+          if (payload.length > 0) {
+            const sizeArg = resolveHelperArg(node.args[1], context, itemScope);
+            chunks.push(generateQrSvg(payload, typeof sizeArg === "number" ? sizeArg : 128));
+          }
+        } else if (node.name === "barcode") {
+          const payload = formatScalar(resolveHelperArg(node.args[0], context, itemScope));
+          if (payload.length > 0) {
+            chunks.push(generateCode128Svg(payload));
+          }
+        } else if (node.name === "zatcaQr") {
+          const sellerName = formatScalar(resolveHelperArg(node.args[0], context, itemScope));
+          const vatNumber = formatScalar(resolveHelperArg(node.args[1], context, itemScope));
+          const timestamp = formatScalar(resolveHelperArg(node.args[2], context, itemScope));
+          const totalWithVat = formatScalar(resolveHelperArg(node.args[3], context, itemScope));
+          const vatTotal = formatScalar(resolveHelperArg(node.args[4], context, itemScope));
+          if (sellerName.length > 0 || vatNumber.length > 0) {
+            const tlv = encodeZatcaTlvBase64({
+              sellerName,
+              vatNumber,
+              timestamp,
+              totalWithVat,
+              vatTotal,
+            });
+            chunks.push(generateQrSvg(tlv, 132));
+          }
+        }
         break;
       }
       case "if": {
         const cond = resolvePath(context, node.path, itemScope);
         const branch = isTruthy(cond) ? node.truthy : node.falsy;
+        evaluateNodes(branch, context, itemScope, depth + 1, chunks);
+        break;
+      }
+      case "eq": {
+        const left = resolveHelperArg(node.left, context, itemScope);
+        const right = resolveHelperArg(node.right, context, itemScope);
+        const matched = formatScalar(left) === formatScalar(right);
+        const branch = matched ? node.truthy : node.falsy;
         evaluateNodes(branch, context, itemScope, depth + 1, chunks);
         break;
       }
@@ -262,12 +418,138 @@ export interface BuildPrintDocumentOptions {
   title: string;
   htmlBody: string;
   css?: string;
+  headerHtml?: string;
+  footerHtml?: string;
+  showPageNumbers?: boolean;
   paperSize?: PrintPaperSize;
   orientation?: PrintOrientation;
   direction?: PrintDirection;
   lang?: string;
   context: Record<string, unknown>;
 }
+
+export interface ChromiumHeaderFooterTemplates {
+  displayHeaderFooter: boolean;
+  headerTemplate: string;
+  footerTemplate: string;
+  marginTop: string;
+  marginBottom: string;
+}
+
+/**
+ * Builds sanitized Chromium `headerTemplate` / `footerTemplate` HTML strings
+ * with localized `Page X of Y` spans when `showPageNumbers` is enabled.
+ */
+export const buildChromiumHeaderFooterTemplates = (options: {
+  headerHtml?: string;
+  footerHtml?: string;
+  showPageNumbers?: boolean;
+  direction?: PrintDirection;
+  lang?: string;
+  context: Record<string, unknown>;
+}): ChromiumHeaderFooterTemplates => {
+  const rawHeader = (options.headerHtml ?? "").trim();
+  const rawFooter = (options.footerHtml ?? "").trim();
+  const showPageNumbers = options.showPageNumbers === true;
+
+  if (rawHeader.length === 0 && rawFooter.length === 0 && !showPageNumbers) {
+    return {
+      displayHeaderFooter: false,
+      headerTemplate: "",
+      footerTemplate: "",
+      marginTop: "14mm",
+      marginBottom: "14mm",
+    };
+  }
+
+  const lang = options.lang === "ar" ? "ar" : "en";
+  const dir = resolvePrintDirection(options.direction ?? "auto", lang);
+  const renderedHeader =
+    rawHeader.length > 0 ? stripDangerousHtml(renderPrintTemplate(rawHeader, options.context)) : "";
+  const renderedFooter =
+    rawFooter.length > 0 ? stripDangerousHtml(renderPrintTemplate(rawFooter, options.context)) : "";
+
+  const pageNumHtml = showPageNumbers
+    ? lang === "ar"
+      ? `<span style="margin-inline-start:auto;">صفحة <span class="pageNumber"></span> من <span class="totalPages"></span></span>`
+      : `<span style="margin-inline-start:auto;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>`
+    : "";
+
+  const wrapperStyle = `width:100%;font-size:9px;color:#4b5563;font-family:${PRINT_ARABIC_FONT_STACK};padding:0 14mm;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;`;
+
+  const headerTemplate =
+    renderedHeader.length > 0
+      ? `<div dir="${dir}" style="${wrapperStyle}border-bottom:1px solid #e5e7eb;padding-bottom:4px;">${renderedHeader}</div>`
+      : `<div></div>`;
+  const footerTemplate =
+    renderedFooter.length > 0 || pageNumHtml.length > 0
+      ? `<div dir="${dir}" style="${wrapperStyle}border-top:1px solid #e5e7eb;padding-top:4px;"><span>${renderedFooter}</span>${pageNumHtml}</div>`
+      : `<div></div>`;
+
+  return {
+    displayHeaderFooter: true,
+    headerTemplate,
+    footerTemplate,
+    marginTop: renderedHeader.length > 0 ? "22mm" : "14mm",
+    marginBottom: renderedFooter.length > 0 || showPageNumbers ? "20mm" : "14mm",
+  };
+};
+
+export const buildBatchPrintDocumentHtml = (
+  options: Omit<BuildPrintDocumentOptions, "context"> & {
+    contexts: readonly Record<string, unknown>[];
+  },
+): string => {
+  const paperSize = options.paperSize ?? "A4";
+  const orientation = options.orientation ?? "portrait";
+  const lang = options.lang === "ar" ? "ar" : "en";
+  const dir = resolvePrintDirection(options.direction ?? "auto", lang);
+  const safeCss = (options.css ?? "").replace(/<\/style/gi, "/* blocked */");
+  const safeTitle = escapeHtml(options.title);
+
+  const sections = options.contexts.map((ctx) => {
+    const body = stripDangerousHtml(renderPrintTemplate(options.htmlBody, ctx));
+    return `<section class="sm-print-record">\n${body}\n</section>`;
+  });
+
+  const combined = sections.join("\n");
+  const maxBatchBytes = PRINT_MAX_OUTPUT_BYTES * Math.max(1, Math.min(options.contexts.length, 10));
+  if (new TextEncoder().encode(combined).length > maxBatchBytes) {
+    throw new Error(`Batch print HTML exceeds maximum allowed size of ${maxBatchBytes} bytes`);
+  }
+
+  return `<!doctype html>
+<html lang="${lang}" dir="${dir}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="${PRINT_DOCUMENT_CSP}" />
+  <title>${safeTitle}</title>
+  <style>
+    @page { size: ${paperSize} ${orientation}; margin: 14mm; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: ${PRINT_ARABIC_FONT_STACK};
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.5;
+    }
+    @media screen {
+      body { padding: 14mm; }
+    }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: start; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
+    .sm-print-record + .sm-print-record { page-break-before: always; break-before: page; }
+    ${safeCss}
+  </style>
+</head>
+<body>
+${combined}
+</body>
+</html>`;
+};
 
 export const resolvePrintDirection = (
   direction: PrintDirection = "auto",
@@ -329,6 +611,9 @@ export const PrintTemplateDtoSchema = z.object({
   direction: PrintDirectionSchema,
   htmlBody: z.string(),
   css: z.string(),
+  headerHtml: z.string().default(""),
+  footerHtml: z.string().default(""),
+  showPageNumbers: z.boolean().default(false),
   packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().positive(),
@@ -348,6 +633,9 @@ export const CreatePrintTemplateInputSchema = z.object({
   direction: PrintDirectionSchema.default("auto"),
   htmlBody: z.string().min(1).max(200_000),
   css: z.string().max(100_000).default(""),
+  headerHtml: z.string().max(50_000).default(""),
+  footerHtml: z.string().max(50_000).default(""),
+  showPageNumbers: z.boolean().default(false),
   enabled: z.boolean().default(true),
 });
 export type CreatePrintTemplateInput = z.infer<typeof CreatePrintTemplateInputSchema>;
@@ -359,6 +647,9 @@ export const UpdatePrintTemplateInputSchema = z.object({
   direction: PrintDirectionSchema.optional(),
   htmlBody: z.string().min(1).max(200_000).optional(),
   css: z.string().max(100_000).optional(),
+  headerHtml: z.string().max(50_000).optional(),
+  footerHtml: z.string().max(50_000).optional(),
+  showPageNumbers: z.boolean().optional(),
   enabled: z.boolean().optional(),
   revision: z.number().int().positive().optional(),
 });
@@ -374,3 +665,10 @@ export const CatalogPrintTemplateSchema = z.object({
   label: z.string(),
 });
 export type CatalogPrintTemplate = z.infer<typeof CatalogPrintTemplateSchema>;
+
+export const BatchPrintRequestSchema = z.object({
+  templateName: ApiNameSchema,
+  recordIds: z.array(z.string().min(1)).min(1).max(PRINT_BATCH_MAX_RECORDS),
+  lang: z.enum(["en", "ar"]).default("en"),
+});
+export type BatchPrintRequest = z.infer<typeof BatchPrintRequestSchema>;

@@ -6,6 +6,11 @@ export interface PdfRenderOptions {
   html: string;
   paperSize: PrintPaperSize;
   orientation: PrintOrientation;
+  displayHeaderFooter?: boolean;
+  headerTemplate?: string;
+  footerTemplate?: string;
+  margin?: { top?: string; bottom?: string; left?: string; right?: string };
+  timeoutMs?: number;
 }
 
 export interface PdfRenderer {
@@ -46,9 +51,10 @@ export class ChromiumPdfRenderer implements PdfRenderer {
       javaScriptEnabled: false,
     });
 
+    const timeoutMs = options.timeoutMs ?? PDF_RENDER_TIMEOUT_MS;
     try {
       const page = await context.newPage();
-      page.setDefaultTimeout(PDF_RENDER_TIMEOUT_MS);
+      page.setDefaultTimeout(timeoutMs);
 
       await page.route("**/*", async (route) => {
         const url = route.request().url();
@@ -61,13 +67,21 @@ export class ChromiumPdfRenderer implements PdfRenderer {
 
       await page.setContent(options.html, {
         waitUntil: "load",
-        timeout: PDF_RENDER_TIMEOUT_MS,
+        timeout: timeoutMs,
       });
 
       const pdfBytes = await page.pdf({
         format: options.paperSize,
         landscape: options.orientation === "landscape",
         printBackground: true,
+        ...(options.displayHeaderFooter
+          ? {
+              displayHeaderFooter: true,
+              headerTemplate: options.headerTemplate ?? "<div></div>",
+              footerTemplate: options.footerTemplate ?? "<div></div>",
+            }
+          : {}),
+        ...(options.margin ? { margin: options.margin } : {}),
       });
 
       return Buffer.from(pdfBytes);

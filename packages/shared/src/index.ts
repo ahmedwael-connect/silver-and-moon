@@ -50,6 +50,7 @@ export * from "./jobs.js";
 export * from "./metadata.js";
 export * from "./notifications.js";
 export * from "./packages.js";
+export * from "./print-codes.js";
 export * from "./print-templates.js";
 export * from "./rebuild.js";
 export * from "./record-rules.js";

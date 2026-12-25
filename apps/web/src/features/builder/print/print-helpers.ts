@@ -80,6 +80,9 @@ export function buildLivePreviewHtml(params: {
   title: string;
   htmlBody: string;
   css: string;
+  headerHtml?: string;
+  footerHtml?: string;
+  showPageNumbers?: boolean;
   paperSize: PrintPaperSize;
   orientation: PrintOrientation;
   direction: PrintDirection;
@@ -87,15 +90,32 @@ export function buildLivePreviewHtml(params: {
   fields: readonly FieldDto[];
 }): string {
   try {
+    const context = buildSamplePrintContext(params.title, params.fields, params.lang);
+    const previewHeader = (params.headerHtml ?? "").trim();
+    const previewFooter = (params.footerHtml ?? "").trim();
+    const pageHint = params.showPageNumbers
+      ? params.lang === "ar"
+        ? `<span style="margin-inline-start:auto;">صفحة 1 من 1</span>`
+        : `<span style="margin-inline-start:auto;">Page 1 of 1</span>`
+      : "";
+    const wrappedBody = [
+      previewHeader.length > 0
+        ? `<div style="border-bottom:1px solid #e5e7eb;padding-bottom:6px;margin-bottom:10px;font-size:11px;color:#4b5563;">${previewHeader}</div>`
+        : "",
+      params.htmlBody,
+      previewFooter.length > 0 || pageHint.length > 0
+        ? `<div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e5e7eb;padding-top:6px;margin-top:14px;font-size:11px;color:#4b5563;"><span>${previewFooter}</span>${pageHint}</div>`
+        : "",
+    ].join("\n");
     return buildPrintDocumentHtml({
       title: params.title || "Print Preview",
-      htmlBody: params.htmlBody,
+      htmlBody: wrappedBody,
       css: params.css,
       paperSize: params.paperSize,
       orientation: params.orientation,
       direction: params.direction,
       lang: params.lang,
-      context: buildSamplePrintContext(params.title, params.fields, params.lang),
+      context,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Template syntax error";

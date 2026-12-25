@@ -1837,7 +1837,16 @@
       "deletedToast": "Print template deleted.",
       "previewLangEn": "EN",
       "previewLangAr": "AR",
-      "paperBadge": "{{size}} · {{orientation}}"
+      "paperBadge": "{{size}} · {{orientation}}",
+      "snippetsLabel": "Insert snippet",
+      "snippetO2m": "Lines table",
+      "snippetQr": "QR Code",
+      "snippetBarcode": "Barcode",
+      "snippetZatca": "ZATCA QR",
+      "snippetMoney": "Money helper",
+      "headerHtmlLabel": "Repeating header HTML",
+      "footerHtmlLabel": "Repeating footer HTML",
+      "showPageNumbersLabel": "Show page numbers (Page X of Y)"
     },
     "formLayout": {
       "heading": "Form Layout",
@@ -3265,7 +3274,12 @@
     "successDeleted": "Deleted {{count}} record(s)",
     "successAction": "Action completed on {{count}} record(s)",
     "failedRecordDetail": "Failed on record {{id}} — all changes were rolled back.",
-    "noEditableFields": "No bulk-editable fields available on this model."
+    "noEditableFields": "No bulk-editable fields available on this model.",
+    "printPdf": "Print PDF",
+    "printing": "Printing...",
+    "printTemplateLabel": "Print template",
+    "printLimitExceeded": "Batch PDF supports up to {{max}} records at a time.",
+    "printSuccess": "Downloaded combined PDF for {{count}} record(s)."
   },
   "savedViews": {
     "barLabel": "Saved views",

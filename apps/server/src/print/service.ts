@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import {
+  buildBatchPrintDocumentHtml,
+  buildChromiumHeaderFooterTemplates,
   buildPrintDocumentHtml,
+  PRINT_BATCH_MAX_RECORDS,
   type AuthUser,
   type CreatePrintTemplateInput,
   type PrintDirection,
@@ -14,7 +17,7 @@ import { DataError } from "../data/errors.js";
 import { canReadField } from "../data/field-acl.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
-import type { ModelRuntimeCache } from "../data/runtime.js";
+import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import type { DbClient, SysPrintTemplatesTable } from "../db/client.js";
 import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { PrintTemplateError } from "./errors.js";
@@ -32,6 +35,9 @@ function toDto(row: Selectable<SysPrintTemplatesTable>): PrintTemplateDto {
     direction: row.direction as PrintDirection,
     htmlBody: row.html_body,
     css: row.css,
+    headerHtml: row.header_html ?? "",
+    footerHtml: row.footer_html ?? "",
+    showPageNumbers: row.show_page_numbers ?? false,
     packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
@@ -127,6 +133,9 @@ export class PrintTemplateService {
           direction: input.direction,
           html_body: input.htmlBody,
           css: input.css,
+          header_html: input.headerHtml ?? "",
+          footer_html: input.footerHtml ?? "",
+          show_page_numbers: input.showPageNumbers ?? false,
           enabled: input.enabled,
           revision: 1,
           created_by: actorId,
@@ -179,6 +188,11 @@ export class PrintTemplateService {
         ...(input.direction !== undefined ? { direction: input.direction } : {}),
         ...(input.htmlBody !== undefined ? { html_body: input.htmlBody } : {}),
         ...(input.css !== undefined ? { css: input.css } : {}),
+        ...(input.headerHtml !== undefined ? { header_html: input.headerHtml } : {}),
+        ...(input.footerHtml !== undefined ? { footer_html: input.footerHtml } : {}),
+        ...(input.showPageNumbers !== undefined
+          ? { show_page_numbers: input.showPageNumbers }
+          : {}),
         ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
         revision: existing.revision + 1,
         updated_by: actorId,
@@ -209,6 +223,102 @@ export class PrintTemplateService {
     return { deleted: true, id: existing.id };
   }
 
+  private async loadExpandedRecordForPrint(params: {
+    runtime: ModelRuntime;
+    recordId: string;
+    companyId: string | null;
+    user: AuthUser;
+  }): Promise<Record<string, unknown>> {
+    const { runtime, recordId, companyId, user } = params;
+
+    const readableM2OFields: string[] = [];
+    for (const f of runtime.fields) {
+      if (f.type !== "many_to_one" || !f.relation) continue;
+      if (!canReadField(user, f)) continue;
+      const canReadTarget = await this.permissions.hasPermission(
+        user,
+        f.relation.targetModelId,
+        "read",
+      );
+      if (canReadTarget) {
+        readableM2OFields.push(f.apiName);
+      }
+    }
+
+    const record = await this.queryService.getRecord(
+      runtime.appApiName,
+      runtime.modelApiName,
+      recordId,
+      readableM2OFields.length > 0 ? { expand: readableM2OFields.join(",") } : undefined,
+      async (targetModelId) => {
+        await this.permissions.assertPermission(user, targetModelId, "read");
+      },
+      runtime,
+      companyId,
+      user,
+    );
+
+    const expanded: Record<string, unknown> = { ...record };
+
+    // Expand readable one_to_many child lines including each child's readable many_to_one labels.
+    for (const f of runtime.fields) {
+      if (f.type !== "one_to_many" || !f.relation?.targetModelId || !f.relation.inverseFieldId) {
+        continue;
+      }
+      if (!canReadField(user, f)) continue;
+
+      const canReadTarget = await this.permissions.hasPermission(
+        user,
+        f.relation.targetModelId,
+        "read",
+      );
+      if (!canReadTarget) continue;
+
+      const targetRuntime = await this.runtimeCache.getById(this.db, f.relation.targetModelId);
+      if (!targetRuntime) continue;
+
+      const inverseField = targetRuntime.fields.find((tf) => tf.id === f.relation?.inverseFieldId);
+      if (!inverseField) continue;
+
+      const childM2OFields: string[] = [];
+      for (const cf of targetRuntime.fields) {
+        if (cf.type !== "many_to_one" || !cf.relation) continue;
+        if (!canReadField(user, cf)) continue;
+        const canReadChildTarget = await this.permissions.hasPermission(
+          user,
+          cf.relation.targetModelId,
+          "read",
+        );
+        if (canReadChildTarget) {
+          childM2OFields.push(cf.apiName);
+        }
+      }
+
+      const childRes = await this.queryService.listRecords(
+        targetRuntime.appApiName,
+        targetRuntime.modelApiName,
+        {
+          limit: 500,
+          filter: JSON.stringify({
+            match: "all",
+            conditions: [{ field: inverseField.apiName, op: "eq", value: recordId }],
+          }),
+          ...(childM2OFields.length > 0 ? { expand: childM2OFields.join(",") } : {}),
+        },
+        async (targetModelId) => {
+          await this.permissions.assertPermission(user, targetModelId, "read");
+        },
+        targetRuntime,
+        companyId,
+        user,
+      );
+
+      expanded[f.apiName] = childRes.data;
+    }
+
+    return expanded;
+  }
+
   async renderRecord(params: {
     app: string;
     model: string;
@@ -233,32 +343,12 @@ export class PrintTemplateService {
       );
     }
 
-    const readableM2OFields: string[] = [];
-    for (const f of runtime.fields) {
-      if (f.type !== "many_to_one" || !f.relation) continue;
-      if (!canReadField(params.user, f)) continue;
-      const canReadTarget = await this.permissions.hasPermission(
-        params.user,
-        f.relation.targetModelId,
-        "read",
-      );
-      if (canReadTarget) {
-        readableM2OFields.push(f.apiName);
-      }
-    }
-
-    const record = await this.queryService.getRecord(
-      params.app,
-      params.model,
-      params.recordId,
-      readableM2OFields.length > 0 ? { expand: readableM2OFields.join(",") } : undefined,
-      async (targetModelId) => {
-        await this.permissions.assertPermission(params.user, targetModelId, "read");
-      },
+    const record = await this.loadExpandedRecordForPrint({
       runtime,
-      params.companyId,
-      params.user,
-    );
+      recordId: params.recordId,
+      companyId: params.companyId,
+      user: params.user,
+    });
 
     const template = await this.db
       .selectFrom("_sys_print_templates")
@@ -302,11 +392,17 @@ export class PrintTemplateService {
     const paperSize = template.paper_size as PrintPaperSize;
     const orientation = template.orientation as PrintOrientation;
     const direction = template.direction as PrintDirection;
+    const headerHtml = template.header_html ?? "";
+    const footerHtml = template.footer_html ?? "";
+    const showPageNumbers = template.show_page_numbers ?? false;
 
     const html = buildPrintDocumentHtml({
       title: template.label,
       htmlBody: template.html_body,
       css: template.css,
+      headerHtml,
+      footerHtml,
+      showPageNumbers,
       paperSize,
       orientation,
       direction,
@@ -322,12 +418,171 @@ export class PrintTemplateService {
       return { format: "html", html, filename: `${baseName}.html` };
     }
 
+    const hf = buildChromiumHeaderFooterTemplates({
+      headerHtml,
+      footerHtml,
+      showPageNumbers,
+      direction,
+      lang: params.lang,
+      context,
+    });
+
     const buffer = await this.pdfRenderer.renderPdf({
       html,
       paperSize,
       orientation,
+      ...(hf.displayHeaderFooter
+        ? {
+            displayHeaderFooter: true,
+            headerTemplate: hf.headerTemplate,
+            footerTemplate: hf.footerTemplate,
+            margin: {
+              top: hf.marginTop,
+              bottom: hf.marginBottom,
+              left: "0mm",
+              right: "0mm",
+            },
+          }
+        : {}),
     });
 
+    return { format: "pdf", buffer, filename: `${baseName}.pdf` };
+  }
+
+  async renderBatchRecords(params: {
+    app: string;
+    model: string;
+    recordIds: readonly string[];
+    templateName: string;
+    lang: string;
+    companyId: string | null;
+    user: AuthUser;
+  }): Promise<{ format: "pdf"; buffer: Buffer; filename: string }> {
+    if (params.recordIds.length === 0 || params.recordIds.length > PRINT_BATCH_MAX_RECORDS) {
+      throw new DataError(
+        "VALIDATION_FAILED",
+        `Batch print supports between 1 and ${PRINT_BATCH_MAX_RECORDS} records per request`,
+      );
+    }
+
+    const runtime = await this.runtimeCache.resolveByApiName(this.db, params.app, params.model);
+    if (!runtime) {
+      throw new DataError("MODEL_NOT_FOUND", `Model "${params.app}.${params.model}" not found`);
+    }
+
+    await this.permissions.assertPermission(params.user, runtime.modelId, "read");
+
+    if (runtime.scope === "company" && !params.companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    const template = await this.db
+      .selectFrom("_sys_print_templates")
+      .selectAll()
+      .where("model_id", "=", runtime.modelId)
+      .where("name", "=", params.templateName)
+      .where("enabled", "=", true)
+      .executeTakeFirst();
+
+    if (!template) {
+      throw new PrintTemplateError(
+        "PRINT_TEMPLATE_NOT_FOUND",
+        `Print template "${params.templateName}" not found`,
+      );
+    }
+
+    let company: { id: string; code: string; name: string } | null = null;
+    if (params.companyId) {
+      const companyRow = await this.db
+        .selectFrom("_sys_companies")
+        .select(["id", "code", "name"])
+        .where("id", "=", params.companyId)
+        .executeTakeFirst();
+      if (companyRow) {
+        company = {
+          id: companyRow.id,
+          code: companyRow.code,
+          name: companyRow.name,
+        };
+      }
+    }
+
+    const contexts: Record<string, unknown>[] = [];
+    for (const recordId of params.recordIds) {
+      const record = await this.loadExpandedRecordForPrint({
+        runtime,
+        recordId,
+        companyId: params.companyId,
+        user: params.user,
+      });
+      contexts.push({
+        record,
+        company: company ?? { id: "", code: "", name: "" },
+        model: { apiName: runtime.modelApiName },
+        app: { apiName: runtime.appApiName },
+        lang: params.lang === "ar" ? "ar" : "en",
+      });
+    }
+
+    const paperSize = template.paper_size as PrintPaperSize;
+    const orientation = template.orientation as PrintOrientation;
+    const direction = template.direction as PrintDirection;
+    const headerHtml = template.header_html ?? "";
+    const footerHtml = template.footer_html ?? "";
+    const showPageNumbers = template.show_page_numbers ?? false;
+
+    const html = buildBatchPrintDocumentHtml({
+      title: `${template.label} (${contexts.length})`,
+      htmlBody: template.html_body,
+      css: template.css,
+      headerHtml,
+      footerHtml,
+      showPageNumbers,
+      paperSize,
+      orientation,
+      direction,
+      lang: params.lang,
+      contexts,
+    });
+
+    const hf = buildChromiumHeaderFooterTemplates({
+      headerHtml,
+      footerHtml,
+      showPageNumbers,
+      direction,
+      lang: params.lang,
+      context: contexts[0] ?? {
+        company: company ?? { id: "", code: "", name: "" },
+        lang: params.lang === "ar" ? "ar" : "en",
+      },
+    });
+
+    const buffer = await this.pdfRenderer.renderPdf({
+      html,
+      paperSize,
+      orientation,
+      timeoutMs: 30_000,
+      ...(hf.displayHeaderFooter
+        ? {
+            displayHeaderFooter: true,
+            headerTemplate: hf.headerTemplate,
+            footerTemplate: hf.footerTemplate,
+            margin: {
+              top: hf.marginTop,
+              bottom: hf.marginBottom,
+              left: "0mm",
+              right: "0mm",
+            },
+          }
+        : {}),
+    });
+
+    const baseName = sanitizeDownloadFilename(
+      `${runtime.modelApiName}-${template.name}-batch-${contexts.length}`,
+    );
     return { format: "pdf", buffer, filename: `${baseName}.pdf` };
   }
 }

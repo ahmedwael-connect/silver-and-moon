@@ -1,5 +1,5 @@
-import type { CatalogModel } from "@erp/shared";
-import { AlertCircle, Archive, ArchiveRestore, Pencil, Trash2, X } from "lucide-react";
+import { type CatalogModel, PRINT_BATCH_MAX_RECORDS } from "@erp/shared";
+import { AlertCircle, Archive, ArchiveRestore, Pencil, Printer, Trash2, X } from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ export interface BulkActionBarProps {
   onBulkRestore: () => void;
   onBulkDelete: () => void;
   onBulkAction?: (actionName: string) => void;
+  onBulkPrint?: (templateName: string) => void;
+  isPrinting?: boolean;
 }
 
 export function BulkActionBar({
@@ -44,9 +46,12 @@ export function BulkActionBar({
   onBulkRestore,
   onBulkDelete,
   onBulkAction,
+  onBulkPrint,
+  isPrinting = false,
 }: BulkActionBarProps): ReactElement | null {
   const { t } = useTranslation();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [selectedPrintTemplate, setSelectedPrintTemplate] = useState("");
 
   const selectedCount = selectedIds.length;
   if (selectedCount === 0 && !bulkError) {
@@ -59,6 +64,9 @@ export function BulkActionBar({
   const bulkActions = (model.actions ?? []).filter(
     (a) => a.placement === "list" || a.placement === "both",
   );
+  const printTemplates = model.printTemplates ?? [];
+  const printLimitExceeded = selectedCount > PRINT_BATCH_MAX_RECORDS;
+  const activePrintTemplateName = selectedPrintTemplate || printTemplates[0]?.name || "";
 
   return (
     <div className="space-y-2" data-testid="bulk-action-container">
@@ -146,6 +154,44 @@ export function BulkActionBar({
                   {action.label}
                 </Button>
               ))}
+
+            {onBulkPrint && printTemplates.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                {printTemplates.length > 1 && (
+                  <select
+                    aria-label={t("bulk.printTemplateLabel")}
+                    data-testid="bulk-print-template-select"
+                    value={activePrintTemplateName}
+                    disabled={isBusy || isPrinting || printLimitExceeded}
+                    onChange={(e) => setSelectedPrintTemplate(e.target.value)}
+                    className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                  >
+                    {printTemplates.map((pt) => (
+                      <option key={pt.name} value={pt.name}>
+                        {pt.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isBusy || isPrinting || printLimitExceeded || !activePrintTemplateName}
+                  title={
+                    printLimitExceeded
+                      ? t("bulk.printLimitExceeded", { max: PRINT_BATCH_MAX_RECORDS })
+                      : undefined
+                  }
+                  onClick={() => onBulkPrint(activePrintTemplateName)}
+                  data-testid="bulk-print-btn"
+                  className="gap-1.5"
+                >
+                  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{isPrinting ? t("bulk.printing") : t("bulk.printPdf")}</span>
+                </Button>
+              </div>
+            )}
 
             {canDelete && (
               <Button
