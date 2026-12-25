@@ -7,6 +7,7 @@ import {
   type CatalogAction,
   type CatalogActivityType,
   type CatalogApp,
+  type CatalogCustomView,
   type CatalogField,
   type CatalogFormLayout,
   type CatalogModel,
@@ -579,7 +580,7 @@ export class CatalogService {
       modelsByApp.set(m.app_id, list);
     }
 
-    const [menuRows, settingAppRows, defaultDashboardRows] = await Promise.all([
+    const [menuRows, settingAppRows, defaultDashboardRows, customViewRows] = await Promise.all([
       this.db
         .selectFrom("_sys_app_menus as mn")
         .leftJoin("_sys_models as m", "m.id", "mn.model_id")
@@ -615,9 +616,42 @@ export class CatalogService {
           .where("id", "in", ids)
           .execute();
       })(),
+      this.db
+        .selectFrom("_sys_custom_views")
+        .select([
+          "app_id",
+          "api_name",
+          "label",
+          "description",
+          "icon",
+          "full_screen",
+          "allowed_roles",
+        ])
+        .where("enabled", "=", true)
+        .orderBy("api_name", "asc")
+        .execute(),
     ]);
 
     const dashboardById = new Map(defaultDashboardRows.map((d) => [d.id, d]));
+
+    const customViewsByApp = new Map<string, CatalogCustomView[]>();
+    for (const cv of customViewRows) {
+      const allowed = Array.isArray(cv.allowed_roles) ? cv.allowed_roles : [];
+      const permitted =
+        isAdmin || allowed.length === 0 || allowed.some((r) => user.roles.includes(r));
+      if (!permitted) {
+        continue;
+      }
+      const list = customViewsByApp.get(cv.app_id) ?? [];
+      list.push({
+        apiName: cv.api_name,
+        label: cv.label,
+        description: cv.description,
+        icon: cv.icon,
+        fullScreen: cv.full_screen,
+      });
+      customViewsByApp.set(cv.app_id, list);
+    }
 
     const appsWithSettings = new Set(settingAppRows.map((r) => r.app_id));
     const menuNodesByApp = new Map<string, AppMenuNodeDto[]>();
@@ -703,6 +737,7 @@ export class CatalogService {
         defaultDashboardId: visibleDefaultDashboardId,
         models,
         wizards: permittedWizards,
+        customViews: customViewsByApp.get(a.id) ?? [],
         menus,
         hasSettings: appsWithSettings.has(a.id),
       });

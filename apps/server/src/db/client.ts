@@ -729,6 +729,28 @@ export interface SysRecordRulesTable {
   updated_at: Generated<Date>;
 }
 
+export interface SysCustomViewsTable {
+  id: string;
+  app_id: string;
+  api_name: string;
+  label: string;
+  description: string | null;
+  icon: string | null;
+  source_html: Generated<string>;
+  source_css: Generated<string>;
+  source_ts: Generated<string>;
+  compiled_js: Generated<string>;
+  allowed_roles: Generated<string[]>;
+  full_screen: Generated<boolean>;
+  package_managed: Generated<boolean>;
+  enabled: Generated<boolean>;
+  revision: Generated<number>;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -779,6 +801,7 @@ export interface Database {
   _sys_setting_values: SysSettingValuesTable;
   _sys_compat_notices: SysCompatNoticesTable;
   _sys_record_rules: SysRecordRulesTable;
+  _sys_custom_views: SysCustomViewsTable;
 }
 
 export type DbClient = Kysely<Database>;

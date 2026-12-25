@@ -3462,5 +3462,11 @@
     "close": "Close Launchpad",
     "searchPlaceholder": "Search apps...",
     "noResults": "No apps match your search."
+  },
+  "customViews": {
+    "loadError": "Unable to load this custom view. Please try again.",
+    "runtimeError": "Custom view error: {{message}}",
+    "dismissError": "Dismiss error",
+    "exitFullScreen": "Exit Full Screen"
   }
 }

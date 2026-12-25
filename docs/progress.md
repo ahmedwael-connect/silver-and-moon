@@ -3160,3 +3160,30 @@ M4.4c final commit SHA: `78e42fdebc27bff73a156e0c4e8f087bd0d06625` — CI: await
 - **Migrations:** 1 additive migration (`037_app_home_dashboard.ts`).
 - **New Dependencies:** Zero new npm dependencies.
 - **Deferred:** Server Testcontainers live DB execution deferred to GitHub Actions CI (Docker socket unavailable locally).
+
+## M54 — Sandboxed Custom Views Engine & Secure `sm.*` RPC Bridge (Odoo OWL-style)
+
+- **Built:**
+  - **Migration & DB Schema (`apps/server/src/db/`):**
+    - Added `038_custom_views.ts` creating `_sys_custom_views` (`id`, `app_id` FK → `_sys_apps(id) ON DELETE CASCADE`, `api_name`, `label`, `description`, `icon`, `source_html`, `source_css`, `source_ts`, `compiled_js`, `allowed_roles`, `full_screen`, `package_managed`, `enabled`, `revision`, `created_by`, `updated_by`, `created_at`, `updated_at`, `UNIQUE(app_id, api_name)`) with clean `down()` rollback.
+    - Registered in `migrate.ts` and typed `SysCustomViewsTable` in `client.ts`.
+  - **Shared Contract (`packages/shared/src/`):**
+    - Added `custom-views.ts` (`CustomViewDtoSchema`, `CreateCustomViewInputSchema`, `UpdateCustomViewInputSchema`, `RuntimeCustomViewDtoSchema`, `CatalogCustomViewSchema`, `SmappCustomViewSchema`, `CustomViewRpcMethodSchema`, request/response/runtime-error envelopes) and exported from `index.ts`.
+    - Added optional `customViews?: CatalogCustomView[]` on `CatalogAppSchema` and optional `customViews?: SmappCustomView[]` on `SmappPackageSchema`.
+  - **Server Compiler, Service, Routes & `.smapp` Round-Trip (`apps/server/src/`):**
+    - Added `custom-views/errors.ts`, `custom-views/compiler.ts` (reusing `esbuild.transform` with `loader: "ts"`, `target: "es2020"`, `format: "iife"`, max 200 KB, surfacing line/column as `400 COMPILE_ERROR`), and `custom-views/service.ts` (CRUD respecting package locks + `getRuntimeView` enforcing `enabled` and `allowed_roles`).
+    - Added `routes/custom-views.ts` (`GET /data/apps/:app/views/:viewName` + admin `/meta/apps/:appId/custom-views` and `/meta/custom-views/:id`) and registered in `app.ts`.
+    - Updated `data/catalog.ts` to expose role-filtered `customViews` on `CatalogApp`.
+    - Updated `packages/exporter.ts` and `packages/applier.ts` to round-trip `customViews` (re-compiling `sourceTs` on apply).
+  - **Web Sandboxed Renderer, `sm.*` RPC Bridge & Route (`apps/web/src/`):**
+    - Added `lib/api/custom-views.ts` (`fetchRuntimeCustomView`, CRUD helpers).
+    - Added `features/custom-views/sandbox-doc.ts` (`buildCustomViewSrcDoc` emitting strict CSP `default-src 'none'`, theme CSS vars, `dir`, safely escaped `</script>`/`</style>`, `window.sm` RPC client, and global error reporting).
+    - Added `features/custom-views/CustomViewHost.tsx` (`<iframe sandbox="allow-scripts">` ONLY, per-view `channelId` nonce + `event.source` verification, RPC dispatch via `@/lib/api/data` and `@/lib/api/actions`, safe relative path validation for `ui.navigate`, Sonner toast for `ui.toast`, and dismissible runtime error banner).
+    - Added `routes/custom-view.tsx` wired at `/c/:companyCode/apps/:app/views/:viewName` in `app/router.tsx` supporting standard `AppShell` mode and `fullScreen: true` kiosk mode (with floating "Exit Full Screen" button).
+    - Added 100% EN/AR i18n parity keys under `customViews.*`.
+  - **Gate Tests & Registry (`1239` Total):**
+    - Added `apps/server/test/m54.custom-views.gate.test.ts` (`D265`–`D268`), `apps/web/src/test/m54.custom-views.gate.test.tsx` (`V269`–`V272`), and `apps/web/e2e/m54.custom-views.spec.ts` (`M203`–`M204`).
+    - Updated `scripts/verify-gate.mjs` (`D` end `268`, `V` end `272`, `M` end `204` → `1239` total).
+- **Migrations:** 1 additive migration (`038_custom_views.ts`).
+- **New Dependencies:** Zero new npm dependencies.
+- **Deferred:** Server Testcontainers live DB execution deferred to GitHub Actions CI (Docker socket unavailable locally).

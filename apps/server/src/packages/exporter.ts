@@ -16,6 +16,7 @@ import {
   SMAPP_LATEST_FORMAT_VERSION,
   type SmappAction,
   type SmappActivityType,
+  type SmappCustomView,
   type SmappDashboard,
   type SmappDependency,
   type SmappField,
@@ -905,6 +906,37 @@ export async function exportAppPackage(
     }
   }
 
+  const customViewRows = await db
+    .selectFrom("_sys_custom_views")
+    .select([
+      "api_name",
+      "label",
+      "description",
+      "icon",
+      "source_html",
+      "source_css",
+      "source_ts",
+      "allowed_roles",
+      "full_screen",
+      "enabled",
+    ])
+    .where("app_id", "=", app.id)
+    .orderBy("api_name", "asc")
+    .execute();
+
+  const customViews: SmappCustomView[] = customViewRows.map((cv) => ({
+    apiName: cv.api_name,
+    label: cv.label,
+    ...(cv.description !== null ? { description: cv.description } : {}),
+    ...(cv.icon !== null ? { icon: cv.icon } : {}),
+    sourceHtml: cv.source_html,
+    sourceCss: cv.source_css,
+    sourceTs: cv.source_ts,
+    allowedRoles: Array.isArray(cv.allowed_roles) ? cv.allowed_roles : [],
+    fullScreen: cv.full_screen,
+    enabled: cv.enabled,
+  }));
+
   const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([appApiName, modelSet]) => ({
@@ -945,6 +977,7 @@ export async function exportAppPackage(
     ...(menus.length > 0 ? { menus } : {}),
     ...(settingDefinitions.length > 0 ? { settingDefinitions } : {}),
     ...(savedViews.length > 0 ? { savedViews } : {}),
+    ...(customViews.length > 0 ? { customViews } : {}),
   });
 
   const canonical = canonicalizeSmappJson(pkg);

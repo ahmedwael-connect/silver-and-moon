@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppMenuTreeNodeDtoSchema } from "./app-menus.js";
 import { CatalogActionSchema } from "./actions.js";
 import { CatalogActivityTypeSchema } from "./chatter.js";
+import { CatalogCustomViewSchema } from "./custom-views.js";
 import { FilterNodeSchema } from "./filter-ast.js";
 import {
   AppIconConfigSchema,
@@ -150,6 +151,7 @@ export const CatalogAppSchema = z.object({
   defaultDashboardId: z.string().nullable().optional(),
   models: z.array(CatalogModelSchema),
   wizards: z.array(CatalogWizardSchema).optional(),
+  customViews: z.array(CatalogCustomViewSchema).optional(),
   menus: z.array(AppMenuTreeNodeDtoSchema).default([]),
   hasSettings: z.boolean().default(false),
 });

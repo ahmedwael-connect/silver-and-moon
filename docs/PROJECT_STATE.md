@@ -154,3 +154,4 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm --filter w
 - `M51` — Statusbar-Only Workflow State Fields & Multi-State / Multi-Track Workflows (`036_multi_workflows.ts`, zero new dependencies, `1209/1209` gate scenarios, `D253`–`D256`, `V257`–`V260`, `M197`–`M198`)
 - `M52` — O2M Full Line Field Builder, Cross-Line Rollup Formulas, `@depends` Reactive Computes & Draft O2M Lines (zero DB migrations, zero new dependencies, `1219/1219` gate scenarios, `D257`–`D260`, `V261`–`V264`, `M199`–`M200`)
 - `M53` — App-Scoped Dashboard Builder & "Set Dashboard as App Main Screen" Toggle (`037_app_home_dashboard.ts`, zero new dependencies, `1229/1229` gate scenarios, `D261`–`D264`, `V265`–`V268`, `M201`–`M202`)
+- `M54` — Sandboxed Custom Views Engine & Secure `sm.*` RPC Bridge (Odoo OWL-style) (`038_custom_views.ts`, zero new dependencies, `1239/1239` gate scenarios, `D265`–`D268`, `V269`–`V272`, `M203`–`M204`)

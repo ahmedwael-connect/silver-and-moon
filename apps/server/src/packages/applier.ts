@@ -33,6 +33,7 @@ import {
   insertModel,
 } from "../metadata/repository.js";
 import { compileScriptSource } from "../scripting/compiler.js";
+import { compileCustomViewTs } from "../custom-views/compiler.js";
 import { PACKAGE_ERROR_HTTP_STATUS, PackageError, type PackageErrorCode } from "./errors.js";
 import { upsertAppLicense } from "./licenses.js";
 import { SEALED_SOURCE_PLACEHOLDER } from "./locks.js";
@@ -1679,6 +1680,67 @@ export async function applyAppPackage(
                 .execute();
             }
           }
+        }
+      }
+    }
+
+    // 11c. Packaged custom views (M54: re-compile sourceTs and upsert by (app_id, api_name))
+    if (pkg.customViews && pkg.customViews.length > 0) {
+      for (const cv of pkg.customViews) {
+        const compiledJs = await compileCustomViewTs(cv.sourceTs);
+        const existingCv = await trx
+          .selectFrom("_sys_custom_views")
+          .select(["id", "revision"])
+          .where("app_id", "=", appId)
+          .where("api_name", "=", cv.apiName)
+          .executeTakeFirst();
+
+        if (existingCv) {
+          await trx
+            .updateTable("_sys_custom_views")
+            .set({
+              label: cv.label,
+              description: cv.description ?? null,
+              icon: cv.icon ?? null,
+              source_html: cv.sourceHtml,
+              source_css: cv.sourceCss,
+              source_ts: cv.sourceTs,
+              compiled_js: compiledJs,
+              allowed_roles: sql`${JSON.stringify(cv.allowedRoles)}::jsonb`,
+              full_screen: cv.fullScreen,
+              enabled: cv.enabled,
+              package_managed: markManaged,
+              revision: existingCv.revision + 1,
+              updated_by: actorId,
+              updated_at: now,
+            })
+            .where("id", "=", existingCv.id)
+            .execute();
+        } else {
+          await trx
+            .insertInto("_sys_custom_views")
+            .values({
+              id: `cv_${generateId()}`,
+              app_id: appId,
+              api_name: cv.apiName,
+              label: cv.label,
+              description: cv.description ?? null,
+              icon: cv.icon ?? null,
+              source_html: cv.sourceHtml,
+              source_css: cv.sourceCss,
+              source_ts: cv.sourceTs,
+              compiled_js: compiledJs,
+              allowed_roles: sql`${JSON.stringify(cv.allowedRoles)}::jsonb`,
+              full_screen: cv.fullScreen,
+              enabled: cv.enabled,
+              package_managed: markManaged,
+              revision: 1,
+              created_by: actorId,
+              updated_by: actorId,
+              created_at: now,
+              updated_at: now,
+            })
+            .execute();
         }
       }
     }

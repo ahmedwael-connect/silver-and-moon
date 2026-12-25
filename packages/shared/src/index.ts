@@ -36,6 +36,7 @@ export * from "./chatter.js";
 export * from "./companies.js";
 export * from "./compat.js";
 export * from "./csv.js";
+export * from "./custom-views.js";
 export * from "./data.js";
 export * from "./date-math.js";
 export * from "./db-manager.js";
