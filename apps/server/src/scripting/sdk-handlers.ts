@@ -5,7 +5,12 @@ import type {
   ListDataResponse,
   ScriptTrigger,
 } from "@erp/shared";
-import { ORM_MAX_INCLUDE_FIELDS, calendarAddDays, calendarTodayUtc } from "@erp/shared";
+import {
+  CreatePortalLinkInputSchema,
+  ORM_MAX_INCLUDE_FIELDS,
+  calendarAddDays,
+  calendarTodayUtc,
+} from "@erp/shared";
 import type { Kysely } from "kysely";
 import { AttachmentService } from "../attachments/service.js";
 import { createAttachmentStorage } from "../attachments/storage.js";
@@ -32,6 +37,8 @@ import { CurrencyService } from "../currencies/service.js";
 import { LedgerService } from "../ledger/service.js";
 import { DocConversionError } from "../doc-conversions/errors.js";
 import { DocConversionService } from "../doc-conversions/service.js";
+import { PortalLinkError } from "../portal/errors.js";
+import { PortalLinkService } from "../portal/service.js";
 import { WorkflowExecutor } from "../workflows/executor.js";
 import type { HookBudget, ScriptDispatcher } from "./dispatcher.js";
 import { ScriptError } from "./errors.js";
@@ -1261,6 +1268,48 @@ export function createSdkHostHandlers(
         });
       } catch (err) {
         if (err instanceof DataError || err instanceof DocConversionError) {
+          throw new ScriptError(err.code, err.message, err.statusCode);
+        }
+        throw err;
+      }
+    },
+
+    "portal.createLink": async (rawArgs): Promise<unknown> => {
+      if (dryRun) {
+        throw new ScriptError(
+          "DRY_RUN_BLOCKED",
+          "portal.createLink() is blocked in dry-run mode",
+          400,
+        );
+      }
+      recordDbCall();
+      const args = asRecordObject(rawArgs);
+      const appName = asNonEmptyString(args.app, "app");
+      const modelName = asNonEmptyString(args.model, "model");
+      const recordId = asNonEmptyString(args.recordId, "recordId");
+      const input = CreatePortalLinkInputSchema.parse({
+        printTemplateName: args.printTemplateName,
+        ...(args.lang !== undefined ? { lang: args.lang } : {}),
+        ...(args.expiresInDays !== undefined ? { expiresInDays: args.expiresInDays } : {}),
+        ...(args.allowAction !== undefined ? { allowAction: args.allowAction } : {}),
+        ...(args.approveTransition !== undefined
+          ? { approveTransition: args.approveTransition }
+          : {}),
+        ...(args.rejectTransition !== undefined ? { rejectTransition: args.rejectTransition } : {}),
+      });
+      const portalService = new PortalLinkService(trx as DbClient, cache);
+      try {
+        return await portalService.createLink({
+          app: appName,
+          model: modelName,
+          recordId,
+          input,
+          companyId,
+          user: actor,
+          actorId: actor.id,
+        });
+      } catch (err) {
+        if (err instanceof DataError || err instanceof PortalLinkError) {
           throw new ScriptError(err.code, err.message, err.statusCode);
         }
         throw err;

@@ -15,6 +15,7 @@ export const API_PREFIXES = [
   "/admin",
   "/health",
   "/me",
+  "/public",
 ] as const;
 
 export type ApiPrefix = (typeof API_PREFIXES)[number];

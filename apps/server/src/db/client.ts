@@ -24,6 +24,8 @@ import type {
   NotificationVariant,
   OnDeleteAction,
   PackageInstallMode,
+  PortalDecision,
+  PortalLang,
   RuleKind,
   SavedViewConfig,
   SavedViewScope,
@@ -900,6 +902,32 @@ export interface SysAutomationRunsTable {
   created_at: Generated<Date>;
 }
 
+export interface SysPortalLinksTable {
+  id: string;
+  token_hash: string;
+  token_prefix: string;
+  app_id: string;
+  model_id: string;
+  record_id: string;
+  company_id: string | null;
+  print_template_name: string;
+  lang: Generated<PortalLang>;
+  expires_at: Date;
+  revoked_at: Date | null;
+  allow_action: Generated<boolean>;
+  approve_transition: string | null;
+  reject_transition: string | null;
+  decision: PortalDecision | null;
+  signer_name: string | null;
+  decision_comment: string | null;
+  decided_at: Date | null;
+  decision_ip: string | null;
+  view_count: Generated<number>;
+  last_viewed_at: Date | null;
+  created_by: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -960,6 +988,7 @@ export interface Database {
   _sys_doc_line_links: SysDocLineLinksTable;
   _sys_automations: SysAutomationsTable;
   _sys_automation_runs: SysAutomationRunsTable;
+  _sys_portal_links: SysPortalLinksTable;
 }
 
 export type DbClient = Kysely<Database>;

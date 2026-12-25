@@ -32,6 +32,7 @@ import { AppSettingsPage } from "@/routes/app-settings";
 import { CustomViewPage } from "@/routes/custom-view";
 import { DbManagerPage } from "@/routes/db-manager";
 import { LoginPage } from "@/routes/login";
+import { PortalDocumentPage } from "@/routes/portal-document";
 import { RecordFormPage } from "@/routes/record-form";
 import { RecordListPage } from "@/routes/record-list";
 import { SettingsChangeLogPage } from "@/routes/settings-change-log";
@@ -60,6 +61,7 @@ function RootProvidersLayout(): ReactElement {
 
 export const BROWSER_ROUTE_PREFIXES = [
   "/login",
+  "/portal",
   "/db",
   "/account",
   "/c",
@@ -70,6 +72,7 @@ export const BROWSER_ROUTE_PREFIXES = [
 ] as const;
 
 export const appRoutes: RouteObject[] = [
+  { path: "/portal/:token", element: <PortalDocumentPage /> },
   {
     element: <RootProvidersLayout />,
     children: [

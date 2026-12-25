@@ -98,6 +98,10 @@ import { ChromiumPdfRenderer, type PdfRenderer } from "./print/pdf.js";
 import { PrintTemplateService } from "./print/service.js";
 import { registerEmailTemplateRoutes } from "./routes/email-templates.js";
 import { registerPrintTemplateRoutes } from "./routes/print-templates.js";
+import { PortalLinkError } from "./portal/errors.js";
+import { PortalLinkService } from "./portal/service.js";
+import { registerPortalRoutes } from "./routes/portal.js";
+import { WorkflowExecutor } from "./workflows/executor.js";
 import { DashboardError } from "./dashboards/errors.js";
 import { DashboardService } from "./dashboards/service.js";
 import { CustomViewError } from "./custom-views/errors.js";
@@ -378,6 +382,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         | JobError
         | EmailTemplateError
         | PrintTemplateError
+        | PortalLinkError
         | DashboardError
         | DocConversionError
         | AutomationError
@@ -395,6 +400,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         });
       }
       if (error instanceof PrintTemplateError) {
+        const body: ErrorResponse = {
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        };
+        return reply.status(error.statusCode).send(body);
+      }
+      if (error instanceof PortalLinkError) {
         const body: ErrorResponse = {
           error: {
             code: error.code,
@@ -916,6 +930,22 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     adminPreHandlers,
     authedCsrfPreHandlers,
   );
+  const portalWorkflowExecutor = new WorkflowExecutor(
+    routableDb,
+    runtimeCache,
+    (err) => {
+      app.log.error({ err }, "Portal workflow transition error");
+    },
+    secretsService,
+    options.httpFetchTransport,
+    routableDataDb,
+    (ctx) => automationService.dispatchTrigger(ctx),
+  );
+  const portalLinkService = new PortalLinkService(routableDb, runtimeCache, {
+    printTemplateService,
+    workflowExecutor: portalWorkflowExecutor,
+  });
+  await registerPortalRoutes(app, routableDb, portalLinkService, authedCsrfPreHandlers);
   await registerPackageRoutes(app, routableDb, adminPreHandlers, runtimeCache);
   await registerCompatRoutes(app, routableDb, adminPreHandlers);
   const galleryPreHandlers = [authPreHandler, requireAnyRole(["admin", "builder"]), csrfPreHandler];

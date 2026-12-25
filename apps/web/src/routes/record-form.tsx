@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Info,
   Lock,
+  Link2,
   PlusCircle,
   RotateCcw,
   Save,
@@ -72,6 +73,7 @@ import { RecordChatterDrawer } from "@/features/records/RecordChatterDrawer";
 import { getRecordDisplayLabel } from "@/features/records/display-field";
 import { pushRecentRecord } from "@/lib/workbench-prefs";
 import { RecordPrintMenu } from "@/features/records/RecordPrintMenu";
+import { SharePortalLinkDialog } from "@/features/records/SharePortalLinkDialog";
 import { ConvertDocumentDialog } from "@/features/records/ConvertDocumentDialog";
 import { RecordDocLinksBar } from "@/features/records/RecordDocLinksBar";
 import { ReverseEntryDialog } from "@/features/records/ReverseEntryDialog";
@@ -301,6 +303,7 @@ function RecordFormEditor({
   const [activeTabId, setActiveTabId] = useState<string>(() => resolvedLayout.tabs[0]?.id ?? "");
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
   const [sendEmailOpen, setSendEmailOpen] = useState(false);
+  const [sharePortalOpen, setSharePortalOpen] = useState(false);
   const [reverseDialogOpen, setReverseDialogOpen] = useState(false);
   const [activeConversion, setActiveConversion] = useState<{
     name: string;
@@ -1373,14 +1376,27 @@ function RecordFormEditor({
             loadedRecord &&
             model.printTemplates &&
             model.printTemplates.length > 0 && (
-              <RecordPrintMenu
-                templates={model.printTemplates}
-                companyId={companyId}
-                appApiName={appApiName}
-                modelApiName={model.apiName}
-                recordId={loadedRecord.id}
-                disabled={isSaving}
-              />
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="record-share-portal-btn"
+                  disabled={isSaving}
+                  onClick={() => setSharePortalOpen(true)}
+                >
+                  <Link2 className="me-1.5 h-4 w-4" aria-hidden="true" />
+                  <span>{t("records.portal.shareButton")}</span>
+                </Button>
+                <RecordPrintMenu
+                  templates={model.printTemplates}
+                  companyId={companyId}
+                  appApiName={appApiName}
+                  modelApiName={model.apiName}
+                  recordId={loadedRecord.id}
+                  disabled={isSaving}
+                />
+              </>
             )}
           {!isCreateMode && loadedRecord && (
             <ActionBar
@@ -2225,6 +2241,18 @@ function RecordFormEditor({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {!isCreateMode && loadedRecord && model.printTemplates && model.printTemplates.length > 0 && (
+        <SharePortalLinkDialog
+          open={sharePortalOpen}
+          onOpenChange={setSharePortalOpen}
+          companyId={companyId}
+          appApiName={appApiName}
+          modelApiName={model.apiName}
+          recordId={loadedRecord.id}
+          templates={model.printTemplates}
+        />
+      )}
 
       {!isCreateMode && loadedRecord && (
         <SendByEmailDialog

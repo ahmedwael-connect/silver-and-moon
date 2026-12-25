@@ -3428,6 +3428,49 @@
         "invalidQty": "Enter a valid positive decimal quantity.",
         "noLinesSelected": "Select at least one line with a positive quantity to convert."
       }
+    },
+    "portal": {
+      "shareButton": "Share Portal",
+      "dialogTitle": "Share Portal Link",
+      "dialogDescription": "Create a secure, time-limited external link so customers or suppliers can view, download, or approve this document.",
+      "createSectionTitle": "Create new link",
+      "templateLabel": "Print template",
+      "languageLabel": "Language",
+      "langEn": "English",
+      "langAr": "Arabic",
+      "expiresInDaysLabel": "Expires in (days)",
+      "allowActionLabel": "Allow customer/supplier to approve or reject",
+      "approveTransitionLabel": "Approve workflow transition (optional)",
+      "approveTransitionPlaceholder": "e.g. approve",
+      "rejectTransitionLabel": "Reject workflow transition (optional)",
+      "rejectTransitionPlaceholder": "e.g. reject",
+      "createButton": "Generate link",
+      "creating": "Generating...",
+      "generatedTitle": "Portal link created",
+      "generatedHint": "Copy this link now. For security, the full link is only shown once.",
+      "copyButton": "Copy",
+      "copiedToast": "Portal link copied to clipboard.",
+      "createdToast": "Portal link created.",
+      "revokedToast": "Portal link revoked.",
+      "linksSectionTitle": "Existing portal links",
+      "loading": "Loading portal links...",
+      "empty": "No portal links have been created for this record yet.",
+      "prefixLabel": "Token: {{prefix}}",
+      "expiresLabel": "Expires {{date}}",
+      "viewsLabel": "{{count}} views",
+      "revokeButton": "Revoke",
+      "revoking": "Revoking...",
+      "statusActive": "Active",
+      "statusRevoked": "Revoked",
+      "statusExpired": "Expired",
+      "decisionApproved": "Approved",
+      "decisionRejected": "Rejected",
+      "decisionBy": "by {{signer}}",
+      "errors": {
+        "loadFailed": "Failed to load portal links.",
+        "createFailed": "Failed to create portal link.",
+        "revokeFailed": "Failed to revoke portal link."
+      }
     }
   },
   "workflows": {
@@ -4106,6 +4149,38 @@
       "unsavedBadge": "Unsaved changes",
       "packageManagedBanner": "This custom view is package-managed. Editing is read-only.",
       "metadataHeading": "Settings"
+    }
+  },
+  "portal": {
+    "loading": "Loading document...",
+    "expiresBadge": "Expires {{date}}",
+    "downloadPdf": "Download PDF",
+    "downloadingPdf": "Downloading...",
+    "iframeTitle": "Shared document preview",
+    "actionSectionTitle": "Document Decision",
+    "actionSectionDesc": "Enter your name below to approve and sign or reject this document.",
+    "signerNameLabel": "Full name",
+    "signerNamePlaceholder": "Enter your full name",
+    "commentLabel": "Comment (optional)",
+    "commentPlaceholder": "Add an optional note or reason...",
+    "approveButton": "Approve & Sign",
+    "rejectButton": "Reject",
+    "submitting": "Submitting...",
+    "decisionApprovedBadge": "Approved",
+    "decisionRejectedBadge": "Rejected",
+    "decisionRecordedBy": "Signed by {{signer}} on {{date}}",
+    "decisionCommentLabel": "Comment:",
+    "decisionSubmittedToast": "Your decision has been recorded.",
+    "errors": {
+      "signerRequired": "Please enter your full name before submitting.",
+      "notFoundTitle": "Link Not Found",
+      "notFoundDesc": "This portal link is invalid or does not exist. Please check the URL or request a new link.",
+      "expiredTitle": "Link Unavailable",
+      "expiredDesc": "This portal link has expired or been revoked. Please contact the sender for a new link.",
+      "genericTitle": "Unable to Load Document",
+      "genericDesc": "We could not load this document right now. Please try again later.",
+      "downloadFailed": "Failed to download PDF.",
+      "submitFailed": "Failed to submit your decision."
     }
   }
 }

@@ -47,6 +47,7 @@ import { multiCurrencyMigration } from "./migrations/041_multi_currency.js";
 import { immutableLedgerMigration } from "./migrations/042_immutable_ledger.js";
 import { docConversionsMigration } from "./migrations/043_doc_conversions.js";
 import { automationsMigration } from "./migrations/044_automations.js";
+import { portalLinksMigration } from "./migrations/045_portal_links.js";
 
 const migrations: Record<string, Migration> = {
   "001_init_sys_meta": initSysMetaMigration,
@@ -93,6 +94,7 @@ const migrations: Record<string, Migration> = {
   "042_immutable_ledger": immutableLedgerMigration,
   "043_doc_conversions": docConversionsMigration,
   "044_automations": automationsMigration,
+  "045_portal_links": portalLinksMigration,
 };
 
 const staticMigrationProvider: MigrationProvider = {

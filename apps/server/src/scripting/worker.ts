@@ -367,6 +367,9 @@ async function runInvocation(
           },
           _docConvert: function(args) {
             return callHost("doc.convert", args);
+          },
+          _portalCreateLink: function(args) {
+            return callHost("portal.createLink", args);
           }
         };
         if (isLegacySdk) {
@@ -1019,6 +1022,14 @@ async function runInvocation(
               }
               return dbObj._docConvert(args);
             }
+          }),
+          portal: Object.freeze({
+            createLink: function(args) {
+              if (isDryRun) {
+                throw new Error("DRY_RUN_BLOCKED: portal.createLink() is blocked in dry-run mode");
+              }
+              return dbObj._portalCreateLink(args);
+            }
           })
         };
       })
@@ -1050,6 +1061,7 @@ async function runInvocation(
     const currencyObj = vm.getProp(privSdkCallRes.value, "currency");
     const ledgerObj = vm.getProp(privSdkCallRes.value, "ledger");
     const docObj = vm.getProp(privSdkCallRes.value, "doc");
+    const portalObj = vm.getProp(privSdkCallRes.value, "portal");
     privSdkCallRes.value.dispose();
 
     // 5e. Build frozen env Fluent ORM SDK v3 inside QuickJS
@@ -1834,7 +1846,7 @@ async function runInvocation(
     lunarCallRes.value.dispose();
 
     // 7. Compile & invoke script wrapper function (__hostCall stays private in SDK closures)
-    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, ledger, doc, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
+    const wrapperCode = `(function(ctx, Decimal, log, abort, db, ui, seq, jobs, notify, date, secrets, http, settings, currency, ledger, doc, portal, env, rel, lines, relOf, chatter, workflow, pdf, excel, calc) { "use strict"; ${data.compiledJs}\n})`;
     const fnRes = vm.evalCode(wrapperCode, "script.js");
     if (fnRes.error) {
       const errDump = vm.dump(fnRes.error);
@@ -1872,6 +1884,7 @@ async function runInvocation(
       currencyObj,
       ledgerObj,
       docObj,
+      portalObj,
       envObj,
       relFnObj,
       linesFnObj,
@@ -1903,6 +1916,7 @@ async function runInvocation(
     currencyObj.dispose();
     ledgerObj.dispose();
     docObj.dispose();
+    portalObj.dispose();
     envObj.dispose();
     relFnObj.dispose();
     linesFnObj.dispose();

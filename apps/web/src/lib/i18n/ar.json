@@ -3428,6 +3428,49 @@
         "invalidQty": "أدخل كمية عشرية موجبة صالحة.",
         "noLinesSelected": "اختر سطرًا واحدًا على الأقل بكمية موجبة للتحويل."
       }
+    },
+    "portal": {
+      "shareButton": "مشاركة عبر البوابة",
+      "dialogTitle": "مشاركة رابط البوابة",
+      "dialogDescription": "أنشئ رابطًا خارجيًا آمنًا ومحدود المدة ليتمكن العملاء أو الموردون من عرض هذا المستند أو تنزيله أو اعتماده.",
+      "createSectionTitle": "إنشاء رابط جديد",
+      "templateLabel": "قالب الطباعة",
+      "languageLabel": "اللغة",
+      "langEn": "الإنجليزية",
+      "langAr": "العربية",
+      "expiresInDaysLabel": "ينتهي خلال (أيام)",
+      "allowActionLabel": "السماح للعميل أو المورد بالموافقة أو الرفض",
+      "approveTransitionLabel": "انتقال سير العمل عند الموافقة (اختياري)",
+      "approveTransitionPlaceholder": "مثال: approve",
+      "rejectTransitionLabel": "انتقال سير العمل عند الرفض (اختياري)",
+      "rejectTransitionPlaceholder": "مثال: reject",
+      "createButton": "إنشاء الرابط",
+      "creating": "جارٍ الإنشاء...",
+      "generatedTitle": "تم إنشاء رابط البوابة",
+      "generatedHint": "انسخ هذا الرابط الآن. لأسباب أمنية، يظهر الرابط الكامل مرة واحدة فقط.",
+      "copyButton": "نسخ",
+      "copiedToast": "تم نسخ رابط البوابة إلى الحافظة.",
+      "createdToast": "تم إنشاء رابط البوابة.",
+      "revokedToast": "تم إلغاء رابط البوابة.",
+      "linksSectionTitle": "روابط البوابة الحالية",
+      "loading": "جارٍ تحميل روابط البوابة...",
+      "empty": "لم يتم إنشاء روابط بوابة لهذا السجل بعد.",
+      "prefixLabel": "الرمز: {{prefix}}",
+      "expiresLabel": "ينتهي {{date}}",
+      "viewsLabel": "{{count}} مشاهدة",
+      "revokeButton": "إلغاء",
+      "revoking": "جارٍ الإلغاء...",
+      "statusActive": "نشط",
+      "statusRevoked": "ملغى",
+      "statusExpired": "منتهي",
+      "decisionApproved": "تمت الموافقة",
+      "decisionRejected": "مرفوض",
+      "decisionBy": "بواسطة {{signer}}",
+      "errors": {
+        "loadFailed": "تعذّر تحميل روابط البوابة.",
+        "createFailed": "تعذّر إنشاء رابط البوابة.",
+        "revokeFailed": "تعذّر إلغاء رابط البوابة."
+      }
     }
   },
   "workflows": {
@@ -4106,6 +4149,38 @@
       "unsavedBadge": "تغييرات غير محفوظة",
       "packageManagedBanner": "هذا العرض مُدار عبر حزمة. التعديل للقراءة فقط.",
       "metadataHeading": "الإعدادات"
+    }
+  },
+  "portal": {
+    "loading": "جارٍ تحميل المستند...",
+    "expiresBadge": "ينتهي {{date}}",
+    "downloadPdf": "تنزيل PDF",
+    "downloadingPdf": "جارٍ التنزيل...",
+    "iframeTitle": "معاينة المستند المشارَك",
+    "actionSectionTitle": "قرار المستند",
+    "actionSectionDesc": "أدخل اسمك أدناه للموافقة والتوقيع أو لرفض هذا المستند.",
+    "signerNameLabel": "الاسم الكامل",
+    "signerNamePlaceholder": "أدخل اسمك الكامل",
+    "commentLabel": "تعليق (اختياري)",
+    "commentPlaceholder": "أضف ملاحظة أو سببًا اختياريًا...",
+    "approveButton": "موافقة وتوقيع",
+    "rejectButton": "رفض",
+    "submitting": "جارٍ الإرسال...",
+    "decisionApprovedBadge": "تمت الموافقة",
+    "decisionRejectedBadge": "مرفوض",
+    "decisionRecordedBy": "تم التوقيع بواسطة {{signer}} في {{date}}",
+    "decisionCommentLabel": "التعليق:",
+    "decisionSubmittedToast": "تم تسجيل قرارك بنجاح.",
+    "errors": {
+      "signerRequired": "يرجى إدخال اسمك الكامل قبل الإرسال.",
+      "notFoundTitle": "الرابط غير موجود",
+      "notFoundDesc": "رابط البوابة هذا غير صالح أو غير موجود. يرجى التحقق من الرابط أو طلب رابط جديد.",
+      "expiredTitle": "الرابط غير متاح",
+      "expiredDesc": "انتهت صلاحية رابط البوابة هذا أو تم إلغاؤه. يرجى التواصل مع المرسل للحصول على رابط جديد.",
+      "genericTitle": "تعذّر تحميل المستند",
+      "genericDesc": "تعذّر تحميل هذا المستند حاليًا. يرجى المحاولة مرة أخرى لاحقًا.",
+      "downloadFailed": "تعذّر تنزيل ملف PDF.",
+      "submitFailed": "تعذّر إرسال قرارك."
     }
   }
 }
