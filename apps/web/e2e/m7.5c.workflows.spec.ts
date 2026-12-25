@@ -17,6 +17,13 @@ const modelApi = "expense_claim";
 let mainCompanyId = "";
 let appId = "";
 
+async function ensureChatterOpen(page: Page): Promise<void> {
+  const toggle = page.getByTestId("chatter-drawer-toggle");
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+}
+
 async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Email").fill(adminEmail);
@@ -142,15 +149,18 @@ test.describe("M7.5c Status Workflows E2E Gate (M39-M42)", () => {
     await loginAsAdmin(page);
     await page.goto(`/c/MAIN/apps/${appApi}/${modelApi}/new`);
 
-    // Status field is pre-filled to "draft" and disabled
-    const statusWidget = page.getByTestId("widget-status");
-    await expect(statusWidget).toBeDisabled();
+    // Status field is statusbar-only on forms by default (M51)
+    await expect(page.getByTestId("widget-status")).toHaveCount(0);
 
     await page.getByTestId("widget-title").fill(`Travel ${Date.now()}`);
     await page.getByTestId("widget-amount").fill("0");
     await page.getByTestId("save-record-btn").click();
 
     await expect(page.getByTestId("workflow-status-bar")).toBeVisible();
+    await expect(page.getByTestId("workflow-state-pill-draft")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     // Guard amount > 0 hides/blocks "Submit" when amount is 0
     await expect(page.getByTestId("workflow-transition-submit")).toHaveCount(0);
 
@@ -190,7 +200,7 @@ test.describe("M7.5c Status Workflows E2E Gate (M39-M42)", () => {
     await expect(page.getByTestId("delete-record-btn")).toHaveCount(0);
 
     // Check history entry was logged for transition
-    await page.getByTestId("chatter-drawer-toggle").click();
+    await ensureChatterOpen(page);
     await expect(page.getByTestId("record-history-list")).toBeVisible();
     await expect(page.getByTestId("history-diff-status").first()).toContainText("Approved");
   });

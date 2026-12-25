@@ -69,8 +69,9 @@ test.describe("M40 Brushed-Silver Brand Logo & Lunar OS Desktop Dock (M175–M17
       },
     });
     expect(appRes.status()).toBe(201);
+    const appId = ((await appRes.json()) as { id: string }).id;
 
-    const modelRes = await request.post(`${API_BASE}/meta/apps/${appApi}/models`, {
+    const modelRes = await request.post(`${API_BASE}/meta/apps/${appId}/models`, {
       headers: DEV_HEADERS,
       data: {
         apiName: modelApi,

@@ -63,7 +63,17 @@ test.describe("M33 Lunar Workbench Design System, Home, Omnibar & Form Sheet (M1
     // Create test app + model + 2 records
     const createApp = await request.post(`${API_BASE}/meta/apps`, {
       headers: DEV_HEADERS,
-      data: { apiName: appApi, label: "M33 Workbench App" },
+      data: {
+        apiName: appApi,
+        label: "M33 Workbench App",
+        iconConfig: {
+          kind: "preset",
+          icon: "Layers",
+          color: "#ffffff",
+          bgColor: "#4f46e5",
+          pinned: true,
+        },
+      },
     });
     expect(createApp.ok()).toBe(true);
     const app = (await createApp.json()) as { id: string };
@@ -118,12 +128,14 @@ test.describe("M33 Lunar Workbench Design System, Home, Omnibar & Form Sheet (M1
     await expect(page.getByTestId("workspace-recent-card")).toBeVisible();
     await expect(page.getByTestId("workspace-pinned-card")).toBeVisible();
 
-    const appLabel = page.getByTestId(`launcher-label-app-${appApi}`);
-    await expect(appLabel).toBeVisible();
-    await expect(appLabel).toHaveAttribute("data-revealed", "true");
+    await expect(page.getByTestId("lunar-desktop-launcher")).toBeVisible();
+    await expect(page.getByTestId(`launcher-app-${appApi}`)).toBeVisible();
 
-    await page.getByTestId("launcher-filter-input").fill("M33 Workbench");
-    await expect(page.getByTestId(`launcher-tile-app-${appApi}`)).toBeVisible();
+    await page.getByTestId("dock-app-drawer-btn").click();
+    await expect(page.getByTestId("app-launchpad-overlay")).toBeVisible();
+    await page.getByTestId("launchpad-search-input").fill("M33 Workbench");
+    await expect(page.getByTestId(`launchpad-app-card-${appApi}`)).toBeVisible();
+    await page.getByTestId("launchpad-close-btn").click();
   });
 
   test("M148: Unified omnibar supports dropdown presets, density toggle, and keyboard shortcuts help", async ({

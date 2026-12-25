@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { PLATFORM_VERSION } from "@erp/shared";
 import { TEST_DEV_TOKEN } from "@erp/shared/routes";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -84,9 +85,12 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
     await applyBtn.click();
     await expect(applyBtn).toBeHidden({ timeout: 20_000 });
-    await expect(page.getByTestId("starter-app-contacts")).toContainText(/Installed v1\.0\.0/, {
-      timeout: 20_000,
-    });
+    await expect(page.getByTestId("starter-app-contacts")).toContainText(
+      new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
+      {
+        timeout: 20_000,
+      },
+    );
 
     // Install or re-sync Sales
     await expect(page.getByTestId("starter-install-sales")).toBeEnabled();
@@ -98,9 +102,12 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
     await applyBtn.click();
     await expect(applyBtn).toBeHidden({ timeout: 20_000 });
-    await expect(page.getByTestId("starter-app-sales")).toContainText(/Installed v1\.0\.0/, {
-      timeout: 20_000,
-    });
+    await expect(page.getByTestId("starter-app-sales")).toContainText(
+      new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
+      {
+        timeout: 20_000,
+      },
+    );
   });
 
   test("M88: CRM -> Sales Order -> live field_change VAT -> Workflow -> Apply Discount Wizard -> Kanban & Calendar", async ({

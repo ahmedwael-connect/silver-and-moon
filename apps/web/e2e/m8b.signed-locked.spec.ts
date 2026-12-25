@@ -25,19 +25,28 @@ const E2E_PRIVATE_KEY_PEM =
   "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIPgAnFYVQ08OKR7+ELbjroMtRtxRLpILYq6I1Q2yQU3u\n-----END PRIVATE KEY-----\n";
 
 function signE2ePackage(pkg: SmappPackage): SmappPackage {
-  const payload = getSmappSigningPayload(pkg);
+  const sigMeta = {
+    algorithm: "ed25519" as const,
+    keyId: E2E_KEY_ID,
+    publisher: E2E_PUBLISHER,
+    signedAt: "2026-12-03T00:00:00.000Z",
+    locked: true,
+    requiresLicense: true,
+  };
+  const payload = getSmappSigningPayload({
+    ...pkg,
+    signature: {
+      ...sigMeta,
+      signatureBase64: "",
+    },
+  });
   const signatureBase64 = crypto
     .sign(null, Buffer.from(payload, "utf8"), E2E_PRIVATE_KEY_PEM)
     .toString("base64");
   return {
     ...pkg,
     signature: {
-      algorithm: "ed25519",
-      keyId: E2E_KEY_ID,
-      publisher: E2E_PUBLISHER,
-      signedAt: "2026-12-03T00:00:00.000Z",
-      locked: true,
-      requiresLicense: true,
+      ...sigMeta,
       signatureBase64,
     },
   };

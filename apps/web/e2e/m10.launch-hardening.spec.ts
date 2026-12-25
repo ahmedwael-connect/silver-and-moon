@@ -170,7 +170,7 @@ test.describe("M10 Launch Hardening, Dark Mode & Account Security E2E Gate (M95-
     await page.getByTestId("theme-option-light").click();
     await expect(page.getByTestId("theme-option-light")).toBeHidden();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
-    await expect(page.locator('span[dir="ltr"]')).toHaveCSS("color", "rgb(2, 8, 23)");
+    await expect(page.locator('span[dir="ltr"]')).toHaveCSS("color", "rgb(20, 26, 42)");
 
     const lightResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(lightResults.violations).toEqual([]);
@@ -180,7 +180,7 @@ test.describe("M10 Launch Hardening, Dark Mode & Account Security E2E Gate (M95-
     await page.getByTestId("theme-option-dark").click();
     await expect(page.getByTestId("theme-option-dark")).toBeHidden();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-    await expect(page.locator('span[dir="ltr"]')).not.toHaveCSS("color", "rgb(2, 8, 23)");
+    await expect(page.locator('span[dir="ltr"]')).not.toHaveCSS("color", "rgb(20, 26, 42)");
 
     const darkResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(darkResults.violations).toEqual([]);

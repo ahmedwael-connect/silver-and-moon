@@ -62,8 +62,8 @@ test.describe("M46 Live Interactive App ER Relationship Diagram (M186–M189)", 
       data: { apiName: appApi, label: `M46 App ${runTag}` },
     });
     expect(appRes.status()).toBe(201);
-    const appBody = (await appRes.json()) as { data: { id: string } };
-    appId = appBody.data.id;
+    const appBody = (await appRes.json()) as { id: string };
+    appId = appBody.id;
 
     const parentRes = await request.post(`${API_BASE}/meta/apps/${appId}/models`, {
       headers: DEV_HEADERS,
@@ -104,8 +104,8 @@ test.describe("M46 Live Interactive App ER Relationship Diagram (M186–M189)", 
       },
     });
     expect(childRes.status()).toBe(201);
-    const childBody = (await childRes.json()) as { data: { id: string } };
-    childModelId = childBody.data.id;
+    const childBody = (await childRes.json()) as { id: string };
+    childModelId = childBody.id;
   });
 
   test("M186: Switch /builder/apps/:app from Models Grid to ER Diagram, verify model cards and relation edges render", async ({

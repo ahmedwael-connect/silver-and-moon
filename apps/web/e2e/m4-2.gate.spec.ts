@@ -706,8 +706,8 @@ test.describe("M4.2 Record List Views E2E Gate (L01–L15)", () => {
       await route.continue();
     });
 
-    // Navigate via Circular App Launcher + Top Sub-Menu Bar so first data fetch shows skeleton rows
-    await page.getByTestId(`launcher-tile-app-${appApi}`).click();
+    // Navigate via Lunar Desktop Launcher + Top Sub-Menu Bar so first data fetch shows skeleton rows
+    await page.getByTestId(`launcher-app-${appApi}`).click();
     await page.getByTestId("submenu-model-product").click();
     await expect(page.getByTestId("table-skeleton-row").first()).toBeVisible();
     await expect(page.getByTestId("record-row")).toHaveCount(50);

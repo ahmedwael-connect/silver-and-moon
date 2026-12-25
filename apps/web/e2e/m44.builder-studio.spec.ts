@@ -59,8 +59,8 @@ test.describe("M44 Split-Screen Builder Studio, Field Presets & Quick-Duplicate 
       data: { apiName: appApi, label: `M44 App ${runTag}` },
     });
     expect(appRes.status()).toBe(201);
-    const appBody = (await appRes.json()) as { data: { id: string } };
-    appId = appBody.data.id;
+    const appBody = (await appRes.json()) as { id: string };
+    appId = appBody.id;
 
     const modelRes = await request.post(`${API_BASE}/meta/apps/${appId}/models`, {
       headers: DEV_HEADERS,

@@ -289,7 +289,7 @@ export function WorkflowPipelineEditor({
       className="space-y-4 rounded-lg border border-border bg-muted/10 p-3.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">{t("builder.workflowPipeline.title")}</h4>
+        <h3 className="text-sm font-semibold">{t("builder.workflowPipeline.title")}</h3>
         <Button
           type="button"
           size="sm"
@@ -513,6 +513,7 @@ export function WorkflowPipelineEditor({
         {/* Side Inspector Panel */}
         <aside
           data-testid="wf-pipeline-inspector"
+          aria-label={t("builder.workflowPipeline.title")}
           className="space-y-3 rounded-md border border-border bg-background p-3.5"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border pb-2">

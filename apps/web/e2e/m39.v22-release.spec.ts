@@ -58,10 +58,10 @@ test.describe("M39 v2.2.0 Release E2E Gate (M173-M174)", () => {
     }
 
     await loginAsAdmin(page);
-    await page.goto("/c/MAIN/a/contacts/m/contact");
+    await page.goto("/c/MAIN/apps/contacts/contact");
     await expect(page.getByText("All Contacts")).toBeVisible();
 
-    await page.goto("/c/MAIN/a/sales/m/sales_order");
+    await page.goto("/c/MAIN/apps/sales/sales_order");
     await expect(page.getByText("Orders Pipeline")).toBeVisible();
   });
 

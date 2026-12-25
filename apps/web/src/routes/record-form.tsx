@@ -870,9 +870,15 @@ function RecordFormEditor({
             .filter((f) => f.readonly === true || isSequenceFieldReadonly(f))
             .map((f) => f.apiName),
         );
+        const o2mFieldNames = new Set(
+          model.fields.filter((f) => f.type === "one_to_many").map((f) => f.apiName),
+        );
         const rawPayload = formValuesToCreatePayload(model, values);
+        // Route O2M create rows exclusively through _draftLines (prevents double-insert).
         const payload: Record<string, unknown> = Object.fromEntries(
-          Object.entries(rawPayload).filter(([key]) => !readonlySet.has(key)),
+          Object.entries(rawPayload).filter(
+            ([key]) => !readonlySet.has(key) && !o2mFieldNames.has(key),
+          ),
         );
         const draftLines: Record<string, Record<string, unknown>[]> = {};
         for (const field of model.fields) {

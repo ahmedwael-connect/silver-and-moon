@@ -139,29 +139,29 @@ test.describe("M14 Circular App Launcher, App Icon Studio & Top Sub-Menu Navigat
     await expect(page.getByRole("heading", { name: "M14 Studio Updated" })).toBeVisible();
   });
 
-  test("M104: Circular App Launcher displays concentric tiles, reveals label on focus/hover, and opens first readable model", async ({
+  test("M104: Lunar Desktop Launcher displays app tiles with labels and opens first readable model", async ({
     page,
   }) => {
     await login(page, adminEmail, adminPassword);
     await expect(page).toHaveURL(/\/c\/MAIN$/);
 
-    const launcher = page.getByTestId("circular-app-launcher");
+    const launcher = page.getByTestId("lunar-desktop-launcher");
     await expect(launcher).toBeVisible();
 
-    const appTile = page.getByTestId(`launcher-tile-app-${studioAppApi}`);
-    await expect(appTile).toBeVisible();
-    await expect(page.getByTestId("launcher-tile-dashboards")).toBeVisible();
-    await expect(page.getByTestId("launcher-tile-builder")).toBeVisible();
-    await expect(page.getByTestId("launcher-tile-settings")).toBeVisible();
+    await expect(page.getByTestId("lunar-bottom-dock")).toBeVisible();
+    await expect(page.getByTestId("dock-app-drawer-btn")).toBeVisible();
+    await expect(page.getByTestId("dock-builder-btn")).toBeVisible();
+    await expect(page.getByTestId("dock-settings-btn")).toBeVisible();
 
-    // Hover/focus reveals app name label
-    await appTile.focus();
-    const labelPill = page.getByTestId(`launcher-label-app-${studioAppApi}`);
-    await expect(labelPill).toHaveAttribute("data-revealed", "true");
-    await expect(labelPill).toContainText("M14 Studio Updated");
+    // Open Launchpad to find newly created app if not pinned yet
+    await page.getByTestId("dock-app-drawer-btn").click();
+    await expect(page.getByTestId("app-launchpad-overlay")).toBeVisible();
+    const launchpadCard = page.getByTestId(`launchpad-app-card-${studioAppApi}`);
+    await expect(launchpadCard).toBeVisible();
+    await expect(launchpadCard).toContainText("M14 Studio Updated");
 
     // Clicking app opens its first readable model
-    await appTile.click();
+    await launchpadCard.getByRole("link").first().click();
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${studioAppApi}/alpha$`));
     await expect(page.getByRole("heading", { name: "Alpha", exact: true })).toBeVisible();
   });
@@ -196,7 +196,7 @@ test.describe("M14 Circular App Launcher, App Icon Studio & Top Sub-Menu Navigat
 
     await page.getByTestId("app-launcher-btn").click();
     await expect(page).toHaveURL(/\/c\/MAIN$/);
-    await expect(page.getByTestId("circular-app-launcher")).toBeVisible();
+    await expect(page.getByTestId("lunar-desktop-launcher")).toBeVisible();
 
     await page.getByTestId("header-builder-link").click();
     await expect(page).toHaveURL(/\/builder$/);
@@ -250,9 +250,11 @@ test.describe("M14 Circular App Launcher, App Icon Studio & Top Sub-Menu Navigat
     });
     expect(applyRes.status()).toBe(200);
 
-    // Verify in UI launcher that re-imported app displays its uploaded PNG icon
+    // Verify in UI launchpad that re-imported app displays its uploaded PNG icon
     await login(page, adminEmail, adminPassword);
-    const rtTile = page.getByTestId(`launcher-tile-app-${roundtripAppApi}`);
+    await page.getByTestId("dock-app-drawer-btn").click();
+    await expect(page.getByTestId("app-launchpad-overlay")).toBeVisible();
+    const rtTile = page.getByTestId(`launchpad-app-card-${roundtripAppApi}`);
     await expect(rtTile).toBeVisible();
     await expect(rtTile.locator("img")).toBeVisible();
   });
@@ -261,7 +263,7 @@ test.describe("M14 Circular App Launcher, App Icon Studio & Top Sub-Menu Navigat
     page,
   }) => {
     await login(page, adminEmail, adminPassword);
-    await expect(page.getByTestId("circular-app-launcher")).toBeVisible();
+    await expect(page.getByTestId("lunar-desktop-launcher")).toBeVisible();
 
     // 1. EN LTR Light Mode — Launcher
     const enLauncher = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

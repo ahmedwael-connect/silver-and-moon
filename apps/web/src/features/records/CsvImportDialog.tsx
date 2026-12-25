@@ -232,7 +232,7 @@ export function CsvImportDialog({
                 aria-current={isActive ? "step" : undefined}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
                   isActive
-                    ? "border-primary bg-primary/10 text-primary"
+                    ? "border-primary bg-primary text-primary-foreground"
                     : isCompleted
                       ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
                       : "border-border bg-muted/40 text-muted-foreground"

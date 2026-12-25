@@ -191,7 +191,7 @@ test.describe("M7a Script Editor E2E Gate (T44-T49)", () => {
 
     await scriptsCard.getByRole("button", { name: "New script" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByLabel("App")).toHaveValue(appId);
+    await expect(page.getByLabel("App", { exact: true })).toHaveValue(appId);
     await expect(page.getByLabel("Model")).toHaveValue(modelId);
   });
 

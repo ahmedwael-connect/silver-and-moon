@@ -17,6 +17,13 @@ const modelApi = "ticket";
 let mainCompanyId = "";
 let appId = "";
 
+async function ensureChatterOpen(page: Page): Promise<void> {
+  const toggle = page.getByTestId("chatter-drawer-toggle");
+  if (await toggle.isVisible()) {
+    await toggle.click();
+  }
+}
+
 async function loginAsAdmin(page: Page): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Email").fill(adminEmail);
@@ -117,7 +124,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.getByTestId("save-record-btn").click();
     await expect(page.getByTestId("save-record-btn")).toBeDisabled();
 
-    await page.getByTestId("chatter-drawer-toggle").click();
+    await ensureChatterOpen(page);
     await expect(page.getByTestId("record-history-list")).toBeVisible();
     await expect(page.getByTestId("history-entry-update")).toHaveCount(1);
     await expect(page.getByTestId("history-entry-create")).toHaveCount(1);
@@ -196,7 +203,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     // Open archived record form & expand history
     await page.locator('[data-testid="record-row"]', { hasText: subject }).click();
     await expect(page.getByTestId("archived-record-banner")).toBeVisible();
-    await page.getByTestId("chatter-drawer-toggle").click();
+    await ensureChatterOpen(page);
     await expect(page.getByTestId("record-history-list")).toBeVisible();
 
     const enFormScan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
@@ -209,7 +216,7 @@ test.describe("M7.5b Record History & Soft Delete E2E Gate (M35-M38)", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByTestId("archived-record-banner")).toBeVisible();
-    await page.getByTestId("chatter-drawer-toggle").click();
+    await ensureChatterOpen(page);
     await expect(page.getByTestId("record-history-list")).toBeVisible();
 
     const arFormScan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

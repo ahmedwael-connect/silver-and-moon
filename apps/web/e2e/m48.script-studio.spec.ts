@@ -61,8 +61,8 @@ test.describe("M48 LunarScript Studio (M190–M193)", () => {
       data: { apiName: appApi, label: `M48 App ${runTag}` },
     });
     expect(appRes.status()).toBe(201);
-    const appBody = (await appRes.json()) as { data: { id: string } };
-    appId = appBody.data.id;
+    const appBody = (await appRes.json()) as { id: string };
+    appId = appBody.id;
 
     const modelRes = await request.post(`${API_BASE}/meta/apps/${appId}/models`, {
       headers: DEV_HEADERS,
@@ -91,8 +91,8 @@ test.describe("M48 LunarScript Studio (M190–M193)", () => {
       },
     });
     expect(modelRes.status()).toBe(201);
-    const modelBody = (await modelRes.json()) as { data: { id: string } };
-    modelId = modelBody.data.id;
+    const modelBody = (await modelRes.json()) as { id: string };
+    modelId = modelBody.id;
 
     const recordRes = await request.post(`${API_BASE}/data/${appApi}/${modelApi}`, {
       headers: {
@@ -120,8 +120,8 @@ test.describe("M48 LunarScript Studio (M190–M193)", () => {
       },
     });
     expect(scriptRes.status()).toBe(201);
-    const scriptBody = (await scriptRes.json()) as { data: { id: string } };
-    scriptId = scriptBody.data.id;
+    const scriptBody = (await scriptRes.json()) as { id: string };
+    scriptId = scriptBody.id;
   });
 
   test("M190: Open model script in /builder/scripts/:id, open Recipe Palette, filter recipes, and insert a LunarScript v4 recipe", async ({

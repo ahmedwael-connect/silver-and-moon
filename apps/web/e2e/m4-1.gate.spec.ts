@@ -167,7 +167,7 @@ test.describe("M4.1 End-to-End Gate (E01–E13)", () => {
     await expect(page).toHaveURL(/\/c\/MAIN/);
     await expect(page.getByRole("heading", { name: /Welcome to Main Company/ })).toBeVisible();
 
-    await page.locator(`a[href="/c/MAIN/apps/${appApi}/invoice"]`).click();
+    await page.getByTestId(`launcher-app-${appApi}`).click();
     await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/invoice`));
 
     await page.getByTestId("user-menu-trigger").click();

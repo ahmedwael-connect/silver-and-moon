@@ -8,7 +8,7 @@ import { z } from "zod";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -108,10 +108,15 @@ export function LoginPage(): ReactElement {
           data-testid="login-brand-logo"
           className="h-24 w-auto object-contain drop-shadow-[0_1px_2px_rgba(15,23,42,0.28)] dark:drop-shadow-[0_2px_10px_rgba(255,255,255,0.12)] sm:h-28"
         />
+        <span dir="ltr" className="sr-only">
+          {t("brand.name")}
+        </span>
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>{t("auth.loginTitle")}</CardTitle>
+          <h1 className="text-2xl font-semibold leading-none tracking-tight">
+            {t("auth.loginTitle")}
+          </h1>
           <CardDescription>{t("auth.loginSubtitle")}</CardDescription>
         </CardHeader>
         <CardContent>

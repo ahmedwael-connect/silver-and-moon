@@ -310,27 +310,33 @@ test.describe("M15 Bulk List Actions & Saved Views E2E (L16–L21)", () => {
     await page.goto(`/c/MAIN/apps/${appApiName}/order?q=Alpha`);
 
     // Save personal view
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await page.getByTestId("save-view-btn").click();
     await page.getByTestId("save-view-name-input").fill("Only Alpha");
     await page.getByTestId("save-view-submit-btn").click();
 
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await expect(page.getByTestId("saved-views-bar")).toContainText("Only Alpha");
 
     // Switch to All records, then back to Only Alpha
     await page.getByTestId("saved-view-all-btn").click();
     await expect(page).not.toHaveURL(/q=Alpha/);
 
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     const alphaPill = page.getByRole("button", { name: /^Only Alpha/ });
     await alphaPill.click();
     await expect(page).toHaveURL(/q=Alpha/);
 
     // Save a company view and set it as default, then delete Only Alpha
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await page.getByTestId("saved-view-all-btn").click();
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await page.getByTestId("save-view-btn").click();
     await page.getByTestId("save-view-name-input").fill("Company Shared");
     await page.getByTestId("save-view-scope-select").selectOption("company");
     await page.getByTestId("save-view-default-checkbox").check();
     await page.getByTestId("save-view-submit-btn").click();
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await expect(page.getByTestId("saved-views-bar")).toContainText("Company Shared");
 
     await page.getByRole("button", { name: "Delete view Only Alpha" }).click();
@@ -346,10 +352,12 @@ test.describe("M15 Bulk List Actions & Saved Views E2E (L16–L21)", () => {
 
     await login(page, adminEmail, adminPassword);
     await page.goto(`/c/MAIN/apps/${appApiName}/order?q=PersonalTarget`);
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await page.getByTestId("save-view-btn").click();
     await page.getByTestId("save-view-name-input").fill("User Personal Default");
     await page.getByTestId("save-view-default-checkbox").check();
     await page.getByTestId("save-view-submit-btn").click();
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await expect(page.getByTestId("saved-views-bar")).toContainText("User Personal Default");
 
     // 1. Bare list route loads personal default (q=PersonalTarget)
@@ -374,7 +382,9 @@ test.describe("M15 Bulk List Actions & Saved Views E2E (L16–L21)", () => {
     await expect(page.getByTestId(`bulk-select-row-${id1}`)).toBeVisible();
     await page.getByTestId(`bulk-select-row-${id1}`).check();
     await expect(page.getByTestId("bulk-action-bar")).toBeVisible();
+    await page.getByTestId("omnibar-dropdown-trigger").click();
     await expect(page.getByTestId("saved-views-bar")).toBeVisible();
+    await page.keyboard.press("Escape");
 
     const axeEn = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

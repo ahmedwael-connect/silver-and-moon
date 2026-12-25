@@ -39,9 +39,12 @@ export function extractDraftLinesFromBody(body: unknown): {
   }
 
   const rawDraft = body._draftLines;
+  const draftFieldNames = isPlainObject(rawDraft)
+    ? new Set(Object.keys(rawDraft))
+    : new Set<string>();
   const cleanBody: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(body)) {
-    if (key !== "_draftLines") {
+    if (key !== "_draftLines" && !draftFieldNames.has(key)) {
       cleanBody[key] = val;
     }
   }

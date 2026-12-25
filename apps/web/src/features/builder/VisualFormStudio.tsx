@@ -363,6 +363,7 @@ export function VisualFormStudio({
       {/* Left Field Palette */}
       <aside
         data-testid="studio-field-palette"
+        aria-label={t("builder.formStudio.paletteTitle")}
         className="flex flex-col gap-3 rounded-lg border border-border bg-muted/20 p-3"
       >
         <div className="flex items-center justify-between gap-2">

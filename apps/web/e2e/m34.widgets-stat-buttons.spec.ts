@@ -156,7 +156,7 @@ test.describe("M34 Smart Stat Buttons, Image & File Fields & Modern Widgets (M15
     await expect(statBtn).toBeVisible();
     await expect(page.getByTestId("stat-button-count-order-customer")).toHaveText("2");
     await statBtn.click();
-    await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/order\\?filter=`));
+    await expect(page).toHaveURL(new RegExp(`/c/MAIN/apps/${appApi}/order\\?f=`));
     await expect(page.getByText("Order Alpha")).toBeVisible();
     await expect(page.getByText("Order Beta")).toBeVisible();
   });

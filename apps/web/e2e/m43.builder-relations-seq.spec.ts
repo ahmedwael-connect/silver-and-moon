@@ -11,7 +11,6 @@ let adminEmail = "";
 const adminPassword = "m43-e2e-password-123";
 let appId = "";
 let appApi = "";
-let parentModelId = "";
 let parentModelApi = "";
 
 async function login(page: Page, email: string, password: string): Promise<void> {
@@ -73,15 +72,14 @@ test.describe("M43 Zero-Friction O2M Wizard, Visual Domain Builder & Inline Sequ
       },
     });
     expect(modelRes.status()).toBe(201);
-    parentModelId = ((await modelRes.json()) as { id: string }).id;
   });
 
   test("M179: Create a one_to_many field via inline new child model wizard, verify both models & inverse relation exist", async ({
     page,
   }) => {
     await login(page, adminEmail, adminPassword);
-    await page.goto(`/c/MAIN/builder/models/${parentModelId}`);
-    await page.getByTestId("edit-model-btn").click();
+    await page.goto(`/builder/apps/${appApi}/models/${parentModelApi}`);
+    await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("edit-add-o2m-wizard-btn").click();
     await expect(page.getByTestId("o2m-wizard-dialog")).toBeVisible();
 
@@ -97,8 +95,8 @@ test.describe("M43 Zero-Friction O2M Wizard, Visual Domain Builder & Inline Sequ
     page,
   }) => {
     await login(page, adminEmail, adminPassword);
-    await page.goto(`/c/MAIN/builder/models/${parentModelId}`);
-    await page.getByTestId("edit-model-btn").click();
+    await page.goto(`/builder/apps/${appApi}/models/${parentModelApi}`);
+    await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("edit-add-field-btn").click();
     await page.getByLabel("Display label").fill("Related Order");
     await page.locator("#field-editor-type").selectOption("many_to_one");
@@ -115,8 +113,8 @@ test.describe("M43 Zero-Friction O2M Wizard, Visual Domain Builder & Inline Sequ
     page,
   }) => {
     await login(page, adminEmail, adminPassword);
-    await page.goto(`/c/MAIN/builder/models/${parentModelId}`);
-    await page.getByTestId("edit-model-btn").click();
+    await page.goto(`/builder/apps/${appApi}/models/${parentModelApi}`);
+    await page.getByTestId("edit-structure-btn").click();
     await page.getByTestId("edit-add-field-btn").click();
     await page.getByLabel("Display label").fill("Order Number");
     await page.getByTestId("quick-create-sequence-btn").click();
