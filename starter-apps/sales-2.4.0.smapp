@@ -463,7 +463,7 @@
             "precision": 14,
             "scale": 2,
             "widget": "currency",
-            "formula": "round(quantity * unit_price, 2)"
+            "formula": "round(quantity * unit_price * (1 - (discount_pct / 100)), 2)"
           },
           "label": "Subtotal",
           "required": false,
@@ -506,7 +506,7 @@
             "precision": 14,
             "scale": 2,
             "widget": "currency",
-            "formula": "round((subtotal - (subtotal * (discount_pct / 100))) + tax_amount, 2)"
+            "formula": "round(subtotal + tax_amount, 2)"
           },
           "label": "Total",
           "required": false,

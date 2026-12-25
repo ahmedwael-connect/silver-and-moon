@@ -78,6 +78,9 @@ export async function ensureAppUserGrants<DB>(db: Kysely<DB>): Promise<void> {
       db,
     );
     await sql`GRANT SELECT, INSERT ON TABLE "public"."_sys_jobs" TO "sm_app_user"`.execute(db);
+    await sql`GRANT SELECT, UPDATE ON TABLE "public"."_sys_attachments" TO "sm_app_user"`.execute(
+      db,
+    );
 
     // 3. Grant USAGE on existing a_* schemas and DML on existing m_* tables.
     const appRows = await sql<{ id: string }>`
