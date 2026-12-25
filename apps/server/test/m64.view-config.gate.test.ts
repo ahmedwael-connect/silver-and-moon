@@ -285,7 +285,6 @@ describe("M64 View Customization & Conditional Decorations Gate (D326–D330)", 
           unique: f.unique,
           config: f.config,
         })),
-      baseRevision: beforeRebuild?.revision ?? 0,
     };
     const dropPlan = await planModelChange(db, ticketId, dropSpec);
     await applyModelChange(db, ticketId, dropSpec, dropPlan.planHash, "destructive");

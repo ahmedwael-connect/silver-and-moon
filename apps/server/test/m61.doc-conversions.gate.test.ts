@@ -57,13 +57,15 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
       canDelete: boolean;
     }>,
   ): Promise<void> {
-    const res = await app.inject({
-      method: "PUT",
-      url: `/meta/models/${modelId}/permissions`,
-      headers: authAdmin(),
-      payload: { permissions: perms },
-    });
-    expect(res.statusCode).toBe(200);
+    for (const perm of perms) {
+      const res = await app.inject({
+        method: "PUT",
+        url: "/meta/permissions",
+        headers: authAdmin(),
+        payload: { ...perm, modelId },
+      });
+      expect(res.statusCode).toBe(200);
+    }
   }
 
   async function createQuoteWithLine(
@@ -80,7 +82,7 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
       payload: { customer: customerName, state },
     });
     expect(qRes.statusCode).toBe(201);
-    const quote = qRes.json() as DataRecord;
+    const quote = (qRes.json() as { data: DataRecord }).data;
 
     const lRes = await app.inject({
       method: "POST",
@@ -89,7 +91,7 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
       payload: { quote_id: quote.id, product: productName, qty },
     });
     expect(lRes.statusCode).toBe(201);
-    const quoteLine = lRes.json() as DataRecord;
+    const quoteLine = (lRes.json() as { data: DataRecord }).data;
     return { quote, quoteLine };
   }
 
@@ -151,135 +153,150 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
     expect(appRes.statusCode).toBe(201);
     appId = (appRes.json() as { id: string }).id;
 
-    // Create models: quote, quote_line, order, order_line, invoice
-    const makeModel = async (apiName: string, label: string): Promise<string> => {
+    // Create models with fields inline (quote, quote_line, order, order_line, invoice)
+    const makeModel = async (
+      apiName: string,
+      label: string,
+      fields: Array<Record<string, unknown>>,
+    ): Promise<{ id: string; fields: Array<{ id: string; apiName: string }> }> => {
       const res = await app.inject({
         method: "POST",
         url: `/meta/apps/${appId}/models`,
         headers: authAdmin(),
-        payload: { apiName, label, scope: "company" },
+        payload: { apiName, label, scope: "company", fields },
       });
       expect(res.statusCode).toBe(201);
-      return (res.json() as { id: string }).id;
+      return res.json() as { id: string; fields: Array<{ id: string; apiName: string }> };
     };
 
-    quoteModelId = await makeModel("quote", "Quote");
-    quoteLineModelId = await makeModel("quote_line", "Quote Line");
-    orderModelId = await makeModel("order", "Order");
-    orderLineModelId = await makeModel("order_line", "Order Line");
-    invoiceModelId = await makeModel("invoice", "Invoice");
-
-    const addField = async (modelId: string, payload: Record<string, unknown>): Promise<string> => {
-      const res = await app.inject({
-        method: "POST",
-        url: `/meta/models/${modelId}/fields`,
+    const addO2mField = async (
+      modelId: string,
+      targetModelId: string,
+      inverseFieldId: string,
+    ): Promise<void> => {
+      const detailRes = await app.inject({
+        method: "GET",
+        url: `/meta/models/${modelId}`,
         headers: authAdmin(),
-        payload,
       });
-      expect(res.statusCode).toBe(201);
-      return (res.json() as { id: string }).id;
+      expect(detailRes.statusCode).toBe(200);
+      const detail = detailRes.json() as {
+        apiName: string;
+        label: string;
+        scope: "company" | "shared";
+        fields: Array<{
+          id: string;
+          apiName: string;
+          label: string;
+          type: string;
+          required: boolean;
+          unique: boolean;
+          config: Record<string, unknown>;
+        }>;
+      };
+      const desiredSpec = {
+        apiName: detail.apiName,
+        label: detail.label,
+        scope: detail.scope,
+        fields: [
+          ...detail.fields.map((f) => ({
+            id: f.id,
+            apiName: f.apiName,
+            label: f.label,
+            type: f.type,
+            required: f.required,
+            unique: f.unique,
+            config: f.config,
+          })),
+          {
+            clientKey: "new_lines",
+            apiName: "lines",
+            label: "Lines",
+            type: "one_to_many",
+            required: false,
+            unique: false,
+            config: { targetModelId, inverseFieldId },
+          },
+        ],
+      };
+      const planRes = await app.inject({
+        method: "POST",
+        url: `/meta/models/${modelId}/plan`,
+        headers: authAdmin(),
+        payload: desiredSpec,
+      });
+      expect(planRes.statusCode).toBe(200);
+      const planHash = (planRes.json() as { planHash: string }).planHash;
+      const applyRes = await app.inject({
+        method: "POST",
+        url: `/meta/models/${modelId}/apply`,
+        headers: authAdmin(),
+        payload: { planHash, desiredSpec },
+      });
+      expect(applyRes.statusCode).toBe(200);
     };
 
-    // Quote fields
-    await addField(quoteModelId, {
-      apiName: "customer",
-      label: "Customer",
-      type: "text",
-      required: true,
-    });
-    await addField(quoteModelId, {
-      apiName: "state",
-      label: "State",
-      type: "text",
-      required: true,
-    });
-
-    // Quote line fields
-    const quoteLineFkId = await addField(quoteLineModelId, {
-      apiName: "quote_id",
-      label: "Quote",
-      type: "many_to_one",
-      required: true,
-      config: { targetModelId: quoteModelId, onDelete: "cascade" },
-    });
-    await addField(quoteLineModelId, {
-      apiName: "product",
-      label: "Product",
-      type: "text",
-      required: true,
-    });
-    await addField(quoteLineModelId, {
-      apiName: "qty",
-      label: "Quantity",
-      type: "decimal",
-      required: true,
-      config: { precision: 18, scale: 6 },
-    });
-
-    // Quote O2M lines
-    await addField(quoteModelId, {
-      apiName: "lines",
-      label: "Lines",
-      type: "one_to_many",
-      config: {
-        targetModelId: quoteLineModelId,
-        inverseFieldId: quoteLineFkId,
+    quoteModelId = (
+      await makeModel("quote", "Quote", [
+        { apiName: "customer", label: "Customer", type: "text", required: true },
+        { apiName: "state", label: "State", type: "text", required: true },
+      ])
+    ).id;
+    const quoteLineModel = await makeModel("quote_line", "Quote Line", [
+      {
+        apiName: "quote_id",
+        label: "Quote",
+        type: "many_to_one",
+        required: true,
+        config: { targetModelId: quoteModelId, onDelete: "cascade" },
       },
-    });
-
-    // Order fields
-    await addField(orderModelId, {
-      apiName: "customer",
-      label: "Customer",
-      type: "text",
-      required: true,
-    });
-    await addField(orderModelId, {
-      apiName: "source_tag",
-      label: "Source Tag",
-      type: "text",
-    });
-
-    // Order line fields
-    const orderLineFkId = await addField(orderLineModelId, {
-      apiName: "order_id",
-      label: "Order",
-      type: "many_to_one",
-      required: true,
-      config: { targetModelId: orderModelId, onDelete: "cascade" },
-    });
-    await addField(orderLineModelId, {
-      apiName: "product",
-      label: "Product",
-      type: "text",
-      required: true,
-    });
-    await addField(orderLineModelId, {
-      apiName: "qty",
-      label: "Quantity",
-      type: "decimal",
-      required: true,
-      config: { precision: 18, scale: 6 },
-    });
-
-    // Order O2M lines
-    await addField(orderModelId, {
-      apiName: "lines",
-      label: "Lines",
-      type: "one_to_many",
-      config: {
-        targetModelId: orderLineModelId,
-        inverseFieldId: orderLineFkId,
+      { apiName: "product", label: "Product", type: "text", required: true },
+      {
+        apiName: "qty",
+        label: "Quantity",
+        type: "decimal",
+        required: true,
+        config: { precision: 18, scale: 6 },
       },
-    });
+    ]);
+    quoteLineModelId = quoteLineModel.id;
+    const quoteLineFkId = quoteLineModel.fields.find((f) => f.apiName === "quote_id")?.id ?? "";
+    expect(quoteLineFkId).toBeTruthy();
+    await addO2mField(quoteModelId, quoteLineModelId, quoteLineFkId);
 
-    // Invoice fields
-    await addField(invoiceModelId, {
-      apiName: "customer",
-      label: "Customer",
-      type: "text",
-      required: true,
-    });
+    orderModelId = (
+      await makeModel("order", "Order", [
+        { apiName: "customer", label: "Customer", type: "text", required: true },
+        { apiName: "source_tag", label: "Source Tag", type: "text" },
+      ])
+    ).id;
+    const orderLineModel = await makeModel("order_line", "Order Line", [
+      {
+        apiName: "order_id",
+        label: "Order",
+        type: "many_to_one",
+        required: true,
+        config: { targetModelId: orderModelId, onDelete: "cascade" },
+      },
+      { apiName: "product", label: "Product", type: "text", required: true },
+      {
+        apiName: "qty",
+        label: "Quantity",
+        type: "decimal",
+        required: true,
+        config: { precision: 18, scale: 6 },
+      },
+    ]);
+    orderLineModelId = orderLineModel.id;
+    const orderLineFkId = orderLineModel.fields.find((f) => f.apiName === "order_id")?.id ?? "";
+    expect(orderLineFkId).toBeTruthy();
+    await addO2mField(orderModelId, orderLineModelId, orderLineFkId);
+
+    invoiceModelId = (
+      await makeModel("invoice", "Invoice", [
+        { apiName: "customer", label: "Customer", type: "text", required: true },
+      ])
+    ).id;
 
     // Permissions: admin full, m61_reader can ONLY read quote (no create on order)
     for (const modelId of [
@@ -715,9 +732,10 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
   it("D310: LunarScript doc.convert(...) works in action script and blocks dry-run", async () => {
     const scriptRes = await app.inject({
       method: "POST",
-      url: `/meta/apps/${appId}/scripts`,
+      url: "/meta/scripts",
       headers: authAdmin(),
       payload: {
+        appId,
         modelId: quoteModelId,
         name: "convert_quote_script",
         label: "Convert Quote Script",
@@ -737,6 +755,21 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
     expect(scriptRes.statusCode).toBe(201);
     convertScriptId = (scriptRes.json() as ScriptDto).id;
 
+    const actionRes = await app.inject({
+      method: "POST",
+      url: "/meta/actions",
+      headers: authAdmin(),
+      payload: {
+        appId,
+        modelId: quoteModelId,
+        scriptId: convertScriptId,
+        name: "convert_quote_action",
+        label: "Convert Quote",
+        placement: "form",
+      },
+    });
+    expect(actionRes.statusCode).toBe(201);
+
     const { quote } = await createQuoteWithLine(
       companyAId,
       "approved",
@@ -752,30 +785,25 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
       headers: authAdmin(companyAId),
       payload: {
         record: { id: quote.id, customer: "Scripted Co", state: "approved" },
-        dryRun: true,
+        companyId: companyAId,
       },
     });
     expect(dryRunRes.statusCode).toBe(200);
-    const dryBody = dryRunRes.json() as { status: string; error?: string };
-    expect(dryBody.status).not.toBe("ok");
-    expect(dryBody.error ?? "").toContain("DRY_RUN_BLOCKED");
+    const dryBody = dryRunRes.json() as { status: string; errorMessage?: string };
+    expect(dryBody.status).toBe("error");
+    expect(dryBody.errorMessage ?? "").toContain("DRY_RUN_BLOCKED");
 
-    // Live run executes doc.convert
+    // Live run executes doc.convert via action endpoint
     const liveRes = await app.inject({
       method: "POST",
-      url: `/meta/scripts/${convertScriptId}/test`,
+      url: `/data/sales/quote/${quote.id}/actions/convert_quote_action`,
       headers: authAdmin(companyAId),
-      payload: {
-        record: { id: quote.id, customer: "Scripted Co", state: "approved" },
-        dryRun: false,
-      },
+      payload: {},
     });
     expect(liveRes.statusCode).toBe(200);
     const liveBody = liveRes.json() as {
-      status: string;
       result?: { targetRecordId: string; docLinkId: string };
     };
-    expect(liveBody.status).toBe("ok");
     expect(liveBody.result?.targetRecordId).toBeTruthy();
     expect(liveBody.result?.docLinkId).toBeTruthy();
   });

@@ -52,13 +52,15 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       canDelete: boolean;
     }>,
   ): Promise<void> {
-    const res = await app.inject({
-      method: "PUT",
-      url: `/meta/models/${modelId}/permissions`,
-      headers: authAdmin(),
-      payload: { permissions: perms },
-    });
-    expect(res.statusCode).toBe(200);
+    for (const perm of perms) {
+      const res = await app.inject({
+        method: "PUT",
+        url: "/meta/permissions",
+        headers: authAdmin(),
+        payload: { ...perm, modelId },
+      });
+      expect(res.statusCode).toBe(200);
+    }
   }
 
   async function getModelRevision(modelId: string): Promise<number> {
@@ -151,7 +153,12 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
         scope: "company",
         fields: [
           { apiName: "memo", label: "Memo", type: "text", required: true },
-          { apiName: "amount", label: "Amount", type: "decimal" },
+          {
+            apiName: "amount",
+            label: "Amount",
+            type: "decimal",
+            config: { precision: 18, scale: 2 },
+          },
           { apiName: "entry_date", label: "Entry Date", type: "date" },
         ],
       },
@@ -160,7 +167,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     auditLogModelId = (auditRes.json() as { id: string }).id;
     const auditRev = await getModelRevision(auditLogModelId);
     const auditSettingsRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${auditLogModelId}/settings`,
       headers: authAdmin(),
       payload: {
@@ -192,7 +199,12 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
         fields: [
           { apiName: "ref", label: "Ref", type: "text", required: true },
           { apiName: "entry_date", label: "Entry Date", type: "date", required: true },
-          { apiName: "total_amount", label: "Total Amount", type: "decimal" },
+          {
+            apiName: "total_amount",
+            label: "Total Amount",
+            type: "decimal",
+            config: { precision: 18, scale: 2 },
+          },
           {
             apiName: "status",
             label: "Status",
@@ -222,15 +234,30 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
         scope: "company",
         fields: [
           { apiName: "account", label: "Account", type: "text", required: true },
-          { apiName: "debit", label: "Debit", type: "decimal" },
-          { apiName: "credit", label: "Credit", type: "decimal" },
-          { apiName: "note_amount", label: "Note Amount", type: "decimal" },
+          {
+            apiName: "debit",
+            label: "Debit",
+            type: "decimal",
+            config: { precision: 18, scale: 2 },
+          },
+          {
+            apiName: "credit",
+            label: "Credit",
+            type: "decimal",
+            config: { precision: 18, scale: 2 },
+          },
+          {
+            apiName: "note_amount",
+            label: "Note Amount",
+            type: "decimal",
+            config: { precision: 18, scale: 2 },
+          },
           {
             apiName: "entry",
             label: "Entry",
-            type: "relation",
+            type: "many_to_one",
             required: true,
-            relation: { targetModelId: entryModelId, onDelete: "cascade" },
+            config: { targetModelId: entryModelId, onDelete: "cascade" },
           },
         ],
       },
@@ -245,57 +272,78 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     expect(inverseEntryFieldId).not.toBe("");
 
     // Add O2M `lines` field on journal_entry via plan/apply
-    const entryRevBeforeO2m = await getModelRevision(entryModelId);
+    const entryDetailRes = await app.inject({
+      method: "GET",
+      url: `/meta/models/${entryModelId}`,
+      headers: authAdmin(),
+    });
+    expect(entryDetailRes.statusCode).toBe(200);
+    const entryDetail = entryDetailRes.json() as {
+      apiName: string;
+      label: string;
+      scope: "company" | "shared";
+      fields: Array<{
+        id: string;
+        apiName: string;
+        label: string;
+        type: string;
+        required: boolean;
+        unique: boolean;
+        config: Record<string, unknown>;
+      }>;
+    };
+    const statusFieldId = entryDetail.fields.find((f) => f.apiName === "status")?.id ?? "";
+    expect(statusFieldId).not.toBe("");
+
+    const desiredEntrySpec = {
+      apiName: entryDetail.apiName,
+      label: entryDetail.label,
+      scope: entryDetail.scope,
+      fields: [
+        ...entryDetail.fields.map((f) => ({
+          id: f.id,
+          apiName: f.apiName,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+          unique: f.unique,
+          config: f.config,
+        })),
+        {
+          clientKey: "new_lines",
+          apiName: "lines",
+          label: "Lines",
+          type: "one_to_many",
+          required: false,
+          unique: false,
+          config: {
+            targetModelId: lineModelId,
+            inverseFieldId: inverseEntryFieldId,
+          },
+        },
+      ],
+    };
+
     const planRes = await app.inject({
       method: "POST",
-      url: `/meta/models/${entryModelId}/plans`,
+      url: `/meta/models/${entryModelId}/plan`,
       headers: authAdmin(),
-      payload: {
-        baseRevision: entryRevBeforeO2m,
-        fields: [
-          { apiName: "ref", label: "Ref", type: "text", required: true },
-          { apiName: "entry_date", label: "Entry Date", type: "date", required: true },
-          { apiName: "total_amount", label: "Total Amount", type: "decimal" },
-          {
-            apiName: "status",
-            label: "Status",
-            type: "select",
-            required: true,
-            config: {
-              options: [
-                { value: "draft", label: "Draft" },
-                { value: "posted", label: "Posted" },
-              ],
-            },
-          },
-          {
-            apiName: "lines",
-            label: "Lines",
-            type: "one_to_many",
-            required: false,
-            relation: {
-              targetModelId: lineModelId,
-              inverseFieldId: inverseEntryFieldId,
-              onDelete: "cascade",
-            },
-          },
-        ],
-      },
+      payload: desiredEntrySpec,
     });
     expect(planRes.statusCode).toBe(200);
-    const planId = (planRes.json() as { id: string }).id;
+    const planHash = (planRes.json() as { planHash: string }).planHash;
     const applyRes = await app.inject({
       method: "POST",
       url: `/meta/models/${entryModelId}/apply`,
       headers: authAdmin(),
-      payload: { planId },
+      payload: { planHash, desiredSpec: desiredEntrySpec },
     });
     expect(applyRes.statusCode).toBe(200);
 
     // Configure ledgerConfig on journal_entry
     const entryRev = await getModelRevision(entryModelId);
     const entrySettingsRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${entryModelId}/settings`,
       headers: authAdmin(),
       payload: {
@@ -326,7 +374,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       url: `/meta/models/${entryModelId}/workflow`,
       headers: authAdmin(),
       payload: {
-        fieldApiName: "status",
+        fieldId: statusFieldId,
         initialState: "draft",
         lockedStates: [],
         transitions: [
@@ -355,22 +403,21 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     // LunarScript action script calling ledger.reverse(...)
     const scriptRes = await app.inject({
       method: "POST",
-      url: `/meta/models/${entryModelId}/scripts`,
+      url: "/meta/scripts",
       headers: authAdmin(),
       payload: {
+        appId,
+        modelId: entryModelId,
         name: "reverse_entry_script",
         label: "Reverse Entry Script",
         trigger: "action",
         sourceTs: `
-          const recordId = String(ctx.input.recordId ?? "");
-          const reversalDate = String(ctx.input.reversalDate ?? "2026-06-15");
-          const reason = String(ctx.input.reason ?? "Script reversal");
           const res = ledger.reverse({
             app: "m60_ledger",
             model: "journal_entry",
-            recordId,
-            reversalDate,
-            reason,
+            recordId: ctx.record.id,
+            reversalDate: "2026-06-10",
+            reason: "Via script",
           });
           return { reversalId: res.reversal.id, reversalRecordId: res.reversalRecord.id };
         `,
@@ -379,6 +426,21 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     });
     expect(scriptRes.statusCode).toBe(201);
     reverseScriptId = (scriptRes.json() as ScriptDto).id;
+
+    const actionRes = await app.inject({
+      method: "POST",
+      url: "/meta/actions",
+      headers: authAdmin(),
+      payload: {
+        appId,
+        modelId: entryModelId,
+        scriptId: reverseScriptId,
+        name: "reverse_entry_action",
+        label: "Reverse Entry",
+        placement: "form",
+      },
+    });
+    expect(actionRes.statusCode).toBe(201);
   });
 
   afterAll(async () => {
@@ -395,7 +457,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { memo: "Initial immutable log", amount: "250.00", entry_date: "2026-05-01" },
     });
     expect(createRes.statusCode).toBe(201);
-    const created = createRes.json() as DataRecord;
+    const created = (createRes.json() as { data: DataRecord }).data;
 
     const patchRes = await app.inject({
       method: "PATCH",
@@ -436,7 +498,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       },
     });
     expect(createRes.statusCode).toBe(201);
-    const entry = createRes.json() as DataRecord;
+    const entry = (createRes.json() as { data: DataRecord }).data;
 
     // Editable in draft
     const editDraftRes = await app.inject({
@@ -501,7 +563,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { ref: "JE-298", entry_date: "2026-05-12", total_amount: "0.30" },
     });
     expect(createRes.statusCode).toBe(201);
-    const entry = createRes.json() as DataRecord;
+    const entry = (createRes.json() as { data: DataRecord }).data;
 
     // 0.10 + 0.20 debit vs 0.29 credit => unbalanced
     const l1 = await app.inject({
@@ -525,7 +587,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     expect(l1.statusCode).toBe(201);
     expect(l2.statusCode).toBe(201);
     expect(l3.statusCode).toBe(201);
-    const l3Id = (l3.json() as DataRecord).id;
+    const l3Id = (l3.json() as { data: DataRecord }).data.id;
 
     const failPost = await app.inject({
       method: "POST",
@@ -564,7 +626,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { ref: "JE-299", entry_date: "2026-05-15", total_amount: "500.25" },
     });
     expect(createRes.statusCode).toBe(201);
-    const entry = createRes.json() as DataRecord;
+    const entry = (createRes.json() as { data: DataRecord }).data;
 
     await app.inject({
       method: "POST",
@@ -651,7 +713,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { ref: "JE-301", entry_date: "2026-05-16", total_amount: "120.00" },
     });
     expect(createRes.statusCode).toBe(201);
-    const entry = createRes.json() as DataRecord;
+    const entry = (createRes.json() as { data: DataRecord }).data;
 
     await app.inject({
       method: "POST",
@@ -745,7 +807,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { ref: "JE-OPEN", entry_date: "2026-04-01", total_amount: "50.00" },
     });
     expect(createOk.statusCode).toBe(201);
-    const openId = (createOk.json() as DataRecord).id;
+    const openId = (createOk.json() as { data: DataRecord }).data.id;
 
     // Moving date into locked period blocked
     const moveBlocked = await app.inject({
@@ -795,7 +857,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { ref: "JE-302", entry_date: "2026-06-01", total_amount: "75.00" },
     });
     expect(createRes.statusCode).toBe(201);
-    const entryId = (createRes.json() as DataRecord).id;
+    const entryId = (createRes.json() as { data: DataRecord }).data.id;
 
     const postRes = await app.inject({
       method: "POST",
@@ -808,10 +870,11 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     // Dry-run blocked
     const dryRunRes = await app.inject({
       method: "POST",
-      url: `/meta/scripts/${reverseScriptId}/dry-run`,
+      url: `/meta/scripts/${reverseScriptId}/test`,
       headers: authAdmin(companyAId),
       payload: {
-        ctx: { input: { recordId: entryId, reversalDate: "2026-06-10" } },
+        record: { id: entryId },
+        companyId: companyAId,
       },
     });
     expect(dryRunRes.statusCode).toBe(200);
@@ -822,11 +885,9 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     // Real execution via action endpoint
     const runRes = await app.inject({
       method: "POST",
-      url: `/meta/scripts/${reverseScriptId}/run`,
+      url: `/data/m60_ledger/journal_entry/${entryId}/actions/reverse_entry_action`,
       headers: authAdmin(companyAId),
-      payload: {
-        input: { recordId: entryId, reversalDate: "2026-06-10", reason: "Via script" },
-      },
+      payload: {},
     });
     expect(runRes.statusCode).toBe(200);
     const runBody = runRes.json() as { result?: { reversalRecordId?: string } };
@@ -835,12 +896,13 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
 
   it("D303: .smapp export preserves settings.ledgerConfig and viewer without create permission gets 403 on /reverse", async () => {
     const exportRes = await app.inject({
-      method: "GET",
+      method: "POST",
       url: `/meta/apps/${appId}/export`,
       headers: authAdmin(),
+      payload: {},
     });
     expect(exportRes.statusCode).toBe(200);
-    const pkg = exportRes.json() as SmappPackage;
+    const pkg = (exportRes.json() as { package: SmappPackage }).package;
     const exportedEntry = pkg.models.find((m) => m.apiName === "journal_entry");
     expect(exportedEntry?.settings?.ledgerConfig).toBeDefined();
     expect(exportedEntry?.settings?.ledgerConfig?.enabled).toBe(true);
@@ -857,7 +919,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
       payload: { memo: "Viewer cannot reverse", amount: "10.00", entry_date: "2026-06-05" },
     });
     expect(createRes.statusCode).toBe(201);
-    const auditId = (createRes.json() as DataRecord).id;
+    const auditId = (createRes.json() as { data: DataRecord }).data.id;
 
     const viewerRevRes = await app.inject({
       method: "POST",

@@ -194,18 +194,15 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
     // Grant m62_invoice_only access to invoice ONLY (no read on customer)
     const permRes = await app.inject({
       method: "PUT",
-      url: `/meta/models/${invoiceModelId}/permissions`,
+      url: "/meta/permissions",
       headers: authAdmin(),
       payload: {
-        permissions: [
-          {
-            role: "m62_invoice_only",
-            canRead: true,
-            canCreate: true,
-            canUpdate: true,
-            canDelete: false,
-          },
-        ],
+        role: "m62_invoice_only",
+        modelId: invoiceModelId,
+        canRead: true,
+        canCreate: true,
+        canUpdate: true,
+        canDelete: false,
       },
     });
     expect(permRes.statusCode).toBe(200);
@@ -223,7 +220,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       },
     });
     expect(cA1Res.statusCode).toBe(201);
-    customerA1 = cA1Res.json() as DataRecord;
+    customerA1 = (cA1Res.json() as { data: DataRecord }).data;
 
     const cA2Res = await app.inject({
       method: "POST",
@@ -237,7 +234,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       },
     });
     expect(cA2Res.statusCode).toBe(201);
-    customerA2 = cA2Res.json() as DataRecord;
+    customerA2 = (cA2Res.json() as { data: DataRecord }).data;
 
     const cB1Res = await app.inject({
       method: "POST",
@@ -251,7 +248,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       },
     });
     expect(cB1Res.statusCode).toBe(201);
-    customerB1 = cB1Res.json() as DataRecord;
+    customerB1 = (cB1Res.json() as { data: DataRecord }).data;
   });
 
   afterAll(async () => {
@@ -273,7 +270,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       },
     });
     expect(createRes.statusCode).toBe(201);
-    const created = createRes.json() as DataRecord;
+    const created = (createRes.json() as { data: DataRecord }).data;
     expect(created.customer_email).toBe("ap@acme.example");
 
     // Update customer_id to customerA2 -> related re-syncs
@@ -284,7 +281,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       payload: { customer_id: customerA2.id },
     });
     expect(updateRes.statusCode).toBe(200);
-    const updated = updateRes.json() as DataRecord;
+    const updated = (updateRes.json() as { data: DataRecord }).data;
     expect(updated.customer_email).toBe("finance@beta.example");
 
     // Clear customer_id -> related clears to null
@@ -295,7 +292,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       payload: { customer_id: null },
     });
     expect(clearRes.statusCode).toBe(200);
-    const cleared = clearRes.json() as DataRecord;
+    const cleared = (clearRes.json() as { data: DataRecord }).data;
     expect(cleared.customer_email).toBeNull();
   });
 
@@ -308,7 +305,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       payload: { title: "INV-002", customer_id: customerA1.id },
     });
     expect(createEmptyRes.statusCode).toBe(201);
-    const invEmpty = createEmptyRes.json() as DataRecord;
+    const invEmpty = (createEmptyRes.json() as { data: DataRecord }).data;
     expect(invEmpty.note).toBe("Net 30 terms");
     expect(invEmpty.rate).toBe("150.00");
 
@@ -324,7 +321,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       },
     });
     expect(createOverrideRes.statusCode).toBe(201);
-    const invOverride = createOverrideRes.json() as DataRecord;
+    const invOverride = (createOverrideRes.json() as { data: DataRecord }).data;
     expect(invOverride.note).toBe("Custom user note");
     expect(invOverride.rate).toBe("150.00");
 
@@ -336,7 +333,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       payload: { customer_id: customerA2.id },
     });
     expect(switchRes.statusCode).toBe(200);
-    const switched = switchRes.json() as DataRecord;
+    const switched = (switchRes.json() as { data: DataRecord }).data;
     expect(switched.note).toBe("Custom user note");
     expect(switched.rate).toBe("225.50");
   });

@@ -14,6 +14,8 @@ import { exportAppPackage } from "../src/packages/exporter.js";
 import { getStarterAppPackage } from "../src/packages/starter-apps.js";
 import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 
+const APP_ORIGIN = "http://localhost:5173";
+
 describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D349)", () => {
   let dbHandle: TestDatabaseHandle;
   let db: DbClient;
@@ -46,6 +48,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
 
     app = await buildApp({
       db,
+      appOrigin: APP_ORIGIN,
       enableDevAuth: false,
       scryptN: 1024,
       logLevel: "silent",
@@ -72,7 +75,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     const createAppRes = await app.inject({
       method: "POST",
       url: "/meta/apps",
-      headers: { cookie: adminCookie },
+      headers: { cookie: adminCookie, origin: APP_ORIGIN },
       payload: { apiName: "cv2_demo", label: "CV2 Demo" },
     });
     expect(createAppRes.statusCode).toBe(201);

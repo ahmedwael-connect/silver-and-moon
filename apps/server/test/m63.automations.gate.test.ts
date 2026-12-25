@@ -130,7 +130,18 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
           { apiName: "title", label: "Title", type: "text", required: true },
           { apiName: "priority", label: "Priority", type: "text", required: false },
           { apiName: "escalated", label: "Escalated", type: "boolean", required: false },
-          { apiName: "state", label: "State", type: "text", required: false },
+          {
+            apiName: "state",
+            label: "State",
+            type: "select",
+            required: false,
+            config: {
+              options: [
+                { value: "new", label: "New" },
+                { value: "approved", label: "Approved" },
+              ],
+            },
+          },
           { apiName: "notes", label: "Notes", type: "text", required: false },
           { apiName: "customer_email", label: "Customer Email", type: "text", required: false },
         ],

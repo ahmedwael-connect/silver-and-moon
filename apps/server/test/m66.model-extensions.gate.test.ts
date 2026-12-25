@@ -98,21 +98,18 @@ function buildExtensionPackage(version = "1.0.0"): SmappPackage {
             name: "ext_sales_partner_before_save",
             label: "Default Partner Tier",
             trigger: "before_create",
-            sourceTs: `export default function(ctx) {
-              if (!ctx.record.tier) {
-                ctx.record.tier = "standard";
-              }
-            }`,
+            sourceTs: `if (!ctx.record.tier) {
+              return { tier: "standard" };
+            }
+            return {};`,
             enabled: true,
           },
           {
             name: "ext_sales_flag_vip",
             label: "Flag VIP",
             trigger: "action",
-            sourceTs: `export default function(ctx) {
-              ctx.record.tier = "vip";
-              return { ok: true, tier: "vip" };
-            }`,
+            sourceTs: `db.update("ext_core", "partner", String(ctx.record.id), { tier: "vip" });
+            return { ok: true, tier: "vip" };`,
             enabled: true,
           },
         ],
@@ -123,7 +120,7 @@ function buildExtensionPackage(version = "1.0.0"): SmappPackage {
             name: "flag_vip",
             label: "Flag VIP",
             placement: "form",
-            variant: "primary",
+            variant: "default",
             requiredPermission: "update",
             allowedRoles: [],
             position: 10,
@@ -283,7 +280,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
         {
           targetAppApiName: "ext_core",
           targetModelApiName: "partner",
-          fields: [{ apiName: "name", label: "Name", type: "integer" }],
+          fields: [{ apiName: "name", label: "Name", type: "number" }],
         },
       ],
     });
@@ -362,7 +359,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
         label: "Core Own Action",
         placement: "form",
         form_location: "bar",
-        variant: "primary",
+        variant: "default",
         required_permission: "update",
         allowed_roles: [],
         visibility_expr: null,
@@ -569,9 +566,9 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
     expect(readFromB.statusCode).toBe(404);
   });
 
-  it("D344: all 4 bundled starter apps install cleanly in topological order via applyAppPackage", async () => {
+  it("D344: all 5 bundled starter apps install cleanly in topological order via applyAppPackage", async () => {
     const starters = await listStarterApps(db);
-    expect(starters.length).toBe(4);
+    expect(starters.length).toBe(5);
     for (const summary of starters) {
       const pkg = getStarterAppPackage(summary.apiName);
       const res = await applyAppPackage(db, { package: pkg });

@@ -108,24 +108,24 @@ describe("M59 Multi-Currency & Exchange Rates Engine (D288–D295)", () => {
     expect(createModelRes.statusCode).toBe(201);
     modelId = (createModelRes.json() as { id: string }).id;
 
-    const permRes = await app.inject({
-      method: "PUT",
-      url: `/meta/models/${modelId}/permissions`,
-      headers: authAdmin(),
-      payload: {
-        permissions: [
-          { role: "admin", canRead: true, canCreate: true, canUpdate: true, canDelete: true },
-          {
-            role: "m59_viewer",
-            canRead: true,
-            canCreate: false,
-            canUpdate: false,
-            canDelete: false,
-          },
-        ],
+    for (const perm of [
+      { role: "admin", canRead: true, canCreate: true, canUpdate: true, canDelete: true },
+      {
+        role: "m59_viewer",
+        canRead: true,
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
       },
-    });
-    expect(permRes.statusCode).toBe(200);
+    ]) {
+      const permRes = await app.inject({
+        method: "PUT",
+        url: "/meta/permissions",
+        headers: authAdmin(),
+        payload: { ...perm, modelId },
+      });
+      expect(permRes.statusCode).toBe(200);
+    }
   });
 
   afterAll(async () => {
@@ -399,9 +399,10 @@ describe("M59 Multi-Currency & Exchange Rates Engine (D288–D295)", () => {
   it("D293: LunarScript currency.base(), currency.rate(), currency.convert() work in action scripts and dry-run", async () => {
     const createScriptRes = await app.inject({
       method: "POST",
-      url: `/meta/apps/${appId}/scripts`,
+      url: "/meta/scripts",
       headers: authAdmin(),
       payload: {
+        appId,
         modelId,
         name: "m59_fx_check",
         label: "FX Check",
@@ -422,7 +423,7 @@ describe("M59 Multi-Currency & Exchange Rates Engine (D288–D295)", () => {
       method: "POST",
       url: `/meta/scripts/${scriptId}/test`,
       headers: authAdmin(companyAId),
-      payload: { record: { label: "test" } },
+      payload: { record: { label: "test" }, companyId: companyAId },
     });
     expect(dryRunRes.statusCode).toBe(200);
     const dryRun = dryRunRes.json() as {

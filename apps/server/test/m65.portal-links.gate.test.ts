@@ -140,7 +140,19 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
           { apiName: "ref", label: "Reference", type: "text", required: true },
           { apiName: "customer_name", label: "Customer Name", type: "text", required: true },
           { apiName: "internal_secret", label: "Internal Secret", type: "text", required: false },
-          { apiName: "state", label: "State", type: "text", required: false },
+          {
+            apiName: "state",
+            label: "State",
+            type: "select",
+            required: false,
+            config: {
+              options: [
+                { value: "sent", label: "Sent" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+              ],
+            },
+          },
         ],
       },
     });
@@ -581,7 +593,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
           const res = portal.createLink({
             app: "sales",
             model: "quote",
-            recordId: ctx.recordId,
+            recordId: String(ctx.record.id),
             printTemplateName: "${quoteTemplateName}",
             expiresInDays: 10,
             allowAction: false,
@@ -601,8 +613,8 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       url: `/meta/scripts/${scriptId}/test`,
       headers: authAdmin(companyAId),
       payload: {
-        ctx: { recordId: quoteRecordAId },
-        dryRun: true,
+        record: { id: quoteRecordAId },
+        companyId: companyAId,
       },
     });
     expect(dryRunRes.statusCode).toBe(200);
@@ -614,22 +626,37 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
     expect(dryRunBody.status).toBe("error");
     expect(String(dryRunBody.errorMessage ?? "")).toContain("DRY_RUN_BLOCKED");
 
+    // Attach action to execute the script live
+    const actionCreateRes = await app.inject({
+      method: "POST",
+      url: "/meta/actions",
+      headers: authAdmin(),
+      payload: {
+        modelId: quoteModelId,
+        scriptId,
+        name: "create_portal_link_action",
+        label: "Create Portal Link",
+        placement: "form",
+        variant: "default",
+        requiredPermission: "read",
+        allowedRoles: [],
+        position: 10,
+        enabled: true,
+      },
+    });
+    expect(actionCreateRes.statusCode).toBe(201);
+
     // Live run creates a working portal link
     const runRes = await app.inject({
       method: "POST",
-      url: `/meta/scripts/${scriptId}/test`,
+      url: `/data/sales/quote/${quoteRecordAId}/actions/create_portal_link_action`,
       headers: authAdmin(companyAId),
-      payload: {
-        ctx: { recordId: quoteRecordAId },
-        dryRun: false,
-      },
+      payload: {},
     });
     expect(runRes.statusCode).toBe(200);
     const runBody = runRes.json() as {
-      status: string;
       result: CreatePortalLinkResponse | null;
     };
-    expect(runBody.status).toBe("ok");
     expect(runBody.result?.token).toBeTruthy();
 
     const publicRes = await app.inject({

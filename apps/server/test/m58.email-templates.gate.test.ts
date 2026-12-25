@@ -324,13 +324,13 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
       appApi,
       "invoice",
       invoice1Id,
+      companyAId,
+      { id: "admin", roles: ["admin"] },
       {
         filename: "terms.txt",
         mimeType: "text/plain",
         buffer: Buffer.from("Payment due in 30 days", "utf8"),
       },
-      companyAId,
-      { id: "admin", roles: ["admin"] },
     );
     attachmentAId = uploaded.id;
   });
@@ -554,18 +554,16 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
         modelId: invoiceModelId,
         name: "send_inv_email_script",
         label: "Send Inv Email Script",
-        kind: "action",
-        source: `
-          export function run(ctx) {
-            return notify.sendTemplate({
-              template: "send_invoice",
-              recordId: ctx.record.id,
-              app: "${appApi}",
-              model: "invoice",
-              attachPdf: true,
-              logToChatter: true,
-            });
-          }
+        trigger: "action",
+        sourceTs: `
+          return notify.sendTemplate({
+            template: "send_invoice",
+            recordId: ctx.record.id,
+            app: "${appApi}",
+            model: "invoice",
+            attachPdf: true,
+            logToChatter: true,
+          });
         `,
       },
     });
@@ -582,7 +580,7 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
         scriptId,
         name: "run_send_inv_email",
         label: "Send Invoice Email",
-        placement: "record_toolbar",
+        placement: "form",
       },
     });
     expect(actionRes.statusCode).toBe(201);
