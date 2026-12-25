@@ -235,7 +235,16 @@ describe("Runtime Catalog & ERROR_CODES (K01–K11)", () => {
       headers: { authorization: `Bearer ${noRoleToken}` },
     });
     expect(noneRes.statusCode).toBe(200);
-    expect(noneRes.json()).toEqual({ apps: [] });
+    const noneBody = noneRes.json() as {
+      apps: unknown[];
+      baseCurrencyCode: string;
+      currencies: unknown[];
+      fiscalLockDate: string | null;
+    };
+    expect(noneBody.apps).toEqual([]);
+    expect(noneBody.baseCurrencyCode).toBe("EGP");
+    expect(Array.isArray(noneBody.currencies)).toBe(true);
+    expect(noneBody.fiscalLockDate).toBeNull();
 
     const adminRes = await app.inject({
       method: "GET",

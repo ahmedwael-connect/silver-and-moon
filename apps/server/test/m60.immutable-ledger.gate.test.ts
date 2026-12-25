@@ -110,6 +110,19 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
     expect(createBRes.statusCode).toBe(201);
     companyBId = (createBRes.json() as { data: CompanyDto }).data.id;
 
+    // Seed viewer user row so FK on _sys_user_companies is satisfied
+    await db
+      .insertInto("_sys_users")
+      .values({
+        id: VIEWER_ID,
+        email: "m60-viewer@example.com",
+        display_name: "M60 Viewer",
+        password_hash: "test-hash-m60",
+        is_active: true,
+      })
+      .onConflict((oc) => oc.column("id").doNothing())
+      .execute();
+
     // Assign viewer to company A
     await db
       .insertInto("_sys_user_companies")
@@ -371,7 +384,7 @@ describe("M60 Immutable Ledger, Reversal Engine, Balance Guard & Fiscal Locks (D
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.drop();
+    await testDb.stop();
   });
 
   it("D296: mode 'always' allows CREATE and blocks UPDATE, DELETE, and ARCHIVE (409 RECORD_IMMUTABLE)", async () => {

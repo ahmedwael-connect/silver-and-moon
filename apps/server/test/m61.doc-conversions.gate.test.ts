@@ -128,10 +128,18 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
       method: "POST",
       url: "/admin/companies",
       headers: authAdmin(),
-      payload: { code: "M61B", name: "M61 Company B", currencyCode: "USD" },
+      payload: { code: "M61B", name: "M61 Company B" },
     });
     expect(coBRes.statusCode).toBe(201);
-    companyBId = (coBRes.json() as CompanyDto).id;
+    companyBId = (coBRes.json() as { data: CompanyDto }).data.id;
+
+    const patchCoBRes = await app.inject({
+      method: "PATCH",
+      url: `/admin/companies/${companyBId}`,
+      headers: authAdmin(),
+      payload: { baseCurrencyCode: "USD" },
+    });
+    expect(patchCoBRes.statusCode).toBe(200);
 
     // Create sales app
     const appRes = await app.inject({
@@ -297,7 +305,7 @@ describe("M61 Document-to-Document Flow & Traceability (D304–D311)", () => {
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.drop();
+    await testDb.stop();
   });
 
   it("D304: Migration 043 + Admin CRUD + .smapp round-trip", async () => {

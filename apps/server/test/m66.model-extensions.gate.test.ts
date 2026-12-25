@@ -227,10 +227,10 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
       method: "POST",
       url: "/admin/companies",
       headers: { authorization: `Bearer ${adminToken}` },
-      payload: { name: "Branch B", code: "BRB", currency: "USD" },
+      payload: { name: "Branch B", code: "BRB" },
     });
     expect(createCompanyB.statusCode).toBe(201);
-    companyBId = (createCompanyB.json() as { id: string }).id;
+    companyBId = (createCompanyB.json() as { data: { id: string } }).data.id;
 
     // Install base app
     await applyAppPackage(db, {
@@ -413,11 +413,15 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
       },
     });
     expect(createRes.statusCode).toBe(201);
-    const created = createRes.json() as {
-      id: string;
-      credit_limit: string;
-      tier: string;
-    };
+    const created = (
+      createRes.json() as {
+        data: {
+          id: string;
+          credit_limit: string;
+          tier: string;
+        };
+      }
+    ).data;
     expect(created.credit_limit).toBe("15000.50");
     // D341: before_create extension hook defaulted tier -> "standard"
     expect(created.tier).toBe("standard");
@@ -431,7 +435,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
       },
     });
     expect(getRes.statusCode).toBe(200);
-    const fetched = getRes.json() as { credit_limit: string; tier: string };
+    const fetched = (getRes.json() as { data: { credit_limit: string; tier: string } }).data;
     expect(fetched.credit_limit).toBe("15000.50");
     expect(fetched.tier).toBe("standard");
   });
@@ -447,7 +451,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
       payload: { name: "Beta LLC", status: "active" },
     });
     expect(createRes.statusCode).toBe(201);
-    const rec = createRes.json() as { id: string; tier: string };
+    const rec = (createRes.json() as { data: { id: string; tier: string } }).data;
     expect(rec.tier).toBe("standard");
 
     const actionRes = await app.inject({
@@ -470,7 +474,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
       },
     });
     expect(verifyRes.statusCode).toBe(200);
-    const updatedRec = verifyRes.json() as { tier: string };
+    const updatedRec = (verifyRes.json() as { data: { tier: string } }).data;
     expect(updatedRec.tier).toBe("vip");
   });
 
@@ -551,7 +555,7 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
       payload: { name: "Company A Partner", credit_limit: "5000.00" },
     });
     expect(createA.statusCode).toBe(201);
-    const recAId = (createA.json() as { id: string }).id;
+    const recAId = (createA.json() as { data: { id: string } }).data.id;
 
     // Reading Company A's record under Company B context must return 404
     const readFromB = await app.inject({

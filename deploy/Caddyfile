@@ -9,7 +9,7 @@
 		-Server
 	}
 
-	@api path /auth /auth/* /data /data/* /catalog /catalog/* /meta /meta/* /admin /admin/* /health /health/* /me /me/* /db/list /db/manager/list /db/manager/create /db/manager/delete
+	@api path /auth /auth/* /data /data/* /catalog /catalog/* /meta /meta/* /admin /admin/* /currencies /currencies/* /public /public/* /health /health/* /me /me/* /db/list /db/manager/list /db/manager/create /db/manager/delete
 	handle @api {
 		reverse_proxy server:3001
 	}

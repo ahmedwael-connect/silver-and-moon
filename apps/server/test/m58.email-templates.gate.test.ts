@@ -17,7 +17,7 @@ import { CaptureMailer, type EmailSendResult, type Mailer } from "../src/notific
 import type { PdfRenderer } from "../src/print/pdf.js";
 import { PrintTemplateService } from "../src/print/service.js";
 import { AttachmentService } from "../src/attachments/service.js";
-import { LocalAttachmentStorage } from "../src/attachments/storage.js";
+import { LocalDiskStorage } from "../src/attachments/storage.js";
 import { ModelRuntimeCache } from "../src/data/runtime.js";
 import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
 import os from "node:os";
@@ -83,7 +83,7 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
     attachmentService = new AttachmentService(
       db,
       runtimeCache,
-      new LocalAttachmentStorage(attachmentStorageDir),
+      new LocalDiskStorage(attachmentStorageDir),
     );
 
     app = await buildApp({
@@ -93,7 +93,7 @@ describe("M58 Email Templates, PDF Attachments & Chatter Composer (D280–D287)"
       devApiToken: ADMIN_TOKEN,
       mailer,
       pdfRenderer: mockPdf,
-      attachmentStorage: new LocalAttachmentStorage(attachmentStorageDir),
+      attachmentStorage: new LocalDiskStorage(attachmentStorageDir),
       devUsers: [
         {
           id: NO_ACCESS_USER_ID,

@@ -109,7 +109,13 @@ describe("M64 View Customization & Conditional Decorations Gate (D326–D330)", 
           apiName: "status",
           label: "Status",
           type: "select",
-          config: { options: ["open", "overdue", "closed"] },
+          config: {
+            options: [
+              { value: "open", label: "Open" },
+              { value: "overdue", label: "Overdue" },
+              { value: "closed", label: "Closed" },
+            ],
+          },
         },
         {
           apiName: "amount",
@@ -121,7 +127,12 @@ describe("M64 View Customization & Conditional Decorations Gate (D326–D330)", 
           apiName: "priority",
           label: "Priority",
           type: "select",
-          config: { options: ["low", "high"] },
+          config: {
+            options: [
+              { value: "low", label: "Low" },
+              { value: "high", label: "High" },
+            ],
+          },
         },
         { apiName: "due_date", label: "Due Date", type: "date" },
         { apiName: "obsolete_note", label: "Obsolete Note", type: "text" },
@@ -260,7 +271,7 @@ describe("M64 View Customization & Conditional Decorations Gate (D326–D330)", 
     const beforeRebuild = await meta.getModel(ticketId);
     expect(beforeRebuild).not.toBeNull();
 
-    const dropPlan = await planModelChange(db, ticketId, {
+    const dropSpec = {
       apiName: beforeRebuild?.apiName ?? "ticket",
       label: beforeRebuild?.label ?? "Ticket",
       fields: (beforeRebuild?.fields ?? [])
@@ -275,8 +286,9 @@ describe("M64 View Customization & Conditional Decorations Gate (D326–D330)", 
           config: f.config,
         })),
       baseRevision: beforeRebuild?.revision ?? 0,
-    });
-    await applyModelChange(db, ticketId, dropPlan.planHash, { allowDestructive: true });
+    };
+    const dropPlan = await planModelChange(db, ticketId, dropSpec);
+    await applyModelChange(db, ticketId, dropSpec, dropPlan.planHash, "destructive");
 
     const afterRebuild = await meta.getModel(ticketId);
     const vc = afterRebuild?.settings?.viewConfig;
@@ -309,28 +321,27 @@ describe("M64 View Customization & Conditional Decorations Gate (D326–D330)", 
 
   it("D329: .smapp export/import round-trip preserves settings.viewConfig intact", async () => {
     const exported = await exportAppPackage(db, appId, {
-      name: "ops_view",
       version: "1.0.0",
     });
 
-    const exportedTicket = exported.manifest.models.find((m) => m.apiName === "ticket");
+    const exportedTicket = exported.package.models.find((m) => m.apiName === "ticket");
     expect(exportedTicket?.settings?.viewConfig).toEqual(fullViewConfig);
 
     // Import under a clean copy of the app to verify applier persists viewConfig
-    const renamedManifest = {
-      ...exported.manifest,
-      app: {
-        ...exported.manifest.app,
+    const renamedPkg = {
+      ...exported.package,
+      manifest: {
+        ...exported.package.manifest,
         apiName: "ops_view_copy",
         label: "Ops View Copy",
       },
-      models: exported.manifest.models,
+      models: exported.package.models,
     };
-    const imported = await applyAppPackage(db, renamedManifest, {
-      appApiName: "ops_view_copy",
-      appLabel: "Ops View Copy",
+    const imported = await applyAppPackage(db, {
+      package: renamedPkg,
+      confirmWarnings: true,
     });
-    expect(imported.app.apiName).toBe("ops_view_copy");
+    expect(imported.install.appApiName).toBe("ops_view_copy");
 
     const catalogRes = await app.inject({
       method: "GET",

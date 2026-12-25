@@ -76,16 +76,28 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
       payload: { name: "M62 Company B", code: "M62B" },
     });
     expect(compBRes.statusCode).toBe(201);
-    companyBId = (compBRes.json() as CompanyDto).id;
+    companyBId = (compBRes.json() as { data: CompanyDto }).data.id;
 
-    // Assign reader user to Company A
+    // Seed reader user row so FK on _sys_user_companies is satisfied, then assign to Company A
+    await db
+      .insertInto("_sys_users")
+      .values({
+        id: NO_TARGET_READ_ID,
+        email: "m62-reader@example.com",
+        display_name: "M62 Reader",
+        password_hash: "test-hash-m62",
+        is_active: true,
+      })
+      .onConflict((oc) => oc.column("id").doNothing())
+      .execute();
+
     const assignRes = await app.inject({
-      method: "POST",
-      url: `/admin/companies/${companyAId}/members`,
+      method: "PUT",
+      url: `/admin/users/${NO_TARGET_READ_ID}/companies`,
       headers: authAdmin(),
-      payload: { userId: NO_TARGET_READ_ID, isDefault: true },
+      payload: { companyIds: [companyAId], defaultCompanyId: companyAId },
     });
-    expect(assignRes.statusCode).toBe(201);
+    expect(assignRes.statusCode).toBe(200);
 
     // Create app
     const appRes = await app.inject({
@@ -245,7 +257,7 @@ describe("M62 No-Code Related & Auto-Fill Fields (D312–D317)", () => {
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.cleanup();
+    await testDb.stop();
   });
 
   it("D312: related mirror auto-populates from many_to_one target on create and re-syncs on update / clears to null", async () => {

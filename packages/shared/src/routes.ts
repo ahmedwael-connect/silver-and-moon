@@ -13,6 +13,7 @@ export const API_PREFIXES = [
   "/catalog",
   "/meta",
   "/admin",
+  "/currencies",
   "/health",
   "/me",
   "/public",

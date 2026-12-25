@@ -106,7 +106,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
         payload: { name: "Moon Corp A", code: "CA65" },
       });
       expect(ca.statusCode).toBe(201);
-      companyAId = (ca.json() as CompanyDto).id;
+      companyAId = (ca.json() as { data: CompanyDto }).data.id;
     }
     const cb = await app.inject({
       method: "POST",
@@ -115,7 +115,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       payload: { name: "Silver Corp B", code: "CB65" },
     });
     expect(cb.statusCode).toBe(201);
-    companyBId = (cb.json() as CompanyDto).id;
+    companyBId = (cb.json() as { data: CompanyDto }).data.id;
 
     // App
     const appRes = await app.inject({
@@ -127,85 +127,71 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
     expect(appRes.statusCode).toBe(201);
     appId = (appRes.json() as { id: string }).id;
 
-    // Model (company-scoped)
+    // Model (company-scoped) with fields inline
     const modelRes = await app.inject({
       method: "POST",
       url: `/meta/apps/${appId}/models`,
       headers: authAdmin(),
-      payload: { apiName: "quote", label: "Quote", scope: "company" },
-    });
-    expect(modelRes.statusCode).toBe(201);
-    quoteModelId = (modelRes.json() as { id: string }).id;
-
-    // Fields
-    for (const f of [
-      { apiName: "ref", label: "Reference", type: "text", required: true },
-      { apiName: "customer_name", label: "Customer Name", type: "text", required: true },
-      { apiName: "internal_secret", label: "Internal Secret", type: "text", required: false },
-      { apiName: "state", label: "State", type: "text", required: false },
-    ]) {
-      const fRes = await app.inject({
-        method: "POST",
-        url: `/meta/models/${quoteModelId}/fields`,
-        headers: authAdmin(),
-        payload: f,
-      });
-      expect(fRes.statusCode).toBe(201);
-    }
-
-    // Apply schema
-    const planRes = await app.inject({
-      method: "POST",
-      url: `/meta/models/${quoteModelId}/plan`,
-      headers: authAdmin(),
-    });
-    expect(planRes.statusCode).toBe(200);
-    const applyRes = await app.inject({
-      method: "POST",
-      url: `/meta/models/${quoteModelId}/apply`,
-      headers: authAdmin(),
-    });
-    expect(applyRes.statusCode).toBe(200);
-
-    // Explicitly deny read to m65_no_read
-    const permRes = await app.inject({
-      method: "PUT",
-      url: `/meta/models/${quoteModelId}/permissions`,
-      headers: authAdmin(),
       payload: {
-        permissions: [
-          {
-            role: "m65_no_read",
-            canRead: false,
-            canCreate: false,
-            canUpdate: false,
-            canDelete: false,
-          },
-          {
-            role: "m65_read_only",
-            canRead: true,
-            canCreate: false,
-            canUpdate: false,
-            canDelete: false,
-          },
+        apiName: "quote",
+        label: "Quote",
+        scope: "company",
+        fields: [
+          { apiName: "ref", label: "Reference", type: "text", required: true },
+          { apiName: "customer_name", label: "Customer Name", type: "text", required: true },
+          { apiName: "internal_secret", label: "Internal Secret", type: "text", required: false },
+          { apiName: "state", label: "State", type: "text", required: false },
         ],
       },
     });
-    expect(permRes.statusCode).toBe(200);
+    expect(modelRes.statusCode).toBe(201);
+    const quoteModel = modelRes.json() as {
+      id: string;
+      fields: Array<{ id: string; apiName: string }>;
+    };
+    quoteModelId = quoteModel.id;
+    const stateFieldId = quoteModel.fields.find((f) => f.apiName === "state")?.id;
+    expect(stateFieldId).toBeTruthy();
+
+    // Explicitly deny read to m65_no_read and grant read-only to m65_read_only
+    for (const perm of [
+      {
+        modelId: quoteModelId,
+        role: "m65_no_read",
+        canRead: false,
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
+      },
+      {
+        modelId: quoteModelId,
+        role: "m65_read_only",
+        canRead: true,
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
+      },
+    ]) {
+      const permRes = await app.inject({
+        method: "PUT",
+        url: "/meta/permissions",
+        headers: authAdmin(),
+        payload: perm,
+      });
+      expect(permRes.statusCode).toBe(200);
+    }
 
     // Workflow with approve/reject transitions
     const wfRes = await app.inject({
       method: "POST",
-      url: "/meta/workflows",
+      url: `/meta/models/${quoteModelId}/workflows`,
       headers: authAdmin(),
       payload: {
-        modelId: quoteModelId,
-        name: "quote_flow",
+        fieldId: stateFieldId,
         label: "Quote Flow",
-        stateField: "state",
+        isPrimary: true,
         initialState: "sent",
-        states: ["sent", "approved", "rejected"],
-        protectedStates: [],
+        lockedStates: [],
         enabled: true,
         transitions: [
           {
@@ -258,7 +244,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       },
     });
     expect(recARes.statusCode).toBe(201);
-    quoteRecordAId = (recARes.json() as DataRecord).id;
+    quoteRecordAId = (recARes.json() as { data: DataRecord }).data.id;
 
     const recBRes = await app.inject({
       method: "POST",
@@ -272,13 +258,13 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       },
     });
     expect(recBRes.statusCode).toBe(201);
-    quoteRecordBId = (recBRes.json() as DataRecord).id;
+    quoteRecordBId = (recBRes.json() as { data: DataRecord }).data.id;
   });
 
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.cleanup();
+    await testDb.stop();
   });
 
   it("D331: creates portal link with one-time token, stores only SHA-256 hash, never leaks token/hash on list", async () => {
@@ -400,7 +386,7 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
       headers: authAdmin(companyAId),
     });
     expect(recRes.statusCode).toBe(200);
-    expect((recRes.json() as DataRecord).state).toBe("approved");
+    expect((recRes.json() as { data: DataRecord }).data.state).toBe("approved");
 
     // Verify Chatter note recorded
     const notes = await db
@@ -590,8 +576,8 @@ describe("M65 External Customer/Supplier Portal Links (D331–D338)", () => {
         modelId: quoteModelId,
         name: "create_quote_portal_link",
         label: "Create Quote Portal Link",
-        trigger: "manual",
-        code: `
+        trigger: "action",
+        sourceTs: `
           const res = portal.createLink({
             app: "sales",
             model: "quote",

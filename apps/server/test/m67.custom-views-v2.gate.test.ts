@@ -26,25 +26,30 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
 
   beforeAll(async () => {
     dbHandle = await createTestDatabase();
-    db = createDb(dbHandle.databaseUrl);
+    db = createDb(dbHandle.connectionUri);
     await runMigrations(db);
 
-    const userService = new UserService(db);
+    const userService = new UserService(db, 1024);
     const admin = await userService.createUser({
       email: "admin-m67@example.com",
-      name: "Admin M67",
+      displayName: "Admin M67",
       password: "Password123!",
       roles: ["admin"],
     });
     adminId = admin.id;
     await userService.createUser({
       email: "user-m67@example.com",
-      name: "User M67",
+      displayName: "User M67",
       password: "Password123!",
       roles: ["user"],
     });
 
-    app = await buildApp(db, { sessionSecret: "m67-test-secret-key-32-chars-min!" });
+    app = await buildApp({
+      db,
+      enableDevAuth: false,
+      scryptN: 1024,
+      logLevel: "silent",
+    });
     await app.ready();
     service = new CustomViewService(db);
 
@@ -85,7 +90,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await dbHandle.cleanup();
+    await dbHandle.stop();
   });
 
   it("D345: TSX compilation lowers JSX to sm.ui.h / sm.ui.Fragment and rejects invalid JSX", async () => {
@@ -249,7 +254,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
   it("D347: /data/catalog and runtime expose mountMode, targetModelApiName, targetViewType filtered by role", async () => {
     const adminCatalog = await app.inject({
       method: "GET",
-      url: "/data/catalog",
+      url: "/catalog",
       headers: { cookie: adminCookie },
     });
     expect(adminCatalog.statusCode).toBe(200);
@@ -281,7 +286,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     // Non-admin should NOT see admin-only widget
     const userCatalog = await app.inject({
       method: "GET",
-      url: "/data/catalog",
+      url: "/catalog",
       headers: { cookie: userCookie },
     });
     expect(userCatalog.statusCode).toBe(200);
@@ -303,8 +308,8 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
   });
 
   it("D348: .smapp export and apply round-trip preserves custom view v2 mount fields", async () => {
-    const exported = await exportAppPackage(db, "cv2_demo", { formatVersion: 2 });
-    const parsed = SmappPackageSchema.parse(exported);
+    const exported = await exportAppPackage(db, testAppId, { version: "1.0.0" });
+    const parsed = SmappPackageSchema.parse(exported.package);
     const exportedOv = parsed.customViews?.find((v) => v.apiName === "order_list_override_v2");
     expect(exportedOv).toBeDefined();
     expect(exportedOv?.mountMode).toBe("view_override");
@@ -320,11 +325,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
         label: "CV2 Demo Clone",
       },
     });
-    await applyAppPackage(db, clonedPkg, {
-      mode: "create",
-      packageManaged: false,
-      actorId: adminId,
-    });
+    await applyAppPackage(db, { package: clonedPkg, confirmWarnings: true });
 
     const cloneViews = await service.getRuntimeView("cv2_demo_clone", "order_list_override_v2", [
       "admin",
@@ -343,24 +344,23 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     expect(posPkg.modelExtensions?.length).toBeGreaterThanOrEqual(1);
     expect(posPkg.customViews?.map((v) => v.apiName)).toEqual(["pos_register", "session_summary"]);
 
-    await applyAppPackage(db, contactsPkg, {
-      mode: "create",
-      packageManaged: true,
-      actorId: adminId,
-    });
-    await applyAppPackage(db, salesPkg, {
-      mode: "create",
-      packageManaged: true,
-      actorId: adminId,
-    });
-    await applyAppPackage(db, posPkg, {
-      mode: "create",
-      packageManaged: true,
-      actorId: adminId,
-    });
+    await applyAppPackage(db, { package: contactsPkg });
+    await applyAppPackage(db, { package: salesPkg });
+    await applyAppPackage(db, { package: posPkg });
 
     // Verify sales.product received extended fields from pos
-    const productModel = await getModelWithFields(db, "sales", "product");
+    const salesApp = await db
+      .selectFrom("_sys_apps")
+      .select("id")
+      .where("api_name", "=", "sales")
+      .executeTakeFirstOrThrow();
+    const productRow = await db
+      .selectFrom("_sys_models")
+      .select("id")
+      .where("app_id", "=", salesApp.id)
+      .where("api_name", "=", "product")
+      .executeTakeFirstOrThrow();
+    const productModel = await getModelWithFields(db, productRow.id);
     expect(productModel).not.toBeNull();
     const fieldNames = productModel?.fields.map((f) => f.apiName) ?? [];
     expect(fieldNames).toContain("barcode");

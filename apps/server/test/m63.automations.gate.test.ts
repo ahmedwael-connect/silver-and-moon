@@ -49,13 +49,15 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       canDelete: boolean;
     }>,
   ): Promise<void> {
-    const res = await app.inject({
-      method: "PUT",
-      url: `/meta/models/${modelId}/permissions`,
-      headers: authAdmin(),
-      payload: { permissions: perms },
-    });
-    expect(res.statusCode).toBe(200);
+    for (const perm of perms) {
+      const res = await app.inject({
+        method: "PUT",
+        url: "/meta/permissions",
+        headers: authAdmin(),
+        payload: { modelId, ...perm },
+      });
+      expect(res.statusCode).toBe(200);
+    }
   }
 
   beforeAll(async () => {
@@ -94,7 +96,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
         payload: { name: "Company A", code: "CA63" },
       });
       expect(ca.statusCode).toBe(201);
-      companyAId = (ca.json() as CompanyDto).id;
+      companyAId = (ca.json() as { data: CompanyDto }).data.id;
     }
     const cb = await app.inject({
       method: "POST",
@@ -103,7 +105,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { name: "Company B", code: "CB63" },
     });
     expect(cb.statusCode).toBe(201);
-    companyBId = (cb.json() as CompanyDto).id;
+    companyBId = (cb.json() as { data: CompanyDto }).data.id;
 
     // App
     const appRes = await app.inject({
@@ -115,50 +117,57 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
     expect(appRes.statusCode).toBe(201);
     appId = (appRes.json() as { id: string }).id;
 
-    // Ticket model (company-scoped, softDelete enabled)
+    // Ticket model (company-scoped, softDelete enabled via settings)
     const ticketRes = await app.inject({
       method: "POST",
       url: `/meta/apps/${appId}/models`,
       headers: authAdmin(),
-      payload: { apiName: "ticket", label: "Ticket", scope: "company", softDelete: true },
+      payload: {
+        apiName: "ticket",
+        label: "Ticket",
+        scope: "company",
+        fields: [
+          { apiName: "title", label: "Title", type: "text", required: true },
+          { apiName: "priority", label: "Priority", type: "text", required: false },
+          { apiName: "escalated", label: "Escalated", type: "boolean", required: false },
+          { apiName: "state", label: "State", type: "text", required: false },
+          { apiName: "notes", label: "Notes", type: "text", required: false },
+          { apiName: "customer_email", label: "Customer Email", type: "text", required: false },
+        ],
+      },
     });
     expect(ticketRes.statusCode).toBe(201);
-    ticketModelId = (ticketRes.json() as { id: string }).id;
+    const ticketModel = ticketRes.json() as {
+      id: string;
+      revision: number;
+      fields: Array<{ id: string; apiName: string }>;
+    };
+    ticketModelId = ticketModel.id;
+    const stateFieldId = ticketModel.fields.find((f) => f.apiName === "state")?.id;
+    expect(stateFieldId).toBeTruthy();
 
-    for (const field of [
-      { apiName: "title", label: "Title", type: "text", required: true },
-      { apiName: "priority", label: "Priority", type: "text", required: false },
-      { apiName: "escalated", label: "Escalated", type: "boolean", required: false },
-      { apiName: "state", label: "State", type: "text", required: false },
-      { apiName: "notes", label: "Notes", type: "text", required: false },
-      { apiName: "customer_email", label: "Customer Email", type: "text", required: false },
-    ]) {
-      const fRes = await app.inject({
-        method: "POST",
-        url: `/meta/models/${ticketModelId}/fields`,
-        headers: authAdmin(),
-        payload: field,
-      });
-      expect(fRes.statusCode).toBe(201);
-    }
+    const settingsRes = await app.inject({
+      method: "PUT",
+      url: `/meta/models/${ticketModelId}/settings`,
+      headers: authAdmin(),
+      payload: { baseRevision: ticketModel.revision, softDelete: true },
+    });
+    expect(settingsRes.statusCode).toBe(200);
 
     // Target Order model for run_doc_conversion
     const orderRes = await app.inject({
       method: "POST",
       url: `/meta/apps/${appId}/models`,
       headers: authAdmin(),
-      payload: { apiName: "work_order", label: "Work Order", scope: "company" },
+      payload: {
+        apiName: "work_order",
+        label: "Work Order",
+        scope: "company",
+        fields: [{ apiName: "title", label: "Title", type: "text", required: true }],
+      },
     });
     expect(orderRes.statusCode).toBe(201);
     orderModelId = (orderRes.json() as { id: string }).id;
-
-    const woTitleRes = await app.inject({
-      method: "POST",
-      url: `/meta/models/${orderModelId}/fields`,
-      headers: authAdmin(),
-      payload: { apiName: "title", label: "Title", type: "text", required: true },
-    });
-    expect(woTitleRes.statusCode).toBe(201);
 
     // Permissions
     await grantPermissions(ticketModelId, [
@@ -170,30 +179,13 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       { role: "m63_reader", canRead: true, canCreate: false, canUpdate: false, canDelete: false },
     ]);
 
-    // Apply physical schema for both models
-    for (const modelId of [ticketModelId, orderModelId]) {
-      const planRes = await app.inject({
-        method: "POST",
-        url: `/meta/models/${modelId}/plan`,
-        headers: authAdmin(),
-      });
-      expect(planRes.statusCode).toBe(200);
-      const applyRes = await app.inject({
-        method: "POST",
-        url: `/meta/models/${modelId}/apply`,
-        headers: authAdmin(),
-        payload: { confirm: true },
-      });
-      expect(applyRes.statusCode).toBe(200);
-    }
-
     // Workflow on ticket.state
     const wfRes = await app.inject({
       method: "POST",
       url: `/meta/models/${ticketModelId}/workflows`,
       headers: authAdmin(),
       payload: {
-        fieldApiName: "state",
+        fieldId: stateFieldId,
         label: "Ticket Status",
         isPrimary: true,
         initialState: "new",
@@ -249,7 +241,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.drop();
+    await testDb.stop();
   });
 
   it("D318: Migration 044 + Admin CRUD + atomic expectedRevision conflict (409) + .smapp round-trip", async () => {
@@ -397,7 +389,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Minor typo", priority: "low", escalated: false },
     });
     expect(lowRes.statusCode).toBe(201);
-    const lowRec = lowRes.json() as DataRecord;
+    const lowRec = (lowRes.json() as { data: DataRecord }).data;
 
     // Matching record triggers all 3 steps
     const urgentRes = await app.inject({
@@ -407,7 +399,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Server outage", priority: "urgent", escalated: false },
     });
     expect(urgentRes.statusCode).toBe(201);
-    const urgentRec = urgentRes.json() as DataRecord;
+    const urgentRec = (urgentRes.json() as { data: DataRecord }).data;
 
     // Verify update_fields ran
     const fetchedUrgent = await app.inject({
@@ -416,7 +408,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       headers: authAdmin(companyAId),
     });
     expect(fetchedUrgent.statusCode).toBe(200);
-    expect((fetchedUrgent.json() as DataRecord).escalated).toBe(true);
+    expect((fetchedUrgent.json() as { data: DataRecord }).data.escalated).toBe(true);
 
     // Verify chatter note ran
     const chatterRows = await db
@@ -483,7 +475,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Watch test", priority: "low", notes: "init" },
     });
     expect(createRes.statusCode).toBe(201);
-    const rec = createRes.json() as DataRecord;
+    const rec = (createRes.json() as { data: DataRecord }).data;
 
     // Update unwatched field -> should NOT fire
     const upd1 = await app.inject({
@@ -558,7 +550,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Approval Flow Ticket", customer_email: "cust@example.com" },
     });
     expect(createRes.statusCode).toBe(201);
-    const rec = createRes.json() as DataRecord;
+    const rec = (createRes.json() as { data: DataRecord }).data;
 
     const trRes = await app.inject({
       method: "POST",
@@ -618,7 +610,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "To Archive" },
     });
     expect(createRes.statusCode).toBe(201);
-    const rec = createRes.json() as DataRecord;
+    const rec = (createRes.json() as { data: DataRecord }).data;
 
     const archRes = await app.inject({
       method: "POST",
@@ -667,7 +659,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Loop Test", notes: "start" },
     });
     expect(createRes.statusCode).toBe(201);
-    const rec = createRes.json() as DataRecord;
+    const rec = (createRes.json() as { data: DataRecord }).data;
 
     const updRes = await app.inject({
       method: "PATCH",
@@ -721,7 +713,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Dry Run Match", priority: "urgent", escalated: false },
     });
     expect(matchRecRes.statusCode).toBe(201);
-    const matchRec = matchRecRes.json() as DataRecord;
+    const matchRec = (matchRecRes.json() as { data: DataRecord }).data;
 
     const dryMatchRes = await app.inject({
       method: "POST",
@@ -740,7 +732,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       url: `/data/ops/ticket/${matchRec.id}`,
       headers: authAdmin(companyAId),
     });
-    expect((verifyRec.json() as DataRecord).escalated).toBe(false);
+    expect((verifyRec.json() as { data: DataRecord }).data.escalated).toBe(false);
 
     const chatterRows = await db
       .selectFrom("_sys_chatter_messages")
@@ -810,7 +802,7 @@ describe("M63 No-Code Automated Actions Engine (D318–D325)", () => {
       payload: { title: "Company B Secret Ticket" },
     });
     expect(recBRes.statusCode).toBe(201);
-    const recB = recBRes.json() as DataRecord;
+    const recB = (recBRes.json() as { data: DataRecord }).data;
 
     // Dry-run under Company A for Company B record -> 404
     const crossRes = await app.inject({

@@ -96,7 +96,12 @@ describe("M59 Multi-Currency & Exchange Rates Engine (D288–D295)", () => {
         scope: "company",
         fields: [
           { apiName: "label", label: "Label", type: "text", required: true },
-          { apiName: "amount", label: "Amount", type: "decimal" },
+          {
+            apiName: "amount",
+            label: "Amount",
+            type: "decimal",
+            config: { precision: 18, scale: 2 },
+          },
         ],
       },
     });
@@ -126,7 +131,7 @@ describe("M59 Multi-Currency & Exchange Rates Engine (D288–D295)", () => {
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.drop();
+    await testDb.stop();
   });
 
   it("D288: Migration 041 seeds 12 ISO currencies, defaults base currency to EGP, supports admin CRUD and blocks deactivating base currency", async () => {
