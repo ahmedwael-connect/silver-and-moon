@@ -62,6 +62,13 @@ interface PillColorMeta {
 }
 
 function getStatusSelectField(model: CatalogModel): CatalogField | null {
+  const configuredColorField = model.viewConfig?.calendar?.colorField;
+  if (configuredColorField) {
+    const cf = model.fields.find((f) => f.apiName === configuredColorField && f.type === "select");
+    if (cf) {
+      return cf;
+    }
+  }
   if (model.workflow?.fieldApiName) {
     const wf = model.fields.find(
       (f) => f.apiName === model.workflow?.fieldApiName && f.type === "select",
@@ -71,6 +78,20 @@ function getStatusSelectField(model: CatalogModel): CatalogField | null {
     }
   }
   return model.fields.find((f) => f.type === "select") ?? null;
+}
+
+function getCalendarRecordLabel(
+  record: DataRecord,
+  model: CatalogModel,
+  titleField: CatalogField | null,
+): string {
+  if (titleField) {
+    const raw = record[titleField.apiName];
+    if (raw !== null && raw !== undefined && String(raw).trim().length > 0) {
+      return String(raw);
+    }
+  }
+  return getRecordDisplayLabel(record, model);
 }
 
 function resolveRecordPillMeta(
@@ -138,6 +159,11 @@ export function CalendarMonthView({
   const [isCreating, setIsCreating] = useState(false);
 
   const displayField = useMemo(() => getDisplayField(model), [model]);
+  const titleField = useMemo(() => {
+    const apiName = model.viewConfig?.calendar?.titleField;
+    if (!apiName) return null;
+    return model.fields.find((f) => f.apiName === apiName) ?? null;
+  }, [model.viewConfig?.calendar?.titleField, model.fields]);
   const statusField = useMemo(() => getStatusSelectField(model), [model]);
   const statusOptionsMap = useMemo(() => {
     if (!statusField) {
@@ -448,7 +474,7 @@ export function CalendarMonthView({
 
                       <div className="space-y-1">
                         {visiblePills.map((rec) => {
-                          const label = getRecordDisplayLabel(rec, model);
+                          const label = getCalendarRecordLabel(rec, model, titleField);
                           const pillMeta = resolveRecordPillMeta(
                             rec,
                             statusField,
@@ -545,7 +571,7 @@ export function CalendarMonthView({
 
                 <div className="flex-1 space-y-1.5">
                   {dayRecords.map((rec) => {
-                    const label = getRecordDisplayLabel(rec, model);
+                    const label = getCalendarRecordLabel(rec, model, titleField);
                     const pillMeta = resolveRecordPillMeta(rec, statusField, statusOptionsMap);
                     return (
                       <Link
@@ -610,7 +636,7 @@ export function CalendarMonthView({
           ) : (
             <div className="space-y-2">
               {dayViewRecords.map((rec) => {
-                const label = getRecordDisplayLabel(rec, model);
+                const label = getCalendarRecordLabel(rec, model, titleField);
                 const pillMeta = resolveRecordPillMeta(rec, statusField, statusOptionsMap);
                 return (
                   <Link
@@ -658,7 +684,7 @@ export function CalendarMonthView({
               <p className="text-sm text-muted-foreground">{t("views.dayAgendaEmpty")}</p>
             ) : (
               agendaRecords.map((rec) => {
-                const label = getRecordDisplayLabel(rec, model);
+                const label = getCalendarRecordLabel(rec, model, titleField);
                 const pillMeta = resolveRecordPillMeta(rec, statusField, statusOptionsMap);
                 return (
                   <Link

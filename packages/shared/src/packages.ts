@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ModelLedgerConfigSchema } from "./ledger.js";
+import { ModelViewConfigSchema } from "./view-config.js";
 import { APP_MENU_KINDS } from "./app-menus.js";
 import { SETTING_FIELD_TYPES, SettingOptionSchema } from "./app-settings.js";
 import {
@@ -176,6 +177,7 @@ export const SmappModelSettingsSchema = z.object({
   formLayout: SmappFormLayoutSchema.optional(),
   statButtons: z.array(StatButtonOverrideSchema).max(20).optional(),
   ledgerConfig: ModelLedgerConfigSchema.nullable().optional(),
+  viewConfig: ModelViewConfigSchema.nullable().optional(),
 });
 export type SmappModelSettings = z.infer<typeof SmappModelSettingsSchema>;
 

@@ -2402,6 +2402,77 @@
       },
       "mirrorReadonlyBadge": "Related",
       "mirrorReadonlyTitle": "Read-only mirror field resolved from the linked record."
+    },
+    "viewsConfig": {
+      "heading": "View Customization & Decorations",
+      "description": "Configure default view mode, sorting, grouping, conditional row/card highlights, and Kanban/Calendar field mapping.",
+      "save": "Save view configuration",
+      "saving": "Saving...",
+      "reset": "Reset defaults",
+      "savedToast": "View configuration saved (revision {{revision}}).",
+      "saveError": "Failed to save view configuration.",
+      "sections": {
+        "defaults": "List Defaults",
+        "decorations": "Conditional Row & Card Decorations",
+        "kanban": "Kanban Card Configuration",
+        "calendar": "Calendar Configuration"
+      },
+      "noneOption": "— None —",
+      "defaultViewLabel": "Default view",
+      "defaultSortFieldLabel": "Default sort field",
+      "defaultSortDirLabel": "Default sort direction",
+      "defaultGroupByLabel": "Default group-by field",
+      "systemCreatedAt": "Created at",
+      "systemUpdatedAt": "Updated at",
+      "views": {
+        "table": "Table",
+        "kanban": "Kanban",
+        "calendar": "Calendar",
+        "pivot": "Pivot"
+      },
+      "sortDirs": {
+        "asc": "Ascending",
+        "desc": "Descending"
+      },
+      "decorations": {
+        "hint": "Rules are evaluated in order; the first matching rule applies to the row or card (up to {{max}} rules).",
+        "empty": "No conditional decoration rules configured.",
+        "addRule": "Add rule",
+        "maxReached": "Maximum of {{max}} decoration rules reached.",
+        "ruleNumber": "Rule {{index}}",
+        "labelLabel": "Rule label",
+        "labelPlaceholder": "e.g. Overdue or High Priority",
+        "conditionLabel": "Condition (FilterNode JSON)",
+        "conditionPlaceholder": "{\"field\":\"status\",\"op\":\"eq\",\"value\":\"overdue\"}",
+        "conditionInvalidJson": "Invalid JSON syntax.",
+        "conditionInvalidNode": "Condition must be a valid FilterNode.",
+        "toneLabel": "Tone",
+        "boldLabel": "Bold",
+        "strikethroughLabel": "Strikethrough",
+        "moveUp": "Move rule up",
+        "moveDown": "Move rule down",
+        "remove": "Remove rule",
+        "tones": {
+          "danger": "Danger",
+          "warning": "Warning",
+          "success": "Success",
+          "info": "Info",
+          "muted": "Muted"
+        }
+      },
+      "kanban": {
+        "groupByLabel": "Group-by field",
+        "cardTitleLabel": "Card title field",
+        "cardSubtitleLabel": "Card subtitle field",
+        "cardFieldsLabel": "Extra card fields (up to {{max}})",
+        "subtotalLabel": "Column subtotal field"
+      },
+      "calendar": {
+        "dateFieldLabel": "Start date field",
+        "endDateFieldLabel": "End date field",
+        "titleFieldLabel": "Event title field",
+        "colorFieldLabel": "Color select field"
+      }
     }
   },
   "settings": {

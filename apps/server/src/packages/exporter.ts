@@ -352,6 +352,9 @@ export async function exportAppPackage(
     if (rawSettings.ledgerConfig !== undefined && rawSettings.ledgerConfig !== null) {
       settings.ledgerConfig = rawSettings.ledgerConfig;
     }
+    if (rawSettings.viewConfig !== undefined && rawSettings.viewConfig !== null) {
+      settings.viewConfig = rawSettings.viewConfig;
+    }
     if (rawSettings.formLayout) {
       const mapIds = (ids: readonly string[] | undefined): string[] =>
         (ids ?? [])

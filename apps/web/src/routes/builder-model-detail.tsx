@@ -72,6 +72,7 @@ import { FormLayoutBuilderCard } from "@/features/builder/FormLayoutBuilderCard"
 import { ModelLivePreviewPane } from "@/features/builder/ModelLivePreviewPane";
 import { ModelSettingsPanel } from "@/features/builder/ModelSettingsPanel";
 import { ModelStatButtonsCard } from "@/features/builder/ModelStatButtonsCard";
+import { ModelViewsConfigCard } from "@/features/builder/ModelViewsConfigCard";
 import { OneToManyWizardDialog } from "@/features/builder/OneToManyWizardDialog";
 import { PlanReviewDialog } from "@/features/builder/PlanReviewDialog";
 import { type RebaseConflict, rebaseOperations } from "@/features/builder/rebase";
@@ -1300,6 +1301,13 @@ export function BuilderModelDetailPage(): ReactElement {
             }}
           />
           <ModelStatButtonsCard model={model} disabled={hasPendingChanges} />
+          <ModelViewsConfigCard
+            model={model}
+            disabled={hasPendingChanges}
+            onReloadModel={async () => {
+              await detailQuery.refetch();
+            }}
+          />
           <FormLayoutBuilderCard
             model={model}
             disabled={hasPendingChanges}

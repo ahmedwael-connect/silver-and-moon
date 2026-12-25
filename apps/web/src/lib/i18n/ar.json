@@ -2402,6 +2402,77 @@
       },
       "mirrorReadonlyBadge": "مرتبط",
       "mirrorReadonlyTitle": "حقل للقراءة فقط يعكس القيمة من السجل المرتبط."
+    },
+    "viewsConfig": {
+      "heading": "تخصيص العروض والتمييز الشرطي",
+      "description": "إعداد العرض الافتراضي، والترتيب، والتجميع، وتمييز الصفوف والبطاقات بشرط، وتعيين حقول كانبان والتقويم.",
+      "save": "حفظ إعدادات العرض",
+      "saving": "جاري الحفظ...",
+      "reset": "إعادة تعيين الافتراضي",
+      "savedToast": "تم حفظ إعدادات العرض (المراجعة {{revision}}).",
+      "saveError": "فشل حفظ إعدادات العرض.",
+      "sections": {
+        "defaults": "إعدادات القائمة الافتراضية",
+        "decorations": "التمييز الشرطي للصفوف والبطاقات",
+        "kanban": "إعدادات بطاقات كانبان",
+        "calendar": "إعدادات التقويم"
+      },
+      "noneOption": "— لا شيء —",
+      "defaultViewLabel": "العرض الافتراضي",
+      "defaultSortFieldLabel": "حقل الترتيب الافتراضي",
+      "defaultSortDirLabel": "اتجاه الترتيب الافتراضي",
+      "defaultGroupByLabel": "حقل التجميع الافتراضي",
+      "systemCreatedAt": "تاريخ الإنشاء",
+      "systemUpdatedAt": "تاريخ التحديث",
+      "views": {
+        "table": "جدول",
+        "kanban": "كانبان",
+        "calendar": "تقويم",
+        "pivot": "محوري"
+      },
+      "sortDirs": {
+        "asc": "تصاعدي",
+        "desc": "تنازلي"
+      },
+      "decorations": {
+        "hint": "تُقيَّم القواعد بالترتيب؛ تُطبَّق أول قاعدة مطابقة على الصف أو البطاقة (حتى {{max}} قواعد).",
+        "empty": "لا توجد قواعد تمييز شرطي مُعدة.",
+        "addRule": "إضافة قاعدة",
+        "maxReached": "تم الوصول إلى الحد الأقصى ({{max}}) من قواعد التمييز.",
+        "ruleNumber": "قاعدة {{index}}",
+        "labelLabel": "اسم القاعدة",
+        "labelPlaceholder": "مثال: متأخر أو أولوية عالية",
+        "conditionLabel": "الشرط (FilterNode JSON)",
+        "conditionPlaceholder": "{\"field\":\"status\",\"op\":\"eq\",\"value\":\"overdue\"}",
+        "conditionInvalidJson": "صياغة JSON غير صالحة.",
+        "conditionInvalidNode": "يجب أن يكون الشرط بصيغة FilterNode صالحة.",
+        "toneLabel": "اللون",
+        "boldLabel": "خط عريض",
+        "strikethroughLabel": "يتوسطه خط",
+        "moveUp": "نقل القاعدة لأعلى",
+        "moveDown": "نقل القاعدة لأسفل",
+        "remove": "حذف القاعدة",
+        "tones": {
+          "danger": "خطر",
+          "warning": "تحذير",
+          "success": "نجاح",
+          "info": "معلومة",
+          "muted": "خافت"
+        }
+      },
+      "kanban": {
+        "groupByLabel": "حقل التجميع",
+        "cardTitleLabel": "حقل عنوان البطاقة",
+        "cardSubtitleLabel": "حقل العنوان الفرعي للبطاقة",
+        "cardFieldsLabel": "حقول البطاقة الإضافية (حتى {{max}})",
+        "subtotalLabel": "حقل المجموع الفرعي للعمود"
+      },
+      "calendar": {
+        "dateFieldLabel": "حقل تاريخ البدء",
+        "endDateFieldLabel": "حقل تاريخ الانتهاء",
+        "titleFieldLabel": "حقل عنوان الحدث",
+        "colorFieldLabel": "حقل اختيار اللون"
+      }
     }
   },
   "settings": {

@@ -1,6 +1,7 @@
 import {
   type ErrorDetail,
   extractDisplayTemplatePlaceholders,
+  extractFilterNodeFields,
   type FieldDto,
   type FormLayout,
   FormLayoutSchema,
@@ -10,6 +11,8 @@ import {
   ModelLedgerConfigSchema,
   type ModelSettings,
   ModelSettingsSchema,
+  type ModelViewConfig,
+  ModelViewConfigSchema,
   type ModelWithFieldsDto,
   type StatButtonOverride,
   StatButtonOverrideSchema,
@@ -48,6 +51,7 @@ export function computeCleanedSettings(
   const existingFormLayout = currentSettings?.formLayout;
   const existingStatButtons = currentSettings?.statButtons;
   const existingLedgerConfig = currentSettings?.ledgerConfig;
+  const existingViewConfig = currentSettings?.viewConfig;
 
   if (
     !existingDisplayId &&
@@ -56,17 +60,20 @@ export function computeCleanedSettings(
     existingSoftDelete === undefined &&
     !existingFormLayout &&
     (!existingStatButtons || existingStatButtons.length === 0) &&
-    existingLedgerConfig === undefined
+    existingLedgerConfig === undefined &&
+    existingViewConfig === undefined
   ) {
     return { nextSettings: {}, changed: false, clearSteps: [] };
   }
 
   const archivedFieldIds = new Set<string>();
+  const archivedApiNameToId = new Map<string, string>();
   const nonTextFieldIds = new Set<string>();
 
   for (const op of operations) {
     if (op.kind === "archive_field") {
       archivedFieldIds.add(op.field.id);
+      archivedApiNameToId.set(op.field.apiName, op.field.id);
     } else if (
       op.kind === "change_type" &&
       op.current.type === "text" &&
@@ -149,6 +156,150 @@ export function computeCleanedSettings(
     };
   }
 
+  let nextViewConfig: ModelViewConfig | null | undefined = existingViewConfig;
+  if (existingViewConfig && archivedApiNameToId.size > 0) {
+    let viewChanged = false;
+    const pruned: ModelViewConfig = {
+      ...(existingViewConfig.defaultView !== undefined
+        ? { defaultView: existingViewConfig.defaultView }
+        : {}),
+      ...(existingViewConfig.defaultSortDir !== undefined
+        ? { defaultSortDir: existingViewConfig.defaultSortDir }
+        : {}),
+    };
+
+    const noteRemoved = (apiName: string, location: string): void => {
+      const targetFieldId = archivedApiNameToId.get(apiName);
+      if (!targetFieldId) return;
+      viewChanged = true;
+      clearSteps.push({
+        targetFieldId,
+        description: `The field "${apiName}" will be removed from view config (${location}) because the field is being removed`,
+      });
+    };
+
+    if (existingViewConfig.defaultSortField !== undefined) {
+      if (archivedApiNameToId.has(existingViewConfig.defaultSortField)) {
+        noteRemoved(existingViewConfig.defaultSortField, "defaultSortField");
+      } else {
+        pruned.defaultSortField = existingViewConfig.defaultSortField;
+      }
+    }
+
+    if (existingViewConfig.defaultGroupBy !== undefined) {
+      if (archivedApiNameToId.has(existingViewConfig.defaultGroupBy)) {
+        noteRemoved(existingViewConfig.defaultGroupBy, "defaultGroupBy");
+      } else {
+        pruned.defaultGroupBy = existingViewConfig.defaultGroupBy;
+      }
+    }
+
+    if (existingViewConfig.rowDecorations !== undefined) {
+      const keptRules = [];
+      for (const rule of existingViewConfig.rowDecorations) {
+        const refFields = extractFilterNodeFields(rule.condition);
+        const archivedRef = refFields.find((f) => archivedApiNameToId.has(f));
+        if (archivedRef) {
+          noteRemoved(archivedRef, "rowDecorations");
+        } else {
+          keptRules.push(rule);
+        }
+      }
+      if (keptRules.length > 0) {
+        pruned.rowDecorations = keptRules;
+      }
+    }
+
+    if (existingViewConfig.kanban !== undefined) {
+      const k = existingViewConfig.kanban;
+      const nextKanban: NonNullable<ModelViewConfig["kanban"]> = {};
+      if (k.groupByField !== undefined) {
+        if (archivedApiNameToId.has(k.groupByField)) {
+          noteRemoved(k.groupByField, "kanban.groupByField");
+        } else {
+          nextKanban.groupByField = k.groupByField;
+        }
+      }
+      if (k.cardTitleField !== undefined) {
+        if (archivedApiNameToId.has(k.cardTitleField)) {
+          noteRemoved(k.cardTitleField, "kanban.cardTitleField");
+        } else {
+          nextKanban.cardTitleField = k.cardTitleField;
+        }
+      }
+      if (k.cardSubtitleField !== undefined) {
+        if (archivedApiNameToId.has(k.cardSubtitleField)) {
+          noteRemoved(k.cardSubtitleField, "kanban.cardSubtitleField");
+        } else {
+          nextKanban.cardSubtitleField = k.cardSubtitleField;
+        }
+      }
+      if (k.cardFields !== undefined) {
+        const keptCards: string[] = [];
+        for (const f of k.cardFields) {
+          if (archivedApiNameToId.has(f)) {
+            noteRemoved(f, "kanban.cardFields");
+          } else {
+            keptCards.push(f);
+          }
+        }
+        if (keptCards.length > 0) {
+          nextKanban.cardFields = keptCards;
+        }
+      }
+      if (k.subtotalField !== undefined) {
+        if (archivedApiNameToId.has(k.subtotalField)) {
+          noteRemoved(k.subtotalField, "kanban.subtotalField");
+        } else {
+          nextKanban.subtotalField = k.subtotalField;
+        }
+      }
+      if (Object.keys(nextKanban).length > 0) {
+        pruned.kanban = nextKanban;
+      }
+    }
+
+    if (existingViewConfig.calendar !== undefined) {
+      const c = existingViewConfig.calendar;
+      const nextCalendar: NonNullable<ModelViewConfig["calendar"]> = {};
+      if (c.dateField !== undefined) {
+        if (archivedApiNameToId.has(c.dateField)) {
+          noteRemoved(c.dateField, "calendar.dateField");
+        } else {
+          nextCalendar.dateField = c.dateField;
+        }
+      }
+      if (c.endDateField !== undefined) {
+        if (archivedApiNameToId.has(c.endDateField)) {
+          noteRemoved(c.endDateField, "calendar.endDateField");
+        } else {
+          nextCalendar.endDateField = c.endDateField;
+        }
+      }
+      if (c.titleField !== undefined) {
+        if (archivedApiNameToId.has(c.titleField)) {
+          noteRemoved(c.titleField, "calendar.titleField");
+        } else {
+          nextCalendar.titleField = c.titleField;
+        }
+      }
+      if (c.colorField !== undefined) {
+        if (archivedApiNameToId.has(c.colorField)) {
+          noteRemoved(c.colorField, "calendar.colorField");
+        } else {
+          nextCalendar.colorField = c.colorField;
+        }
+      }
+      if (Object.keys(nextCalendar).length > 0) {
+        pruned.calendar = nextCalendar;
+      }
+    }
+
+    if (viewChanged) {
+      nextViewConfig = Object.keys(pruned).length > 0 ? pruned : undefined;
+    }
+  }
+
   const nextSettings: ModelSettings = {
     ...(nextDisplayId !== undefined ? { displayFieldId: nextDisplayId } : {}),
     ...(existingDisplayTemplate !== undefined ? { displayTemplate: existingDisplayTemplate } : {}),
@@ -159,6 +310,7 @@ export function computeCleanedSettings(
       ? { statButtons: existingStatButtons }
       : {}),
     ...(existingLedgerConfig !== undefined ? { ledgerConfig: existingLedgerConfig } : {}),
+    ...(nextViewConfig !== undefined ? { viewConfig: nextViewConfig } : {}),
   };
 
   return {
@@ -178,6 +330,7 @@ const ALLOWED_SETTING_KEYS = new Set([
   "formLayout",
   "statButtons",
   "ledgerConfig",
+  "viewConfig",
 ]);
 
 interface ParsedSettingsRequest {
@@ -193,6 +346,8 @@ interface ParsedSettingsRequest {
   statButtons: StatButtonOverride[] | null;
   hasLedgerConfigField: boolean;
   ledgerConfig: ModelLedgerConfig | null;
+  hasViewConfigField: boolean;
+  viewConfig: ModelViewConfig | null;
   preValidationDetails: ErrorDetail[];
 }
 
@@ -423,6 +578,24 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     }
   }
 
+  let hasViewConfigField = false;
+  let viewConfig: ModelViewConfig | null = null;
+  if (record.viewConfig !== undefined) {
+    hasViewConfigField = true;
+    if (record.viewConfig !== null) {
+      const parsedView = ModelViewConfigSchema.safeParse(record.viewConfig);
+      if (!parsedView.success) {
+        preValidationDetails.push({
+          field: "viewConfig",
+          code: "SETTINGS_INVALID",
+          message: parsedView.error.issues.map((i) => i.message).join("; "),
+        });
+      } else {
+        viewConfig = parsedView.data;
+      }
+    }
+  }
+
   return {
     baseRevision: baseRevRaw,
     displayFieldId,
@@ -436,6 +609,8 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
     statButtons,
     hasLedgerConfigField,
     ledgerConfig,
+    hasViewConfigField,
+    viewConfig,
     preValidationDetails,
   };
 }
@@ -525,6 +700,58 @@ export async function updateModelSettings(
       }
     }
 
+    if (parsed.viewConfig !== null) {
+      const vc = parsed.viewConfig;
+      const checkViewField = (
+        apiName: string | undefined,
+        path: string,
+        allowSystem = false,
+      ): void => {
+        if (!apiName) return;
+        if (allowSystem && (apiName === "createdAt" || apiName === "updatedAt")) {
+          return;
+        }
+        if (!activeByApiName.has(apiName)) {
+          details.push({
+            field: `viewConfig.${path}`,
+            code: "SETTINGS_INVALID",
+            message: `viewConfig.${path} references unknown field "${apiName}"`,
+          });
+        }
+      };
+
+      checkViewField(vc.defaultSortField, "defaultSortField", true);
+      checkViewField(vc.defaultGroupBy, "defaultGroupBy");
+
+      if (vc.kanban) {
+        checkViewField(vc.kanban.groupByField, "kanban.groupByField");
+        checkViewField(vc.kanban.cardTitleField, "kanban.cardTitleField");
+        checkViewField(vc.kanban.cardSubtitleField, "kanban.cardSubtitleField");
+        checkViewField(vc.kanban.subtotalField, "kanban.subtotalField");
+        for (const f of vc.kanban.cardFields ?? []) {
+          checkViewField(f, "kanban.cardFields");
+        }
+      }
+
+      if (vc.calendar) {
+        checkViewField(vc.calendar.dateField, "calendar.dateField");
+        checkViewField(vc.calendar.endDateField, "calendar.endDateField");
+        checkViewField(vc.calendar.titleField, "calendar.titleField");
+        checkViewField(vc.calendar.colorField, "calendar.colorField");
+      }
+
+      if (vc.rowDecorations) {
+        for (let i = 0; i < vc.rowDecorations.length; i += 1) {
+          const rule = vc.rowDecorations[i];
+          if (!rule) continue;
+          const refFields = extractFilterNodeFields(rule.condition);
+          for (const f of refFields) {
+            checkViewField(f, `rowDecorations[${i}].condition`);
+          }
+        }
+      }
+    }
+
     if (details.length > 0) {
       throw new MetadataError(
         "SETTINGS_INVALID",
@@ -545,6 +772,9 @@ export async function updateModelSettings(
     const resolvedLedgerConfig = parsed.hasLedgerConfigField
       ? parsed.ledgerConfig
       : (currentModel.settings?.ledgerConfig ?? null);
+    const resolvedViewConfig = parsed.hasViewConfigField
+      ? parsed.viewConfig
+      : (currentModel.settings?.viewConfig ?? null);
 
     const nextSettings: ModelSettings = ModelSettingsSchema.parse({
       ...(parsed.displayFieldId !== null ? { displayFieldId: parsed.displayFieldId } : {}),
@@ -556,6 +786,7 @@ export async function updateModelSettings(
         ? { statButtons: resolvedStatButtons }
         : {}),
       ...(resolvedLedgerConfig !== null ? { ledgerConfig: resolvedLedgerConfig } : {}),
+      ...(resolvedViewConfig !== null ? { viewConfig: resolvedViewConfig } : {}),
     });
 
     const targetRevision = currentModel.revision + 1;

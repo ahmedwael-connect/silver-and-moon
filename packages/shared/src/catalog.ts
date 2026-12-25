@@ -6,6 +6,7 @@ import { CatalogCustomViewSchema } from "./custom-views.js";
 import { CurrencyDtoSchema } from "./currencies.js";
 import { FilterNodeSchema } from "./filter-ast.js";
 import { ModelLedgerConfigSchema } from "./ledger.js";
+import { ModelViewConfigSchema } from "./view-config.js";
 import {
   AppIconConfigSchema,
   FieldTypeSchema,
@@ -144,6 +145,7 @@ export const CatalogModelSchema = z.object({
   workflows: z.array(CatalogWorkflowSchema).optional(),
   printTemplates: z.array(CatalogPrintTemplateSchema).optional(),
   ledgerConfig: ModelLedgerConfigSchema.nullable().optional(),
+  viewConfig: ModelViewConfigSchema.nullable().optional(),
 });
 export type CatalogModel = z.infer<typeof CatalogModelSchema>;
 

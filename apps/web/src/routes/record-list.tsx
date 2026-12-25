@@ -6,6 +6,7 @@ import {
   type CatalogModel,
   type CreateSavedViewInput,
   type DataRecord,
+  extractFilterNodeFields,
   type FilterNode,
   type SavedViewDto,
   UI_SYSTEM_COLUMN_NAMES,
@@ -224,7 +225,17 @@ function RecordListView({
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
-  const [groupByFields, setGroupByFields] = useState<string[]>([]);
+  const [groupByFields, setGroupByFields] = useState<string[]>(() => {
+    if (
+      !hasExplicitListUrlParams(searchParams) &&
+      (!model.viewConfig?.defaultView || model.viewConfig.defaultView === "table") &&
+      model.viewConfig?.defaultGroupBy &&
+      model.fields.some((f) => f.apiName === model.viewConfig?.defaultGroupBy)
+    ) {
+      return [model.viewConfig.defaultGroupBy];
+    }
+    return [];
+  });
   const [editGridEnabled, setEditGridEnabled] = useState(false);
   const [splitPreviewEnabled, setSplitPreviewEnabled] = useState(false);
   const [previewRecord, setPreviewRecord] = useState<DataRecord | null>(null);
@@ -547,17 +558,41 @@ function RecordListView({
 
   const kanbanFields = useMemo(() => getEligibleKanbanFields(model), [model]);
   const calendarFields = useMemo(() => getEligibleCalendarFields(model), [model]);
-  const activeView: RecordViewMode = decoded.view ?? "table";
+  const configDefaultView = model.viewConfig?.defaultView;
+  const validConfigDefaultView: RecordViewMode | undefined =
+    configDefaultView === "kanban" && kanbanFields.length > 0
+      ? "kanban"
+      : configDefaultView === "calendar" && calendarFields.length > 0
+        ? "calendar"
+        : configDefaultView === "pivot"
+          ? "pivot"
+          : configDefaultView === "table"
+            ? "table"
+            : undefined;
+  const activeView: RecordViewMode =
+    decoded.view ?? (searchParams.has("view") ? "table" : (validConfigDefaultView ?? "table"));
 
-  const activeGroupByField = useMemo(
-    () => kanbanFields.find((f) => f.apiName === decoded.groupBy) ?? kanbanFields[0] ?? null,
-    [kanbanFields, decoded.groupBy],
-  );
+  const effectiveSort = useMemo(() => {
+    if (decoded.sort.length > 0 || searchParams.has("sort")) {
+      return decoded.sort;
+    }
+    const cfgField = model.viewConfig?.defaultSortField;
+    if (cfgField && isSortableColumn(model, cfgField)) {
+      return [{ field: cfgField, direction: model.viewConfig?.defaultSortDir ?? "asc" }];
+    }
+    return decoded.sort;
+  }, [decoded.sort, searchParams, model]);
 
-  const activeDateField = useMemo(
-    () => calendarFields.find((f) => f.apiName === decoded.dateField) ?? calendarFields[0] ?? null,
-    [calendarFields, decoded.dateField],
-  );
+  const activeGroupByField = useMemo(() => {
+    const preferred =
+      decoded.groupBy ?? model.viewConfig?.kanban?.groupByField ?? model.viewConfig?.defaultGroupBy;
+    return kanbanFields.find((f) => f.apiName === preferred) ?? kanbanFields[0] ?? null;
+  }, [kanbanFields, decoded.groupBy, model.viewConfig]);
+
+  const activeDateField = useMemo(() => {
+    const preferred = decoded.dateField ?? model.viewConfig?.calendar?.dateField;
+    return calendarFields.find((f) => f.apiName === preferred) ?? calendarFields[0] ?? null;
+  }, [calendarFields, decoded.dateField, model.viewConfig]);
 
   const activeCalendarMonth = useMemo(
     () => parseCalendarMonth(decoded.month) ?? getCurrentUtcYearMonth(),
@@ -565,10 +600,21 @@ function RecordListView({
   );
 
   const queryColumnIds = useMemo(() => {
-    if (activeView === "table") {
-      return activeColumnIds;
+    const decorationFields = new Set<string>();
+    for (const rule of model.viewConfig?.rowDecorations ?? []) {
+      for (const fieldName of extractFilterNodeFields(rule.condition)) {
+        if (model.fields.some((f) => f.apiName === fieldName)) {
+          decorationFields.add(fieldName);
+        }
+      }
     }
-    const set = new Set<string>(activeColumnIds);
+    if (activeView === "table") {
+      if (decorationFields.size === 0) {
+        return activeColumnIds;
+      }
+      return [...new Set([...activeColumnIds, ...decorationFields])];
+    }
+    const set = new Set<string>([...activeColumnIds, ...decorationFields]);
     const displayField = getDisplayField(model);
     if (displayField) {
       set.add(displayField.apiName);
@@ -576,6 +622,13 @@ function RecordListView({
     if (activeView === "kanban" && activeGroupByField) {
       set.add("updatedAt");
       set.add(activeGroupByField.apiName);
+      const kanbanCfg = model.viewConfig?.kanban;
+      if (kanbanCfg?.cardTitleField) set.add(kanbanCfg.cardTitleField);
+      if (kanbanCfg?.cardSubtitleField) set.add(kanbanCfg.cardSubtitleField);
+      if (kanbanCfg?.subtotalField) set.add(kanbanCfg.subtotalField);
+      for (const cf of kanbanCfg?.cardFields ?? []) {
+        set.add(cf);
+      }
       for (const f of model.fields) {
         if (f.type === "decimal" || f.type === "number" || f.type === "image") {
           set.add(f.apiName);
@@ -596,6 +649,10 @@ function RecordListView({
     }
     if (activeView === "calendar" && activeDateField) {
       set.add(activeDateField.apiName);
+      const calCfg = model.viewConfig?.calendar;
+      if (calCfg?.endDateField) set.add(calCfg.endDateField);
+      if (calCfg?.titleField) set.add(calCfg.titleField);
+      if (calCfg?.colorField) set.add(calCfg.colorField);
       if (model.workflow?.fieldApiName) {
         set.add(model.workflow.fieldApiName);
       } else {
@@ -652,7 +709,7 @@ function RecordListView({
     appApiName,
     model,
     visibleColumnIds: queryColumnIds,
-    sort: decoded.sort,
+    sort: effectiveSort,
     page: activeView === "table" ? decoded.page : 1,
     size: decoded.size,
     q: decoded.q,
@@ -1594,7 +1651,7 @@ function RecordListView({
               pageMeta={listQuery.data?.page}
               page={decoded.page}
               size={decoded.size}
-              sort={decoded.sort}
+              sort={effectiveSort}
               isInitialLoading={listQuery.isInitialLoading}
               onToggleSort={handleToggleSort}
               onPageChange={handlePageChange}

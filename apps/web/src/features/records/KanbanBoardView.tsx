@@ -4,6 +4,9 @@ import {
   type CatalogWorkflowTransition,
   type DataRecord,
   extractSelectOptions,
+  type KanbanViewConfig,
+  resolveRowDecoration,
+  type RowDecorationRule,
 } from "@erp/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { Archive, Lock, MoreHorizontal, Plus } from "lucide-react";
@@ -36,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { executeUiEffects } from "@/features/actions/effect-runner";
 import { CELL_RENDERERS } from "@/features/records/cell-renderers";
+import { getDecorationClassName } from "@/features/records/decorations";
 import { getDisplayField, getRecordDisplayLabel } from "@/features/records/display-field";
 import { getFieldWidget } from "@/features/records/form-layout-helpers";
 import {
@@ -68,6 +72,8 @@ export interface KanbanBoardViewProps {
   companyId: string | null;
   appApiName: string;
   resolveTargetModel?: (appApiName: string, modelApiName: string) => CatalogModel | undefined;
+  rowDecorations?: readonly RowDecorationRule[];
+  kanbanConfig?: KanbanViewConfig;
 }
 
 interface PendingConfirm {
@@ -163,16 +169,25 @@ export function KanbanBoardView({
   companyId,
   appApiName,
   resolveTargetModel,
+  rowDecorations,
+  kanbanConfig,
 }: KanbanBoardViewProps): ReactElement {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith("ar") ? "ar-EG-u-nu-latn" : "en-US";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  const effectiveRowDecorations = rowDecorations ?? model.viewConfig?.rowDecorations;
+  const effectiveKanbanConfig = kanbanConfig ?? model.viewConfig?.kanban;
+
   const subtotalFields = useMemo(() => getEligibleKanbanSubtotalFields(model), [model]);
-  const [selectedSubtotalApiName, setSelectedSubtotalApiName] = useState<string>(
-    () => subtotalFields[0]?.apiName ?? SUBTOTAL_NONE_VALUE,
-  );
+  const [selectedSubtotalApiName, setSelectedSubtotalApiName] = useState<string>(() => {
+    const cfgSubtotal = effectiveKanbanConfig?.subtotalField;
+    if (cfgSubtotal && subtotalFields.some((f) => f.apiName === cfgSubtotal)) {
+      return cfgSubtotal;
+    }
+    return subtotalFields[0]?.apiName ?? SUBTOTAL_NONE_VALUE;
+  });
 
   const activeSubtotalField = useMemo(() => {
     if (selectedSubtotalApiName === SUBTOTAL_NONE_VALUE) {
@@ -202,12 +217,29 @@ export function KanbanBoardView({
   }, [groupByField.config]);
 
   const displayField = useMemo(() => getDisplayField(model), [model]);
+  const cardTitleField = useMemo(() => {
+    const apiName = effectiveKanbanConfig?.cardTitleField;
+    if (!apiName) return null;
+    return model.fields.find((f) => f.apiName === apiName) ?? null;
+  }, [effectiveKanbanConfig?.cardTitleField, model.fields]);
+  const cardSubtitleField = useMemo(() => {
+    const apiName = effectiveKanbanConfig?.cardSubtitleField;
+    if (!apiName) return null;
+    return model.fields.find((f) => f.apiName === apiName) ?? null;
+  }, [effectiveKanbanConfig?.cardSubtitleField, model.fields]);
   const firstImageField = useMemo(
     () => model.fields.find((f) => f.type === "image") ?? null,
     [model.fields],
   );
 
   const summaryFields = useMemo(() => {
+    const configured = effectiveKanbanConfig?.cardFields;
+    if (configured && configured.length > 0) {
+      const byApiName = new Map(model.fields.map((f) => [f.apiName, f]));
+      return configured
+        .map((apiName) => byApiName.get(apiName))
+        .filter((f): f is CatalogField => f !== undefined);
+    }
     return model.fields
       .filter(
         (f) =>
@@ -220,7 +252,13 @@ export function KanbanBoardView({
         a.position !== b.position ? a.position - b.position : a.apiName.localeCompare(b.apiName),
       )
       .slice(0, 3);
-  }, [model.fields, displayField, groupByField.apiName, firstImageField]);
+  }, [
+    effectiveKanbanConfig?.cardFields,
+    model.fields,
+    displayField,
+    groupByField.apiName,
+    firstImageField,
+  ]);
 
   const targetColumns = useMemo(() => columns.filter((c) => !c.isUnassigned), [columns]);
 
@@ -541,7 +579,21 @@ export function KanbanBoardView({
                   const isLocked = isRecordStateLocked(model.workflow, record);
                   const canDrag =
                     !isArchived && model.permissions.update && movingRecordId !== record.id;
-                  const title = getRecordDisplayLabel(record, model);
+                  const customTitleRaw = cardTitleField ? record[cardTitleField.apiName] : null;
+                  const title =
+                    customTitleRaw !== null &&
+                    customTitleRaw !== undefined &&
+                    String(customTitleRaw).trim().length > 0
+                      ? String(customTitleRaw)
+                      : getRecordDisplayLabel(record, model);
+                  const subtitleRaw = cardSubtitleField ? record[cardSubtitleField.apiName] : null;
+                  const subtitle =
+                    subtitleRaw !== null &&
+                    subtitleRaw !== undefined &&
+                    String(subtitleRaw).trim().length > 0
+                      ? String(subtitleRaw)
+                      : null;
+                  const decorationRule = resolveRowDecoration(effectiveRowDecorations, record);
                   const imageAttachmentId =
                     firstImageField && typeof record[firstImageField.apiName] === "string"
                       ? (record[firstImageField.apiName] as string)
@@ -583,6 +635,7 @@ export function KanbanBoardView({
                     <div
                       key={record.id}
                       data-testid={`kanban-card-${record.id}`}
+                      data-decoration-tone={decorationRule?.tone}
                       draggable={canDrag}
                       onDragStart={(e) => handleDragStart(e, record.id)}
                       onDragEnd={() => {
@@ -595,6 +648,7 @@ export function KanbanBoardView({
                         canDrag && "cursor-grab active:cursor-grabbing",
                         draggedRecordId === record.id && "opacity-70 ring-2 ring-primary/40",
                         movingRecordId === record.id && "opacity-60",
+                        getDecorationClassName(decorationRule),
                       )}
                     >
                       {imageSrc && firstImageField && (
@@ -606,12 +660,19 @@ export function KanbanBoardView({
                       )}
 
                       <div className="flex items-start justify-between gap-2">
-                        <Link
-                          to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`}
-                          className="line-clamp-2 rounded text-start text-sm font-medium text-foreground hover:underline focus:outline-none focus:ring-2 focus:ring-ring"
-                        >
-                          {title}
-                        </Link>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={`/c/${companyCode}/apps/${appApiName}/${model.apiName}/${record.id}`}
+                            className="line-clamp-2 rounded text-start text-sm font-medium text-foreground hover:underline focus:outline-none focus:ring-2 focus:ring-ring"
+                          >
+                            {title}
+                          </Link>
+                          {subtitle && (
+                            <p className="mt-0.5 truncate text-start text-xs text-muted-foreground">
+                              {subtitle}
+                            </p>
+                          )}
+                        </div>
 
                         {validMoves.length > 0 && (
                           <DropdownMenu>

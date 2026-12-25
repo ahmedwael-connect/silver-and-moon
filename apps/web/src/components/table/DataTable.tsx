@@ -1,9 +1,10 @@
-import type {
-  CatalogField,
-  CatalogModel,
-  DataPageMeta,
-  DataRecord,
-  UiSystemColumnName,
+import {
+  type CatalogField,
+  type CatalogModel,
+  type DataPageMeta,
+  type DataRecord,
+  resolveRowDecoration,
+  type UiSystemColumnName,
 } from "@erp/shared";
 import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Eye } from "lucide-react";
@@ -12,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CELL_RENDERERS, isRightAlignedFieldType } from "@/features/records/cell-renderers";
+import { getDecorationClassName } from "@/features/records/decorations";
 import { formatDateTime } from "@/features/records/format";
 import {
   ALLOWED_PAGE_SIZES,
@@ -291,6 +293,10 @@ export function DataTable({
               : table.getRowModel().rows.map((row, rowIndex) => {
                   const isFocused = focusedRowIndex === rowIndex;
                   const cellPadY = density === "compact" ? "py-1.5" : "py-2.5";
+                  const decorationRule = resolveRowDecoration(
+                    model.viewConfig?.rowDecorations,
+                    row.original,
+                  );
                   return (
                     <tr
                       key={row.id}
@@ -301,6 +307,7 @@ export function DataTable({
                         typeof row.original.archivedAt === "string" ? "true" : undefined
                       }
                       data-focused={isFocused ? "true" : undefined}
+                      data-decoration-tone={decorationRule?.tone}
                       onClick={() => onRowActivate?.(row.original)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && e.target === e.currentTarget) {
@@ -312,6 +319,7 @@ export function DataTable({
                         "cursor-pointer transition-colors hover:bg-accent/55 focus:bg-accent/70 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring",
                         isFocused && "bg-accent/65 ring-2 ring-inset ring-primary/50",
                         typeof row.original.archivedAt === "string" && "opacity-75",
+                        getDecorationClassName(decorationRule),
                       )}
                     >
                       {selectedIds !== undefined && (

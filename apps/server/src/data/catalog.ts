@@ -581,6 +581,7 @@ export class CatalogService {
         workflows: catalogWorkflows,
         printTemplates: Array.isArray(m.print_templates) ? m.print_templates : [],
         ledgerConfig: parsedSettings.ledgerConfig ?? null,
+        viewConfig: parsedSettings.viewConfig ?? null,
       });
       modelsByApp.set(m.app_id, list);
     }

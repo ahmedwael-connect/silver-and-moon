@@ -691,6 +691,9 @@ export async function applyAppPackage(
         if (incomingModel.settings.ledgerConfig !== undefined) {
           nextSettings.ledgerConfig = incomingModel.settings.ledgerConfig;
         }
+        if (incomingModel.settings.viewConfig !== undefined) {
+          nextSettings.viewConfig = incomingModel.settings.viewConfig;
+        }
         if (incomingModel.settings.formLayout) {
           const mapApis = (apis: readonly string[] | undefined): string[] =>
             (apis ?? [])
