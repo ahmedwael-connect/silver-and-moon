@@ -104,6 +104,7 @@ describe("M49 Silver & Moon v2.3.0 Release Gate (D246-D248)", () => {
   it("D247: Install all 4 v2.4.0 starter apps cleanly into Postgres via applyAppPackage", async () => {
     const installOrder = [
       "contacts-2.4.0.smapp",
+      "products-2.4.0.smapp",
       "sales-2.4.0.smapp",
       "accounting-2.4.0.smapp",
       "inventory-2.4.0.smapp",

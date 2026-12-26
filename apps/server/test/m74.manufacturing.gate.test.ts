@@ -179,8 +179,11 @@ describe("M74 Starter App: Manufacturing (MRP) & Shop Floor Gate (D380–D385)",
 
     const mrpWorkflow = await db
       .selectFrom("_sys_workflows")
-      .select(["field_api_name", "initial_state"])
-      .where("app_id", "=", manufacturingAppId)
+      .innerJoin("_sys_models", "_sys_models.id", "_sys_workflows.model_id")
+      .innerJoin("_sys_fields", "_sys_fields.id", "_sys_workflows.field_id")
+      .select(["_sys_fields.api_name as field_api_name", "_sys_workflows.initial_state"])
+      .where("_sys_workflows.app_id", "=", manufacturingAppId)
+      .where("_sys_models.api_name", "=", "mrp_production")
       .executeTakeFirst();
     expect(mrpWorkflow?.field_api_name).toBe("status");
     expect(mrpWorkflow?.initial_state).toBe("draft");
@@ -237,7 +240,7 @@ describe("M74 Starter App: Manufacturing (MRP) & Shop Floor Gate (D380–D385)",
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     expect(dryRun.result).toEqual({
       scaled: "8.7500",
       opSimple: "60.00",

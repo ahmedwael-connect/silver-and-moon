@@ -165,8 +165,9 @@ describe("M39 Official starter-apps v2.2 Upgrade, Packaged Saved Views & Release
   });
 
   it("D229: Install all 4 v2.4.0 starter apps cleanly via applyAppPackage into a fresh Postgres database", async () => {
-    // Topological order: contacts (already installed in D227) -> sales -> accounting -> inventory
+    // Topological order: contacts (already installed in D227) -> products -> sales -> accounting -> inventory
     const remainingOrder = [
+      "products-2.4.0.smapp",
       "sales-2.4.0.smapp",
       "accounting-2.4.0.smapp",
       "inventory-2.4.0.smapp",

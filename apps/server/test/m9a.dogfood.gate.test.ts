@@ -107,7 +107,7 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
       apiName: "contacts",
       label: "Contacts",
       version: PLATFORM_VERSION,
-      modelCount: 2,
+      modelCount: 6,
       installedVersion: null,
       isLocked: false,
       dependencies: [],

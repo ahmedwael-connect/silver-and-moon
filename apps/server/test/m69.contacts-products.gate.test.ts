@@ -413,7 +413,7 @@ describe("M69 Starter Apps: Contacts & Products Foundations Gate (D350–D355)",
       method: "POST",
       url: `/data/products/product/${productId}/actions/generate_variants`,
       headers: dataHeaders(),
-      payload: { params: { combinations } },
+      payload: { payload: { combinations } },
     });
     expect(gen1Res.statusCode, gen1Res.body).toBe(200);
     const gen1Parsed = ActionExecuteResponseSchema.parse(gen1Res.json());
@@ -423,7 +423,7 @@ describe("M69 Starter Apps: Contacts & Products Foundations Gate (D350–D355)",
       method: "POST",
       url: `/data/products/product/${productId}/actions/generate_variants`,
       headers: dataHeaders(),
-      payload: { params: { combinations } },
+      payload: { payload: { combinations } },
     });
     expect(gen2Res.statusCode, gen2Res.body).toBe(200);
     const gen2Parsed = ActionExecuteResponseSchema.parse(gen2Res.json());
@@ -487,7 +487,7 @@ describe("M69 Starter Apps: Contacts & Products Foundations Gate (D350–D355)",
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     const result = dryRun.result as {
       dozenToUnits: number;
       kgToGrams: number;

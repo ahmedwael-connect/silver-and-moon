@@ -122,8 +122,11 @@ const defaultTags: Array<{ name: string; color: string }> = [
 
 let createdTitles = 0;
 for (const t of defaultTitles) {
-  const existing = db.find("contacts", "contact_title", { name: t.name }, { limit: 1 });
-  if (existing.length === 0) {
+  const existing = db.query("contacts", "contact_title", {
+    filter: { field: "name", op: "eq", value: t.name },
+    limit: 1,
+  });
+  if (existing.data.length === 0) {
     db.create("contacts", "contact_title", { name: t.name, shortcut: t.shortcut });
     createdTitles += 1;
   }
@@ -131,8 +134,11 @@ for (const t of defaultTitles) {
 
 let createdTags = 0;
 for (const tag of defaultTags) {
-  const existing = db.find("contacts", "partner_tag", { name: tag.name }, { limit: 1 });
-  if (existing.length === 0) {
+  const existing = db.query("contacts", "partner_tag", {
+    filter: { field: "name", op: "eq", value: tag.name },
+    limit: 1,
+  });
+  if (existing.data.length === 0) {
     db.create("contacts", "partner_tag", { name: tag.name, color: tag.color });
     createdTags += 1;
   }

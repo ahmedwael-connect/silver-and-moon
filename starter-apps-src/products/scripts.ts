@@ -211,8 +211,10 @@ interface VariantCombo {
   price_extra?: string | number;
 }
 
-const params = (ctx as unknown as { params?: Record<string, unknown> }).params ?? {};
-const rawCombos = Array.isArray(params.combinations) ? (params.combinations as VariantCombo[]) : [];
+const actionPayload = (ctx as unknown as { payload?: Record<string, unknown> }).payload ?? {};
+const rawCombos = Array.isArray(actionPayload.combinations)
+  ? (actionPayload.combinations as VariantCombo[])
+  : [];
 
 const existingResult = db.query("products", "product_variant", {
   filter: { field: "product_id", op: "eq", value: productId },

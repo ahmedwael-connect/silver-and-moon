@@ -429,12 +429,24 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
         src_location_id: locIds.vendors,
         dst_location_id: locIds.stock,
         scheduled_date: "2026-12-26",
-        status: "ready",
+        status: "draft",
         priority: "normal",
       },
     });
     expect(pickingRes.statusCode, pickingRes.body).toBe(201);
-    const pickingId = (pickingRes.json() as { data: { id: string } }).data.id;
+    const createdPicking = (pickingRes.json() as { data: { id: string; updatedAt: string } }).data;
+    const pickingId = createdPicking.id;
+
+    const readyPickingRes = await app.inject({
+      method: "POST",
+      url: `/data/inventory/stock_picking/${pickingId}/transitions/mark_ready`,
+      headers: {
+        ...dataHeaders(),
+        "if-match": `"${createdPicking.updatedAt}"`,
+      },
+      payload: {},
+    });
+    expect(readyPickingRes.statusCode, readyPickingRes.body).toBe(200);
 
     // Partial receipt: demand 10, done 6 -> should create backorder for remaining 4
     const moveRes = await app.inject({
@@ -453,7 +465,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
         qty_done: "6.0000",
         unit_cost: "10.0000",
         move_date: "2026-12-26",
-        status: "ready",
+        status: "draft",
       },
     });
     expect(moveRes.statusCode, moveRes.body).toBe(201);
@@ -551,7 +563,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     expect(dryRun.result).toEqual({
       layerVal: "52.50",
       avcoCost: "15.0000",
@@ -627,11 +639,23 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
         src_location_id: locIds.vendors,
         dst_location_id: locIds.stock,
         scheduled_date: "2026-12-26",
-        status: "ready",
+        status: "draft",
       },
     });
     expect(pickingRes.statusCode, pickingRes.body).toBe(201);
-    const pickingId = (pickingRes.json() as { data: { id: string } }).data.id;
+    const createdPicking = (pickingRes.json() as { data: { id: string; updatedAt: string } }).data;
+    const pickingId = createdPicking.id;
+
+    const readyPickingRes = await app.inject({
+      method: "POST",
+      url: `/data/inventory/stock_picking/${pickingId}/transitions/mark_ready`,
+      headers: {
+        ...dataHeaders(),
+        "if-match": `"${createdPicking.updatedAt}"`,
+      },
+      payload: {},
+    });
+    expect(readyPickingRes.statusCode, readyPickingRes.body).toBe(200);
 
     const moveRes = await app.inject({
       method: "POST",
@@ -648,7 +672,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
         qty_done: "4.0000",
         unit_cost: "15.0000",
         move_date: "2026-12-26",
-        status: "ready",
+        status: "draft",
       },
     });
     expect(moveRes.statusCode, moveRes.body).toBe(201);

@@ -19,7 +19,6 @@ import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import type { DbExecutor } from "../metadata/repository.js";
 import {
-  DEFAULT_MAX_DB_CALLS,
   type HookBudget,
   type PendingScriptLog,
   ScriptDispatcher,
@@ -30,6 +29,10 @@ import { runSandboxedScript } from "../scripting/runner.js";
 import { createSdkHostHandlers, type HttpFetchTransport } from "../scripting/sdk-handlers.js";
 import type { AppSecretsService } from "../scripting/secrets.js";
 import { ActionError } from "./errors.js";
+
+// Explicit user-invoked actions (e.g. initialize_accounting, seed defaults)
+// may legitimately perform more DB calls than the 50-call hook cap.
+const ACTION_MAX_DB_CALLS = 250;
 
 export interface ExecuteActionParams {
   appApiName: string;
@@ -232,7 +235,7 @@ export class ActionExecutor {
           correlationId,
           depth: 0,
           budget,
-          maxDbCalls: DEFAULT_MAX_DB_CALLS,
+          maxDbCalls: ACTION_MAX_DB_CALLS,
           appId: runtime.appId,
           trigger: "action",
           dryRun: false,

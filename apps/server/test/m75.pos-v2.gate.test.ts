@@ -238,7 +238,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     expect(dryRun.result).toEqual({
       totalsExcl: {
         subtotal: "100.00",
@@ -549,7 +549,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
     expect(cfgRes.statusCode, cfgRes.body).toBe(201);
     const configId = (cfgRes.json() as { data: { id: string } }).data.id;
 
-    // Create open POS session
+    // Create POS session in initial "opening" state, then transition to "open"
     const sessRes = await app.inject({
       method: "POST",
       url: "/data/pos/pos_session",
@@ -557,7 +557,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       payload: {
         name: "POS-SESS-001",
         cashier_name: "Nadia",
-        status: "open",
+        status: "opening",
         config_id: configId,
         opening_cash: "200.00",
         cash_in_total: "50.00",
@@ -566,6 +566,14 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
     });
     expect(sessRes.statusCode, sessRes.body).toBe(201);
     sessionId = (sessRes.json() as { data: { id: string } }).data.id;
+
+    const openSessRes = await app.inject({
+      method: "POST",
+      url: `/data/pos/pos_session/${sessionId}/transitions/open_session`,
+      headers: dataHeaders(),
+      payload: {},
+    });
+    expect(openSessRes.statusCode, openSessRes.body).toBe(200);
 
     // Create draft POS order: subtotal 100.00 + tax 14.00 = total 114.00
     const orderRes = await app.inject({

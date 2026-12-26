@@ -178,8 +178,10 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
 
     const salesWorkflow = await db
       .selectFrom("_sys_workflows")
-      .select(["field_api_name", "initial_state"])
-      .where("app_id", "=", salesAppId)
+      .innerJoin("_sys_fields", "_sys_fields.id", "_sys_workflows.field_id")
+      .select(["_sys_fields.api_name as field_api_name", "_sys_workflows.initial_state"])
+      .where("_sys_workflows.app_id", "=", salesAppId)
+      .where("_sys_fields.api_name", "=", "status")
       .executeTakeFirst();
     expect(salesWorkflow?.field_api_name).toBe("status");
     expect(salesWorkflow?.initial_state).toBe("draft");
@@ -213,9 +215,14 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
       .executeTakeFirstOrThrow();
     const crmWorkflow = await db
       .selectFrom("_sys_workflows")
-      .select(["field_api_name", "initial_state", "locked_states"])
-      .where("app_id", "=", crmAppId)
-      .where("model_id", "=", crmLeadModel.id)
+      .innerJoin("_sys_fields", "_sys_fields.id", "_sys_workflows.field_id")
+      .select([
+        "_sys_fields.api_name as field_api_name",
+        "_sys_workflows.initial_state",
+        "_sys_workflows.locked_states",
+      ])
+      .where("_sys_workflows.app_id", "=", crmAppId)
+      .where("_sys_workflows.model_id", "=", crmLeadModel.id)
       .executeTakeFirst();
     expect(crmWorkflow?.field_api_name).toBe("stage_key");
     expect(crmWorkflow?.initial_state).toBe("new");
@@ -262,7 +269,7 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     expect(dryRun.result).toEqual({
       globalMatch: {
         ruleMatched: true,
@@ -332,6 +339,7 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
         name: "Red Sea Trading",
         industry: "retail",
         tier: "enterprise",
+        tax_registration_number: "123-456-789",
       },
     });
     expect(accountRes.statusCode, accountRes.body).toBe(201);
@@ -812,11 +820,19 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
         contact_id: contactId,
         expected_revenue: "5000.00",
         probability: "35.00",
-        stage_key: "qualified",
+        stage_key: "new",
       },
     });
     expect(wonLeadRes.statusCode, wonLeadRes.body).toBe(201);
     const wonLeadId = (wonLeadRes.json() as { data: { id: string } }).data.id;
+
+    const qualifyWonRes = await app.inject({
+      method: "POST",
+      url: `/data/crm/crm_lead/${wonLeadId}/transitions/qualify`,
+      headers: dataHeaders(),
+      payload: {},
+    });
+    expect(qualifyWonRes.statusCode, qualifyWonRes.body).toBe(200);
 
     const markWonRes = await app.inject({
       method: "POST",
@@ -911,11 +927,19 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
         sales_team_id: salesTeamId,
         expected_revenue: "12000.00",
         probability: "35.00",
-        stage_key: "qualified",
+        stage_key: "new",
       },
     });
     expect(leadRes.statusCode, leadRes.body).toBe(201);
     const leadId = (leadRes.json() as { data: { id: string } }).data.id;
+
+    const qualifyLeadRes = await app.inject({
+      method: "POST",
+      url: `/data/crm/crm_lead/${leadId}/transitions/qualify`,
+      headers: dataHeaders(),
+      payload: {},
+    });
+    expect(qualifyLeadRes.statusCode, qualifyLeadRes.body).toBe(200);
 
     const convertRes = await app.inject({
       method: "POST",

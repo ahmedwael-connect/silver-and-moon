@@ -398,7 +398,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     expect(dryRun.result).toEqual({
       exclPct: { base: "180.00", tax: "25.20", total: "205.20" },
       inclPct: { base: "100.00", tax: "14.00", total: "114.00" },

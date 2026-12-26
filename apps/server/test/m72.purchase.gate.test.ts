@@ -242,7 +242,7 @@ describe("M72 Starter Apps: Purchase, Vendor Pricelists & 3-Way Match Gate (D368
     });
     expect(testRes.statusCode, testRes.body).toBe(200);
     const dryRun = DryRunScriptResultSchema.parse(testRes.json());
-    expect(dryRun.status, JSON.stringify(dryRun)).toBe("success");
+    expect(dryRun.status, JSON.stringify(dryRun)).toBe("ok");
     expect(dryRun.result).toEqual({
       excl: {
         subtotal: "229.50",
@@ -270,6 +270,7 @@ describe("M72 Starter Apps: Purchase, Vendor Pricelists & 3-Way Match Gate (D368
         name: "Nile Steel Suppliers",
         industry: "manufacturing",
         tier: "enterprise",
+        tax_registration_number: "123-456-789",
       },
     });
     expect(accountRes.statusCode, accountRes.body).toBe(201);
