@@ -100,9 +100,10 @@ test.describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) E2E Gat
     await expect(page.getByTestId("starter-app-accounting")).toBeVisible();
 
     await installStarterFromGallery(page, "contacts");
+    await installStarterFromGallery(page, "products");
     await installStarterFromGallery(page, "sales");
-    await installStarterFromGallery(page, "inventory");
     await installStarterFromGallery(page, "accounting");
+    await installStarterFromGallery(page, "inventory");
   });
 
   test("M92: Inventory flow: create Warehouse & Stock Move (receipt), complete move, verify Stock Level, run Adjust Stock wizard, and check Inventory Overview", async ({

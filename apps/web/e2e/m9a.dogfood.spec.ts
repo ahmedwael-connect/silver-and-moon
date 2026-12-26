@@ -92,6 +92,23 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
       },
     );
 
+    // Install or re-sync Products before Sales (Sales depends on Contacts & Products)
+    await expect(page.getByTestId("starter-install-products")).toBeEnabled();
+    await page.getByTestId("starter-install-products").click();
+    await expect(applyBtn).toBeVisible({ timeout: 20_000 });
+    if (await confirmCheckbox.isVisible()) {
+      await confirmCheckbox.check();
+    }
+    await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
+    await applyBtn.click();
+    await expect(applyBtn).toBeHidden({ timeout: 20_000 });
+    await expect(page.getByTestId("starter-app-products")).toContainText(
+      new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
+      {
+        timeout: 20_000,
+      },
+    );
+
     // Install or re-sync Sales
     await expect(page.getByTestId("starter-install-sales")).toBeEnabled();
     await page.getByTestId("starter-install-sales").click();
@@ -210,7 +227,7 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     await expect(page.locator("#field-total")).toHaveValue("1026.00", { timeout: 10_000 });
 
     // Confirm Order (confirmation dialog)
-    await page.getByRole("button", { name: "Confirm Order" }).click();
+    await page.getByTestId("workflow-transition-confirm_order").click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Confirm/i })
