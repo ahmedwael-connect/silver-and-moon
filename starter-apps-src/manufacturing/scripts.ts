@@ -352,7 +352,11 @@ if (currentStatus === "done" || currentStatus === "cancelled") {
   abort("INVALID_STATE", "Cannot start a work order in status: " + currentStatus);
 }
 
-const inputObj = (ctx as unknown as { input?: Record<string, unknown> }).input ?? {};
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const operatorName = String(inputObj.operatorName ?? inputObj.operator_name ?? "").trim();
 
 const nowIso = new Date().toISOString();
@@ -394,7 +398,11 @@ if (currentStatus === "done" || currentStatus === "cancelled") {
   abort("INVALID_STATE", "Work order is already in status: " + currentStatus);
 }
 
-const inputObj = (ctx as unknown as { input?: Record<string, unknown> }).input ?? {};
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const rawDuration = inputObj.durationReal ?? inputObj.duration_real;
 const durationReal =
   rawDuration !== undefined && rawDuration !== null

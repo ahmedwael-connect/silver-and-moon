@@ -617,7 +617,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       url: `/data/pos/pos_order/${orderId}/actions/complete_pos_order`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           payments: [{ paymentType: "cash", amount: "50.00", paymentMethodId: pmCashId }],
         },
       },
@@ -631,7 +631,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       url: `/data/pos/pos_order/${orderId}/actions/complete_pos_order`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           payments: [
             { paymentType: "cash", amount: "70.00", paymentMethodId: pmCashId },
             {
@@ -707,7 +707,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       url: `/data/pos/pos_order/${orderId}/actions/complete_pos_order`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           payments: [{ paymentType: "cash", amount: "114.00", paymentMethodId: pmCashId }],
         },
       },
@@ -722,7 +722,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       url: `/data/pos/pos_session/${sessionId}/actions/close_pos_session`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           closingCash: "290.00",
         },
       },

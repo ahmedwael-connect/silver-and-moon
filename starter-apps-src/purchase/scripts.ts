@@ -331,7 +331,11 @@ for (const line of lines) {
 
 const amountTotal2 = totalUntaxed2 + totalTax2;
 const threshold2 = toFixedScaled(String(po.approval_threshold ?? "0"), 2);
-const inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const forceApprove = inputObj.forceApprove === true;
 
 if (threshold2 > 0n && amountTotal2 > threshold2 && currentStatus !== "to_approve" && !forceApprove) {
@@ -655,7 +659,11 @@ function formatFixed(val: bigint, scale: number): string {
 
 const po = ctx.record;
 const poId = String(po.id ?? "");
-const inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const forceException = inputObj.forceException === true;
 
 const linesRes = db.query("purchase", "purchase_order_line", {
@@ -886,7 +894,11 @@ if (String(agreement.status ?? "") !== "ongoing") {
   abort("INVALID_STATE", "Only ongoing purchase agreements can generate RFQs.");
 }
 
-const inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const vendorId = String(inputObj.vendorId ?? agreement.vendor_id ?? "");
 if (!vendorId) {
   abort("VALIDATION_ERROR", "A vendor is required to create an RFQ from this agreement.");

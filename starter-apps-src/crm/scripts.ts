@@ -113,7 +113,11 @@ if (lead.quotation_id) {
   };
 }
 
-const inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 let customerId = String(lead.contact_id ?? inputObj.customerId ?? "");
 
 if (!customerId && lead.email) {
@@ -232,7 +236,11 @@ if (!leadId) {
   abort("VALIDATION_ERROR", "Lead record ID is required.");
 }
 
-const inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const patch: Record<string, unknown> = {
   stage_key: "lost",
   probability: "0.00",

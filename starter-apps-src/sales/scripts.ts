@@ -497,7 +497,11 @@ db.update("sales", "sales_order", orderId, {
   invoice_status: "to_invoice",
 });
 
-const inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const inputObj =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const shouldCreateDelivery = inputObj.createDelivery !== false;
 let pickingId: string | null = null;
 let deliverySkippedReason: string | null = null;

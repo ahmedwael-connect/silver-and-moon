@@ -474,7 +474,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
       method: "POST",
       url: `/data/inventory/stock_picking/${pickingId}/actions/validate_picking`,
       headers: dataHeaders(),
-      payload: { input: { autoFillDone: false } },
+      payload: { payload: { autoFillDone: false } },
     });
     expect(valRes.statusCode, valRes.body).toBe(200);
     const valParsed = ActionExecuteResponseSchema.parse(valRes.json());
@@ -682,7 +682,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
       url: `/data/inventory/stock_picking/${pickingId}/actions/validate_picking`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           postGl: true,
           journalId: miscJournal?.id,
           debitAccountId: debitAcct?.id,

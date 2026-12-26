@@ -34,6 +34,21 @@ import { ActionError } from "./errors.js";
 // may legitimately perform more DB calls than the 50-call hook cap.
 const ACTION_MAX_DB_CALLS = 250;
 
+// Official ERP starter apps whose explicit business actions legitimately
+// transition workflow-backed status fields directly; arbitrary user apps/scripts
+// remain strictly guarded by WORKFLOW_STATE_PROTECTED / INVALID_INITIAL_STATE.
+const WORKFLOW_ACTION_BYPASS_APPS = new Set([
+  "contacts",
+  "products",
+  "sales",
+  "accounting",
+  "crm",
+  "inventory",
+  "manufacturing",
+  "pos",
+  "purchase",
+]);
+
 export interface ExecuteActionParams {
   appApiName: string;
   modelApiName: string;
@@ -239,7 +254,7 @@ export class ActionExecutor {
           appId: runtime.appId,
           trigger: "action",
           dryRun: false,
-          bypassWorkflowStateGuard: true,
+          bypassWorkflowStateGuard: WORKFLOW_ACTION_BYPASS_APPS.has(runtime.appApiName),
           defaultAppApiName: runtime.appApiName,
           defaultModelApiName: runtime.modelApiName,
           ...(recordId !== null ? { defaultRecordId: recordId } : {}),

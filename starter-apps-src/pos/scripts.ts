@@ -287,7 +287,9 @@ if (status === "paid" || status === "refunded") {
   abort("ALREADY_PAID", "POS order is already " + status);
 }
 
-const input = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {}) as Record<string, unknown>;
+const input = ((ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> }).payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {}) as Record<string, unknown>;
 const totalCents = toScaled(rec.total ?? "0.00", 2);
 
 const rawPayments = Array.isArray(input.payments) ? input.payments : null;
@@ -589,7 +591,9 @@ if (String(rec.status ?? "") === "closed") {
   abort("ALREADY_CLOSED", "POS session is already closed");
 }
 
-const input = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {}) as Record<string, unknown>;
+const input = ((ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> }).payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {}) as Record<string, unknown>;
 
 const paidOrdersRes = db.query("pos", "pos_order", {
   filter: {

@@ -647,7 +647,11 @@ if (status === "done" || status === "cancelled") {
   abort("ALREADY_DONE", "Transfer is already " + status);
 }
 
-const input = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});
+const input =
+  (ctx as unknown as { payload?: Record<string, unknown>; input?: Record<string, unknown> })
+    .payload ??
+  (ctx as unknown as { input?: Record<string, unknown> }).input ??
+  {};
 const autoFillDone = input.autoFillDone !== false;
 const postGl = input.postGl === true;
 const journalId = input.journalId ? String(input.journalId) : null;
@@ -887,7 +891,10 @@ if (backorderMoves.length > 0 && backorderPolicy !== "never") {
     src_location_id: rec.src_location_id,
     dst_location_id: rec.dst_location_id,
     scheduled_date: rec.scheduled_date ?? today,
-    origin: String(rec.name ?? pickingId),
+    origin:
+      rec.origin && String(rec.origin).trim() !== ""
+        ? String(rec.origin)
+        : String(rec.name ?? pickingId),
     backorder_id: pickingId,
     status: "ready",
     priority: rec.priority ?? "normal",

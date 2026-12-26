@@ -643,7 +643,7 @@ describe("M74 Starter App: Manufacturing (MRP) & Shop Floor Gate (D380–D385)",
       url: `/data/manufacturing/mrp_workorder/${wo1Id}/actions/complete_workorder`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           durationReal: "30.00",
           qualityState: "pass",
         },
@@ -678,7 +678,7 @@ describe("M74 Starter App: Manufacturing (MRP) & Shop Floor Gate (D380–D385)",
       url: `/data/manufacturing/mrp_workorder/${wo2Id}/actions/complete_workorder`,
       headers: dataHeaders(),
       payload: {
-        input: {
+        payload: {
           durationReal: "45.00",
           qualityState: "pass",
         },

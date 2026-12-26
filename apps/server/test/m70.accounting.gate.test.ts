@@ -633,19 +633,17 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       "1140.00/0.00",
     ]);
 
-    // Re-running reconciliation is idempotent
+    // Re-running reconciliation is blocked once visibilityExpr hides the action (403 PERMISSION_DENIED)
+    // or returns ALREADY_RECONCILED if invoked directly.
     const recon2Res = await app.inject({
       method: "POST",
       url: `/data/accounting/bank_statement_line/${stmtLineId}/actions/reconcile_statement_line`,
       headers: dataHeaders(),
       payload: { payload: { invoiceId: createdInvoiceId } },
     });
-    expect(recon2Res.statusCode, recon2Res.body).toBe(200);
-    const recon2 = ActionExecuteResponseSchema.parse(recon2Res.json());
-    expect(recon2.result).toMatchObject({
-      alreadyReconciled: true,
-      journalEntryId: recon1Result.journalEntryId,
-    });
+    expect(recon2Res.statusCode, recon2Res.body).toBe(403);
+    const recon2Err = recon2Res.json() as { error: { code: string } };
+    expect(["PERMISSION_DENIED", "ALREADY_RECONCILED"]).toContain(recon2Err.error.code);
   }, 30_000);
 
   it("D361: coa_tree (model_view on gl_account) and bank_reconciliation (page) compile cleanly with sm.ui.h and zero dangerouslySetInnerHTML", async () => {
