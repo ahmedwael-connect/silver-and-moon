@@ -14,6 +14,98 @@
       "scriptName": "open_stock_adjustment_wizard",
       "variant": "default",
       "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Initialize Warehouse Structure",
+      "modelApiName": "warehouse",
+      "name": "initialize_warehouse",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "initialize_warehouse",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Validate",
+      "modelApiName": "stock_picking",
+      "name": "validate_picking",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "validate_picking",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Apply Adjustment",
+      "modelApiName": "inventory_adjustment",
+      "name": "apply_inventory_adjustment",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "apply_inventory_adjustment",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Validate Scrap",
+      "modelApiName": "stock_scrap",
+      "name": "validate_scrap",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "validate_scrap",
+      "variant": "default",
+      "visibilityExpr": null
+    }
+  ],
+  "customViews": [
+    {
+      "allowedRoles": [],
+      "apiName": "warehouse_overview",
+      "description": "Operations dashboard showing Receipts, Deliveries, Internal Transfers, Pick/Pack/QC, and Manufacturing queues with live counts.",
+      "enabled": true,
+      "fullScreen": false,
+      "icon": "LayoutDashboard",
+      "label": "Warehouse Overview",
+      "mountMode": "page",
+      "sourceCss": "* { box-sizing: border-box; }\n.wo-app {\n  display: flex;\n  flex-direction: column;\n  gap: 1rem;\n  padding: 1rem;\n  min-height: 100%;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.wo-header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.wo-title-group {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n}\n.wo-title {\n  margin: 0;\n  font-size: 1.2rem;\n  font-weight: 700;\n}\n.wo-badge {\n  font-size: 0.75rem;\n  font-weight: 600;\n  padding: 0.2rem 0.6rem;\n  border-radius: 9999px;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  background: var(--sm-card, #ffffff);\n  color: var(--sm-muted-fg, #64748b);\n}\n.wo-controls {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.5rem;\n}\n.wo-search {\n  min-width: 220px;\n  padding: 0.45rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  font-size: 0.875rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n}\n.wo-btn {\n  padding: 0.45rem 0.8rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 0.82rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.wo-btn:hover {\n  border-color: var(--sm-primary, #10b981);\n}\n.wo-btn:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.wo-btn-primary {\n  padding: 0.45rem 0.85rem;\n  border: none;\n  border-radius: 0.5rem;\n  background: var(--sm-primary, #10b981);\n  color: #ffffff;\n  font-size: 0.82rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.wo-btn-primary:hover {\n  opacity: 0.92;\n}\n.wo-btn-primary:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.wo-error {\n  padding: 0.65rem 0.875rem;\n  border-radius: 0.5rem;\n  border: 1px solid #fecaca;\n  background: #fef2f2;\n  color: #991b1b;\n  font-size: 0.85rem;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.wo-kpi-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));\n  gap: 0.625rem;\n}\n.wo-kpi-card {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.75rem 0.875rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n  text-align: start;\n  cursor: pointer;\n  color: inherit;\n}\n.wo-kpi-card:hover {\n  border-color: var(--sm-primary, #10b981);\n}\n.wo-kpi-card.active {\n  border-color: var(--sm-primary, #10b981);\n  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);\n}\n.wo-kpi-label {\n  font-size: 0.72rem;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  color: var(--sm-muted-fg, #64748b);\n  font-weight: 600;\n}\n.wo-kpi-val {\n  font-size: 1.2rem;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.wo-kpi-late { color: #b91c1c; }\n.wo-kpi-ready { color: #047857; }\n.wo-kpi-waiting { color: #b45309; }\n.wo-kpi-backorder { color: #6d28d9; }\n.wo-warehouse-group {\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n.wo-warehouse-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n  padding-block-end: 0.35rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n}\n.wo-warehouse-title {\n  margin: 0;\n  font-size: 0.98rem;\n  font-weight: 700;\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n}\n.wo-warehouse-code {\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 0.75rem;\n  padding: 0.12rem 0.45rem;\n  border-radius: 0.35rem;\n  background: rgba(16, 185, 129, 0.12);\n  color: #047857;\n}\n.wo-cards-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));\n  gap: 0.875rem;\n}\n.wo-op-card {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-inline-start: 4px solid #10b981;\n  border-radius: 0.75rem;\n  padding: 0.95rem 1rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.8rem;\n  transition: box-shadow 0.15s ease, border-color 0.15s ease;\n}\n.wo-op-card:hover {\n  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);\n}\n.wo-op-card.selected {\n  border-color: var(--sm-primary, #10b981);\n  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);\n}\n.wo-op-card.tone-receipt { border-inline-start-color: #10b981; }\n.wo-op-card.tone-delivery { border-inline-start-color: #0284c7; }\n.wo-op-card.tone-internal { border-inline-start-color: #8b5cf6; }\n.wo-op-card.tone-manufacturing { border-inline-start-color: #f59e0b; }\n.wo-op-card.tone-returns { border-inline-start-color: #ef4444; }\n.wo-op-top {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.wo-op-name {\n  margin: 0;\n  font-size: 0.98rem;\n  font-weight: 700;\n}\n.wo-op-meta {\n  font-size: 0.75rem;\n  color: var(--sm-muted-fg, #64748b);\n  margin-block-start: 0.15rem;\n}\n.wo-op-code {\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 0.72rem;\n  font-weight: 700;\n  padding: 0.15rem 0.45rem;\n  border-radius: 0.35rem;\n  background: var(--sm-muted, #f1f5f9);\n  color: var(--sm-muted-fg, #475569);\n  white-space: nowrap;\n}\n.wo-op-metrics {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 0.45rem;\n}\n.wo-metric-btn {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.4rem;\n  padding: 0.45rem 0.65rem;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.5rem;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.8rem;\n  cursor: pointer;\n}\n.wo-metric-btn:hover {\n  border-color: var(--sm-primary, #10b981);\n}\n.wo-metric-btn.active {\n  background: rgba(16, 185, 129, 0.12);\n  border-color: #10b981;\n  font-weight: 700;\n}\n.wo-metric-count {\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.wo-metric-count.late { color: #b91c1c; }\n.wo-metric-count.ready { color: #047857; }\n.wo-metric-count.waiting { color: #b45309; }\n.wo-metric-count.backorder { color: #6d28d9; }\n.wo-op-footer {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n  padding-block-start: 0.35rem;\n  border-top: 1px solid var(--sm-border, #e2e8f0);\n}\n.wo-panel {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  overflow: hidden;\n}\n.wo-panel-header {\n  padding: 0.75rem 1rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.wo-panel-title {\n  font-size: 0.92rem;\n  font-weight: 700;\n  display: flex;\n  align-items: center;\n  gap: 0.5rem;\n}\n.wo-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.35rem;\n}\n.wo-pill {\n  padding: 0.25rem 0.65rem;\n  border-radius: 9999px;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  background: var(--sm-card, #ffffff);\n  color: var(--sm-muted-fg, #475569);\n  font-size: 0.76rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.wo-pill.active {\n  background: var(--sm-primary, #10b981);\n  border-color: var(--sm-primary, #10b981);\n  color: #ffffff;\n}\n.wo-table-wrap {\n  width: 100%;\n  overflow-x: auto;\n}\n.wo-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 0.84rem;\n}\n.wo-table th {\n  text-align: start;\n  padding: 0.65rem 0.75rem;\n  font-size: 0.73rem;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.03em;\n  color: var(--sm-muted-fg, #64748b);\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  background: var(--sm-muted, #f1f5f9);\n  white-space: nowrap;\n}\n.wo-table td {\n  padding: 0.55rem 0.75rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  vertical-align: middle;\n}\n.wo-table tr:last-child td {\n  border-bottom: none;\n}\n.wo-table tr:hover td {\n  background: var(--sm-muted, rgba(148, 163, 184, 0.08));\n}\n.wo-status-tag {\n  display: inline-block;\n  font-size: 0.72rem;\n  font-weight: 600;\n  padding: 0.14rem 0.5rem;\n  border-radius: 9999px;\n  text-transform: capitalize;\n  white-space: nowrap;\n}\n.wo-st-draft { background: rgba(100, 116, 139, 0.14); color: #475569; }\n.wo-st-waiting { background: rgba(245, 158, 11, 0.16); color: #b45309; }\n.wo-st-ready { background: rgba(16, 185, 129, 0.14); color: #047857; }\n.wo-st-done { background: rgba(14, 165, 233, 0.14); color: #0369a1; }\n.wo-st-cancelled { background: rgba(239, 68, 68, 0.14); color: #b91c1c; }\n.wo-late-flag {\n  font-size: 0.68rem;\n  font-weight: 700;\n  padding: 0.12rem 0.4rem;\n  border-radius: 0.3rem;\n  background: #fee2e2;\n  color: #b91c1c;\n  margin-inline-start: 0.35rem;\n}\n.wo-bo-flag {\n  font-size: 0.68rem;\n  font-weight: 700;\n  padding: 0.12rem 0.4rem;\n  border-radius: 0.3rem;\n  background: #ede9fe;\n  color: #6d28d9;\n  margin-inline-start: 0.35rem;\n}\n.wo-quick-form {\n  padding: 0.875rem 1rem;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  background: var(--sm-card, #ffffff);\n  display: flex;\n  flex-direction: column;\n  gap: 0.75rem;\n}\n.wo-form-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));\n  gap: 0.625rem;\n}\n.wo-field {\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n.wo-field label {\n  font-size: 0.75rem;\n  font-weight: 600;\n  color: var(--sm-muted-fg, #475569);\n}\n.wo-input,\n.wo-select {\n  padding: 0.45rem 0.65rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-bg, #ffffff);\n  color: inherit;\n  font-size: 0.85rem;\n}\n.wo-empty {\n  text-align: center;\n  padding: 2rem 1rem;\n  color: var(--sm-muted-fg, #64748b);\n  font-size: 0.9rem;\n}",
+      "sourceHtml": "<div id=\"warehouse-overview-root\"></div>",
+      "sourceTs": "type PickingBucket = \"all\" | \"ready\" | \"waiting\" | \"late\" | \"backorder\" | \"done\" | \"cancelled\";\n\ninterface RelationValue {\n  id?: string;\n  name?: string;\n  code?: string;\n}\n\ninterface WarehouseRow {\n  id: string;\n  code?: string;\n  name?: string;\n  city?: string;\n  is_active?: boolean;\n}\n\ninterface OperationTypeRow {\n  id: string;\n  code?: string;\n  name?: string;\n  operation_code?: string;\n  type?: string;\n  warehouse_id?: string | RelationValue | null;\n  default_src_location_id?: string | RelationValue | null;\n  default_dst_location_id?: string | RelationValue | null;\n  sequence_prefix?: string;\n  backorder_policy?: string;\n}\n\ninterface StockPickingRow {\n  id: string;\n  name?: string;\n  reference?: string;\n  picking_number?: string;\n  origin?: string;\n  status?: string;\n  scheduled_date?: string | null;\n  operation_type_id?: string | RelationValue | null;\n  warehouse_id?: string | RelationValue | null;\n  backorder_id?: string | RelationValue | null;\n  src_location_id?: string | RelationValue | null;\n  dst_location_id?: string | RelationValue | null;\n}\n\ninterface OpCounts {\n  ready: number;\n  waiting: number;\n  late: number;\n  backorder: number;\n  totalOpen: number;\n}\n\nconst BUCKET_FILTERS: readonly PickingBucket[] = [\n  \"all\",\n  \"ready\",\n  \"waiting\",\n  \"late\",\n  \"backorder\",\n  \"done\",\n  \"cancelled\",\n];\n\nfunction extractRelationId(value: string | RelationValue | null | undefined): string | null {\n  if (!value) return null;\n  if (typeof value === \"string\") {\n    const trimmed = value.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  if (typeof value === \"object\" && typeof value.id === \"string\") {\n    const trimmed = value.id.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  return null;\n}\n\nfunction getTodayIso(): string {\n  const now = new Date();\n  const y = String(now.getFullYear());\n  const m = String(now.getMonth() + 1).padStart(2, \"0\");\n  const d = String(now.getDate()).padStart(2, \"0\");\n  return y + \"-\" + m + \"-\" + d;\n}\n\nfunction normalizeStatus(raw: string | undefined | null): string {\n  return String(raw ?? \"\").trim().toLowerCase();\n}\n\nfunction normalizeDateKey(raw: string | null | undefined): string {\n  if (!raw) return \"\";\n  const trimmed = String(raw).trim();\n  return trimmed.length >= 10 ? trimmed.slice(0, 10) : trimmed;\n}\n\nfunction isPickingLate(p: StockPickingRow, today: string): boolean {\n  const st = normalizeStatus(p.status);\n  if (st !== \"draft\" && st !== \"waiting\" && st !== \"ready\") return false;\n  const dateKey = normalizeDateKey(p.scheduled_date);\n  return dateKey.length === 10 && dateKey < today;\n}\n\nfunction isPickingBackorder(p: StockPickingRow): boolean {\n  const st = normalizeStatus(p.status);\n  if (st === \"done\" || st === \"cancelled\") return false;\n  return extractRelationId(p.backorder_id) !== null;\n}\n\nfunction getPickingLabel(p: StockPickingRow): string {\n  const candidate = String(p.name ?? p.reference ?? p.picking_number ?? \"\").trim();\n  return candidate.length > 0 ? candidate : p.id;\n}\n\nfunction getOperationTone(op: OperationTypeRow): string {\n  const raw = String(op.operation_code ?? op.type ?? op.code ?? op.name ?? \"\").toLowerCase();\n  if (raw.includes(\"in\") || raw.includes(\"receipt\") || raw.includes(\"qc\")) return \"tone-receipt\";\n  if (raw.includes(\"out\") || raw.includes(\"deliv\") || raw.includes(\"pack\") || raw.includes(\"pick\")) {\n    return \"tone-delivery\";\n  }\n  if (raw.includes(\"int\")) return \"tone-internal\";\n  if (raw.includes(\"mfg\") || raw.includes(\"prod\")) return \"tone-manufacturing\";\n  if (raw.includes(\"ret\")) return \"tone-returns\";\n  return \"\";\n}\n\nfunction formatBucketLabel(bucket: PickingBucket): string {\n  if (bucket === \"all\") return \"All\";\n  if (bucket === \"backorder\") return \"Backorders\";\n  return bucket.charAt(0).toUpperCase() + bucket.slice(1);\n}\n\nfunction statusClass(status: string | undefined): string {\n  const st = normalizeStatus(status);\n  if (st === \"waiting\" || st === \"ready\" || st === \"done\" || st === \"cancelled\") {\n    return \"wo-status-tag wo-st-\" + st;\n  }\n  return \"wo-status-tag wo-st-draft\";\n}\n\nconst { h, Fragment, mount, useState, useEffect, useMemo } = sm.ui;\n\nfunction WarehouseOverviewApp() {\n  const [warehouses, setWarehouses] = useState<WarehouseRow[]>([]);\n  const [operationTypes, setOperationTypes] = useState<OperationTypeRow[]>([]);\n  const [pickings, setPickings] = useState<StockPickingRow[]>([]);\n  const [selectedOpId, setSelectedOpId] = useState<string | null>(null);\n  const [bucketFilter, setBucketFilter] = useState<PickingBucket>(\"all\");\n  const [search, setSearch] = useState(\"\");\n  const [loading, setLoading] = useState(true);\n  const [errorMsg, setErrorMsg] = useState<string | null>(null);\n  const [showQuickCreate, setShowQuickCreate] = useState(false);\n  const [draftOpId, setDraftOpId] = useState(\"\");\n  const [draftOrigin, setDraftOrigin] = useState(\"\");\n  const [draftDate, setDraftDate] = useState(getTodayIso());\n  const [creating, setCreating] = useState(false);\n\n  const today = useMemo(() => getTodayIso(), []);\n\n  async function loadAll() {\n    setLoading(true);\n    setErrorMsg(null);\n    try {\n      const [whRes, opRes, pkRes] = await Promise.all([\n        sm.data.list(\"warehouse\", { limit: 100, sort: \"code\" }),\n        sm.data.list(\"operation_type\", { limit: 200, sort: \"code\" }),\n        sm.data.list(\"stock_picking\", { limit: 200, sort: \"-scheduled_date\" }),\n      ]);\n      const whRows = Array.isArray(whRes?.data) ? (whRes.data as WarehouseRow[]) : [];\n      const opRows = Array.isArray(opRes?.data) ? (opRes.data as OperationTypeRow[]) : [];\n      const pkRows = Array.isArray(pkRes?.data) ? (pkRes.data as StockPickingRow[]) : [];\n      setWarehouses(whRows);\n      setOperationTypes(opRows);\n      setPickings(pkRows);\n      setDraftOpId((prev) => {\n        if (prev && opRows.some((op) => op.id === prev)) return prev;\n        return opRows[0]?.id ?? \"\";\n      });\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to load warehouse overview\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setLoading(false);\n    }\n  }\n\n  useEffect(() => {\n    void loadAll();\n  }, []);\n\n  const warehouseMap = useMemo(() => {\n    const map: Record<string, WarehouseRow> = {};\n    for (const wh of warehouses) {\n      map[wh.id] = wh;\n    }\n    return map;\n  }, [warehouses]);\n\n  const opMap = useMemo(() => {\n    const map: Record<string, OperationTypeRow> = {};\n    for (const op of operationTypes) {\n      map[op.id] = op;\n    }\n    return map;\n  }, [operationTypes]);\n\n  const countsByOp = useMemo(() => {\n    const map: Record<string, OpCounts> = {};\n    for (const op of operationTypes) {\n      map[op.id] = { ready: 0, waiting: 0, late: 0, backorder: 0, totalOpen: 0 };\n    }\n    for (const pk of pickings) {\n      const opId = extractRelationId(pk.operation_type_id);\n      if (!opId) continue;\n      if (!map[opId]) {\n        map[opId] = { ready: 0, waiting: 0, late: 0, backorder: 0, totalOpen: 0 };\n      }\n      const bucket = map[opId];\n      const st = normalizeStatus(pk.status);\n      if (st === \"ready\") bucket.ready += 1;\n      if (st === \"waiting\") bucket.waiting += 1;\n      if (isPickingLate(pk, today)) bucket.late += 1;\n      if (isPickingBackorder(pk)) bucket.backorder += 1;\n      if (st !== \"done\" && st !== \"cancelled\") bucket.totalOpen += 1;\n    }\n    return map;\n  }, [operationTypes, pickings, today]);\n\n  const totals = useMemo(() => {\n    let ready = 0;\n    let waiting = 0;\n    let late = 0;\n    let backorder = 0;\n    for (const pk of pickings) {\n      const st = normalizeStatus(pk.status);\n      if (st === \"ready\") ready += 1;\n      if (st === \"waiting\") waiting += 1;\n      if (isPickingLate(pk, today)) late += 1;\n      if (isPickingBackorder(pk)) backorder += 1;\n    }\n    return { ready, waiting, late, backorder };\n  }, [pickings, today]);\n\n  const groupedWarehouses = useMemo(() => {\n    const groups: Record<string, { id: string; label: string; code: string; ops: OperationTypeRow[] }> = {};\n    for (const wh of warehouses) {\n      groups[wh.id] = {\n        id: wh.id,\n        label: String(wh.name ?? wh.code ?? wh.id),\n        code: String(wh.code ?? \"\"),\n        ops: [],\n      };\n    }\n    for (const op of operationTypes) {\n      const whId = extractRelationId(op.warehouse_id) ?? \"__unassigned__\";\n      if (!groups[whId]) {\n        const wh = warehouseMap[whId];\n        groups[whId] = {\n          id: whId,\n          label: wh ? String(wh.name ?? wh.code ?? wh.id) : \"Unassigned Warehouse\",\n          code: wh ? String(wh.code ?? \"\") : \"GLOBAL\",\n          ops: [],\n        };\n      }\n      groups[whId].ops.push(op);\n    }\n    return Object.values(groups).filter((g) => g.ops.length > 0);\n  }, [warehouses, operationTypes, warehouseMap]);\n\n  const filteredPickings = useMemo(() => {\n    const q = search.trim().toLowerCase();\n    return pickings.filter((pk) => {\n      if (selectedOpId && extractRelationId(pk.operation_type_id) !== selectedOpId) {\n        return false;\n      }\n      const st = normalizeStatus(pk.status);\n      if (bucketFilter === \"ready\" && st !== \"ready\") return false;\n      if (bucketFilter === \"waiting\" && st !== \"waiting\") return false;\n      if (bucketFilter === \"done\" && st !== \"done\") return false;\n      if (bucketFilter === \"cancelled\" && st !== \"cancelled\") return false;\n      if (bucketFilter === \"late\" && !isPickingLate(pk, today)) return false;\n      if (bucketFilter === \"backorder\" && !isPickingBackorder(pk)) return false;\n      if (q) {\n        const label = getPickingLabel(pk).toLowerCase();\n        const origin = String(pk.origin ?? \"\").toLowerCase();\n        const statusText = st;\n        if (!label.includes(q) && !origin.includes(q) && !statusText.includes(q)) {\n          return false;\n        }\n      }\n      return true;\n    });\n  }, [pickings, selectedOpId, bucketFilter, search, today]);\n\n  function openDrilldown(opId: string | null, bucket: PickingBucket) {\n    setSelectedOpId((prev) => (opId !== null && prev === opId && bucketFilter === bucket ? null : opId));\n    setBucketFilter(bucket);\n  }\n\n  function openQuickCreateForOp(opId: string) {\n    setDraftOpId(opId);\n    setDraftOrigin(\"\");\n    setDraftDate(getTodayIso());\n    setShowQuickCreate(true);\n  }\n\n  async function handleQuickCreate() {\n    if (creating || !draftOpId) return;\n    const op = opMap[draftOpId];\n    if (!op) {\n      void sm.ui.toast(\"Please select a valid operation type\", \"error\");\n      return;\n    }\n    setCreating(true);\n    setErrorMsg(null);\n    try {\n      const payload: Record<string, string | null> = {\n        operation_type_id: op.id,\n        status: \"draft\",\n        scheduled_date: draftDate || getTodayIso(),\n      };\n      const whId = extractRelationId(op.warehouse_id);\n      if (whId) payload.warehouse_id = whId;\n      const srcId = extractRelationId(op.default_src_location_id);\n      if (srcId) payload.src_location_id = srcId;\n      const dstId = extractRelationId(op.default_dst_location_id);\n      if (dstId) payload.dst_location_id = dstId;\n      if (draftOrigin.trim().length > 0) payload.origin = draftOrigin.trim();\n\n      await sm.data.create(\"stock_picking\", payload);\n      void sm.ui.toast(\"Draft transfer created for \" + String(op.name ?? op.code ?? op.id), \"success\");\n      setShowQuickCreate(false);\n      setDraftOrigin(\"\");\n      setSelectedOpId(op.id);\n      setBucketFilter(\"all\");\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to create transfer\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setCreating(false);\n    }\n  }\n\n  const selectedOp = selectedOpId ? opMap[selectedOpId] ?? null : null;\n\n  return (\n    <Fragment>\n      <div className=\"wo-app\">\n        <header className=\"wo-header\">\n          <div className=\"wo-title-group\">\n            <h1 className=\"wo-title\">Warehouse Overview</h1>\n            <span className=\"wo-badge\">\n              {warehouses.length + \" warehouses · \" + operationTypes.length + \" operations\"}\n            </span>\n          </div>\n          <div className=\"wo-controls\">\n            <input\n              type=\"search\"\n              className=\"wo-search\"\n              placeholder=\"Search transfer, origin, status...\"\n              value={search}\n              onInput={(e: Event) => setSearch((e.target as HTMLInputElement).value)}\n            />\n            <button\n              type=\"button\"\n              className=\"wo-btn-primary\"\n              disabled={operationTypes.length === 0}\n              onClick={() => setShowQuickCreate((prev) => !prev)}\n            >\n              {showQuickCreate ? \"Close Form\" : \"+ Quick Transfer\"}\n            </button>\n            <button\n              type=\"button\"\n              className=\"wo-btn\"\n              disabled={loading}\n              onClick={() => void loadAll()}\n            >\n              {loading ? \"Refreshing...\" : \"Refresh\"}\n            </button>\n          </div>\n        </header>\n\n        {errorMsg ? (\n          <div className=\"wo-error\" role=\"alert\">\n            <span>{errorMsg}</span>\n            <button type=\"button\" className=\"wo-btn\" onClick={() => setErrorMsg(null)}>Dismiss</button>\n          </div>\n        ) : null}\n\n        {showQuickCreate ? (\n          <section className=\"wo-quick-form\">\n            <div className=\"wo-panel-title\">Quick Create Transfer</div>\n            <div className=\"wo-form-grid\">\n              <div className=\"wo-field\">\n                <label>Operation Type</label>\n                <select\n                  className=\"wo-select\"\n                  value={draftOpId}\n                  onChange={(e: Event) => setDraftOpId((e.target as HTMLSelectElement).value)}\n                >\n                  {operationTypes.map((op) => (\n                    <option key={op.id} value={op.id}>\n                      {String(op.code ? op.code + \" — \" : \"\") + String(op.name ?? op.id)}\n                    </option>\n                  ))}\n                </select>\n              </div>\n              <div className=\"wo-field\">\n                <label>Scheduled Date</label>\n                <input\n                  type=\"date\"\n                  className=\"wo-input\"\n                  value={draftDate}\n                  onInput={(e: Event) => setDraftDate((e.target as HTMLInputElement).value)}\n                />\n              </div>\n              <div className=\"wo-field\">\n                <label>Source Document / Origin</label>\n                <input\n                  type=\"text\"\n                  className=\"wo-input\"\n                  placeholder=\"e.g. PO-0001 or SO-0042\"\n                  value={draftOrigin}\n                  onInput={(e: Event) => setDraftOrigin((e.target as HTMLInputElement).value)}\n                />\n              </div>\n            </div>\n            <div className=\"wo-controls\">\n              <button\n                type=\"button\"\n                className=\"wo-btn-primary\"\n                disabled={creating || !draftOpId}\n                onClick={() => void handleQuickCreate()}\n              >\n                {creating ? \"Creating...\" : \"Create Draft Transfer\"}\n              </button>\n              <button\n                type=\"button\"\n                className=\"wo-btn\"\n                disabled={creating}\n                onClick={() => setShowQuickCreate(false)}\n              >\n                Cancel\n              </button>\n            </div>\n          </section>\n        ) : null}\n\n        <div className=\"wo-kpi-grid\">\n          <button\n            type=\"button\"\n            className={\"wo-kpi-card\" + (selectedOpId === null && bucketFilter === \"all\" ? \" active\" : \"\")}\n            onClick={() => openDrilldown(null, \"all\")}\n          >\n            <span className=\"wo-kpi-label\">Total Transfers</span>\n            <span className=\"wo-kpi-val\">{pickings.length}</span>\n          </button>\n          <button\n            type=\"button\"\n            className={\"wo-kpi-card\" + (bucketFilter === \"ready\" && selectedOpId === null ? \" active\" : \"\")}\n            onClick={() => openDrilldown(null, \"ready\")}\n          >\n            <span className=\"wo-kpi-label\">Ready</span>\n            <span className=\"wo-kpi-val wo-kpi-ready\">{totals.ready}</span>\n          </button>\n          <button\n            type=\"button\"\n            className={\"wo-kpi-card\" + (bucketFilter === \"waiting\" && selectedOpId === null ? \" active\" : \"\")}\n            onClick={() => openDrilldown(null, \"waiting\")}\n          >\n            <span className=\"wo-kpi-label\">Waiting</span>\n            <span className=\"wo-kpi-val wo-kpi-waiting\">{totals.waiting}</span>\n          </button>\n          <button\n            type=\"button\"\n            className={\"wo-kpi-card\" + (bucketFilter === \"late\" && selectedOpId === null ? \" active\" : \"\")}\n            onClick={() => openDrilldown(null, \"late\")}\n          >\n            <span className=\"wo-kpi-label\">Late</span>\n            <span className=\"wo-kpi-val wo-kpi-late\">{totals.late}</span>\n          </button>\n          <button\n            type=\"button\"\n            className={\"wo-kpi-card\" + (bucketFilter === \"backorder\" && selectedOpId === null ? \" active\" : \"\")}\n            onClick={() => openDrilldown(null, \"backorder\")}\n          >\n            <span className=\"wo-kpi-label\">Backorders</span>\n            <span className=\"wo-kpi-val wo-kpi-backorder\">{totals.backorder}</span>\n          </button>\n        </div>\n\n        {loading && operationTypes.length === 0 ? (\n          <div className=\"wo-empty\">Loading warehouse operations...</div>\n        ) : groupedWarehouses.length === 0 ? (\n          <div className=\"wo-empty\">\n            No operation types configured yet. Run the Initialize Warehouse action to provision default operations.\n          </div>\n        ) : (\n          groupedWarehouses.map((group) => (\n            <section key={group.id} className=\"wo-warehouse-group\">\n              <div className=\"wo-warehouse-header\">\n                <h2 className=\"wo-warehouse-title\">\n                  {group.code ? <span className=\"wo-warehouse-code\">{group.code}</span> : null}\n                  <span>{group.label}</span>\n                </h2>\n                <span className=\"wo-op-meta\">{group.ops.length + \" operation types\"}</span>\n              </div>\n              <div className=\"wo-cards-grid\">\n                {group.ops.map((op) => {\n                  const counts = countsByOp[op.id] ?? { ready: 0, waiting: 0, late: 0, backorder: 0, totalOpen: 0 };\n                  const isSelected = selectedOpId === op.id;\n                  const cardClass = \"wo-op-card \" + getOperationTone(op) + (isSelected ? \" selected\" : \"\");\n                  return (\n                    <article key={op.id} className={cardClass}>\n                      <div className=\"wo-op-top\">\n                        <div>\n                          <h3 className=\"wo-op-name\">{op.name ?? op.code ?? op.id}</h3>\n                          <div className=\"wo-op-meta\">\n                            {counts.totalOpen + \" open · Policy: \" + String(op.backorder_policy ?? \"ask\")}\n                          </div>\n                        </div>\n                        {op.code ? <span className=\"wo-op-code\">{op.code}</span> : null}\n                      </div>\n\n                      <div className=\"wo-op-metrics\">\n                        <button\n                          type=\"button\"\n                          className={\"wo-metric-btn\" + (isSelected && bucketFilter === \"ready\" ? \" active\" : \"\")}\n                          onClick={() => openDrilldown(op.id, \"ready\")}\n                        >\n                          <span>Ready</span>\n                          <span className=\"wo-metric-count ready\">{counts.ready}</span>\n                        </button>\n                        <button\n                          type=\"button\"\n                          className={\"wo-metric-btn\" + (isSelected && bucketFilter === \"waiting\" ? \" active\" : \"\")}\n                          onClick={() => openDrilldown(op.id, \"waiting\")}\n                        >\n                          <span>Waiting</span>\n                          <span className=\"wo-metric-count waiting\">{counts.waiting}</span>\n                        </button>\n                        <button\n                          type=\"button\"\n                          className={\"wo-metric-btn\" + (isSelected && bucketFilter === \"late\" ? \" active\" : \"\")}\n                          onClick={() => openDrilldown(op.id, \"late\")}\n                        >\n                          <span>Late</span>\n                          <span className=\"wo-metric-count late\">{counts.late}</span>\n                        </button>\n                        <button\n                          type=\"button\"\n                          className={\"wo-metric-btn\" + (isSelected && bucketFilter === \"backorder\" ? \" active\" : \"\")}\n                          onClick={() => openDrilldown(op.id, \"backorder\")}\n                        >\n                          <span>Backorders</span>\n                          <span className=\"wo-metric-count backorder\">{counts.backorder}</span>\n                        </button>\n                      </div>\n\n                      <div className=\"wo-op-footer\">\n                        <button\n                          type=\"button\"\n                          className=\"wo-btn\"\n                          onClick={() => openDrilldown(op.id, \"all\")}\n                        >\n                          View All\n                        </button>\n                        <button\n                          type=\"button\"\n                          className=\"wo-btn-primary\"\n                          onClick={() => openQuickCreateForOp(op.id)}\n                        >\n                          + Transfer\n                        </button>\n                      </div>\n                    </article>\n                  );\n                })}\n              </div>\n            </section>\n          ))\n        )}\n\n        <section className=\"wo-panel\">\n          <div className=\"wo-panel-header\">\n            <div className=\"wo-panel-title\">\n              <span>\n                {selectedOp\n                  ? String(selectedOp.name ?? selectedOp.code ?? selectedOp.id) + \" Transfers\"\n                  : \"All Transfers\"}\n              </span>\n              <span className=\"wo-badge\">{filteredPickings.length}</span>\n              {selectedOp ? (\n                <button\n                  type=\"button\"\n                  className=\"wo-btn\"\n                  onClick={() => setSelectedOpId(null)}\n                >\n                  Clear Operation Filter\n                </button>\n              ) : null}\n            </div>\n            <div className=\"wo-pills\">\n              {BUCKET_FILTERS.map((bucket) => (\n                <button\n                  key={bucket}\n                  type=\"button\"\n                  className={\"wo-pill\" + (bucketFilter === bucket ? \" active\" : \"\")}\n                  onClick={() => setBucketFilter(bucket)}\n                >\n                  {formatBucketLabel(bucket)}\n                </button>\n              ))}\n            </div>\n          </div>\n          <div className=\"wo-table-wrap\">\n            <table className=\"wo-table\">\n              <thead>\n                <tr>\n                  <th>Reference</th>\n                  <th>Operation</th>\n                  <th>Warehouse</th>\n                  <th>Scheduled</th>\n                  <th>Origin</th>\n                  <th>Status</th>\n                </tr>\n              </thead>\n              <tbody>\n                {loading && pickings.length === 0 ? (\n                  <tr>\n                    <td colSpan={6} className=\"wo-empty\">Loading transfers...</td>\n                  </tr>\n                ) : filteredPickings.length === 0 ? (\n                  <tr>\n                    <td colSpan={6} className=\"wo-empty\">No transfers match the active filter.</td>\n                  </tr>\n                ) : (\n                  filteredPickings.map((pk) => {\n                    const opId = extractRelationId(pk.operation_type_id);\n                    const whId = extractRelationId(pk.warehouse_id);\n                    const op = opId ? opMap[opId] : undefined;\n                    const wh = whId ? warehouseMap[whId] : undefined;\n                    const late = isPickingLate(pk, today);\n                    const bo = isPickingBackorder(pk);\n                    return (\n                      <tr key={pk.id}>\n                        <td>\n                          <strong>{getPickingLabel(pk)}</strong>\n                          {late ? <span className=\"wo-late-flag\">Late</span> : null}\n                          {bo ? <span className=\"wo-bo-flag\">Backorder</span> : null}\n                        </td>\n                        <td>{op ? String(op.name ?? op.code ?? op.id) : \"—\"}</td>\n                        <td>{wh ? String(wh.name ?? wh.code ?? wh.id) : \"—\"}</td>\n                        <td>{normalizeDateKey(pk.scheduled_date) || \"—\"}</td>\n                        <td>{pk.origin ? String(pk.origin) : \"—\"}</td>\n                        <td>\n                          <span className={statusClass(pk.status)}>{pk.status ?? \"draft\"}</span>\n                        </td>\n                      </tr>\n                    );\n                  })\n                )}\n              </tbody>\n            </table>\n          </div>\n        </section>\n      </div>\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"warehouse-overview-root\");\nif (root) {\n  mount(WarehouseOverviewApp, root);\n}",
+      "targetModelApiName": null,
+      "targetViewType": null
+    },
+    {
+      "allowedRoles": [],
+      "apiName": "barcode_scanner",
+      "description": "Touch-friendly full-screen barcode scanner console for receiving, delivering, internal transfers, and quick inventory adjustments.",
+      "enabled": true,
+      "fullScreen": true,
+      "icon": "ScanBarcode",
+      "label": "Barcode Scanner",
+      "mountMode": "page",
+      "sourceCss": "* { box-sizing: border-box; }\n.bc-app {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n  min-height: 100vh;\n  padding: 0.875rem;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.bc-header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.625rem;\n  padding: 0.75rem 1rem;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n}\n.bc-title-group {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n}\n.bc-title {\n  margin: 0;\n  font-size: 1.15rem;\n  font-weight: 700;\n}\n.bc-tabs {\n  display: flex;\n  gap: 0.4rem;\n}\n.bc-tab {\n  min-height: 42px;\n  padding: 0.5rem 1rem;\n  border-radius: 0.6rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.88rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.bc-tab.active {\n  background: var(--sm-primary, #10b981);\n  border-color: var(--sm-primary, #10b981);\n  color: #ffffff;\n}\n.bc-scan-bar {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n  padding: 0.875rem 1rem;\n  background: var(--sm-card, #ffffff);\n  border: 2px solid var(--sm-primary, #10b981);\n  border-radius: 0.75rem;\n  align-items: center;\n}\n.bc-scan-input {\n  flex: 1;\n  min-width: 220px;\n  min-height: 46px;\n  padding: 0.6rem 0.875rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.6rem;\n  font-size: 1rem;\n  background: var(--sm-bg, #ffffff);\n  color: inherit;\n}\n.bc-btn {\n  min-height: 44px;\n  padding: 0.5rem 0.95rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.6rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 0.88rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.bc-btn:hover {\n  border-color: var(--sm-primary, #10b981);\n}\n.bc-btn:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.bc-btn-primary {\n  min-height: 44px;\n  padding: 0.5rem 1.1rem;\n  border: none;\n  border-radius: 0.6rem;\n  background: var(--sm-primary, #10b981);\n  color: #ffffff;\n  font-size: 0.9rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.bc-btn-primary:hover {\n  opacity: 0.92;\n}\n.bc-btn-primary:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.bc-chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n}\n.bc-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 0.35rem;\n  padding: 0.3rem 0.7rem;\n  border-radius: 9999px;\n  font-size: 0.78rem;\n  font-weight: 600;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #cbd5e1);\n}\n.bc-chip-loc {\n  border-color: rgba(14, 165, 233, 0.4);\n  background: rgba(14, 165, 233, 0.1);\n  color: #0369a1;\n}\n.bc-chip-lot {\n  border-color: rgba(139, 92, 246, 0.4);\n  background: rgba(139, 92, 246, 0.1);\n  color: #6d28d9;\n}\n.bc-chip-clear {\n  border: none;\n  background: transparent;\n  color: inherit;\n  font-weight: 700;\n  cursor: pointer;\n  padding: 0;\n  margin-inline-start: 0.2rem;\n}\n.bc-error {\n  padding: 0.65rem 0.875rem;\n  border-radius: 0.6rem;\n  border: 1px solid #fecaca;\n  background: #fef2f2;\n  color: #991b1b;\n  font-size: 0.85rem;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.bc-grid {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 300px;\n  gap: 0.875rem;\n  align-items: start;\n}\n@media (max-width: 900px) {\n  .bc-grid {\n    grid-template-columns: 1fr;\n  }\n}\n.bc-panel {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  overflow: hidden;\n  display: flex;\n  flex-direction: column;\n}\n.bc-panel-header {\n  padding: 0.75rem 1rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n  font-weight: 700;\n  font-size: 0.92rem;\n}\n.bc-panel-body {\n  padding: 0.9rem 1rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.8rem;\n}\n.bc-field {\n  display: flex;\n  flex-direction: column;\n  gap: 0.3rem;\n}\n.bc-field label {\n  font-size: 0.76rem;\n  font-weight: 600;\n  color: var(--sm-muted-fg, #475569);\n  text-transform: uppercase;\n  letter-spacing: 0.03em;\n}\n.bc-select,\n.bc-input {\n  width: 100%;\n  min-height: 44px;\n  padding: 0.5rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.55rem;\n  background: var(--sm-bg, #ffffff);\n  color: inherit;\n  font-size: 0.9rem;\n}\n.bc-form-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));\n  gap: 0.75rem;\n}\n.bc-moves-list {\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n.bc-move-card {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-inline-start: 4px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.65rem;\n  padding: 0.75rem 0.875rem;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n  background: var(--sm-bg, #f8fafc);\n}\n.bc-move-card.is-complete {\n  border-inline-start-color: #10b981;\n  background: rgba(16, 185, 129, 0.07);\n}\n.bc-move-card.is-dirty {\n  border-color: #0284c7;\n}\n.bc-move-info {\n  display: flex;\n  flex-direction: column;\n  gap: 0.2rem;\n  min-width: 180px;\n}\n.bc-move-title {\n  font-weight: 700;\n  font-size: 0.95rem;\n}\n.bc-move-sub {\n  font-size: 0.78rem;\n  color: var(--sm-muted-fg, #64748b);\n}\n.bc-stepper {\n  display: flex;\n  align-items: center;\n  gap: 0.4rem;\n}\n.bc-step-btn {\n  width: 44px;\n  height: 44px;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.55rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 1.25rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.bc-qty-input {\n  width: 82px;\n  height: 44px;\n  text-align: center;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.55rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 1rem;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.bc-demand-label {\n  font-size: 0.85rem;\n  font-weight: 600;\n  color: var(--sm-muted-fg, #475569);\n  margin-inline-start: 0.25rem;\n  white-space: nowrap;\n}\n.bc-actions-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.625rem;\n  padding-block-start: 0.5rem;\n  border-top: 1px solid var(--sm-border, #e2e8f0);\n}\n.bc-quant-banner {\n  padding: 0.75rem 0.9rem;\n  border-radius: 0.6rem;\n  background: rgba(16, 185, 129, 0.1);\n  border: 1px solid rgba(16, 185, 129, 0.3);\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.bc-quant-val {\n  font-size: 1.25rem;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  color: #047857;\n}\n.bc-log-list {\n  display: flex;\n  flex-direction: column;\n  gap: 0.45rem;\n  max-height: 55vh;\n  overflow-y: auto;\n}\n.bc-log-item {\n  padding: 0.5rem 0.65rem;\n  border-radius: 0.5rem;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  background: var(--sm-bg, #f8fafc);\n  font-size: 0.8rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.15rem;\n}\n.bc-log-ok { border-inline-start: 3px solid #10b981; }\n.bc-log-warn { border-inline-start: 3px solid #f59e0b; }\n.bc-log-time {\n  font-size: 0.7rem;\n  color: var(--sm-muted-fg, #64748b);\n}\n.bc-empty {\n  text-align: center;\n  padding: 1.5rem 1rem;\n  color: var(--sm-muted-fg, #64748b);\n  font-size: 0.88rem;\n}",
+      "sourceHtml": "<div id=\"barcode-scanner-root\"></div>",
+      "sourceTs": "type ScannerMode = \"transfer\" | \"cycle_count\";\n\ninterface RelationValue {\n  id?: string;\n  name?: string;\n  code?: string;\n  complete_name?: string;\n}\n\ninterface PickingRow {\n  id: string;\n  name?: string;\n  reference?: string;\n  picking_number?: string;\n  status?: string;\n  origin?: string;\n  backorder_policy?: string;\n  src_location_id?: string | RelationValue | null;\n  dst_location_id?: string | RelationValue | null;\n}\n\ninterface StockMoveRow {\n  id: string;\n  picking_id?: string | RelationValue | null;\n  product_id?: string | RelationValue | null;\n  catalog_product_id?: string | RelationValue | null;\n  variant_id?: string | RelationValue | null;\n  lot_id?: string | RelationValue | null;\n  src_location_id?: string | RelationValue | null;\n  dst_location_id?: string | RelationValue | null;\n  qty_demand?: number | string | null;\n  qty_done?: number | string | null;\n  quantity?: number | string | null;\n  status?: string;\n}\n\ninterface LocationRow {\n  id: string;\n  name?: string;\n  complete_name?: string;\n  code?: string;\n  barcode?: string;\n  location_type?: string;\n}\n\ninterface ProductRow {\n  id: string;\n  name?: string;\n  sku?: string;\n  default_code?: string;\n  barcode?: string;\n}\n\ninterface LotRow {\n  id: string;\n  name?: string;\n  barcode?: string;\n  product_id?: string | RelationValue | null;\n}\n\ninterface QuantRow {\n  id: string;\n  product_id?: string | RelationValue | null;\n  catalog_product_id?: string | RelationValue | null;\n  location_id?: string | RelationValue | null;\n  lot_id?: string | RelationValue | null;\n  quantity?: number | string | null;\n  on_hand_qty?: number | string | null;\n}\n\ninterface AdjustmentRow {\n  id: string;\n  name?: string;\n  reference?: string;\n  status?: string;\n  product_id?: string | RelationValue | null;\n  catalog_product_id?: string | RelationValue | null;\n  location_id?: string | RelationValue | null;\n  lot_id?: string | RelationValue | null;\n  counted_qty?: number | string | null;\n  theoretical_qty?: number | string | null;\n}\n\ninterface ScanEntry {\n  id: string;\n  time: string;\n  code: string;\n  message: string;\n  ok: boolean;\n}\n\nfunction extractRelationId(value: string | RelationValue | null | undefined): string | null {\n  if (!value) return null;\n  if (typeof value === \"string\") {\n    const trimmed = value.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  if (typeof value === \"object\" && typeof value.id === \"string\") {\n    const trimmed = value.id.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  return null;\n}\n\nfunction toNumber(value: number | string | null | undefined): number {\n  if (typeof value === \"number\") return Number.isFinite(value) ? value : 0;\n  if (typeof value === \"string\") {\n    const parsed = Number(value.trim());\n    return Number.isFinite(parsed) ? parsed : 0;\n  }\n  return 0;\n}\n\nfunction getPickingLabel(p: PickingRow): string {\n  const candidate = String(p.name ?? p.reference ?? p.picking_number ?? \"\").trim();\n  return candidate.length > 0 ? candidate : p.id;\n}\n\nfunction getLocationLabel(loc: LocationRow): string {\n  const candidate = String(loc.complete_name ?? loc.name ?? loc.code ?? \"\").trim();\n  return candidate.length > 0 ? candidate : loc.id;\n}\n\nfunction getProductLabel(prod: ProductRow): string {\n  const name = String(prod.name ?? \"\").trim();\n  const code = String(prod.sku ?? prod.default_code ?? \"\").trim();\n  if (code && name) return code + \" — \" + name;\n  return name || code || prod.id;\n}\n\nfunction getMoveProductId(m: StockMoveRow): string | null {\n  return extractRelationId(m.catalog_product_id) ?? extractRelationId(m.product_id);\n}\n\nfunction getMoveDemand(m: StockMoveRow): number {\n  if (m.qty_demand !== undefined && m.qty_demand !== null) return toNumber(m.qty_demand);\n  return toNumber(m.quantity);\n}\n\nfunction getMoveDone(m: StockMoveRow): number {\n  if (m.qty_done !== undefined && m.qty_done !== null) return toNumber(m.qty_done);\n  return 0;\n}\n\nfunction nowTimeLabel(): string {\n  const d = new Date();\n  return (\n    String(d.getHours()).padStart(2, \"0\") +\n    \":\" +\n    String(d.getMinutes()).padStart(2, \"0\") +\n    \":\" +\n    String(d.getSeconds()).padStart(2, \"0\")\n  );\n}\n\nfunction isTransferablePicking(p: PickingRow): boolean {\n  const st = String(p.status ?? \"\").trim().toLowerCase();\n  return st === \"ready\" || st === \"draft\" || st === \"waiting\";\n}\n\nfunction isDraftAdjustment(a: AdjustmentRow): boolean {\n  const st = String(a.status ?? \"\").trim().toLowerCase();\n  return st !== \"done\" && st !== \"applied\" && st !== \"cancelled\";\n}\n\nconst { h, Fragment, mount, useState, useEffect, useMemo, useRef } = sm.ui;\n\nfunction BarcodeScannerApp() {\n  const [mode, setMode] = useState<ScannerMode>(\"transfer\");\n  const [barcodeInput, setBarcodeInput] = useState(\"\");\n  const [scanLog, setScanLog] = useState<ScanEntry[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [busy, setBusy] = useState(false);\n  const [errorMsg, setErrorMsg] = useState<string | null>(null);\n\n  const [pickings, setPickings] = useState<PickingRow[]>([]);\n  const [moves, setMoves] = useState<StockMoveRow[]>([]);\n  const [locations, setLocations] = useState<LocationRow[]>([]);\n  const [products, setProducts] = useState<ProductRow[]>([]);\n  const [lots, setLots] = useState<LotRow[]>([]);\n  const [quants, setQuants] = useState<QuantRow[]>([]);\n  const [adjustments, setAdjustments] = useState<AdjustmentRow[]>([]);\n\n  const [selectedPickingId, setSelectedPickingId] = useState(\"\");\n  const [qtyEdits, setQtyEdits] = useState<Record<string, number>>({});\n  const [activeLocationId, setActiveLocationId] = useState<string>(\"\");\n  const [activeLotName, setActiveLotName] = useState<string>(\"\");\n\n  const [countProductId, setCountProductId] = useState<string>(\"\");\n  const [countLocationId, setCountLocationId] = useState<string>(\"\");\n  const [countLotName, setCountLotName] = useState<string>(\"\");\n  const [countQty, setCountQty] = useState<string>(\"0\");\n  const [selectedAdjId, setSelectedAdjId] = useState<string>(\"\");\n\n  const inputRef = useRef<HTMLInputElement | null>(null);\n\n  function pushLog(code: string, message: string, ok: boolean) {\n    const entry: ScanEntry = {\n      id: String(Date.now()) + \"-\" + String(Math.random()),\n      time: nowTimeLabel(),\n      code,\n      message,\n      ok,\n    };\n    setScanLog((prev) => [entry, ...prev].slice(0, 20));\n  }\n\n  async function loadProducts(): Promise<ProductRow[]> {\n    const collected: ProductRow[] = [];\n    const seen = new Set<string>();\n    const sources = [\"products.product\", \"products.product_variant\", \"sales.product\"];\n    for (const src of sources) {\n      try {\n        const res = await sm.data.list(src, { limit: 200 });\n        const rows = Array.isArray(res?.data) ? (res.data as ProductRow[]) : [];\n        for (const r of rows) {\n          if (!r || !r.id || seen.has(r.id)) continue;\n          seen.add(r.id);\n          collected.push(r);\n        }\n      } catch {\n        // Optional cross-app model may not be populated yet\n      }\n    }\n    return collected;\n  }\n\n  async function loadAll() {\n    setLoading(true);\n    setErrorMsg(null);\n    try {\n      const [pkRes, locRes, mvRes, loadedProducts] = await Promise.all([\n        sm.data.list(\"stock_picking\", { limit: 200, sort: \"-scheduled_date\" }),\n        sm.data.list(\"stock_location\", { limit: 200 }),\n        sm.data.list(\"stock_move\", { limit: 200 }),\n        loadProducts(),\n      ]);\n      const pkRows = (Array.isArray(pkRes?.data) ? (pkRes.data as PickingRow[]) : []).filter(\n        isTransferablePicking,\n      );\n      const locRows = Array.isArray(locRes?.data) ? (locRes.data as LocationRow[]) : [];\n      const mvRows = Array.isArray(mvRes?.data) ? (mvRes.data as StockMoveRow[]) : [];\n\n      setPickings(pkRows);\n      setLocations(locRows);\n      setMoves(mvRows);\n      setProducts(loadedProducts);\n\n      setSelectedPickingId((prev) => {\n        if (prev && pkRows.some((p) => p.id === prev)) return prev;\n        return pkRows[0]?.id ?? \"\";\n      });\n      setCountLocationId((prev) => (prev ? prev : locRows[0]?.id ?? \"\"));\n      setCountProductId((prev) => (prev ? prev : loadedProducts[0]?.id ?? \"\"));\n\n      try {\n        const lotRes = await sm.data.list(\"stock_lot\", { limit: 200 });\n        setLots(Array.isArray(lotRes?.data) ? (lotRes.data as LotRow[]) : []);\n      } catch {\n        setLots([]);\n      }\n      try {\n        const qRes = await sm.data.list(\"stock_quant\", { limit: 200 });\n        setQuants(Array.isArray(qRes?.data) ? (qRes.data as QuantRow[]) : []);\n      } catch {\n        setQuants([]);\n      }\n      try {\n        const adjRes = await sm.data.list(\"inventory_adjustment\", { limit: 100 });\n        const adjRows = Array.isArray(adjRes?.data) ? (adjRes.data as AdjustmentRow[]) : [];\n        setAdjustments(adjRows);\n      } catch {\n        setAdjustments([]);\n      }\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to load barcode scanner data\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setLoading(false);\n    }\n  }\n\n  useEffect(() => {\n    void loadAll();\n  }, []);\n\n  const productMap = useMemo(() => {\n    const map: Record<string, ProductRow> = {};\n    for (const p of products) map[p.id] = p;\n    return map;\n  }, [products]);\n\n  const locationMap = useMemo(() => {\n    const map: Record<string, LocationRow> = {};\n    for (const l of locations) map[l.id] = l;\n    return map;\n  }, [locations]);\n\n  const lotMap = useMemo(() => {\n    const map: Record<string, LotRow> = {};\n    for (const l of lots) map[l.id] = l;\n    return map;\n  }, [lots]);\n\n  const selectedPicking = useMemo(() => {\n    return pickings.find((p) => p.id === selectedPickingId) ?? null;\n  }, [pickings, selectedPickingId]);\n\n  const pickingMoves = useMemo(() => {\n    if (!selectedPickingId) return [];\n    return moves.filter((m) => extractRelationId(m.picking_id) === selectedPickingId);\n  }, [moves, selectedPickingId]);\n\n  const dirtyMoveIds = useMemo(() => {\n    return Object.keys(qtyEdits);\n  }, [qtyEdits]);\n\n  const draftAdjustments = useMemo(() => {\n    return adjustments.filter(isDraftAdjustment);\n  }, [adjustments]);\n\n  const matchedQuant = useMemo(() => {\n    if (!countProductId || !countLocationId) return null;\n    for (const q of quants) {\n      const prodId = extractRelationId(q.catalog_product_id) ?? extractRelationId(q.product_id);\n      const locId = extractRelationId(q.location_id);\n      if (prodId === countProductId && locId === countLocationId) {\n        return q;\n      }\n    }\n    return null;\n  }, [quants, countProductId, countLocationId]);\n\n  function getDisplayedDone(move: StockMoveRow): number {\n    if (move.id in qtyEdits) return qtyEdits[move.id] ?? 0;\n    return getMoveDone(move);\n  }\n\n  function setMoveDoneLocal(moveId: string, nextVal: number) {\n    const safeVal = Math.max(0, nextVal);\n    setQtyEdits((prev) => ({ ...prev, [moveId]: safeVal }));\n  }\n\n  function findLocationByCode(code: string): LocationRow | null {\n    const lower = code.toLowerCase();\n    for (const loc of locations) {\n      const bc = String(loc.barcode ?? \"\").trim().toLowerCase();\n      const cn = String(loc.complete_name ?? \"\").trim().toLowerCase();\n      const nm = String(loc.name ?? \"\").trim().toLowerCase();\n      const cd = String(loc.code ?? \"\").trim().toLowerCase();\n      if ((bc && bc === lower) || (cn && cn === lower) || (cd && cd === lower) || (nm && nm === lower)) {\n        return loc;\n      }\n    }\n    return null;\n  }\n\n  function findProductByCode(code: string): ProductRow | null {\n    const lower = code.toLowerCase();\n    for (const prod of products) {\n      const bc = String(prod.barcode ?? \"\").trim().toLowerCase();\n      const sku = String(prod.sku ?? \"\").trim().toLowerCase();\n      const dc = String(prod.default_code ?? \"\").trim().toLowerCase();\n      const nm = String(prod.name ?? \"\").trim().toLowerCase();\n      if ((bc && bc === lower) || (sku && sku === lower) || (dc && dc === lower) || (nm && nm === lower)) {\n        return prod;\n      }\n    }\n    return null;\n  }\n\n  function findLotByCode(code: string): LotRow | null {\n    const lower = code.toLowerCase();\n    for (const lot of lots) {\n      const bc = String(lot.barcode ?? \"\").trim().toLowerCase();\n      const nm = String(lot.name ?? \"\").trim().toLowerCase();\n      if ((bc && bc === lower) || (nm && nm === lower)) return lot;\n    }\n    return null;\n  }\n\n  function handleScanSubmit(e: Event) {\n    e.preventDefault();\n    const raw = barcodeInput.trim();\n    if (!raw) return;\n    setBarcodeInput(\"\");\n\n    const locMatch = findLocationByCode(raw);\n    if (locMatch) {\n      const label = getLocationLabel(locMatch);\n      setActiveLocationId(locMatch.id);\n      setCountLocationId(locMatch.id);\n      pushLog(raw, \"Location scanned: \" + label, true);\n      void sm.ui.toast(\"Location: \" + label, \"success\");\n      return;\n    }\n\n    const lotMatch = findLotByCode(raw);\n    if (lotMatch) {\n      const label = String(lotMatch.name ?? lotMatch.barcode ?? lotMatch.id);\n      setActiveLotName(label);\n      setCountLotName(label);\n      pushLog(raw, \"Lot scanned: \" + label, true);\n      void sm.ui.toast(\"Lot: \" + label, \"success\");\n      return;\n    }\n\n    const prodMatch = findProductByCode(raw);\n    if (prodMatch) {\n      const prodLabel = getProductLabel(prodMatch);\n      if (mode === \"cycle_count\") {\n        setCountProductId(prodMatch.id);\n        pushLog(raw, \"Selected for cycle count: \" + prodLabel, true);\n        void sm.ui.toast(\"Product: \" + prodLabel, \"success\");\n        return;\n      }\n      if (!selectedPicking) {\n        pushLog(raw, \"No active picking selected for \" + prodLabel, false);\n        void sm.ui.toast(\"Select a transfer first\", \"error\");\n        return;\n      }\n      const targetMove = pickingMoves.find((m) => {\n        const pid = getMoveProductId(m);\n        const vid = extractRelationId(m.variant_id);\n        return pid === prodMatch.id || vid === prodMatch.id;\n      });\n      if (!targetMove) {\n        pushLog(raw, \"Product not on picking: \" + prodLabel, false);\n        void sm.ui.toast(prodLabel + \" is not in this transfer\", \"error\");\n        return;\n      }\n      const nextDone = getDisplayedDone(targetMove) + 1;\n      setMoveDoneLocal(targetMove.id, nextDone);\n      pushLog(raw, \"+1 \" + prodLabel + \" (done: \" + nextDone + \")\", true);\n      void sm.ui.toast(prodLabel + \" → \" + nextDone, \"success\");\n      return;\n    }\n\n    pushLog(raw, \"No matching location, lot, or product found\", false);\n    void sm.ui.toast(\"Unknown barcode: \" + raw, \"error\");\n  }\n\n  async function saveDirtyMoves(): Promise<boolean> {\n    if (dirtyMoveIds.length === 0) return true;\n    try {\n      for (const moveId of dirtyMoveIds) {\n        const nextQty = qtyEdits[moveId] ?? 0;\n        await sm.data.update(\"stock_move\", moveId, { qty_done: nextQty });\n      }\n      setMoves((prev) =>\n        prev.map((m) => (m.id in qtyEdits ? { ...m, qty_done: qtyEdits[m.id] } : m)),\n      );\n      setQtyEdits({});\n      return true;\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to save move quantities\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n      return false;\n    }\n  }\n\n  async function handleSaveProgress() {\n    if (busy || dirtyMoveIds.length === 0) return;\n    setBusy(true);\n    setErrorMsg(null);\n    const ok = await saveDirtyMoves();\n    if (ok) {\n      void sm.ui.toast(\"Move quantities saved\", \"success\");\n      pushLog(\"SAVE\", \"Saved updated quantities\", true);\n    }\n    setBusy(false);\n  }\n\n  async function handleValidatePicking() {\n    if (busy || !selectedPicking) return;\n    setBusy(true);\n    setErrorMsg(null);\n    try {\n      const saved = await saveDirtyMoves();\n      if (!saved) {\n        setBusy(false);\n        return;\n      }\n      await sm.actions.run(\"stock_picking\", \"validate_picking\", {\n        id: selectedPicking.id,\n        input: {\n          backorderPolicy: selectedPicking.backorder_policy ?? undefined,\n        },\n      });\n      const label = getPickingLabel(selectedPicking);\n      void sm.ui.toast(\"Transfer \" + label + \" validated\", \"success\");\n      pushLog(\"VALIDATE\", \"Validated \" + label, true);\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to validate transfer\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  function handleSelectAdjustment(adjId: string) {\n    setSelectedAdjId(adjId);\n    const adj = adjustments.find((a) => a.id === adjId);\n    if (!adj) return;\n    const pid = extractRelationId(adj.catalog_product_id) ?? extractRelationId(adj.product_id);\n    const lid = extractRelationId(adj.location_id);\n    const lotId = extractRelationId(adj.lot_id);\n    if (pid) setCountProductId(pid);\n    if (lid) setCountLocationId(lid);\n    if (lotId && lotMap[lotId]?.name) setCountLotName(String(lotMap[lotId].name));\n    if (adj.counted_qty !== undefined && adj.counted_qty !== null) {\n      setCountQty(String(adj.counted_qty));\n    }\n  }\n\n  async function handleApplyCycleCount() {\n    if (busy) return;\n    const parsedCounted = Number(countQty);\n    if (!Number.isFinite(parsedCounted) || parsedCounted < 0) {\n      void sm.ui.toast(\"Enter a valid non-negative counted quantity\", \"error\");\n      return;\n    }\n    setBusy(true);\n    setErrorMsg(null);\n    try {\n      let targetAdjId = selectedAdjId;\n      if (!targetAdjId) {\n        if (!countProductId || !countLocationId) {\n          void sm.ui.toast(\"Select a product and location first\", \"error\");\n          setBusy(false);\n          return;\n        }\n        const payload: Record<string, string | number> = {\n          product_id: countProductId,\n          catalog_product_id: countProductId,\n          location_id: countLocationId,\n          counted_qty: parsedCounted,\n          status: \"draft\",\n        };\n        const created = (await sm.data.create(\"inventory_adjustment\", payload)) as { id?: string; data?: { id?: string } } | null;\n        targetAdjId = String(created?.id ?? created?.data?.id ?? \"\");\n      }\n      if (!targetAdjId) {\n        throw new Error(\"Could not resolve inventory adjustment record ID\");\n      }\n      await sm.actions.run(\"inventory_adjustment\", \"apply_inventory_adjustment\", {\n        id: targetAdjId,\n        input: {\n          counted_qty: parsedCounted,\n          lot_name: countLotName.trim() || undefined,\n        },\n      });\n      void sm.ui.toast(\"Inventory adjustment applied\", \"success\");\n      pushLog(\"COUNT\", \"Applied cycle count (\" + parsedCounted + \")\", true);\n      setSelectedAdjId(\"\");\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to apply cycle count\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  const activeLocation = activeLocationId ? locationMap[activeLocationId] ?? null : null;\n  const onHandQty = matchedQuant\n    ? toNumber(matchedQuant.on_hand_qty ?? matchedQuant.quantity)\n    : 0;\n\n  return (\n    <Fragment>\n      <div className=\"bc-app\">\n        <header className=\"bc-header\">\n          <div className=\"bc-title-group\">\n            <h1 className=\"bc-title\">Barcode Scanner</h1>\n          </div>\n          <div className=\"bc-tabs\">\n            <button\n              type=\"button\"\n              className={\"bc-tab\" + (mode === \"transfer\" ? \" active\" : \"\")}\n              onClick={() => setMode(\"transfer\")}\n            >\n              Transfer (Picking)\n            </button>\n            <button\n              type=\"button\"\n              className={\"bc-tab\" + (mode === \"cycle_count\" ? \" active\" : \"\")}\n              onClick={() => setMode(\"cycle_count\")}\n            >\n              Cycle Count (Adjustment)\n            </button>\n            <button\n              type=\"button\"\n              className=\"bc-btn\"\n              disabled={loading || busy}\n              onClick={() => void loadAll()}\n            >\n              {loading ? \"Loading...\" : \"Refresh\"}\n            </button>\n          </div>\n        </header>\n\n        <form className=\"bc-scan-bar\" onSubmit={handleScanSubmit}>\n          <input\n            ref={inputRef}\n            type=\"text\"\n            className=\"bc-scan-input\"\n            placeholder=\"Scan barcode (location, product/variant, or lot)...\"\n            value={barcodeInput}\n            onInput={(e: Event) => setBarcodeInput((e.target as HTMLInputElement).value)}\n          />\n          <button type=\"submit\" className=\"bc-btn-primary\" disabled={busy}>\n            Scan\n          </button>\n        </form>\n\n        {activeLocation || activeLotName ? (\n          <div className=\"bc-chips\">\n            {activeLocation ? (\n              <span className=\"bc-chip bc-chip-loc\">\n                <span>{\"Location: \" + getLocationLabel(activeLocation)}</span>\n                <button\n                  type=\"button\"\n                  className=\"bc-chip-clear\"\n                  onClick={() => setActiveLocationId(\"\")}\n                >\n                  ×\n                </button>\n              </span>\n            ) : null}\n            {activeLotName ? (\n              <span className=\"bc-chip bc-chip-lot\">\n                <span>{\"Lot: \" + activeLotName}</span>\n                <button\n                  type=\"button\"\n                  className=\"bc-chip-clear\"\n                  onClick={() => setActiveLotName(\"\")}\n                >\n                  ×\n                </button>\n              </span>\n            ) : null}\n          </div>\n        ) : null}\n\n        {errorMsg ? (\n          <div className=\"bc-error\" role=\"alert\">\n            <span>{errorMsg}</span>\n            <button type=\"button\" className=\"bc-btn\" onClick={() => setErrorMsg(null)}>Dismiss</button>\n          </div>\n        ) : null}\n\n        <div className=\"bc-grid\">\n          {mode === \"transfer\" ? (\n            <section className=\"bc-panel\">\n              <div className=\"bc-panel-header\">\n                <span>Transfer Picking</span>\n                <span>{pickingMoves.length + \" lines\"}</span>\n              </div>\n              <div className=\"bc-panel-body\">\n                <div className=\"bc-field\">\n                  <label>Select Picking</label>\n                  <select\n                    className=\"bc-select\"\n                    value={selectedPickingId}\n                    onChange={(e: Event) => {\n                      setSelectedPickingId((e.target as HTMLSelectElement).value);\n                      setQtyEdits({});\n                    }}\n                  >\n                    {pickings.length === 0 ? (\n                      <option value=\"\">No open pickings available</option>\n                    ) : (\n                      pickings.map((p) => (\n                        <option key={p.id} value={p.id}>\n                          {getPickingLabel(p) + \" (\" + String(p.status ?? \"draft\") + \")\"}\n                        </option>\n                      ))\n                    )}\n                  </select>\n                </div>\n\n                {!selectedPicking ? (\n                  <div className=\"bc-empty\">No ready, waiting, or draft pickings found.</div>\n                ) : pickingMoves.length === 0 ? (\n                  <div className=\"bc-empty\">This picking has no stock move lines yet.</div>\n                ) : (\n                  <div className=\"bc-moves-list\">\n                    {pickingMoves.map((move) => {\n                      const prodId = getMoveProductId(move);\n                      const prod = prodId ? productMap[prodId] : undefined;\n                      const prodLabel = prod ? getProductLabel(prod) : prodId ?? move.id;\n                      const demand = getMoveDemand(move);\n                      const done = getDisplayedDone(move);\n                      const isComplete = demand > 0 && done >= demand;\n                      const isDirty = move.id in qtyEdits;\n                      const srcId = extractRelationId(move.src_location_id);\n                      const dstId = extractRelationId(move.dst_location_id);\n                      const srcLabel = srcId && locationMap[srcId] ? getLocationLabel(locationMap[srcId]) : \"\";\n                      const dstLabel = dstId && locationMap[dstId] ? getLocationLabel(locationMap[dstId]) : \"\";\n                      const routeText = srcLabel && dstLabel ? srcLabel + \" → \" + dstLabel : \"\";\n                      return (\n                        <div\n                          key={move.id}\n                          className={\n                            \"bc-move-card\" +\n                            (isComplete ? \" is-complete\" : \"\") +\n                            (isDirty ? \" is-dirty\" : \"\")\n                          }\n                        >\n                          <div className=\"bc-move-info\">\n                            <span className=\"bc-move-title\">{prodLabel}</span>\n                            {routeText ? <span className=\"bc-move-sub\">{routeText}</span> : null}\n                          </div>\n                          <div className=\"bc-stepper\">\n                            <button\n                              type=\"button\"\n                              className=\"bc-step-btn\"\n                              aria-label=\"Decrease done quantity\"\n                              onClick={() => setMoveDoneLocal(move.id, done - 1)}\n                            >\n                              −\n                            </button>\n                            <input\n                              type=\"number\"\n                              min={0}\n                              className=\"bc-qty-input\"\n                              value={String(done)}\n                              onInput={(e: Event) =>\n                                setMoveDoneLocal(move.id, toNumber((e.target as HTMLInputElement).value))\n                              }\n                            />\n                            <button\n                              type=\"button\"\n                              className=\"bc-step-btn\"\n                              aria-label=\"Increase done quantity\"\n                              onClick={() => setMoveDoneLocal(move.id, done + 1)}\n                            >\n                              +\n                            </button>\n                            <span className=\"bc-demand-label\">{\"/ \" + demand}</span>\n                          </div>\n                        </div>\n                      );\n                    })}\n                  </div>\n                )}\n\n                <div className=\"bc-actions-bar\">\n                  <button\n                    type=\"button\"\n                    className=\"bc-btn\"\n                    disabled={busy || dirtyMoveIds.length === 0}\n                    onClick={() => void handleSaveProgress()}\n                  >\n                    {busy ? \"Saving...\" : \"Save Progress (\" + dirtyMoveIds.length + \")\"}\n                  </button>\n                  <button\n                    type=\"button\"\n                    className=\"bc-btn-primary\"\n                    disabled={busy || !selectedPicking}\n                    onClick={() => void handleValidatePicking()}\n                  >\n                    {busy ? \"Validating...\" : \"Validate Transfer\"}\n                  </button>\n                </div>\n              </div>\n            </section>\n          ) : (\n            <section className=\"bc-panel\">\n              <div className=\"bc-panel-header\">\n                <span>Cycle Count (Inventory Adjustment)</span>\n                <span>{draftAdjustments.length + \" draft\"}</span>\n              </div>\n              <div className=\"bc-panel-body\">\n                {draftAdjustments.length > 0 ? (\n                  <div className=\"bc-field\">\n                    <label>Existing Draft Adjustment (Optional)</label>\n                    <select\n                      className=\"bc-select\"\n                      value={selectedAdjId}\n                      onChange={(e: Event) => handleSelectAdjustment((e.target as HTMLSelectElement).value)}\n                    >\n                      <option value=\"\">+ Create new adjustment from selection</option>\n                      {draftAdjustments.map((adj) => (\n                        <option key={adj.id} value={adj.id}>\n                          {String(adj.name ?? adj.reference ?? adj.id)}\n                        </option>\n                      ))}\n                    </select>\n                  </div>\n                ) : null}\n\n                <div className=\"bc-form-grid\">\n                  <div className=\"bc-field\">\n                    <label>Location</label>\n                    <select\n                      className=\"bc-select\"\n                      value={countLocationId}\n                      onChange={(e: Event) => setCountLocationId((e.target as HTMLSelectElement).value)}\n                    >\n                      {locations.length === 0 ? (\n                        <option value=\"\">No locations found</option>\n                      ) : (\n                        locations.map((loc) => (\n                          <option key={loc.id} value={loc.id}>\n                            {getLocationLabel(loc)}\n                          </option>\n                        ))\n                      )}\n                    </select>\n                  </div>\n                  <div className=\"bc-field\">\n                    <label>Product / Variant</label>\n                    <select\n                      className=\"bc-select\"\n                      value={countProductId}\n                      onChange={(e: Event) => setCountProductId((e.target as HTMLSelectElement).value)}\n                    >\n                      {products.length === 0 ? (\n                        <option value=\"\">No products found</option>\n                      ) : (\n                        products.map((prod) => (\n                          <option key={prod.id} value={prod.id}>\n                            {getProductLabel(prod)}\n                          </option>\n                        ))\n                      )}\n                    </select>\n                  </div>\n                  <div className=\"bc-field\">\n                    <label>Lot / Serial (Optional)</label>\n                    <input\n                      type=\"text\"\n                      className=\"bc-input\"\n                      placeholder=\"Lot name or barcode\"\n                      value={countLotName}\n                      onInput={(e: Event) => setCountLotName((e.target as HTMLInputElement).value)}\n                    />\n                  </div>\n                  <div className=\"bc-field\">\n                    <label>Counted Quantity</label>\n                    <input\n                      type=\"number\"\n                      min={0}\n                      className=\"bc-input\"\n                      value={countQty}\n                      onInput={(e: Event) => setCountQty((e.target as HTMLInputElement).value)}\n                    />\n                  </div>\n                </div>\n\n                <div className=\"bc-quant-banner\">\n                  <span>Current System On-Hand Quantity</span>\n                  <span className=\"bc-quant-val\">{onHandQty}</span>\n                </div>\n\n                <div className=\"bc-actions-bar\">\n                  <button\n                    type=\"button\"\n                    className=\"bc-btn\"\n                    disabled={busy}\n                    onClick={() => setCountQty(String(onHandQty))}\n                  >\n                    Match On-Hand\n                  </button>\n                  <button\n                    type=\"button\"\n                    className=\"bc-btn-primary\"\n                    disabled={busy || (!selectedAdjId && (!countProductId || !countLocationId))}\n                    onClick={() => void handleApplyCycleCount()}\n                  >\n                    {busy ? \"Applying...\" : \"Apply Cycle Count\"}\n                  </button>\n                </div>\n              </div>\n            </section>\n          )}\n\n          <aside className=\"bc-panel\">\n            <div className=\"bc-panel-header\">\n              <span>Scan Activity</span>\n              <span>{scanLog.length}</span>\n            </div>\n            <div className=\"bc-panel-body\">\n              {scanLog.length === 0 ? (\n                <div className=\"bc-empty\">Scan a barcode to begin.</div>\n              ) : (\n                <div className=\"bc-log-list\">\n                  {scanLog.map((entry) => (\n                    <div\n                      key={entry.id}\n                      className={\"bc-log-item \" + (entry.ok ? \"bc-log-ok\" : \"bc-log-warn\")}\n                    >\n                      <span className=\"bc-log-time\">{entry.time + \" · \" + entry.code}</span>\n                      <span>{entry.message}</span>\n                    </div>\n                  ))}\n                </div>\n              )}\n            </div>\n          </aside>\n        </div>\n      </div>\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"barcode-scanner-root\");\nif (root) {\n  mount(BarcodeScannerApp, root);\n}",
+      "targetModelApiName": null,
+      "targetViewType": null
     }
   ],
   "dashboards": [
@@ -85,9 +177,31 @@
         "modelApiNames": [
           "product"
         ]
+      },
+      {
+        "appApiName": "contacts",
+        "modelApiNames": [
+          "partner"
+        ]
+      },
+      {
+        "appApiName": "products",
+        "modelApiNames": [
+          "product",
+          "product_variant",
+          "uom"
+        ]
+      },
+      {
+        "appApiName": "accounting",
+        "modelApiNames": [
+          "gl_account",
+          "journal",
+          "journal_entry"
+        ]
       }
     ],
-    "description": "Official Inventory starter app with warehouses, stock levels, auto-numbered stock moves, strict delivery stock enforcement, low-stock admin alerts, adjustment wizard, and inventory overview dashboard.",
+    "description": "Official Inventory starter app with warehouses, hierarchical locations, operation types, routes & push/pull rules, transfers with backorders, lots/serials, on-hand quants, reordering rules, inventory adjustments, scrap orders, AVCO/FIFO/Standard valuation layers, and optional perpetual GL posting.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "iconConfig": {
       "bgColor": "#10b981",
@@ -101,6 +215,303 @@
     "sdkVersion": "2.0",
     "version": "2.4.0"
   },
+  "menus": [
+    {
+      "icon": "Truck",
+      "key": "inventory_operations",
+      "kind": "folder",
+      "label": "Operations",
+      "sequence": 10
+    },
+    {
+      "icon": "LayoutDashboard",
+      "key": "inventory_warehouse_overview",
+      "kind": "link",
+      "label": "Warehouse Overview",
+      "parentKey": "inventory_operations",
+      "sequence": 10,
+      "targetUrl": "/apps/inventory/views/warehouse_overview"
+    },
+    {
+      "icon": "ArrowLeftRight",
+      "key": "inventory_transfers",
+      "kind": "model",
+      "label": "Transfers",
+      "modelApiName": "stock_picking",
+      "parentKey": "inventory_operations",
+      "sequence": 20
+    },
+    {
+      "icon": "History",
+      "key": "inventory_stock_moves",
+      "kind": "model",
+      "label": "Stock Moves",
+      "modelApiName": "stock_move",
+      "parentKey": "inventory_operations",
+      "sequence": 30
+    },
+    {
+      "icon": "ClipboardCheck",
+      "key": "inventory_adjustments",
+      "kind": "model",
+      "label": "Inventory Adjustments",
+      "modelApiName": "inventory_adjustment",
+      "parentKey": "inventory_operations",
+      "sequence": 40
+    },
+    {
+      "icon": "Trash2",
+      "key": "inventory_scrap",
+      "kind": "model",
+      "label": "Scrap",
+      "modelApiName": "stock_scrap",
+      "parentKey": "inventory_operations",
+      "sequence": 50
+    },
+    {
+      "icon": "Boxes",
+      "key": "inventory_products_stock",
+      "kind": "folder",
+      "label": "Products & Stock",
+      "sequence": 20
+    },
+    {
+      "icon": "Package",
+      "key": "inventory_on_hand",
+      "kind": "model",
+      "label": "On-Hand Stock",
+      "modelApiName": "stock_quant",
+      "parentKey": "inventory_products_stock",
+      "sequence": 10
+    },
+    {
+      "icon": "Hash",
+      "key": "inventory_lots",
+      "kind": "model",
+      "label": "Lots / Serials",
+      "modelApiName": "stock_lot",
+      "parentKey": "inventory_products_stock",
+      "sequence": 20
+    },
+    {
+      "icon": "RefreshCw",
+      "key": "inventory_reordering_rules",
+      "kind": "model",
+      "label": "Reordering Rules",
+      "modelApiName": "reordering_rule",
+      "parentKey": "inventory_products_stock",
+      "sequence": 30
+    },
+    {
+      "icon": "Calculator",
+      "key": "inventory_valuation_layers",
+      "kind": "model",
+      "label": "Valuation Layers",
+      "modelApiName": "stock_valuation_layer",
+      "parentKey": "inventory_products_stock",
+      "sequence": 40
+    },
+    {
+      "icon": "ScanBarcode",
+      "key": "inventory_barcode",
+      "kind": "folder",
+      "label": "Barcode",
+      "sequence": 30
+    },
+    {
+      "icon": "ScanLine",
+      "key": "inventory_barcode_scanner",
+      "kind": "link",
+      "label": "Barcode Scanner",
+      "parentKey": "inventory_barcode",
+      "sequence": 10,
+      "targetUrl": "/apps/inventory/views/barcode_scanner"
+    },
+    {
+      "icon": "Settings",
+      "key": "inventory_configuration",
+      "kind": "folder",
+      "label": "Configuration",
+      "sequence": 90
+    },
+    {
+      "icon": "Warehouse",
+      "key": "inventory_warehouses",
+      "kind": "model",
+      "label": "Warehouses",
+      "modelApiName": "warehouse",
+      "parentKey": "inventory_configuration",
+      "sequence": 10
+    },
+    {
+      "icon": "MapPin",
+      "key": "inventory_locations",
+      "kind": "model",
+      "label": "Locations",
+      "modelApiName": "stock_location",
+      "parentKey": "inventory_configuration",
+      "sequence": 20
+    },
+    {
+      "icon": "Layers",
+      "key": "inventory_operation_types",
+      "kind": "model",
+      "label": "Operation Types",
+      "modelApiName": "operation_type",
+      "parentKey": "inventory_configuration",
+      "sequence": 30
+    },
+    {
+      "icon": "Route",
+      "key": "inventory_routes",
+      "kind": "model",
+      "label": "Routes",
+      "modelApiName": "stock_route",
+      "parentKey": "inventory_configuration",
+      "sequence": 40
+    },
+    {
+      "icon": "GitBranch",
+      "key": "inventory_rules",
+      "kind": "model",
+      "label": "Push/Pull Rules",
+      "modelApiName": "stock_rule",
+      "parentKey": "inventory_configuration",
+      "sequence": 50
+    }
+  ],
+  "modelExtensions": [
+    {
+      "fields": [
+        {
+          "apiName": "valuation_method",
+          "config": {
+            "defaultValue": "avco",
+            "options": [
+              {
+                "color": "default",
+                "label": "Standard Price",
+                "value": "standard"
+              },
+              {
+                "color": "info",
+                "label": "Average Cost (AVCO)",
+                "value": "avco"
+              },
+              {
+                "color": "success",
+                "label": "First In First Out (FIFO)",
+                "value": "fifo"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Costing Method",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "tracking_mode",
+          "config": {
+            "defaultValue": "none",
+            "options": [
+              {
+                "color": "default",
+                "label": "No Tracking",
+                "value": "none"
+              },
+              {
+                "color": "info",
+                "label": "By Lots",
+                "value": "lot"
+              },
+              {
+                "color": "warning",
+                "label": "By Unique Serial Number",
+                "value": "serial"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Tracking",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "responsible_name",
+          "config": {},
+          "label": "Inventory Responsible",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "reordering_min_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Reordering Min Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "reordering_max_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Reordering Max Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "formLayoutPatches": [
+        {
+          "op": "append_section",
+          "section": {
+            "fields": [
+              "valuation_method",
+              "tracking_mode",
+              "responsible_name",
+              "reordering_min_qty",
+              "reordering_max_qty"
+            ],
+            "id": "product_inventory_settings",
+            "title": "Inventory"
+          }
+        }
+      ],
+      "statButtons": [
+        {
+          "accent": "emerald",
+          "appApiName": "inventory",
+          "filterFieldApiName": "product_id",
+          "icon": "boxes",
+          "label": "On Hand",
+          "modelApiName": "stock_quant",
+          "position": 10
+        },
+        {
+          "accent": "primary",
+          "appApiName": "inventory",
+          "filterFieldApiName": "catalog_product_id",
+          "icon": "arrow-left-right",
+          "label": "Stock Moves",
+          "modelApiName": "stock_move",
+          "position": 11
+        }
+      ],
+      "targetAppApiName": "products",
+      "targetModelApiName": "product"
+    }
+  ],
   "models": [
     {
       "apiName": "warehouse",
@@ -149,6 +560,149 @@
           "required": false,
           "type": "image",
           "unique": false
+        },
+        {
+          "apiName": "reception_steps",
+          "config": {
+            "defaultValue": "1_step",
+            "options": [
+              {
+                "color": "default",
+                "label": "Receive directly (1 step)",
+                "value": "1_step"
+              },
+              {
+                "color": "info",
+                "label": "Input then stock (2 steps)",
+                "value": "2_step"
+              },
+              {
+                "color": "warning",
+                "label": "Input, quality, then stock (3 steps)",
+                "value": "3_step"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Incoming Shipments",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "delivery_steps",
+          "config": {
+            "defaultValue": "1_step",
+            "options": [
+              {
+                "color": "default",
+                "label": "Ship directly (1 step)",
+                "value": "1_step"
+              },
+              {
+                "color": "info",
+                "label": "Output then ship (2 steps)",
+                "value": "2_step"
+              },
+              {
+                "color": "warning",
+                "label": "Pick, pack, then ship (3 steps)",
+                "value": "3_step"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Outgoing Shipments",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "manufacture_to_resupply",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Manufacture to Resupply",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "buy_to_resupply",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Buy to Resupply",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "lot_stock_location_id",
+          "config": {},
+          "label": "Stock Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "input_location_id",
+          "config": {},
+          "label": "Input Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "quality_location_id",
+          "config": {},
+          "label": "Quality Control Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "packing_location_id",
+          "config": {},
+          "label": "Packing Zone",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "output_location_id",
+          "config": {},
+          "label": "Output Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
         }
       ],
       "indexes": [],
@@ -180,6 +734,30 @@
             "label": "Moves",
             "modelApiName": "stock_move",
             "position": 2
+          },
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "warehouse_id",
+            "icon": "map-pin",
+            "label": "Locations",
+            "modelApiName": "stock_location",
+            "position": 3
+          },
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "warehouse_id",
+            "icon": "layers",
+            "label": "Operation Types",
+            "modelApiName": "operation_type",
+            "position": 4
+          },
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "warehouse_id",
+            "icon": "truck",
+            "label": "Transfers",
+            "modelApiName": "stock_picking",
+            "position": 5
           }
         ]
       }
@@ -289,6 +867,11 @@
                 "color": "info",
                 "label": "Adjustment",
                 "value": "adjustment"
+              },
+              {
+                "color": "secondary",
+                "label": "Internal",
+                "value": "internal"
               }
             ],
             "widget": "pills"
@@ -307,7 +890,7 @@
             "targetAppApiName": "sales",
             "targetModelApiName": "product"
           },
-          "required": true,
+          "required": false,
           "type": "many_to_one",
           "unique": false
         },
@@ -320,7 +903,7 @@
             "targetAppApiName": "inventory",
             "targetModelApiName": "warehouse"
           },
-          "required": true,
+          "required": false,
           "type": "many_to_one",
           "unique": false
         },
@@ -350,6 +933,16 @@
                 "color": "default",
                 "label": "Draft",
                 "value": "draft"
+              },
+              {
+                "color": "warning",
+                "label": "Waiting",
+                "value": "waiting"
+              },
+              {
+                "color": "info",
+                "label": "Ready",
+                "value": "ready"
               },
               {
                 "color": "success",
@@ -400,6 +993,133 @@
           "required": false,
           "type": "file",
           "unique": false
+        },
+        {
+          "apiName": "picking_id",
+          "config": {},
+          "label": "Transfer",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_picking"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "catalog_product_id",
+          "config": {},
+          "label": "Catalog Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "src_location_id",
+          "config": {},
+          "label": "Source Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "dst_location_id",
+          "config": {},
+          "label": "Destination Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lot_id",
+          "config": {},
+          "label": "Lot / Serial Number",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_lot"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty_demand",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Demand Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_done",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Done Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_cost",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
         }
       ],
       "indexes": [
@@ -426,6 +1146,1839 @@
         ],
         "displayFieldApiName": "move_number",
         "displayTemplate": "{move_number} ({move_type})",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "stock_location",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Location Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "complete_name",
+          "config": {},
+          "label": "Full Path",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Short Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "parent_id",
+          "config": {},
+          "label": "Parent Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "usage",
+          "config": {
+            "defaultValue": "internal",
+            "options": [
+              {
+                "color": "success",
+                "label": "Internal",
+                "value": "internal"
+              },
+              {
+                "color": "info",
+                "label": "Vendor",
+                "value": "vendor"
+              },
+              {
+                "color": "info",
+                "label": "Customer",
+                "value": "customer"
+              },
+              {
+                "color": "warning",
+                "label": "Inventory Loss",
+                "value": "inventory"
+              },
+              {
+                "color": "secondary",
+                "label": "Production",
+                "value": "production"
+              },
+              {
+                "color": "secondary",
+                "label": "Transit",
+                "value": "transit"
+              },
+              {
+                "color": "default",
+                "label": "View",
+                "value": "view"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Location Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "barcode",
+          "config": {},
+          "label": "Barcode",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "scrap_location",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Is Scrap Location",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "return_location",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Is Return Location",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "warehouse_id",
+            "usage"
+          ],
+          "isUnique": false,
+          "name": "ix_stock_location_wh_usage"
+        }
+      ],
+      "label": "Locations",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "complete_name",
+          "code",
+          "usage",
+          "warehouse_id",
+          "is_active"
+        ],
+        "displayFieldApiName": "complete_name",
+        "displayTemplate": "{complete_name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "location_id",
+            "icon": "boxes",
+            "label": "On Hand",
+            "modelApiName": "stock_quant",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "operation_type",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Operation Type",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {
+            "defaultValue": "incoming",
+            "options": [
+              {
+                "color": "success",
+                "label": "Receipt",
+                "value": "incoming"
+              },
+              {
+                "color": "warning",
+                "label": "Delivery",
+                "value": "outgoing"
+              },
+              {
+                "color": "info",
+                "label": "Internal Transfer",
+                "value": "internal"
+              },
+              {
+                "color": "secondary",
+                "label": "Manufacturing",
+                "value": "mrp_operation"
+              },
+              {
+                "color": "default",
+                "label": "Returns",
+                "value": "returns"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Type of Operation",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "sequence_prefix",
+          "config": {},
+          "label": "Reference Prefix",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "default_src_location_id",
+          "config": {},
+          "label": "Default Source Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "default_dst_location_id",
+          "config": {},
+          "label": "Default Destination Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "backorder_policy",
+          "config": {
+            "defaultValue": "ask",
+            "options": [
+              {
+                "color": "info",
+                "label": "Ask",
+                "value": "ask"
+              },
+              {
+                "color": "success",
+                "label": "Always",
+                "value": "always"
+              },
+              {
+                "color": "default",
+                "label": "Never",
+                "value": "never"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Create Backorder",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "return_operation_type_id",
+          "config": {},
+          "label": "Operation Type for Returns",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "operation_type"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Operation Types",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "sequence_prefix",
+          "warehouse_id",
+          "backorder_policy",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{sequence_prefix} — {name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "operation_type_id",
+            "icon": "truck",
+            "label": "Transfers",
+            "modelApiName": "stock_picking",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "stock_route",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Route Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_selectable",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Applicable on Warehouses",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "product_selectable",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Applicable on Products",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "sale_selectable",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Selectable on Sales Order Line",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "rule_ids",
+          "config": {},
+          "label": "Rules",
+          "relation": {
+            "columns": [
+              "name",
+              "action",
+              "operation_type_id",
+              "src_location_id",
+              "dst_location_id"
+            ],
+            "inverseFieldApiName": "route_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_rule"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Routes",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "warehouse_selectable",
+          "product_selectable",
+          "sequence",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "route_id",
+            "icon": "git-branch",
+            "label": "Rules",
+            "modelApiName": "stock_rule",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "stock_rule",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Rule Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "route_id",
+          "config": {},
+          "label": "Route",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_route"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "action",
+          "config": {
+            "defaultValue": "pull",
+            "options": [
+              {
+                "color": "info",
+                "label": "Pull From",
+                "value": "pull"
+              },
+              {
+                "color": "warning",
+                "label": "Push To",
+                "value": "push"
+              },
+              {
+                "color": "secondary",
+                "label": "Pull & Push",
+                "value": "pull_push"
+              },
+              {
+                "color": "success",
+                "label": "Buy",
+                "value": "buy"
+              },
+              {
+                "color": "default",
+                "label": "Manufacture",
+                "value": "manufacture"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Action",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "operation_type_id",
+          "config": {},
+          "label": "Operation Type",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "operation_type"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "src_location_id",
+          "config": {},
+          "label": "Source Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "dst_location_id",
+          "config": {},
+          "label": "Destination Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "procure_method",
+          "config": {
+            "defaultValue": "make_to_stock",
+            "options": [
+              {
+                "color": "success",
+                "label": "Take From Stock",
+                "value": "make_to_stock"
+              },
+              {
+                "color": "info",
+                "label": "Trigger Another Rule",
+                "value": "make_to_order"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Supply Method",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 20
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Push/Pull Rules",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "route_id",
+          "action",
+          "src_location_id",
+          "dst_location_id",
+          "procure_method",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "stock_picking",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "stock_picking_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "operation_type_id",
+          "config": {},
+          "label": "Operation Type",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "operation_type"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Contact",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "src_location_id",
+          "config": {},
+          "label": "Source Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "dst_location_id",
+          "config": {},
+          "label": "Destination Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "scheduled_date",
+          "config": {},
+          "label": "Scheduled Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_done",
+          "config": {},
+          "label": "Effective Date",
+          "required": false,
+          "type": "datetime",
+          "unique": false
+        },
+        {
+          "apiName": "origin",
+          "config": {},
+          "label": "Source Document",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "backorder_id",
+          "config": {},
+          "label": "Backorder Of",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_picking"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "warning",
+                "label": "Waiting",
+                "value": "waiting"
+              },
+              {
+                "color": "info",
+                "label": "Ready",
+                "value": "ready"
+              },
+              {
+                "color": "success",
+                "label": "Done",
+                "value": "done"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "normal",
+            "options": [
+              {
+                "color": "default",
+                "label": "Normal",
+                "value": "normal"
+              },
+              {
+                "color": "warning",
+                "label": "Urgent",
+                "value": "urgent"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Priority",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "note",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "move_ids",
+          "config": {},
+          "label": "Operations",
+          "relation": {
+            "columns": [
+              "catalog_product_id",
+              "qty_demand",
+              "qty_done",
+              "lot_id",
+              "status"
+            ],
+            "inverseFieldApiName": "picking_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_move"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "scheduled_date"
+          ],
+          "isUnique": false,
+          "name": "ix_stock_picking_status_sched"
+        }
+      ],
+      "label": "Transfers",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "operation_type_id",
+          "partner_id",
+          "src_location_id",
+          "dst_location_id",
+          "scheduled_date",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "picking_id",
+            "icon": "arrow-left-right",
+            "label": "Moves",
+            "modelApiName": "stock_move",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "stock_lot",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Lot / Serial Number",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tracking_type",
+          "config": {
+            "defaultValue": "lot",
+            "options": [
+              {
+                "color": "info",
+                "label": "By Lot",
+                "value": "lot"
+              },
+              {
+                "color": "warning",
+                "label": "By Unique Serial",
+                "value": "serial"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Tracking Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "expiration_date",
+          "config": {},
+          "label": "Expiration Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "removal_date",
+          "config": {},
+          "label": "Removal Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "note",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Lots / Serial Numbers",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "product_id",
+          "tracking_type",
+          "expiration_date",
+          "removal_date"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "lot_id",
+            "icon": "boxes",
+            "label": "On Hand",
+            "modelApiName": "stock_quant",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "stock_quant",
+      "fields": [
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "location_id",
+          "config": {},
+          "label": "Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lot_id",
+          "config": {},
+          "label": "Lot / Serial Number",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_lot"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "On Hand Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "reserved_quantity",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Reserved Quantity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "available_quantity",
+          "config": {
+            "defaultValue": "0.0000",
+            "formula": "round(quantity - reserved_quantity, 4)",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Available Quantity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_cost",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "inventory_value",
+          "config": {
+            "defaultValue": "0.00",
+            "formula": "round(quantity * unit_cost, 2)",
+            "precision": 16,
+            "scale": 2
+          },
+          "label": "Inventory Value",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_id",
+            "location_id"
+          ],
+          "isUnique": false,
+          "name": "ix_stock_quant_prod_loc"
+        }
+      ],
+      "label": "On-Hand Stock",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "product_id",
+          "location_id",
+          "lot_id",
+          "quantity",
+          "reserved_quantity",
+          "available_quantity",
+          "unit_cost",
+          "inventory_value"
+        ],
+        "displayFieldApiName": "product_id",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "reordering_rule",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Rule Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "location_id",
+          "config": {},
+          "label": "Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "min_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Min Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "max_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Max Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_multiple",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity Multiple",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "trigger",
+          "config": {
+            "defaultValue": "auto",
+            "options": [
+              {
+                "color": "success",
+                "label": "Auto",
+                "value": "auto"
+              },
+              {
+                "color": "info",
+                "label": "Manual",
+                "value": "manual"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Trigger",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Reordering Rules",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "product_id",
+          "warehouse_id",
+          "location_id",
+          "min_qty",
+          "max_qty",
+          "qty_multiple",
+          "trigger",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "inventory_adjustment",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "stock_adj_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "location_id",
+          "config": {},
+          "label": "Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lot_id",
+          "config": {},
+          "label": "Lot / Serial Number",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_lot"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "theoretical_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Theoretical Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "counted_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Counted Qty",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "difference_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "formula": "round(counted_qty - theoretical_qty, 4)",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Difference",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "adjustment_date",
+          "config": {},
+          "label": "Adjustment Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "reason",
+          "config": {},
+          "label": "Reason",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "success",
+                "label": "Applied",
+                "value": "applied"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Inventory Adjustments",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "product_id",
+          "location_id",
+          "theoretical_qty",
+          "counted_qty",
+          "difference_qty",
+          "adjustment_date",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "stock_scrap",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "stock_scrap_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lot_id",
+          "config": {},
+          "label": "Lot / Serial Number",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_lot"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "src_location_id",
+          "config": {},
+          "label": "Source Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "scrap_location_id",
+          "config": {},
+          "label": "Scrap Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "scrap_date",
+          "config": {},
+          "label": "Scrap Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "reason",
+          "config": {},
+          "label": "Reason",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "picking_id",
+          "config": {},
+          "label": "Transfer",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_picking"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "success",
+                "label": "Done",
+                "value": "done"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Scrap Orders",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "product_id",
+          "src_location_id",
+          "scrap_location_id",
+          "quantity",
+          "scrap_date",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "stock_valuation_layer",
+      "fields": [
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "move_id",
+          "config": {},
+          "label": "Stock Move",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_move"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "picking_id",
+          "config": {},
+          "label": "Transfer",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_picking"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "valuation_method",
+          "config": {
+            "defaultValue": "avco",
+            "options": [
+              {
+                "color": "default",
+                "label": "Standard Price",
+                "value": "standard"
+              },
+              {
+                "color": "info",
+                "label": "Average Cost (AVCO)",
+                "value": "avco"
+              },
+              {
+                "color": "success",
+                "label": "First In First Out (FIFO)",
+                "value": "fifo"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Valuation Method",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "remaining_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Remaining Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_cost",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Cost",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "value",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2
+          },
+          "label": "Total Value",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "remaining_value",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2
+          },
+          "label": "Remaining Value",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "journal_entry_id",
+          "config": {},
+          "label": "Journal Entry",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal_entry"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "valuation_date",
+          "config": {},
+          "label": "Valuation Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_id",
+            "valuation_date"
+          ],
+          "isUnique": false,
+          "name": "ix_svl_prod_date"
+        }
+      ],
+      "label": "Valuation Layers",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "valuation_date",
+          "product_id",
+          "valuation_method",
+          "quantity",
+          "remaining_qty",
+          "unit_cost",
+          "value",
+          "remaining_value"
+        ],
+        "displayFieldApiName": "description",
         "softDelete": true
       }
     }
@@ -477,6 +3030,182 @@
       "canRead": true,
       "canUpdate": false,
       "modelApiName": "stock_move",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_location",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_location",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "operation_type",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "operation_type",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_route",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_route",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_rule",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_rule",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_picking",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_picking",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_lot",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_lot",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_quant",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_quant",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "reordering_rule",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "reordering_rule",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "inventory_adjustment",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "inventory_adjustment",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_scrap",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_scrap",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "stock_valuation_layer",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "stock_valuation_layer",
       "role": "viewer"
     }
   ],
@@ -574,6 +3303,51 @@
       "name": "log_move_summary_v4",
       "sourceTs": "const product = rel(\"product_id\");\nconst warehouse = rel(\"warehouse_id\");\nconst pName = product && typeof product.name === \"string\" ? product.name : \"Product\";\nconst wName = warehouse && typeof warehouse.name === \"string\" ? warehouse.name : \"Warehouse\";\nchatter.note(`Stock move ${String(record.move_number ?? \"\")} — ${pName} @ ${wName}`);\nui.toast(\"Move summary logged\", \"info\").refresh();",
       "trigger": "action"
+    },
+    {
+      "enabled": true,
+      "label": "Inventory Valuation Library",
+      "modelApiName": null,
+      "name": "inventory_valuation_lib",
+      "sourceTs": "export interface FifoLayerSpec {\n  id: string;\n  remaining_qty: string | number;\n  unit_cost: string | number;\n}\n\nexport interface FifoConsumptionItem {\n  layerId: string;\n  consumedQty: string;\n  newRemainingQty: string;\n  unitCost: string;\n  value: string;\n  newRemainingValue: string;\n}\n\nexport interface FifoConsumptionResult {\n  consumed: FifoConsumptionItem[];\n  totalConsumedQty: string;\n  totalValue: string;\n  weightedUnitCost: string;\n  shortfallQty: string;\n}\n\nconst QTY_SCALE = 4;\nconst COST_SCALE = 4;\nconst VALUE_SCALE = 2;\n\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) {\n    throw new Error(\"Division by zero\");\n  }\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\n\nfunction parseScaledTo(value: string | number | undefined | null, targetScale: number): bigint {\n  const raw = String(value ?? \"0\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    throw new Error(\"Invalid decimal value: \" + raw);\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  let scaled = 0n;\n  let scale = 0;\n  if (dotIdx === -1) {\n    scaled = BigInt(abs);\n    scale = 0;\n  } else {\n    const intPart = abs.slice(0, dotIdx);\n    const fracPart = abs.slice(dotIdx + 1);\n    scaled = BigInt((intPart || \"0\") + fracPart);\n    scale = fracPart.length;\n  }\n  if (negative) {\n    scaled = -scaled;\n  }\n  if (scale === targetScale) {\n    return scaled;\n  }\n  if (scale < targetScale) {\n    return scaled * pow10(targetScale - scale);\n  }\n  return divRoundHalfUp(scaled, pow10(scale - targetScale));\n}\n\nfunction formatScaled(scaled: bigint, scale: number): string {\n  const negative = scaled < 0n;\n  const abs = negative ? -scaled : scaled;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = (abs % factor).toString().padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + intPart.toString() + \".\" + fracPart;\n}\n\nexport function computeLayerValue(\n  quantity: string | number,\n  unitCost: string | number,\n): string {\n  const q = parseScaledTo(quantity, QTY_SCALE);\n  const c = parseScaledTo(unitCost, COST_SCALE);\n  const prod = q * c;\n  const den = pow10(QTY_SCALE + COST_SCALE - VALUE_SCALE);\n  return formatScaled(divRoundHalfUp(prod, den), VALUE_SCALE);\n}\n\nexport function computeAvcoUnitCost(\n  currentQty: string | number,\n  currentUnitCost: string | number,\n  incomingQty: string | number,\n  incomingUnitCost: string | number,\n): string {\n  const curQ = parseScaledTo(currentQty, QTY_SCALE);\n  const curC = parseScaledTo(currentUnitCost, COST_SCALE);\n  const inQ = parseScaledTo(incomingQty, QTY_SCALE);\n  const inC = parseScaledTo(incomingUnitCost, COST_SCALE);\n  const safeCurQ = curQ > 0n ? curQ : 0n;\n  const totalQty = safeCurQ + inQ;\n  if (totalQty <= 0n) {\n    return formatScaled(inC, COST_SCALE);\n  }\n  const totalValScaled = safeCurQ * curC + inQ * inC;\n  return formatScaled(divRoundHalfUp(totalValScaled, totalQty), COST_SCALE);\n}\n\nexport function computeFifoConsumption(\n  layers: readonly FifoLayerSpec[],\n  requestedQty: string | number,\n  fallbackUnitCost: string | number = \"0\",\n): FifoConsumptionResult {\n  let remainingToConsume = parseScaledTo(requestedQty, QTY_SCALE);\n  const consumed: FifoConsumptionItem[] = [];\n  let totalConsumedScaled = 0n;\n  let totalValueAt8 = 0n;\n  const valDen = pow10(QTY_SCALE + COST_SCALE - VALUE_SCALE);\n\n  for (let i = 0; i < layers.length; i += 1) {\n    if (remainingToConsume <= 0n) {\n      break;\n    }\n    const layer = layers[i];\n    const layerQty = parseScaledTo(layer.remaining_qty, QTY_SCALE);\n    if (layerQty <= 0n) {\n      continue;\n    }\n    const layerCost = parseScaledTo(layer.unit_cost, COST_SCALE);\n    const take = layerQty <= remainingToConsume ? layerQty : remainingToConsume;\n    const newRem = layerQty - take;\n    const takeValAt8 = take * layerCost;\n    const takeVal = divRoundHalfUp(takeValAt8, valDen);\n    const remVal = divRoundHalfUp(newRem * layerCost, valDen);\n    consumed.push({\n      layerId: layer.id,\n      consumedQty: formatScaled(take, QTY_SCALE),\n      newRemainingQty: formatScaled(newRem, QTY_SCALE),\n      unitCost: formatScaled(layerCost, COST_SCALE),\n      value: formatScaled(takeVal, VALUE_SCALE),\n      newRemainingValue: formatScaled(remVal, VALUE_SCALE),\n    });\n    totalConsumedScaled += take;\n    totalValueAt8 += takeValAt8;\n    remainingToConsume -= take;\n  }\n\n  let totalValueScaled = divRoundHalfUp(totalValueAt8, valDen);\n  if (remainingToConsume > 0n) {\n    const fbCost = parseScaledTo(fallbackUnitCost, COST_SCALE);\n    const fbValAt8 = remainingToConsume * fbCost;\n    totalValueAt8 += fbValAt8;\n    totalValueScaled = divRoundHalfUp(totalValueAt8, valDen);\n  }\n  const effectiveQty = parseScaledTo(requestedQty, QTY_SCALE);\n  const weightedUnitCost =\n    effectiveQty > 0n\n      ? divRoundHalfUp(totalValueAt8, effectiveQty)\n      : parseScaledTo(fallbackUnitCost, COST_SCALE);\n\n  return {\n    consumed,\n    totalConsumedQty: formatScaled(totalConsumedScaled, QTY_SCALE),\n    totalValue: formatScaled(totalValueScaled, VALUE_SCALE),\n    weightedUnitCost: formatScaled(weightedUnitCost, COST_SCALE),\n    shortfallQty: formatScaled(remainingToConsume > 0n ? remainingToConsume : 0n, QTY_SCALE),\n  };\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Initialize Warehouse Structure",
+      "modelApiName": "warehouse",
+      "name": "initialize_warehouse",
+      "sourceTs": "const findOne = (model: string, field: string, value: string): Record<string, unknown> | null => {\n  const res = db.query(\"inventory\", model, {\n    filter: { field, op: \"eq\", value },\n    limit: 1,\n  });\n  return res.data[0] ?? null;\n};\n\nconst ensureWarehouse = (): Record<string, unknown> => {\n  const rec = ctx.record;\n  if (rec && rec.id) {\n    return rec;\n  }\n  const existing = findOne(\"warehouse\", \"code\", \"WH\");\n  if (existing) {\n    return existing;\n  }\n  return db.create(\"inventory\", \"warehouse\", {\n    code: \"WH\",\n    name: \"Main Warehouse\",\n    city: \"\",\n    is_active: true,\n    reception_steps: \"1_step\",\n    delivery_steps: \"1_step\",\n    buy_to_resupply: true,\n    manufacture_to_resupply: false,\n  });\n};\n\nconst ensureLocation = (\n  completeName: string,\n  name: string,\n  code: string,\n  usage: string,\n  parentId: string | null,\n  whId: string | null,\n  scrapLocation: boolean,\n  returnLocation: boolean,\n): Record<string, unknown> => {\n  const existing = findOne(\"stock_location\", \"complete_name\", completeName);\n  if (existing) {\n    return existing;\n  }\n  return db.create(\"inventory\", \"stock_location\", {\n    name,\n    complete_name: completeName,\n    code,\n    usage,\n    parent_id: parentId,\n    warehouse_id: whId,\n    scrap_location: scrapLocation,\n    return_location: returnLocation,\n    is_active: true,\n  });\n};\n\nconst ensureOpType = (\n  name: string,\n  code: string,\n  prefix: string,\n  whId: string,\n  srcId: string,\n  dstId: string,\n): Record<string, unknown> => {\n  const res = db.query(\"inventory\", \"operation_type\", {\n    filter: {\n      and: [\n        { field: \"warehouse_id\", op: \"eq\", value: whId },\n        { field: \"sequence_prefix\", op: \"eq\", value: prefix },\n      ],\n    },\n    limit: 1,\n  });\n  if (res.data[0]) {\n    return res.data[0];\n  }\n  return db.create(\"inventory\", \"operation_type\", {\n    name,\n    code,\n    sequence_prefix: prefix,\n    warehouse_id: whId,\n    default_src_location_id: srcId,\n    default_dst_location_id: dstId,\n    backorder_policy: \"ask\",\n    is_active: true,\n  });\n};\n\nconst ensureRoute = (\n  code: string,\n  name: string,\n  sequence: number,\n  warehouseSelectable: boolean,\n  productSelectable: boolean,\n  saleSelectable: boolean,\n): Record<string, unknown> => {\n  const existing = findOne(\"stock_route\", \"code\", code);\n  if (existing) {\n    return existing;\n  }\n  return db.create(\"inventory\", \"stock_route\", {\n    name,\n    code,\n    warehouse_selectable: warehouseSelectable,\n    product_selectable: productSelectable,\n    sale_selectable: saleSelectable,\n    sequence,\n    is_active: true,\n  });\n};\n\nconst ensureRule = (\n  routeId: string,\n  name: string,\n  action: string,\n  opTypeId: string,\n  srcId: string,\n  dstId: string,\n  whId: string,\n  procureMethod: string,\n  sequence: number,\n): Record<string, unknown> => {\n  const res = db.query(\"inventory\", \"stock_rule\", {\n    filter: {\n      and: [\n        { field: \"route_id\", op: \"eq\", value: routeId },\n        { field: \"name\", op: \"eq\", value: name },\n      ],\n    },\n    limit: 1,\n  });\n  if (res.data[0]) {\n    return res.data[0];\n  }\n  return db.create(\"inventory\", \"stock_rule\", {\n    name,\n    route_id: routeId,\n    action,\n    operation_type_id: opTypeId,\n    src_location_id: srcId,\n    dst_location_id: dstId,\n    warehouse_id: whId,\n    procure_method: procureMethod,\n    sequence,\n    is_active: true,\n  });\n};\n\nconst wh = ensureWarehouse();\nconst whId = String(wh.id);\nconst whCode = String(wh.code || \"WH\");\n\nconst locVendors = ensureLocation(\"Vendors\", \"Vendors\", \"VEND\", \"vendor\", null, null, false, false);\nconst locCustomers = ensureLocation(\"Customers\", \"Customers\", \"CUST\", \"customer\", null, null, false, false);\nconst locInvLoss = ensureLocation(\"Inventory Loss\", \"Inventory Loss\", \"INV\", \"inventory\", null, null, false, false);\nconst locProduction = ensureLocation(\"Production\", \"Production\", \"PROD\", \"production\", null, null, false, false);\nconst locScrap = ensureLocation(\"Scrap\", \"Scrap\", \"SCRAP\", \"inventory\", null, null, true, false);\n\nconst locView = ensureLocation(whCode + \"/View\", \"View\", whCode + \"-VIEW\", \"view\", null, whId, false, false);\nconst locStock = ensureLocation(whCode + \"/Stock\", \"Stock\", whCode + \"-STK\", \"internal\", String(locView.id), whId, false, true);\nconst locInput = ensureLocation(whCode + \"/Input\", \"Input\", whCode + \"-IN\", \"internal\", String(locView.id), whId, false, false);\nconst locQuality = ensureLocation(whCode + \"/Quality\", \"Quality Control\", whCode + \"-QC\", \"internal\", String(locView.id), whId, false, false);\nconst locPacking = ensureLocation(whCode + \"/Packing\", \"Packing Zone\", whCode + \"-PACK\", \"internal\", String(locView.id), whId, false, false);\nconst locOutput = ensureLocation(whCode + \"/Output\", \"Output\", whCode + \"-OUT\", \"internal\", String(locView.id), whId, false, false);\n\ndb.update(\"inventory\", \"warehouse\", whId, {\n  lot_stock_location_id: String(locStock.id),\n  input_location_id: String(locInput.id),\n  quality_location_id: String(locQuality.id),\n  packing_location_id: String(locPacking.id),\n  output_location_id: String(locOutput.id),\n});\n\nconst opIn = ensureOpType(\"Receipts\", \"incoming\", \"IN\", whId, String(locVendors.id), String(locStock.id));\nconst opOut = ensureOpType(\"Deliveries\", \"outgoing\", \"OUT\", whId, String(locStock.id), String(locCustomers.id));\nconst opInt = ensureOpType(\"Internal Transfers\", \"internal\", \"INT\", whId, String(locStock.id), String(locStock.id));\nconst opPick = ensureOpType(\"Pick\", \"internal\", \"PICK\", whId, String(locStock.id), String(locPacking.id));\nconst opPack = ensureOpType(\"Pack\", \"internal\", \"PACK\", whId, String(locPacking.id), String(locOutput.id));\nconst opQc = ensureOpType(\"Quality Control\", \"internal\", \"QC\", whId, String(locInput.id), String(locQuality.id));\nconst opMfg = ensureOpType(\"Manufacturing\", \"mrp_operation\", \"MFG\", whId, String(locProduction.id), String(locStock.id));\nconst opRet = ensureOpType(\"Returns\", \"returns\", \"RET\", whId, String(locCustomers.id), String(locStock.id));\n\nconst rBuy = ensureRoute(\"BUY\", \"Buy\", 5, true, true, false);\nconst rMfg = ensureRoute(\"MFG\", \"Manufacture\", 6, true, true, false);\nconst rMto = ensureRoute(\"MTO\", \"Replenish on Order (MTO)\", 10, false, true, true);\nconst rRecv1 = ensureRoute(\"RECV_1\", \"1-step Receive\", 20, true, false, false);\nconst rRecv2 = ensureRoute(\"RECV_2\", \"2-step Receive\", 21, true, false, false);\nconst rRecv3 = ensureRoute(\"RECV_3\", \"3-step Receive\", 22, true, false, false);\nconst rDel1 = ensureRoute(\"DEL_1\", \"1-step Deliver\", 30, true, false, false);\nconst rDel2 = ensureRoute(\"DEL_2\", \"2-step Deliver\", 31, true, false, false);\nconst rDel3 = ensureRoute(\"DEL_3\", \"3-step Deliver\", 32, true, false, false);\n\nensureRule(String(rBuy.id), \"Vendors -> Stock (Buy)\", \"buy\", String(opIn.id), String(locVendors.id), String(locStock.id), whId, \"make_to_stock\", 10);\nensureRule(String(rMfg.id), \"Production -> Stock (Manufacture)\", \"manufacture\", String(opMfg.id), String(locProduction.id), String(locStock.id), whId, \"make_to_stock\", 10);\nensureRule(String(rMto.id), \"Stock -> Customers (MTO)\", \"pull\", String(opOut.id), String(locStock.id), String(locCustomers.id), whId, \"make_to_order\", 10);\n\nensureRule(String(rRecv1.id), \"Vendors -> Stock (1-step)\", \"pull\", String(opIn.id), String(locVendors.id), String(locStock.id), whId, \"make_to_stock\", 10);\nensureRule(String(rRecv2.id), \"Input -> Stock (2-step)\", \"push\", String(opInt.id), String(locInput.id), String(locStock.id), whId, \"make_to_stock\", 20);\nensureRule(String(rRecv3.id), \"Input -> Quality (3-step)\", \"push\", String(opQc.id), String(locInput.id), String(locQuality.id), whId, \"make_to_stock\", 20);\nensureRule(String(rRecv3.id), \"Quality -> Stock (3-step)\", \"push\", String(opInt.id), String(locQuality.id), String(locStock.id), whId, \"make_to_stock\", 30);\n\nensureRule(String(rDel1.id), \"Stock -> Customers (1-step)\", \"pull\", String(opOut.id), String(locStock.id), String(locCustomers.id), whId, \"make_to_stock\", 10);\nensureRule(String(rDel2.id), \"Stock -> Output (2-step)\", \"pull\", String(opInt.id), String(locStock.id), String(locOutput.id), whId, \"make_to_stock\", 10);\nensureRule(String(rDel2.id), \"Output -> Customers (2-step)\", \"pull\", String(opOut.id), String(locOutput.id), String(locCustomers.id), whId, \"make_to_stock\", 20);\nensureRule(String(rDel3.id), \"Stock -> Packing (3-step)\", \"pull\", String(opPick.id), String(locStock.id), String(locPacking.id), whId, \"make_to_stock\", 10);\nensureRule(String(rDel3.id), \"Packing -> Output (3-step)\", \"pull\", String(opPack.id), String(locPacking.id), String(locOutput.id), whId, \"make_to_stock\", 20);\nensureRule(String(rDel3.id), \"Output -> Customers (3-step)\", \"pull\", String(opOut.id), String(locOutput.id), String(locCustomers.id), whId, \"make_to_stock\", 30);\n\nui.toast(\"Warehouse initialized with locations, operation types, and routes\", \"success\");\nui.refresh();\nreturn {\n  warehouseId: whId,\n  locations: {\n    view: locView.id,\n    stock: locStock.id,\n    input: locInput.id,\n    quality: locQuality.id,\n    packing: locPacking.id,\n    output: locOutput.id,\n    vendors: locVendors.id,\n    customers: locCustomers.id,\n    inventoryLoss: locInvLoss.id,\n    production: locProduction.id,\n    scrap: locScrap.id,\n  },\n  operationTypes: {\n    receipts: opIn.id,\n    deliveries: opOut.id,\n    internal: opInt.id,\n    pick: opPick.id,\n    pack: opPack.id,\n    qc: opQc.id,\n    manufacturing: opMfg.id,\n    returns: opRet.id,\n  },\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Validate Transfer",
+      "modelApiName": "stock_picking",
+      "name": "validate_picking",
+      "sourceTs": "const QTY_SCALE = 4;\nconst COST_SCALE = 4;\nconst VALUE_SCALE = 2;\n\nconst pow10 = (n: number): bigint => {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n};\n\nconst divRoundHalfUp = (num: bigint, den: bigint): bigint => {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n};\n\nconst parseScaled = (val: unknown, targetScale: number): bigint => {\n  const raw = String(val ?? \"0\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    return 0n;\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  let scaled = 0n;\n  let scale = 0;\n  if (dotIdx === -1) {\n    scaled = BigInt(abs);\n  } else {\n    scaled = BigInt((abs.slice(0, dotIdx) || \"0\") + abs.slice(dotIdx + 1));\n    scale = abs.length - dotIdx - 1;\n  }\n  if (negative) scaled = -scaled;\n  if (scale === targetScale) return scaled;\n  if (scale < targetScale) return scaled * pow10(targetScale - scale);\n  return divRoundHalfUp(scaled, pow10(scale - targetScale));\n};\n\nconst fmtScaled = (scaled: bigint, scale: number): string => {\n  const negative = scaled < 0n;\n  const abs = negative ? -scaled : scaled;\n  const factor = pow10(scale);\n  return (negative ? \"-\" : \"\") + (abs / factor).toString() + \".\" + (abs % factor).toString().padStart(scale, \"0\");\n};\n\nconst valDen = pow10(QTY_SCALE + COST_SCALE - VALUE_SCALE);\n\nconst rec = ctx.record;\nconst pickingId = String(rec.id ?? \"\");\nif (!pickingId) {\n  abort(\"VALIDATION_ERROR\", \"Transfer ID is required\");\n}\nconst status = String(rec.status ?? \"draft\");\nif (status === \"done\" || status === \"cancelled\") {\n  abort(\"ALREADY_DONE\", \"Transfer is already \" + status);\n}\n\nconst input = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nconst autoFillDone = input.autoFillDone !== false;\nconst postGl = input.postGl === true;\nconst journalId = input.journalId ? String(input.journalId) : null;\nconst debitAccountId = input.debitAccountId ? String(input.debitAccountId) : null;\nconst creditAccountId = input.creditAccountId ? String(input.creditAccountId) : null;\n\nconst opType = rec.operation_type_id ? db.get(\"inventory\", \"operation_type\", String(rec.operation_type_id)) : null;\nconst backorderPolicy = opType ? String(opType.backorder_policy ?? \"ask\") : \"ask\";\n\nconst movesRes = db.query(\"inventory\", \"stock_move\", {\n  filter: { field: \"picking_id\", op: \"eq\", value: pickingId },\n  limit: 200,\n});\nconst moves = movesRes.data;\nif (moves.length === 0) {\n  abort(\"VALIDATION_ERROR\", \"Transfer has no stock moves to validate\");\n}\n\nconst findQuant = (\n  productId: string,\n  locationId: string,\n  variantId: string | null,\n  lotId: string | null,\n): Record<string, unknown> | null => {\n  const clauses: Array<{ field: string; op: string; value: unknown }> = [\n    { field: \"product_id\", op: \"eq\", value: productId },\n    { field: \"location_id\", op: \"eq\", value: locationId },\n  ];\n  const res = db.query(\"inventory\", \"stock_quant\", {\n    filter: { and: clauses },\n    limit: 50,\n  });\n  for (let i = 0; i < res.data.length; i += 1) {\n    const q = res.data[i];\n    const qVar = q.variant_id ? String(q.variant_id) : null;\n    const qLot = q.lot_id ? String(q.lot_id) : null;\n    if (qVar === variantId && qLot === lotId) {\n      return q;\n    }\n  }\n  return null;\n};\n\nconst today = new Date().toISOString().slice(0, 10);\nconst nowIso = new Date().toISOString();\nconst backorderMoves: Array<{ move: Record<string, unknown>; remainingScaled: bigint }> = [];\nconst valuationLayerIds: string[] = [];\nconst journalEntryIds: string[] = [];\n\nfor (let i = 0; i < moves.length; i += 1) {\n  const move = moves[i];\n  const prodId = move.catalog_product_id ? String(move.catalog_product_id) : \"\";\n  const variantId = move.variant_id ? String(move.variant_id) : null;\n  const lotId = move.lot_id ? String(move.lot_id) : null;\n  const srcLocId = String(move.src_location_id ?? rec.src_location_id ?? \"\");\n  const dstLocId = String(move.dst_location_id ?? rec.dst_location_id ?? \"\");\n  const demandScaled = parseScaled(move.qty_demand ?? move.quantity ?? \"0\", QTY_SCALE);\n  let doneScaled = parseScaled(move.qty_done ?? \"0\", QTY_SCALE);\n  if (doneScaled <= 0n && autoFillDone) {\n    doneScaled = demandScaled;\n  }\n  if (doneScaled <= 0n) {\n    continue;\n  }\n  if (demandScaled > doneScaled) {\n    backorderMoves.push({ move, remainingScaled: demandScaled - doneScaled });\n  }\n\n  const srcLoc = srcLocId ? db.get(\"inventory\", \"stock_location\", srcLocId) : null;\n  const dstLoc = dstLocId ? db.get(\"inventory\", \"stock_location\", dstLocId) : null;\n  const srcIsInternal = srcLoc ? String(srcLoc.usage ?? \"\") === \"internal\" : false;\n  const dstIsInternal = dstLoc ? String(dstLoc.usage ?? \"\") === \"internal\" : false;\n\n  const prod = prodId ? db.get(\"products\", \"product\", prodId) : null;\n  const valuationMethod = prod && prod.valuation_method ? String(prod.valuation_method) : \"avco\";\n  const moveUnitCostScaled = parseScaled(move.unit_cost ?? (prod ? prod.cost_price : \"0\") ?? \"0\", COST_SCALE);\n\n  if (prodId && srcIsInternal && srcLocId) {\n    const srcQ = findQuant(prodId, srcLocId, variantId, lotId);\n    if (srcQ) {\n      const curQ = parseScaled(srcQ.quantity, QTY_SCALE);\n      db.update(\"inventory\", \"stock_quant\", String(srcQ.id), {\n        quantity: fmtScaled(curQ - doneScaled, QTY_SCALE),\n      });\n    } else {\n      db.create(\"inventory\", \"stock_quant\", {\n        product_id: prodId,\n        variant_id: variantId,\n        location_id: srcLocId,\n        lot_id: lotId,\n        quantity: fmtScaled(-doneScaled, QTY_SCALE),\n        reserved_quantity: \"0.0000\",\n        unit_cost: fmtScaled(moveUnitCostScaled, COST_SCALE),\n      });\n    }\n  }\n\n  let effectiveCostScaled = moveUnitCostScaled;\n  let layerQtyScaled = 0n;\n  let layerRemQtyScaled = 0n;\n  let layerValScaled = 0n;\n\n  if (prodId && dstIsInternal && dstLocId) {\n    const dstQ = findQuant(prodId, dstLocId, variantId, lotId);\n    if (dstQ) {\n      const curQ = parseScaled(dstQ.quantity, QTY_SCALE);\n      const curCost = parseScaled(dstQ.unit_cost, COST_SCALE);\n      const newQ = curQ + doneScaled;\n      if (valuationMethod === \"avco\" && !srcIsInternal) {\n        const safeCurQ = curQ > 0n ? curQ : 0n;\n        const totalQ = safeCurQ + doneScaled;\n        effectiveCostScaled =\n          totalQ > 0n ? divRoundHalfUp(safeCurQ * curCost + doneScaled * moveUnitCostScaled, totalQ) : moveUnitCostScaled;\n      } else if (valuationMethod === \"standard\") {\n        effectiveCostScaled = curCost > 0n ? curCost : moveUnitCostScaled;\n      }\n      db.update(\"inventory\", \"stock_quant\", String(dstQ.id), {\n        quantity: fmtScaled(newQ, QTY_SCALE),\n        unit_cost: fmtScaled(effectiveCostScaled, COST_SCALE),\n      });\n    } else {\n      db.create(\"inventory\", \"stock_quant\", {\n        product_id: prodId,\n        variant_id: variantId,\n        location_id: dstLocId,\n        lot_id: lotId,\n        quantity: fmtScaled(doneScaled, QTY_SCALE),\n        reserved_quantity: \"0.0000\",\n        unit_cost: fmtScaled(moveUnitCostScaled, COST_SCALE),\n      });\n    }\n  }\n\n  if (prodId && srcIsInternal !== dstIsInternal) {\n    if (dstIsInternal) {\n      layerQtyScaled = doneScaled;\n      layerRemQtyScaled = doneScaled;\n      layerValScaled = divRoundHalfUp(doneScaled * moveUnitCostScaled, valDen);\n      effectiveCostScaled = moveUnitCostScaled;\n    } else {\n      layerQtyScaled = -doneScaled;\n      layerRemQtyScaled = 0n;\n      if (valuationMethod === \"fifo\") {\n        const svlRes = db.query(\"inventory\", \"stock_valuation_layer\", {\n          filter: { field: \"product_id\", op: \"eq\", value: prodId },\n          limit: 200,\n        });\n        const candidates = svlRes.data\n          .filter((l) => parseScaled(l.remaining_qty, QTY_SCALE) > 0n)\n          .sort((a, b) => String(a.valuation_date ?? \"\").localeCompare(String(b.valuation_date ?? \"\")));\n        let left = doneScaled;\n        let totalAt8 = 0n;\n        for (let k = 0; k < candidates.length && left > 0n; k += 1) {\n          const cand = candidates[k];\n          const cRem = parseScaled(cand.remaining_qty, QTY_SCALE);\n          const cCost = parseScaled(cand.unit_cost, COST_SCALE);\n          const take = cRem <= left ? cRem : left;\n          const nextRem = cRem - take;\n          totalAt8 += take * cCost;\n          db.update(\"inventory\", \"stock_valuation_layer\", String(cand.id), {\n            remaining_qty: fmtScaled(nextRem, QTY_SCALE),\n            remaining_value: fmtScaled(divRoundHalfUp(nextRem * cCost, valDen), VALUE_SCALE),\n          });\n          left -= take;\n        }\n        if (left > 0n) {\n          totalAt8 += left * moveUnitCostScaled;\n        }\n        layerValScaled = -divRoundHalfUp(totalAt8, valDen);\n        effectiveCostScaled = doneScaled > 0n ? divRoundHalfUp(totalAt8, doneScaled) : moveUnitCostScaled;\n      } else {\n        layerValScaled = -divRoundHalfUp(doneScaled * effectiveCostScaled, valDen);\n      }\n    }\n\n    let jeId: string | null = null;\n    const absValScaled = layerValScaled < 0n ? -layerValScaled : layerValScaled;\n    if (postGl && journalId && debitAccountId && creditAccountId && absValScaled > 0n) {\n      const amtStr = fmtScaled(absValScaled, VALUE_SCALE);\n      const je = db.create(\"accounting\", \"journal_entry\", {\n        entry_date: today,\n        reference: String(rec.name ?? pickingId),\n        status: \"posted\",\n        journal_id: journalId,\n        total_debit: amtStr,\n        total_credit: amtStr,\n        notes: \"Perpetual inventory valuation for \" + String(rec.name ?? pickingId),\n      });\n      jeId = String(je.id);\n      db.create(\"accounting\", \"journal_line\", {\n        entry_id: jeId,\n        account_id: debitAccountId,\n        description: \"Inventory valuation debit\",\n        debit: amtStr,\n        credit: \"0.00\",\n      });\n      db.create(\"accounting\", \"journal_line\", {\n        entry_id: jeId,\n        account_id: creditAccountId,\n        description: \"Inventory valuation credit\",\n        debit: \"0.00\",\n        credit: amtStr,\n      });\n      journalEntryIds.push(jeId);\n    }\n\n    const svl = db.create(\"inventory\", \"stock_valuation_layer\", {\n      product_id: prodId,\n      variant_id: variantId,\n      move_id: String(move.id),\n      picking_id: pickingId,\n      valuation_method: valuationMethod,\n      quantity: fmtScaled(layerQtyScaled, QTY_SCALE),\n      remaining_qty: fmtScaled(layerRemQtyScaled, QTY_SCALE),\n      unit_cost: fmtScaled(effectiveCostScaled, COST_SCALE),\n      value: fmtScaled(layerValScaled, VALUE_SCALE),\n      remaining_value: fmtScaled(dstIsInternal ? layerValScaled : 0n, VALUE_SCALE),\n      journal_entry_id: jeId,\n      valuation_date: today,\n      description: String(rec.name ?? pickingId) + \" — \" + (dstIsInternal ? \"Receipt\" : \"Delivery\"),\n    });\n    valuationLayerIds.push(String(svl.id));\n  }\n\n  db.update(\"inventory\", \"stock_move\", String(move.id), {\n    qty_done: fmtScaled(doneScaled, QTY_SCALE),\n    status: \"done\",\n  });\n}\n\nlet backorderId: string | null = null;\nif (backorderMoves.length > 0 && backorderPolicy !== \"never\") {\n  const bo = db.create(\"inventory\", \"stock_picking\", {\n    operation_type_id: rec.operation_type_id,\n    warehouse_id: rec.warehouse_id ?? null,\n    partner_id: rec.partner_id ?? null,\n    src_location_id: rec.src_location_id,\n    dst_location_id: rec.dst_location_id,\n    scheduled_date: rec.scheduled_date ?? today,\n    origin: String(rec.name ?? pickingId),\n    backorder_id: pickingId,\n    status: \"ready\",\n    priority: rec.priority ?? \"normal\",\n    note: \"Backorder of \" + String(rec.name ?? pickingId),\n  });\n  backorderId = String(bo.id);\n  for (let i = 0; i < backorderMoves.length; i += 1) {\n    const item = backorderMoves[i];\n    const m = item.move;\n    const remStr = fmtScaled(item.remainingScaled, QTY_SCALE);\n    db.create(\"inventory\", \"stock_move\", {\n      picking_id: backorderId,\n      move_type: m.move_type ?? \"internal\",\n      catalog_product_id: m.catalog_product_id ?? null,\n      variant_id: m.variant_id ?? null,\n      uom_id: m.uom_id ?? null,\n      src_location_id: m.src_location_id ?? rec.src_location_id,\n      dst_location_id: m.dst_location_id ?? rec.dst_location_id,\n      lot_id: m.lot_id ?? null,\n      quantity: Math.max(1, Math.round(Number(remStr))),\n      qty_demand: remStr,\n      qty_done: \"0.0000\",\n      unit_cost: m.unit_cost ?? \"0.0000\",\n      move_date: today,\n      status: \"ready\",\n      reference: String(rec.name ?? pickingId),\n    });\n  }\n}\n\ndb.update(\"inventory\", \"stock_picking\", pickingId, {\n  status: \"done\",\n  date_done: nowIso,\n});\n\nui.toast(\n  backorderId ? \"Transfer validated. Backorder created.\" : \"Transfer validated.\",\n  \"success\",\n);\nui.refresh();\nreturn { pickingId, backorderId, valuationLayerIds, journalEntryIds };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Apply Inventory Adjustment",
+      "modelApiName": "inventory_adjustment",
+      "name": "apply_inventory_adjustment",
+      "sourceTs": "const QTY_SCALE = 4;\nconst pow10 = (n: number): bigint => {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n};\nconst divRoundHalfUp = (num: bigint, den: bigint): bigint => {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n};\nconst parseScaled = (val: unknown): bigint => {\n  const raw = String(val ?? \"0\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) return 0n;\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  let scaled = 0n;\n  let scale = 0;\n  if (dotIdx === -1) {\n    scaled = BigInt(abs);\n  } else {\n    scaled = BigInt((abs.slice(0, dotIdx) || \"0\") + abs.slice(dotIdx + 1));\n    scale = abs.length - dotIdx - 1;\n  }\n  if (negative) scaled = -scaled;\n  if (scale === QTY_SCALE) return scaled;\n  if (scale < QTY_SCALE) return scaled * pow10(QTY_SCALE - scale);\n  return divRoundHalfUp(scaled, pow10(scale - QTY_SCALE));\n};\nconst fmtScaled = (scaled: bigint): string => {\n  const negative = scaled < 0n;\n  const abs = negative ? -scaled : scaled;\n  const factor = pow10(QTY_SCALE);\n  return (negative ? \"-\" : \"\") + (abs / factor).toString() + \".\" + (abs % factor).toString().padStart(QTY_SCALE, \"0\");\n};\n\nconst rec = ctx.record;\nconst adjId = String(rec.id ?? \"\");\nconst status = String(rec.status ?? \"draft\");\nif (status === \"applied\" || status === \"cancelled\") {\n  abort(\"ALREADY_DONE\", \"Inventory adjustment is already \" + status);\n}\nconst prodId = String(rec.product_id ?? \"\");\nconst locId = String(rec.location_id ?? \"\");\nconst variantId = rec.variant_id ? String(rec.variant_id) : null;\nconst lotId = rec.lot_id ? String(rec.lot_id) : null;\nif (!prodId || !locId) {\n  abort(\"VALIDATION_ERROR\", \"Product and location are required\");\n}\n\nconst countedScaled = parseScaled(rec.counted_qty);\nconst quantsRes = db.query(\"inventory\", \"stock_quant\", {\n  filter: {\n    and: [\n      { field: \"product_id\", op: \"eq\", value: prodId },\n      { field: \"location_id\", op: \"eq\", value: locId },\n    ],\n  },\n  limit: 50,\n});\nlet quant: Record<string, unknown> | null = null;\nfor (let i = 0; i < quantsRes.data.length; i += 1) {\n  const q = quantsRes.data[i];\n  const qVar = q.variant_id ? String(q.variant_id) : null;\n  const qLot = q.lot_id ? String(q.lot_id) : null;\n  if (qVar === variantId && qLot === lotId) {\n    quant = q;\n    break;\n  }\n}\nconst currentScaled = quant ? parseScaled(quant.quantity) : 0n;\nconst deltaScaled = countedScaled - currentScaled;\n\nconst invLossRes = db.query(\"inventory\", \"stock_location\", {\n  filter: { field: \"usage\", op: \"eq\", value: \"inventory\" },\n  limit: 1,\n});\nconst invLossLoc = invLossRes.data.find((l) => !l.scrap_location) ?? invLossRes.data[0] ?? null;\nconst invLossId = invLossLoc ? String(invLossLoc.id) : locId;\n\nconst today = String(rec.adjustment_date ?? new Date().toISOString().slice(0, 10));\nconst absDeltaScaled = deltaScaled < 0n ? -deltaScaled : deltaScaled;\nconst move = db.create(\"inventory\", \"stock_move\", {\n  move_type: \"adjustment\",\n  catalog_product_id: prodId,\n  variant_id: variantId,\n  lot_id: lotId,\n  src_location_id: deltaScaled >= 0n ? invLossId : locId,\n  dst_location_id: deltaScaled >= 0n ? locId : invLossId,\n  quantity: Math.max(1, Math.round(Number(fmtScaled(absDeltaScaled)))),\n  qty_demand: fmtScaled(absDeltaScaled),\n  qty_done: fmtScaled(absDeltaScaled),\n  move_date: today,\n  status: \"done\",\n  reference: String(rec.name ?? adjId),\n  notes: String(rec.reason ?? \"Inventory adjustment\"),\n});\n\nif (quant) {\n  db.update(\"inventory\", \"stock_quant\", String(quant.id), {\n    quantity: fmtScaled(countedScaled),\n  });\n} else {\n  db.create(\"inventory\", \"stock_quant\", {\n    product_id: prodId,\n    variant_id: variantId,\n    location_id: locId,\n    lot_id: lotId,\n    quantity: fmtScaled(countedScaled),\n    reserved_quantity: \"0.0000\",\n    unit_cost: \"0.0000\",\n  });\n}\n\ndb.update(\"inventory\", \"inventory_adjustment\", adjId, {\n  theoretical_qty: fmtScaled(currentScaled),\n  status: \"applied\",\n});\n\nui.toast(\"Inventory adjustment applied (delta: \" + fmtScaled(deltaScaled) + \")\", \"success\");\nui.refresh();\nreturn { adjustmentId: adjId, moveId: move.id, delta: fmtScaled(deltaScaled) };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Validate Scrap",
+      "modelApiName": "stock_scrap",
+      "name": "validate_scrap",
+      "sourceTs": "const QTY_SCALE = 4;\nconst pow10 = (n: number): bigint => {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n};\nconst divRoundHalfUp = (num: bigint, den: bigint): bigint => {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n};\nconst parseScaled = (val: unknown): bigint => {\n  const raw = String(val ?? \"0\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) return 0n;\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  let scaled = 0n;\n  let scale = 0;\n  if (dotIdx === -1) {\n    scaled = BigInt(abs);\n  } else {\n    scaled = BigInt((abs.slice(0, dotIdx) || \"0\") + abs.slice(dotIdx + 1));\n    scale = abs.length - dotIdx - 1;\n  }\n  if (negative) scaled = -scaled;\n  if (scale === QTY_SCALE) return scaled;\n  if (scale < QTY_SCALE) return scaled * pow10(QTY_SCALE - scale);\n  return divRoundHalfUp(scaled, pow10(scale - QTY_SCALE));\n};\nconst fmtScaled = (scaled: bigint): string => {\n  const negative = scaled < 0n;\n  const abs = negative ? -scaled : scaled;\n  const factor = pow10(QTY_SCALE);\n  return (negative ? \"-\" : \"\") + (abs / factor).toString() + \".\" + (abs % factor).toString().padStart(QTY_SCALE, \"0\");\n};\n\nconst rec = ctx.record;\nconst scrapId = String(rec.id ?? \"\");\nif (String(rec.status ?? \"draft\") === \"done\") {\n  abort(\"ALREADY_DONE\", \"Scrap order is already done\");\n}\nconst prodId = String(rec.product_id ?? \"\");\nconst srcLocId = String(rec.src_location_id ?? \"\");\nconst scrapLocId = String(rec.scrap_location_id ?? \"\");\nconst variantId = rec.variant_id ? String(rec.variant_id) : null;\nconst lotId = rec.lot_id ? String(rec.lot_id) : null;\nconst qtyScaled = parseScaled(rec.quantity);\nif (!prodId || !srcLocId || !scrapLocId || qtyScaled <= 0n) {\n  abort(\"VALIDATION_ERROR\", \"Product, locations, and positive quantity are required\");\n}\n\nconst quantsRes = db.query(\"inventory\", \"stock_quant\", {\n  filter: {\n    and: [\n      { field: \"product_id\", op: \"eq\", value: prodId },\n      { field: \"location_id\", op: \"eq\", value: srcLocId },\n    ],\n  },\n  limit: 50,\n});\nlet quant: Record<string, unknown> | null = null;\nfor (let i = 0; i < quantsRes.data.length; i += 1) {\n  const q = quantsRes.data[i];\n  const qVar = q.variant_id ? String(q.variant_id) : null;\n  const qLot = q.lot_id ? String(q.lot_id) : null;\n  if (qVar === variantId && qLot === lotId) {\n    quant = q;\n    break;\n  }\n}\nif (quant) {\n  const curQ = parseScaled(quant.quantity);\n  db.update(\"inventory\", \"stock_quant\", String(quant.id), {\n    quantity: fmtScaled(curQ - qtyScaled),\n  });\n} else {\n  db.create(\"inventory\", \"stock_quant\", {\n    product_id: prodId,\n    variant_id: variantId,\n    location_id: srcLocId,\n    lot_id: lotId,\n    quantity: fmtScaled(-qtyScaled),\n    reserved_quantity: \"0.0000\",\n    unit_cost: \"0.0000\",\n  });\n}\n\nconst today = String(rec.scrap_date ?? new Date().toISOString().slice(0, 10));\nconst move = db.create(\"inventory\", \"stock_move\", {\n  move_type: \"internal\",\n  picking_id: rec.picking_id ?? null,\n  catalog_product_id: prodId,\n  variant_id: variantId,\n  lot_id: lotId,\n  src_location_id: srcLocId,\n  dst_location_id: scrapLocId,\n  quantity: Math.max(1, Math.round(Number(fmtScaled(qtyScaled)))),\n  qty_demand: fmtScaled(qtyScaled),\n  qty_done: fmtScaled(qtyScaled),\n  move_date: today,\n  status: \"done\",\n  reference: String(rec.name ?? scrapId),\n  notes: String(rec.reason ?? \"Scrap order\"),\n});\n\ndb.update(\"inventory\", \"stock_scrap\", scrapId, {\n  status: \"done\",\n});\n\nui.toast(\"Scrap validated\", \"success\");\nui.refresh();\nreturn { scrapId, moveId: move.id };\n",
+      "trigger": "action",
+      "watchFields": null
     }
   ],
   "sequences": [
@@ -583,6 +3357,39 @@
       "name": "stock_move_seq",
       "padding": 4,
       "prefix": "MOV-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    },
+    {
+      "enabled": true,
+      "label": "Transfer Sequence",
+      "name": "stock_picking_seq",
+      "padding": 4,
+      "prefix": "WH/OP/{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    },
+    {
+      "enabled": true,
+      "label": "Inventory Adjustment Sequence",
+      "name": "stock_adj_seq",
+      "padding": 4,
+      "prefix": "ADJ-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    },
+    {
+      "enabled": true,
+      "label": "Scrap Order Sequence",
+      "name": "stock_scrap_seq",
+      "padding": 4,
+      "prefix": "SP-{YYYY}-",
       "resetPeriod": "yearly",
       "startValue": 1,
       "step": 1,
@@ -651,6 +3458,77 @@
           "guardExpr": null,
           "label": "Cancel Move",
           "name": "cancel_move",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "done",
+        "cancelled"
+      ],
+      "modelApiName": "stock_picking",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Mark Waiting",
+          "name": "mark_waiting",
+          "scriptName": null,
+          "toState": "waiting",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft",
+            "waiting"
+          ],
+          "guardExpr": null,
+          "label": "Check Availability",
+          "name": "mark_ready",
+          "scriptName": null,
+          "toState": "ready",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "ready"
+          ],
+          "guardExpr": null,
+          "label": "Validate",
+          "name": "validate_transfer",
+          "scriptName": "validate_picking",
+          "toState": "done",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this transfer? Cancelled transfers are locked.",
+          "confirmTitle": "Cancel Transfer",
+          "fromStates": [
+            "draft",
+            "waiting",
+            "ready"
+          ],
+          "guardExpr": null,
+          "label": "Cancel",
+          "name": "cancel_transfer",
           "scriptName": null,
           "toState": "cancelled",
           "variant": "destructive"

@@ -31,13 +31,18 @@ export const stockMoveModel = defineModel("stock_move", {
             label: "Adjustment",
             value: "adjustment",
           },
+          {
+            color: "secondary",
+            label: "Internal",
+            value: "internal",
+          },
         ],
         widget: "pills",
       },
     }),
     product_id: field.raw("many_to_one", {
       label: "Product",
-      required: true,
+      required: false,
       relation: {
         targetAppApiName: "sales",
         targetModelApiName: "product",
@@ -46,7 +51,7 @@ export const stockMoveModel = defineModel("stock_move", {
     }),
     warehouse_id: field.raw("many_to_one", {
       label: "Warehouse",
-      required: true,
+      required: false,
       relation: {
         targetAppApiName: "inventory",
         targetModelApiName: "warehouse",
@@ -73,6 +78,16 @@ export const stockMoveModel = defineModel("stock_move", {
             color: "default",
             label: "Draft",
             value: "draft",
+          },
+          {
+            color: "warning",
+            label: "Waiting",
+            value: "waiting",
+          },
+          {
+            color: "info",
+            label: "Ready",
+            value: "ready",
           },
           {
             color: "success",
@@ -105,6 +120,86 @@ export const stockMoveModel = defineModel("stock_move", {
     }),
     delivery_note: field.raw("file", {
       label: "Delivery Note",
+    }),
+    picking_id: field.raw("many_to_one", {
+      label: "Transfer",
+      relation: {
+        targetAppApiName: "inventory",
+        targetModelApiName: "stock_picking",
+        onDelete: "cascade",
+      },
+    }),
+    catalog_product_id: field.raw("many_to_one", {
+      label: "Catalog Product",
+      relation: {
+        targetAppApiName: "products",
+        targetModelApiName: "product",
+        onDelete: "restrict",
+      },
+    }),
+    variant_id: field.raw("many_to_one", {
+      label: "Product Variant",
+      relation: {
+        targetAppApiName: "products",
+        targetModelApiName: "product_variant",
+        onDelete: "set_null",
+      },
+    }),
+    uom_id: field.raw("many_to_one", {
+      label: "Unit of Measure",
+      relation: {
+        targetAppApiName: "products",
+        targetModelApiName: "uom",
+        onDelete: "set_null",
+      },
+    }),
+    src_location_id: field.raw("many_to_one", {
+      label: "Source Location",
+      relation: {
+        targetAppApiName: "inventory",
+        targetModelApiName: "stock_location",
+        onDelete: "restrict",
+      },
+    }),
+    dst_location_id: field.raw("many_to_one", {
+      label: "Destination Location",
+      relation: {
+        targetAppApiName: "inventory",
+        targetModelApiName: "stock_location",
+        onDelete: "restrict",
+      },
+    }),
+    lot_id: field.raw("many_to_one", {
+      label: "Lot / Serial Number",
+      relation: {
+        targetAppApiName: "inventory",
+        targetModelApiName: "stock_lot",
+        onDelete: "set_null",
+      },
+    }),
+    qty_demand: field.raw("decimal", {
+      label: "Demand Qty",
+      config: {
+        defaultValue: "0.0000",
+        precision: 12,
+        scale: 4,
+      },
+    }),
+    qty_done: field.raw("decimal", {
+      label: "Done Qty",
+      config: {
+        defaultValue: "0.0000",
+        precision: 12,
+        scale: 4,
+      },
+    }),
+    unit_cost: field.raw("decimal", {
+      label: "Unit Cost",
+      config: {
+        defaultValue: "0.0000",
+        precision: 14,
+        scale: 4,
+      },
     }),
   },
   settings: {
