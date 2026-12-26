@@ -103,6 +103,7 @@ export interface CreateWithHooksParams {
   skipParentCascade?: boolean;
   budget?: HookBudget;
   authorizeModel?: RelationActorContext["authorizeModel"];
+  bypassWorkflowStateGuard?: boolean;
 }
 
 export interface UpdateWithHooksParams {
@@ -118,6 +119,7 @@ export interface UpdateWithHooksParams {
   correlationId: string | null;
   depth?: number;
   cascadeDepth?: number;
+  bypassWorkflowStateGuard?: boolean;
   budget?: HookBudget;
   authorizeModel?: RelationActorContext["authorizeModel"];
 }
@@ -724,6 +726,7 @@ export class ScriptDispatcher {
             params.companyId,
             this.buildRelationActor(params, depth, fastPathBudget),
             params.actor,
+            params.bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : undefined,
           );
         } finally {
           await this.flushLogs(fastPathBudget.logs);
@@ -776,6 +779,7 @@ export class ScriptDispatcher {
         params.companyId,
         this.buildRelationActor(params, depth, budget),
         params.actor,
+        params.bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : undefined,
       );
 
       if (draftLines) {
@@ -961,6 +965,8 @@ export class ScriptDispatcher {
             params.ifMatch,
             this.buildRelationActor(params, depth, fastPathBudget),
             params.actor,
+            undefined,
+            params.bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : undefined,
           );
         } finally {
           await this.flushLogs(fastPathBudget.logs);
@@ -1026,6 +1032,8 @@ export class ScriptDispatcher {
         params.ifMatch,
         this.buildRelationActor(params, depth, budget),
         params.actor,
+        undefined,
+        params.bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : undefined,
       );
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_update");

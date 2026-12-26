@@ -239,6 +239,7 @@ export class ActionExecutor {
           appId: runtime.appId,
           trigger: "action",
           dryRun: false,
+          bypassWorkflowStateGuard: true,
           defaultAppApiName: runtime.appApiName,
           defaultModelApiName: runtime.modelApiName,
           ...(recordId !== null ? { defaultRecordId: recordId } : {}),

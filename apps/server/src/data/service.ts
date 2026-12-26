@@ -594,6 +594,7 @@ export class RecordService {
     companyId: string | null = null,
     relationActor?: RelationActorContext,
     user?: AuthUser,
+    options?: { bypassWorkflowStateGuard?: boolean },
   ): Promise<DataRecord> {
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
@@ -631,7 +632,7 @@ export class RecordService {
               suppliedState !== null &&
               suppliedState !== ""
             ) {
-              if (suppliedState !== wf.initialState) {
+              if (suppliedState !== wf.initialState && !options?.bypassWorkflowStateGuard) {
                 throw new DataError(
                   "INVALID_INITIAL_STATE",
                   `Initial state for "${wfFieldApi}" must be "${wf.initialState}"`,
@@ -886,6 +887,7 @@ export class RecordService {
     relationActor?: RelationActorContext,
     user?: AuthUser,
     automationMeta?: { depth?: number; visited?: Set<string> },
+    options?: { bypassWorkflowStateGuard?: boolean },
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
@@ -1001,7 +1003,7 @@ export class RecordService {
             }
             if (validation.dbValues.has(wfField)) {
               const nextState = String(validation.dbValues.get(wfField) ?? "");
-              if (nextState !== currentState) {
+              if (nextState !== currentState && !options?.bypassWorkflowStateGuard) {
                 throw new DataError(
                   "WORKFLOW_STATE_PROTECTED",
                   `Field "${wfField.apiName}" is controlled by a workflow and cannot be edited directly`,

@@ -421,7 +421,7 @@ let pickingId: string | null = null;
 if (operationTypeId && srcLocationId && dstLocationId) {
   const linesRes = db.query("pos", "pos_order_line", {
     filter: { field: "order_id", op: "eq", value: orderId },
-    limit: 500,
+    limit: 200,
   });
   const todayStr = nowIso.slice(0, 10);
   const originStr = String(rec.order_number ?? orderId);
@@ -598,13 +598,13 @@ const paidOrdersRes = db.query("pos", "pos_order", {
       { field: "status", op: "eq", value: "paid" },
     ],
   },
-  limit: 1000,
+  limit: 200,
 });
 const paidOrders = paidOrdersRes.data as Array<Record<string, unknown>>;
 
 const paymentsRes = db.query("pos", "pos_payment", {
   filter: { field: "session_id", op: "eq", value: sessionId },
-  limit: 2000,
+  limit: 200,
 });
 const payments = paymentsRes.data as Array<Record<string, unknown>>;
 

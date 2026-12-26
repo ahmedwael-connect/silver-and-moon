@@ -236,7 +236,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       method: "POST",
       url: "/data/accounting/gl_account/actions/initialize_accounting",
       headers: dataHeaders(),
-      payload: { params: { preset: "eg_vat" } },
+      payload: { payload: { preset: "eg_vat" } },
     });
     expect(egFirstRes.statusCode, egFirstRes.body).toBe(200);
     const egFirst = ActionExecuteResponseSchema.parse(egFirstRes.json());
@@ -253,7 +253,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       method: "POST",
       url: "/data/accounting/gl_account/actions/initialize_accounting",
       headers: dataHeaders(),
-      payload: { params: { preset: "eg_vat" } },
+      payload: { payload: { preset: "eg_vat" } },
     });
     expect(egSecondRes.statusCode, egSecondRes.body).toBe(200);
     const egSecond = ActionExecuteResponseSchema.parse(egSecondRes.json());
@@ -270,7 +270,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       method: "POST",
       url: "/data/accounting/gl_account/actions/initialize_accounting",
       headers: dataHeaders(),
-      payload: { params: { preset: "ifrs" } },
+      payload: { payload: { preset: "ifrs" } },
     });
     expect(ifrsRes.statusCode, ifrsRes.body).toBe(200);
     const ifrsParsed = ActionExecuteResponseSchema.parse(ifrsRes.json());
@@ -286,7 +286,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       method: "POST",
       url: "/data/accounting/gl_account/actions/initialize_accounting",
       headers: dataHeaders(),
-      payload: { params: { preset: "us_gaap" } },
+      payload: { payload: { preset: "us_gaap" } },
     });
     expect(usRes.statusCode, usRes.body).toBe(200);
     const usParsed = ActionExecuteResponseSchema.parse(usRes.json());
@@ -574,7 +574,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       method: "POST",
       url: `/data/accounting/bank_statement_line/${stmtLineId}/actions/reconcile_statement_line`,
       headers: dataHeaders(),
-      payload: { params: { invoiceId: createdInvoiceId } },
+      payload: { payload: { invoiceId: createdInvoiceId } },
     });
     expect(recon1Res.statusCode, recon1Res.body).toBe(200);
     const recon1 = ActionExecuteResponseSchema.parse(recon1Res.json());
@@ -638,7 +638,7 @@ describe("M70 Starter Apps: Accounting Core & Bank Reconciliation Gate (D356–D
       method: "POST",
       url: `/data/accounting/bank_statement_line/${stmtLineId}/actions/reconcile_statement_line`,
       headers: dataHeaders(),
-      payload: { params: { invoiceId: createdInvoiceId } },
+      payload: { payload: { invoiceId: createdInvoiceId } },
     });
     expect(recon2Res.statusCode, recon2Res.body).toBe(200);
     const recon2 = ActionExecuteResponseSchema.parse(recon2Res.json());

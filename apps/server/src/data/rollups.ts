@@ -153,12 +153,14 @@ export async function loadLinesByO2mField(
     }
 
     let whereSql = `"${inverseField.physicalColumn}" = $1`;
+    const baseParams: unknown[] = [parentId];
     if (targetRuntime.softDelete) {
-      whereSql += ` AND "archived_at" IS NULL`;
+      baseParams.push(targetRuntime.modelId);
+      whereSql += ` AND NOT EXISTS (SELECT 1 FROM "_sys_record_archives" _ra WHERE _ra."model_id" = $${baseParams.length} AND _ra."record_id" = "id")`;
     }
     const scoped = applyCompanyScope(targetRuntime, companyId, {
       sql: whereSql,
-      params: [parentId],
+      params: baseParams,
     });
     const cols = selectColumnsSql(targetRuntime);
     const querySql = `SELECT ${cols} FROM ${tableRefSql(targetRuntime)} WHERE ${scoped.sql} ORDER BY "created_at" ASC, "id" ASC`;

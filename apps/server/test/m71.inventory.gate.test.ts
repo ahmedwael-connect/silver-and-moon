@@ -598,7 +598,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
       method: "POST",
       url: "/data/accounting/gl_account/actions/initialize_accounting",
       headers: dataHeaders(),
-      payload: { params: { preset: "eg_vat" } },
+      payload: { payload: { preset: "eg_vat" } },
     });
     expect(initAcctRes.statusCode, initAcctRes.body).toBe(200);
 

@@ -147,6 +147,7 @@ export interface CreateSdkHostHandlersOptions {
   defaultRecordId?: string;
   onSecretRetrieved?: (secretValue: string) => void;
   logError?: (err: unknown) => void;
+  bypassWorkflowStateGuard?: boolean;
 }
 
 function asNonEmptyString(value: unknown, label: string): string {
@@ -221,6 +222,7 @@ export function createSdkHostHandlers(
     defaultRecordId,
     onSecretRetrieved,
     logError,
+    bypassWorkflowStateGuard = false,
   } = options;
 
   function assertPrivilegedIntegrationAllowed(fnName: string): void {
@@ -578,6 +580,7 @@ export function createSdkHostHandlers(
         correlationId,
         depth: depth + 1,
         budget,
+        ...(bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : {}),
       });
     },
 
@@ -601,6 +604,7 @@ export function createSdkHostHandlers(
         correlationId,
         depth: depth + 1,
         budget,
+        ...(bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : {}),
       });
     },
 
@@ -697,6 +701,7 @@ export function createSdkHostHandlers(
           correlationId,
           depth: depth + 1,
           budget,
+          ...(bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : {}),
         });
         results.push(updated);
       }
@@ -786,6 +791,7 @@ export function createSdkHostHandlers(
           correlationId,
           depth: depth + 1,
           budget,
+          ...(bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : {}),
         });
       }
       await permissions.assertPermission(actor, runtime.modelId, "create");
@@ -799,6 +805,7 @@ export function createSdkHostHandlers(
         correlationId,
         depth: depth + 1,
         budget,
+        ...(bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : {}),
       });
     },
 

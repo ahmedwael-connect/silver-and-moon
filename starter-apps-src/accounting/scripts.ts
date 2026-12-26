@@ -400,7 +400,7 @@ export function mapTaxForFiscalPosition(
     trigger: "action",
     modelApiName: "gl_account",
     watchFields: null,
-    sourceTs: `const params = ((ctx as unknown as { params?: Record<string, unknown> }).params ?? {});
+    sourceTs: `const params = (ctx as unknown as { payload?: Record<string, unknown> }).payload ?? {};
 const preset = String(params.preset ?? "ifrs").toLowerCase();
 const currencyCode = preset === "us_gaap" ? "USD" : preset === "eg_vat" ? "EGP" : "EGP";
 const countryCode = preset === "us_gaap" ? "US" : preset === "eg_vat" ? "EG" : "EG";
@@ -661,7 +661,7 @@ if (Boolean(rec.is_reconciled)) {
   return { alreadyReconciled: true, journalEntryId: rec.matched_journal_entry_id ?? null };
 }
 
-const params = ((ctx as unknown as { params?: Record<string, unknown> }).params ?? {});
+const params = (ctx as unknown as { payload?: Record<string, unknown> }).payload ?? {};
 const invoiceId = params.invoiceId ? String(params.invoiceId) : "";
 const reconModelId = params.reconciliationModelId ? String(params.reconciliationModelId) : "";
 
