@@ -29,6 +29,36 @@
       "scriptName": "duplicate_sales_order",
       "variant": "secondary",
       "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": "Confirm this sales order and create an outgoing delivery transfer?",
+      "confirmTitle": "Confirm Sales Order",
+      "enabled": true,
+      "label": "Confirm Order & Create Delivery",
+      "modelApiName": "sales_order",
+      "name": "confirm_sales_order",
+      "placement": "form",
+      "position": 2,
+      "requiredPermission": "update",
+      "scriptName": "confirm_sales_order",
+      "variant": "default",
+      "visibilityExpr": "status == 'draft' || status == 'quoted'"
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": "Create a draft customer invoice based on the invoicing policy?",
+      "confirmTitle": "Create Customer Invoice",
+      "enabled": true,
+      "label": "Create Invoice",
+      "modelApiName": "sales_order",
+      "name": "create_customer_invoice",
+      "placement": "form",
+      "position": 3,
+      "requiredPermission": "update",
+      "scriptName": "create_customer_invoice",
+      "variant": "default",
+      "visibilityExpr": "status == 'confirmed' && invoice_status != 'invoiced'"
     }
   ],
   "customViews": [
@@ -129,7 +159,17 @@
         "appApiName": "contacts",
         "modelApiNames": [
           "company_account",
-          "contact"
+          "contact",
+          "partner"
+        ]
+      },
+      {
+        "appApiName": "products",
+        "modelApiNames": [
+          "product",
+          "product_variant",
+          "product_category",
+          "uom"
         ]
       }
     ],
@@ -630,6 +670,136 @@
           "required": false,
           "type": "decimal",
           "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "pricelist_id",
+          "config": {},
+          "label": "Pricelist",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "pricelist"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sales_team_id",
+          "config": {},
+          "label": "Sales Team",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_team"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_status",
+          "config": {
+            "defaultValue": "nothing",
+            "options": [
+              {
+                "color": "default",
+                "label": "Nothing to Invoice",
+                "value": "nothing"
+              },
+              {
+                "color": "warning",
+                "label": "To Invoice",
+                "value": "to_invoice"
+              },
+              {
+                "color": "success",
+                "label": "Fully Invoiced",
+                "value": "invoiced"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Invoice Status",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "invoicing_policy",
+          "config": {
+            "defaultValue": "ordered",
+            "options": [
+              {
+                "color": "info",
+                "label": "Ordered Quantities",
+                "value": "ordered"
+              },
+              {
+                "color": "secondary",
+                "label": "Delivered Quantities",
+                "value": "delivered"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Invoicing Policy",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "validity_date",
+          "config": {},
+          "label": "Expiration Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_ref_id",
+          "config": {},
+          "label": "Warehouse Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "payment_term_ref_id",
+          "config": {},
+          "label": "Payment Term Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "fiscal_position_ref_id",
+          "config": {},
+          "label": "Fiscal Position Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "crm_lead_ref_id",
+          "config": {},
+          "label": "CRM Lead Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
         }
       ],
       "indexes": [
@@ -720,6 +890,82 @@
           "required": false,
           "type": "decimal",
           "unique": false
+        },
+        {
+          "apiName": "catalog_product_id",
+          "config": {},
+          "label": "Catalog Product",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty_delivered",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Delivered Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_invoiced",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Invoiced Qty",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 6,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
         }
       ],
       "indexes": [],
@@ -733,6 +979,428 @@
           "line_total"
         ],
         "displayFieldApiName": "description",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "sales_team",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Team Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "leader_name",
+          "config": {},
+          "label": "Team Leader",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "email_alias",
+          "config": {},
+          "label": "Email Alias",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "invoiced_target",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Invoiced Target",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "use_quotations",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Use Quotations",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "use_opportunities",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Use Opportunities",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Sales Teams",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "leader_name",
+          "invoiced_target",
+          "use_quotations",
+          "use_opportunities",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "pricelist",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Pricelist Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "discount_policy",
+          "config": {
+            "defaultValue": "with_discount",
+            "options": [
+              {
+                "color": "success",
+                "label": "Discount Included in Price",
+                "value": "with_discount"
+              },
+              {
+                "color": "info",
+                "label": "Show Public Price & Discount",
+                "value": "without_discount"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Discount Policy",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "item_ids",
+          "config": {},
+          "label": "Price Rules",
+          "relation": {
+            "columns": [
+              "applied_on",
+              "category_id",
+              "product_id",
+              "variant_id",
+              "min_qty",
+              "compute_price",
+              "fixed_price",
+              "percent_discount",
+              "date_start",
+              "date_end",
+              "sequence"
+            ],
+            "inverseFieldApiName": "pricelist_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "pricelist_item"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Pricelists",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "currency_code",
+          "discount_policy",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "pricelist_item",
+      "fields": [
+        {
+          "apiName": "pricelist_id",
+          "config": {},
+          "label": "Pricelist",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "pricelist"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "applied_on",
+          "config": {
+            "defaultValue": "global",
+            "options": [
+              {
+                "color": "default",
+                "label": "All Products",
+                "value": "global"
+              },
+              {
+                "color": "info",
+                "label": "Category",
+                "value": "category"
+              },
+              {
+                "color": "success",
+                "label": "Product",
+                "value": "product"
+              },
+              {
+                "color": "warning",
+                "label": "Variant",
+                "value": "variant"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Apply On",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "category_id",
+          "config": {},
+          "label": "Product Category",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_category"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "min_qty",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Min Quantity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "compute_price",
+          "config": {
+            "defaultValue": "fixed",
+            "options": [
+              {
+                "color": "info",
+                "label": "Fixed Price",
+                "value": "fixed"
+              },
+              {
+                "color": "success",
+                "label": "Percentage Discount",
+                "value": "percentage"
+              },
+              {
+                "color": "warning",
+                "label": "Formula",
+                "value": "formula"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Computation",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "fixed_price",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4,
+            "widget": "currency"
+          },
+          "label": "Fixed Price",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "percent_discount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 6,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "price_surcharge",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4,
+            "widget": "currency"
+          },
+          "label": "Price Surcharge",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "date_start",
+          "config": {},
+          "label": "Start Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_end",
+          "config": {},
+          "label": "End Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Pricelist Rules",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "pricelist_id",
+          "applied_on",
+          "category_id",
+          "product_id",
+          "variant_id",
+          "min_qty",
+          "compute_price",
+          "fixed_price",
+          "percent_discount",
+          "sequence"
+        ],
+        "displayFieldApiName": "applied_on",
         "softDelete": true
       }
     }
@@ -784,6 +1452,54 @@
       "canRead": true,
       "canUpdate": false,
       "modelApiName": "sales_order_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "sales_team",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "sales_team",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "pricelist",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "pricelist",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "pricelist_item",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "pricelist_item",
       "role": "viewer"
     }
   ],
@@ -939,6 +1655,33 @@
       "name": "summarize_order_v4",
       "sourceTs": "const rows = lines(\"order_lines\");\nconst computedTotal = rows.length > 0 ? calc.sum(rows, \"total\") : calc.round(record.total ?? 0, 2);\nconst customer = rel(\"customer_id\");\nconst customerName = customer && typeof customer.full_name === \"string\" ? customer.full_name : \"Customer\";\nchatter.note(`Order summary for ${customerName}: ${calc.money(computedTotal)}`);\nui.toast(`Total: ${calc.money(computedTotal)}`, \"success\").refresh();",
       "trigger": "action"
+    },
+    {
+      "enabled": true,
+      "label": "Sales Pricelist & Invoicing Library",
+      "modelApiName": null,
+      "name": "sales_pricelist_lib",
+      "sourceTs": "export interface PricelistRuleCandidate {\n  id?: string;\n  applied_on?: \"global\" | \"category\" | \"product\" | \"variant\" | string | null;\n  category_id?: string | null;\n  product_id?: string | null;\n  variant_id?: string | null;\n  min_qty?: string | number | null;\n  compute_price?: \"fixed\" | \"percentage\" | \"formula\" | string | null;\n  fixed_price?: string | number | null;\n  percent_discount?: string | number | null;\n  price_surcharge?: string | number | null;\n  date_start?: string | null;\n  date_end?: string | null;\n  sequence?: number | null;\n}\n\nexport interface ComputePricelistPriceInput {\n  basePrice: string | number;\n  qty: string | number;\n  orderDate?: string | null;\n  categoryId?: string | null;\n  productId?: string | null;\n  variantId?: string | null;\n  rules: PricelistRuleCandidate[];\n}\n\nexport interface ComputePricelistPriceResult {\n  ruleMatched: boolean;\n  matchedRuleId: string | null;\n  appliedOn: string | null;\n  computePrice: string | null;\n  unitPrice: string;\n  discountPct: string;\n}\n\nexport interface ComputeSalesInvoicingQtyInput {\n  policy?: \"ordered\" | \"delivered\" | string | null;\n  qtyOrdered: string | number;\n  qtyDelivered: string | number;\n  qtyInvoiced: string | number;\n}\n\nexport interface ComputeSalesInvoicingQtyResult {\n  policy: \"ordered\" | \"delivered\";\n  qtyOrdered: string;\n  qtyDelivered: string;\n  qtyInvoiced: string;\n  billableQty: string;\n  fullyInvoiced: boolean;\n}\n\nfunction parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    return { scaled: 0n, scale: 0 };\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\n\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) {\n    throw new Error(\"Division by zero\");\n  }\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\n\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\n\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nfunction specificityRank(\n  rule: PricelistRuleCandidate,\n  categoryId: string | null,\n  productId: string | null,\n  variantId: string | null,\n): number {\n  const scope = String(rule.applied_on ?? \"global\");\n  if (scope === \"variant\") {\n    return variantId && rule.variant_id && String(rule.variant_id) === variantId ? 4 : 0;\n  }\n  if (scope === \"product\") {\n    return productId && rule.product_id && String(rule.product_id) === productId ? 3 : 0;\n  }\n  if (scope === \"category\") {\n    return categoryId && rule.category_id && String(rule.category_id) === categoryId ? 2 : 0;\n  }\n  if (scope === \"global\") {\n    return 1;\n  }\n  return 0;\n}\n\nfunction isDateValid(\n  orderDate: string | null,\n  dateStart: string | null | undefined,\n  dateEnd: string | null | undefined,\n): boolean {\n  if (!orderDate) return true;\n  if (dateStart && orderDate < String(dateStart).slice(0, 10)) return false;\n  if (dateEnd && orderDate > String(dateEnd).slice(0, 10)) return false;\n  return true;\n}\n\nexport function computePricelistPrice(\n  input: ComputePricelistPriceInput,\n): ComputePricelistPriceResult {\n  const base4 = toFixedScaled(input.basePrice, 4);\n  const qty4 = toFixedScaled(input.qty, 4);\n  const orderDate = input.orderDate ? String(input.orderDate).slice(0, 10) : null;\n  const categoryId = input.categoryId ? String(input.categoryId) : null;\n  const productId = input.productId ? String(input.productId) : null;\n  const variantId = input.variantId ? String(input.variantId) : null;\n\n  let bestRule: PricelistRuleCandidate | null = null;\n  let bestRank = 0;\n  let bestMinQty4 = -1n;\n  let bestSeq = Number.MAX_SAFE_INTEGER;\n\n  for (const rule of input.rules) {\n    const rank = specificityRank(rule, categoryId, productId, variantId);\n    if (rank === 0) continue;\n    if (!isDateValid(orderDate, rule.date_start, rule.date_end)) continue;\n    const minQty4 = toFixedScaled(rule.min_qty ?? \"0\", 4);\n    if (qty4 < minQty4) continue;\n    const seq = typeof rule.sequence === \"number\" ? rule.sequence : 10;\n\n    const better =\n      rank > bestRank ||\n      (rank === bestRank && minQty4 > bestMinQty4) ||\n      (rank === bestRank && minQty4 === bestMinQty4 && seq < bestSeq);\n    if (better) {\n      bestRule = rule;\n      bestRank = rank;\n      bestMinQty4 = minQty4;\n      bestSeq = seq;\n    }\n  }\n\n  if (!bestRule) {\n    return {\n      ruleMatched: false,\n      matchedRuleId: null,\n      appliedOn: null,\n      computePrice: null,\n      unitPrice: formatFixed(base4, 4),\n      discountPct: \"0.00\",\n    };\n  }\n\n  const mode = String(bestRule.compute_price ?? \"fixed\");\n  let unitPrice4 = base4;\n  let discountPct2 = 0n;\n\n  if (mode === \"fixed\") {\n    unitPrice4 = toFixedScaled(bestRule.fixed_price ?? \"0\", 4);\n  } else if (mode === \"percentage\") {\n    discountPct2 = toFixedScaled(bestRule.percent_discount ?? \"0\", 2);\n    const factor4 = 10000n - discountPct2;\n    unitPrice4 = divRoundHalfUp(base4 * factor4, 10000n);\n  } else if (mode === \"formula\") {\n    discountPct2 = toFixedScaled(bestRule.percent_discount ?? \"0\", 2);\n    const surcharge4 = toFixedScaled(bestRule.price_surcharge ?? \"0\", 4);\n    const factor4 = 10000n - discountPct2;\n    unitPrice4 = divRoundHalfUp(base4 * factor4, 10000n) + surcharge4;\n  }\n\n  if (unitPrice4 < 0n) {\n    unitPrice4 = 0n;\n  }\n\n  return {\n    ruleMatched: true,\n    matchedRuleId: bestRule.id ? String(bestRule.id) : null,\n    appliedOn: bestRule.applied_on ? String(bestRule.applied_on) : \"global\",\n    computePrice: mode,\n    unitPrice: formatFixed(unitPrice4, 4),\n    discountPct: formatFixed(discountPct2, 2),\n  };\n}\n\nexport function computeSalesInvoicingQty(\n  input: ComputeSalesInvoicingQtyInput,\n): ComputeSalesInvoicingQtyResult {\n  const policy: \"ordered\" | \"delivered\" =\n    String(input.policy ?? \"ordered\") === \"delivered\" ? \"delivered\" : \"ordered\";\n  const ordered4 = toFixedScaled(input.qtyOrdered, 4);\n  const delivered4 = toFixedScaled(input.qtyDelivered, 4);\n  const invoiced4 = toFixedScaled(input.qtyInvoiced, 4);\n  const basis4 = policy === \"delivered\" ? delivered4 : ordered4;\n  const rawBillable4 = basis4 - invoiced4;\n  const billable4 = rawBillable4 > 0n ? rawBillable4 : 0n;\n\n  return {\n    policy,\n    qtyOrdered: formatFixed(ordered4, 4),\n    qtyDelivered: formatFixed(delivered4, 4),\n    qtyInvoiced: formatFixed(invoiced4, 4),\n    billableQty: formatFixed(billable4, 4),\n    fullyInvoiced: invoiced4 >= ordered4,\n  };\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Confirm Sales Order",
+      "modelApiName": "sales_order",
+      "name": "confirm_sales_order",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst order = ctx.record;\nconst orderId = String(order.id ?? \"\");\nconst currentStatus = String(order.status ?? \"draft\");\nif (\n  currentStatus === \"confirmed\" ||\n  currentStatus === \"invoiced\" ||\n  currentStatus === \"cancelled\"\n) {\n  abort(\"ALREADY_CONFIRMED\", \"Sales order is already \" + currentStatus + \".\");\n}\n\ndb.update(\"sales\", \"sales_order\", orderId, {\n  status: \"confirmed\",\n  delivery_status: \"pending\",\n  invoice_status: \"to_invoice\",\n});\n\nconst inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nconst shouldCreateDelivery = inputObj.createDelivery !== false;\nlet pickingId: string | null = null;\nlet deliverySkippedReason: string | null = null;\n\nif (shouldCreateDelivery) {\n  try {\n    const warehouseId = order.warehouse_ref_id ? String(order.warehouse_ref_id) : \"\";\n    const opFilter = warehouseId\n      ? {\n          and: [\n            { field: \"code\", op: \"eq\", value: \"outgoing\" },\n            { field: \"warehouse_id\", op: \"eq\", value: warehouseId },\n          ],\n        }\n      : { field: \"code\", op: \"eq\", value: \"outgoing\" };\n    let opRes = db.query(\"inventory\", \"operation_type\", { filter: opFilter, limit: 1 });\n    let opTypeRec = (opRes.data[0] as Record<string, unknown> | undefined) ?? null;\n    if (!opTypeRec && warehouseId) {\n      opRes = db.query(\"inventory\", \"operation_type\", {\n        filter: { field: \"code\", op: \"eq\", value: \"outgoing\" },\n        limit: 1,\n      });\n      opTypeRec = (opRes.data[0] as Record<string, unknown> | undefined) ?? null;\n    }\n\n    if (opTypeRec) {\n      const opTypeId = String(opTypeRec.id);\n      const resolvedWhId =\n        warehouseId || (opTypeRec.warehouse_id ? String(opTypeRec.warehouse_id) : \"\");\n\n      let srcLocationId = opTypeRec.default_src_location_id\n        ? String(opTypeRec.default_src_location_id)\n        : \"\";\n      if (!srcLocationId && resolvedWhId) {\n        const wh = db.get(\"inventory\", \"warehouse\", resolvedWhId);\n        if (wh && wh.lot_stock_location_id) srcLocationId = String(wh.lot_stock_location_id);\n      }\n      if (!srcLocationId) {\n        const intLoc = db.query(\"inventory\", \"stock_location\", {\n          filter: { field: \"usage\", op: \"eq\", value: \"internal\" },\n          limit: 1,\n        });\n        if (intLoc.data[0]) srcLocationId = String(intLoc.data[0].id);\n      }\n\n      let dstLocationId = opTypeRec.default_dst_location_id\n        ? String(opTypeRec.default_dst_location_id)\n        : \"\";\n      if (!dstLocationId) {\n        const custLoc = db.query(\"inventory\", \"stock_location\", {\n          filter: { field: \"usage\", op: \"eq\", value: \"customer\" },\n          limit: 1,\n        });\n        if (custLoc.data[0]) dstLocationId = String(custLoc.data[0].id);\n      }\n\n      if (srcLocationId && dstLocationId) {\n        const scheduledDate = String(\n          order.order_date ?? new Date().toISOString().slice(0, 10),\n        );\n        const originRef = String(order.order_number ?? orderId);\n        const pickingPayload: Record<string, unknown> = {\n          operation_type_id: opTypeId,\n          src_location_id: srcLocationId,\n          dst_location_id: dstLocationId,\n          scheduled_date: scheduledDate,\n          origin: originRef,\n          status: \"ready\",\n          priority: \"normal\",\n        };\n        if (resolvedWhId) pickingPayload.warehouse_id = resolvedWhId;\n        if (order.partner_id) pickingPayload.partner_id = String(order.partner_id);\n\n        const picking = db.create(\"inventory\", \"stock_picking\", pickingPayload);\n        pickingId = String(picking.id);\n\n        const linesRes = db.query(\"sales\", \"sales_order_line\", {\n          filter: { field: \"order_id\", op: \"eq\", value: orderId },\n          limit: 200,\n        });\n        const orderLines = linesRes.data;\n\n        if (orderLines.length > 0) {\n          for (const line of orderLines) {\n            const qtyStr = formatFixed(toFixedScaled(String(line.quantity ?? \"1\"), 4), 4);\n            const qtyNum = Math.max(1, Math.round(Number(qtyStr)));\n            const movePayload: Record<string, unknown> = {\n              picking_id: pickingId,\n              move_type: \"delivery\",\n              quantity: qtyNum,\n              move_date: scheduledDate,\n              status: \"ready\",\n              reference: originRef,\n              src_location_id: srcLocationId,\n              dst_location_id: dstLocationId,\n              qty_demand: qtyStr,\n              qty_done: \"0.0000\",\n              unit_cost: formatFixed(toFixedScaled(String(line.unit_price ?? \"0\"), 4), 4),\n            };\n            if (resolvedWhId) movePayload.warehouse_id = resolvedWhId;\n            if (line.catalog_product_id) {\n              movePayload.catalog_product_id = String(line.catalog_product_id);\n            }\n            if (line.variant_id) movePayload.variant_id = String(line.variant_id);\n            if (line.uom_id) movePayload.uom_id = String(line.uom_id);\n            if (order.product_id) movePayload.product_id = String(order.product_id);\n            db.create(\"inventory\", \"stock_move\", movePayload);\n          }\n        } else {\n          const qtyStr = formatFixed(toFixedScaled(String(order.quantity ?? \"1\"), 4), 4);\n          const qtyNum = Math.max(1, Math.round(Number(qtyStr)));\n          const movePayload: Record<string, unknown> = {\n            picking_id: pickingId,\n            move_type: \"delivery\",\n            quantity: qtyNum,\n            move_date: scheduledDate,\n            status: \"ready\",\n            reference: originRef,\n            src_location_id: srcLocationId,\n            dst_location_id: dstLocationId,\n            qty_demand: qtyStr,\n            qty_done: \"0.0000\",\n            unit_cost: formatFixed(toFixedScaled(String(order.unit_price ?? \"0\"), 4), 4),\n          };\n          if (resolvedWhId) movePayload.warehouse_id = resolvedWhId;\n          if (order.product_id) movePayload.product_id = String(order.product_id);\n          db.create(\"inventory\", \"stock_move\", movePayload);\n        }\n      } else {\n        deliverySkippedReason = \"missing_locations\";\n      }\n    } else {\n      deliverySkippedReason = \"missing_outgoing_operation_type\";\n    }\n  } catch (_err) {\n    deliverySkippedReason = \"inventory_unavailable\";\n  }\n}\n\nui.toast(\n  pickingId\n    ? \"Sales order confirmed and outgoing delivery created.\"\n    : \"Sales order confirmed.\",\n  \"success\",\n);\nui.refresh();\nreturn {\n  status: \"confirmed\",\n  delivery_status: \"pending\",\n  invoice_status: \"to_invoice\",\n  picking_id: pickingId,\n  delivery_skipped_reason: deliverySkippedReason,\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Create Customer Invoice",
+      "modelApiName": "sales_order",
+      "name": "create_customer_invoice",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst order = ctx.record;\nconst orderId = String(order.id ?? \"\");\nconst policy =\n  String(order.invoicing_policy ?? \"ordered\") === \"delivered\" ? \"delivered\" : \"ordered\";\n\nconst linesRes = db.query(\"sales\", \"sales_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: orderId },\n  limit: 200,\n});\nconst orderLines = linesRes.data;\n\ninterface BillableItem {\n  lineId: string | null;\n  productId: string | null;\n  description: string;\n  billableQty4: bigint;\n  newInvoicedQty4: bigint;\n  unitPrice2: bigint;\n  discountPct2: bigint;\n  subtotal2: bigint;\n  fullyInvoiced: boolean;\n}\n\nconst billableItems: BillableItem[] = [];\nlet totalSubtotal2 = 0n;\nlet totalBillableQty4 = 0n;\nlet allLinesFullyInvoiced = true;\n\nif (orderLines.length > 0) {\n  for (const line of orderLines) {\n    const ordered4 = toFixedScaled(String(line.quantity ?? \"0\"), 4);\n    const delivered4 = toFixedScaled(String(line.qty_delivered ?? \"0\"), 4);\n    const invoiced4 = toFixedScaled(String(line.qty_invoiced ?? \"0\"), 4);\n    const basis4 = policy === \"delivered\" ? delivered4 : ordered4;\n    const rawBillable4 = basis4 - invoiced4;\n    const billable4 = rawBillable4 > 0n ? rawBillable4 : 0n;\n    const newInvoiced4 = invoiced4 + billable4;\n    if (newInvoiced4 < ordered4) {\n      allLinesFullyInvoiced = false;\n    }\n    if (billable4 <= 0n) {\n      continue;\n    }\n\n    const unitPrice2 = toFixedScaled(String(line.unit_price ?? \"0\"), 2);\n    const discountPct2 = toFixedScaled(String(line.discount_pct ?? \"0\"), 2);\n    const netFactor4 = 10000n - discountPct2;\n    // scale: qty(4) + price(2) + factor(4) = 10 -> divide by 10^8 for scale 2\n    const subtotal2 = divRoundHalfUp(billable4 * unitPrice2 * netFactor4, 100000000n);\n    totalSubtotal2 += subtotal2;\n    totalBillableQty4 += billable4;\n    billableItems.push({\n      lineId: String(line.id),\n      productId: line.catalog_product_id ? String(line.catalog_product_id) : null,\n      description: String(line.description ?? order.title ?? \"Order Line\"),\n      billableQty4: billable4,\n      newInvoicedQty4: newInvoiced4,\n      unitPrice2,\n      discountPct2,\n      subtotal2,\n      fullyInvoiced: newInvoiced4 >= ordered4,\n    });\n  }\n} else {\n  const ordered4 = toFixedScaled(String(order.quantity ?? \"0\"), 4);\n  if (ordered4 > 0n && String(order.invoice_status ?? \"nothing\") !== \"invoiced\") {\n    const unitPrice2 = toFixedScaled(String(order.unit_price ?? \"0\"), 2);\n    const discountPct2 = toFixedScaled(String(order.discount_pct ?? \"0\"), 2);\n    const netFactor4 = 10000n - discountPct2;\n    const subtotal2 = divRoundHalfUp(ordered4 * unitPrice2 * netFactor4, 100000000n);\n    totalSubtotal2 += subtotal2;\n    totalBillableQty4 += ordered4;\n    billableItems.push({\n      lineId: null,\n      productId: null,\n      description: String(order.title ?? order.order_number ?? \"Sales Order\"),\n      billableQty4: ordered4,\n      newInvoicedQty4: ordered4,\n      unitPrice2,\n      discountPct2,\n      subtotal2,\n      fullyInvoiced: true,\n    });\n  }\n}\n\nif (billableItems.length === 0 || totalBillableQty4 <= 0n) {\n  abort(\n    \"NOTHING_TO_INVOICE\",\n    \"No billable quantity available under invoicing policy: \" + policy + \".\",\n  );\n}\n\nconst taxRate2 = toFixedScaled(String(order.tax_rate ?? \"14.00\"), 2);\nconst taxAmount2 = divRoundHalfUp(totalSubtotal2 * taxRate2, 10000n);\nconst total2 = totalSubtotal2 + taxAmount2;\n\nconst today = new Date().toISOString().slice(0, 10);\nconst invoiceDate = String(order.order_date ?? today);\nconst dueDate = String(order.validity_date ?? invoiceDate);\n\nconst invoicePayload: Record<string, unknown> = {\n  invoice_type: \"out_invoice\",\n  customer_id: String(order.customer_id),\n  sales_order_id: orderId,\n  invoice_date: invoiceDate,\n  due_date: dueDate,\n  status: \"draft\",\n  subtotal: formatFixed(totalSubtotal2, 2),\n  tax_rate: formatFixed(taxRate2, 2),\n  tax_amount: formatFixed(taxAmount2, 2),\n  total: formatFixed(total2, 2),\n  amount_paid: \"0.00\",\n  balance_due: formatFixed(total2, 2),\n};\nif (order.partner_id) invoicePayload.partner_id = String(order.partner_id);\nif (order.account_id) invoicePayload.account_id = String(order.account_id);\nif (order.payment_term_ref_id) {\n  invoicePayload.payment_term_id = String(order.payment_term_ref_id);\n}\nif (order.fiscal_position_ref_id) {\n  invoicePayload.fiscal_position_id = String(order.fiscal_position_ref_id);\n}\n\nconst invoice = db.create(\"accounting\", \"invoice\", invoicePayload);\nconst invoiceId = String(invoice.id);\n\nfor (const item of billableItems) {\n  const linePayload: Record<string, unknown> = {\n    invoice_id: invoiceId,\n    description: item.description,\n    quantity: formatFixed(item.billableQty4, 4),\n    unit_price: formatFixed(item.unitPrice2, 2),\n    discount_pct: formatFixed(item.discountPct2, 2),\n    subtotal: formatFixed(item.subtotal2, 2),\n  };\n  if (item.productId) linePayload.product_id = item.productId;\n  db.create(\"accounting\", \"invoice_line\", linePayload);\n\n  if (item.lineId) {\n    db.update(\"sales\", \"sales_order_line\", item.lineId, {\n      qty_invoiced: formatFixed(item.newInvoicedQty4, 4),\n    });\n  }\n}\n\nconst nextInvoiceStatus = allLinesFullyInvoiced ? \"invoiced\" : \"to_invoice\";\ndb.update(\"sales\", \"sales_order\", orderId, {\n  invoice_status: nextInvoiceStatus,\n});\n\nui.toast(\"Draft customer invoice created.\", \"success\");\nui.refresh();\nreturn {\n  invoice_id: invoiceId,\n  invoice_status: nextInvoiceStatus,\n  subtotal: formatFixed(totalSubtotal2, 2),\n  tax_amount: formatFixed(taxAmount2, 2),\n  total: formatFixed(total2, 2),\n};\n",
+      "trigger": "action",
+      "watchFields": null
     }
   ],
   "sequences": [
@@ -1106,6 +1849,46 @@
           "name": "deliver_order",
           "scriptName": null,
           "toState": "delivered",
+          "variant": "default"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "invoice_status",
+      "initialState": "nothing",
+      "lockedStates": [
+        "invoiced"
+      ],
+      "modelApiName": "sales_order",
+      "showInForm": false,
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "nothing"
+          ],
+          "guardExpr": null,
+          "label": "Ready to Invoice",
+          "name": "mark_to_invoice",
+          "scriptName": null,
+          "toState": "to_invoice",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "to_invoice"
+          ],
+          "guardExpr": null,
+          "label": "Mark Invoiced",
+          "name": "mark_invoiced",
+          "scriptName": null,
+          "toState": "invoiced",
           "variant": "default"
         }
       ]

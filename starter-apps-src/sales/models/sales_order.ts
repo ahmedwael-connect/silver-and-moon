@@ -243,6 +243,88 @@ export const salesOrderModel = defineModel("sales_order", {
         formula: "sumLines(order_lines, line_total)",
       },
     }),
+    partner_id: field.raw("many_to_one", {
+      label: "Partner",
+      relation: {
+        targetAppApiName: "contacts",
+        targetModelApiName: "partner",
+        onDelete: "set_null",
+      },
+    }),
+    pricelist_id: field.raw("many_to_one", {
+      label: "Pricelist",
+      relation: {
+        targetAppApiName: "sales",
+        targetModelApiName: "pricelist",
+        onDelete: "set_null",
+      },
+    }),
+    sales_team_id: field.raw("many_to_one", {
+      label: "Sales Team",
+      relation: {
+        targetAppApiName: "sales",
+        targetModelApiName: "sales_team",
+        onDelete: "set_null",
+      },
+    }),
+    invoice_status: field.raw("select", {
+      label: "Invoice Status",
+      config: {
+        defaultValue: "nothing",
+        options: [
+          {
+            color: "default",
+            label: "Nothing to Invoice",
+            value: "nothing",
+          },
+          {
+            color: "warning",
+            label: "To Invoice",
+            value: "to_invoice",
+          },
+          {
+            color: "success",
+            label: "Fully Invoiced",
+            value: "invoiced",
+          },
+        ],
+        widget: "badge",
+      },
+    }),
+    invoicing_policy: field.raw("select", {
+      label: "Invoicing Policy",
+      config: {
+        defaultValue: "ordered",
+        options: [
+          {
+            color: "info",
+            label: "Ordered Quantities",
+            value: "ordered",
+          },
+          {
+            color: "secondary",
+            label: "Delivered Quantities",
+            value: "delivered",
+          },
+        ],
+        widget: "badge",
+      },
+    }),
+    validity_date: field.raw("date", {
+      label: "Expiration Date",
+    }),
+    warehouse_ref_id: field.raw("text", {
+      label: "Warehouse Reference",
+    }),
+    payment_term_ref_id: field.raw("text", {
+      label: "Payment Term Reference",
+    }),
+    fiscal_position_ref_id: field.raw("text", {
+      label: "Fiscal Position Reference",
+    }),
+    crm_lead_ref_id: field.raw("text", {
+      label: "CRM Lead Reference",
+    }),
   },
   settings: {
     displayFieldApiName: "order_number",

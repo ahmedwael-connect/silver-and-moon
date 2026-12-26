@@ -1,0 +1,1143 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Seed CRM Defaults",
+      "modelApiName": "crm_stage",
+      "name": "seed_crm_defaults",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "create",
+      "scriptName": "seed_crm_defaults",
+      "variant": "secondary",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "New Quotation",
+      "modelApiName": "crm_lead",
+      "name": "convert_lead_to_quotation",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "convert_lead_to_quotation",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Mark Won",
+      "modelApiName": "crm_lead",
+      "name": "mark_lead_won",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "mark_lead_won",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": "Are you sure you want to mark this opportunity as lost?",
+      "confirmTitle": "Mark Opportunity as Lost",
+      "enabled": true,
+      "label": "Mark Lost",
+      "modelApiName": "crm_lead",
+      "name": "mark_lead_lost",
+      "placement": "form",
+      "position": 2,
+      "requiredPermission": "update",
+      "scriptName": "mark_lead_lost",
+      "variant": "destructive",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Opportunity count, expected and weighted pipeline revenue, stage breakdown, and priority distribution.",
+      "enabled": true,
+      "label": "Pipeline Overview",
+      "name": "crm_pipeline_overview",
+      "widgets": [
+        {
+          "appApiName": "crm",
+          "id": "kpi_lead_count",
+          "metric": {
+            "alias": "lead_count",
+            "fn": "count"
+          },
+          "modelApiName": "crm_lead",
+          "title": "Opportunities & Leads",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "crm",
+          "id": "kpi_expected_revenue",
+          "metric": {
+            "alias": "expected_revenue",
+            "field": "expected_revenue",
+            "fn": "sum"
+          },
+          "modelApiName": "crm_lead",
+          "title": "Expected Revenue",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "crm",
+          "id": "kpi_weighted_revenue",
+          "metric": {
+            "alias": "weighted_revenue",
+            "field": "weighted_revenue",
+            "fn": "sum"
+          },
+          "modelApiName": "crm_lead",
+          "title": "Weighted Pipeline",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "crm",
+          "groupBy": "stage_key",
+          "id": "donut_leads_by_stage",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "crm_lead",
+          "title": "Opportunities by Stage",
+          "type": "donut"
+        },
+        {
+          "appApiName": "crm",
+          "groupBy": "stage_key",
+          "id": "bar_revenue_by_stage",
+          "metric": {
+            "alias": "revenue",
+            "field": "expected_revenue",
+            "fn": "sum"
+          },
+          "modelApiName": "crm_lead",
+          "title": "Expected Revenue by Stage",
+          "type": "bar"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 2,
+  "manifest": {
+    "apiName": "crm",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "contacts",
+        "modelApiNames": [
+          "company_account",
+          "contact",
+          "partner"
+        ]
+      },
+      {
+        "appApiName": "sales",
+        "modelApiNames": [
+          "sales_order",
+          "sales_team"
+        ]
+      }
+    ],
+    "description": "Official CRM starter app with pipeline stages, leads and opportunities, weighted revenue forecasting, lost reasons, tags, sources, quotation conversion, kanban pipeline board, and pipeline overview dashboard.",
+    "exportedAt": "2026-12-26T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#f97316",
+      "color": "#ffffff",
+      "icon": "Handshake",
+      "kind": "preset",
+      "pinned": true
+    },
+    "label": "CRM",
+    "minPlatformVersion": "2.4.0",
+    "sdkVersion": "2.0",
+    "version": "2.4.0"
+  },
+  "menus": [
+    {
+      "icon": "Target",
+      "key": "crm_pipeline_folder",
+      "kind": "folder",
+      "label": "Pipeline",
+      "sequence": 10
+    },
+    {
+      "icon": "Briefcase",
+      "key": "crm_leads_menu",
+      "kind": "model",
+      "label": "Opportunities & Leads",
+      "modelApiName": "crm_lead",
+      "parentKey": "crm_pipeline_folder",
+      "sequence": 10
+    },
+    {
+      "icon": "BarChart3",
+      "key": "crm_reporting_folder",
+      "kind": "folder",
+      "label": "Reporting",
+      "sequence": 20
+    },
+    {
+      "dashboardName": "crm_pipeline_overview",
+      "icon": "LayoutDashboard",
+      "key": "crm_pipeline_overview_menu",
+      "kind": "dashboard",
+      "label": "Pipeline Overview",
+      "parentKey": "crm_reporting_folder",
+      "sequence": 10
+    },
+    {
+      "icon": "Settings",
+      "key": "crm_configuration_folder",
+      "kind": "folder",
+      "label": "Configuration",
+      "sequence": 30
+    },
+    {
+      "icon": "ListOrdered",
+      "key": "crm_stages_menu",
+      "kind": "model",
+      "label": "Stages",
+      "modelApiName": "crm_stage",
+      "parentKey": "crm_configuration_folder",
+      "sequence": 10
+    },
+    {
+      "icon": "XCircle",
+      "key": "crm_lost_reasons_menu",
+      "kind": "model",
+      "label": "Lost Reasons",
+      "modelApiName": "crm_lost_reason",
+      "parentKey": "crm_configuration_folder",
+      "sequence": 20
+    },
+    {
+      "icon": "Tag",
+      "key": "crm_tags_menu",
+      "kind": "model",
+      "label": "Tags",
+      "modelApiName": "crm_tag",
+      "parentKey": "crm_configuration_folder",
+      "sequence": 30
+    },
+    {
+      "icon": "Megaphone",
+      "key": "crm_sources_menu",
+      "kind": "model",
+      "label": "Sources",
+      "modelApiName": "crm_source",
+      "parentKey": "crm_configuration_folder",
+      "sequence": 40
+    }
+  ],
+  "models": [
+    {
+      "apiName": "crm_stage",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Stage Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "probability",
+          "config": {
+            "defaultValue": "10.00",
+            "precision": 5,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Default Probability (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "is_won",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Won Stage",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "fold",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Folded in Kanban",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "sales_team_id",
+          "config": {},
+          "label": "Sales Team",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_team"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "sequence",
+            "is_active"
+          ],
+          "isUnique": false,
+          "name": "ix_crm_stage_sequence"
+        }
+      ],
+      "label": "Pipeline Stages",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "sequence",
+          "probability",
+          "is_won",
+          "fold",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_tag",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Tag Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "color",
+          "config": {
+            "defaultValue": "default",
+            "options": [
+              {
+                "color": "default",
+                "label": "Default",
+                "value": "default"
+              },
+              {
+                "color": "success",
+                "label": "Success",
+                "value": "success"
+              },
+              {
+                "color": "warning",
+                "label": "Warning",
+                "value": "warning"
+              },
+              {
+                "color": "info",
+                "label": "Info",
+                "value": "info"
+              },
+              {
+                "color": "destructive",
+                "label": "Destructive",
+                "value": "destructive"
+              },
+              {
+                "color": "secondary",
+                "label": "Secondary",
+                "value": "secondary"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Color",
+          "required": false,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "CRM Tags",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "color"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_lost_reason",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Reason",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Lost Reasons",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_source",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Source Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "channel",
+          "config": {
+            "defaultValue": "website",
+            "options": [
+              {
+                "color": "info",
+                "label": "Website",
+                "value": "website"
+              },
+              {
+                "color": "default",
+                "label": "Email",
+                "value": "email"
+              },
+              {
+                "color": "success",
+                "label": "Referral",
+                "value": "referral"
+              },
+              {
+                "color": "warning",
+                "label": "Social",
+                "value": "social"
+              },
+              {
+                "color": "secondary",
+                "label": "Event",
+                "value": "event"
+              },
+              {
+                "color": "destructive",
+                "label": "Outbound",
+                "value": "outbound"
+              },
+              {
+                "color": "secondary",
+                "label": "Other",
+                "value": "other"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Channel",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "campaign_name",
+          "config": {},
+          "label": "Campaign Name",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Lead Sources",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "channel",
+          "campaign_name",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_lead",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Opportunity Title",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "lead_type",
+          "config": {
+            "defaultValue": "opportunity",
+            "options": [
+              {
+                "color": "secondary",
+                "label": "Lead",
+                "value": "lead"
+              },
+              {
+                "color": "info",
+                "label": "Opportunity",
+                "value": "opportunity"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "contact_id",
+          "config": {},
+          "label": "Contact",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "contact"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Company Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "company_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "contact_name",
+          "config": {},
+          "label": "Contact Name",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "email",
+          "config": {},
+          "label": "Email",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "phone",
+          "config": {},
+          "label": "Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sales_team_id",
+          "config": {},
+          "label": "Sales Team",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_team"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "salesperson_name",
+          "config": {},
+          "label": "Salesperson",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "stage_id",
+          "config": {},
+          "label": "Stage",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "crm",
+            "targetModelApiName": "crm_stage"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "stage_key",
+          "config": {
+            "defaultValue": "new",
+            "options": [
+              {
+                "color": "default",
+                "label": "New",
+                "value": "new"
+              },
+              {
+                "color": "info",
+                "label": "Qualified",
+                "value": "qualified"
+              },
+              {
+                "color": "warning",
+                "label": "Proposition",
+                "value": "proposition"
+              },
+              {
+                "color": "success",
+                "label": "Won",
+                "value": "won"
+              },
+              {
+                "color": "destructive",
+                "label": "Lost",
+                "value": "lost"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Pipeline Stage",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "expected_revenue",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Expected Revenue",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "probability",
+          "config": {
+            "defaultValue": "10.00",
+            "precision": 5,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Probability (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "weighted_revenue",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(expected_revenue * (probability / 100), 2)",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Weighted Revenue",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "expected_closing",
+          "config": {},
+          "label": "Expected Closing",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "medium",
+            "options": [
+              {
+                "color": "secondary",
+                "label": "Low",
+                "value": "low"
+              },
+              {
+                "color": "info",
+                "label": "Medium",
+                "value": "medium"
+              },
+              {
+                "color": "warning",
+                "label": "High",
+                "value": "high"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Priority",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "source_id",
+          "config": {},
+          "label": "Source",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "crm",
+            "targetModelApiName": "crm_source"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lost_reason_id",
+          "config": {},
+          "label": "Lost Reason",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "crm",
+            "targetModelApiName": "crm_lost_reason"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "lost_notes",
+          "config": {},
+          "label": "Lost Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "tag_ids",
+          "config": {
+            "widget": "tags"
+          },
+          "label": "Tags",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "crm",
+            "targetModelApiName": "crm_tag"
+          },
+          "required": false,
+          "type": "many_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "quotation_id",
+          "config": {},
+          "label": "Quotation",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_order"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "stage_key",
+            "expected_closing"
+          ],
+          "isUnique": false,
+          "name": "ix_crm_lead_stage_closing"
+        },
+        {
+          "fieldApiNames": [
+            "sales_team_id",
+            "stage_key"
+          ],
+          "isUnique": false,
+          "name": "ix_crm_lead_team_stage"
+        }
+      ],
+      "label": "Opportunities & Leads",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "lead_type",
+          "stage_key",
+          "expected_revenue",
+          "probability",
+          "weighted_revenue",
+          "expected_closing",
+          "priority"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "crm_stage",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "crm_stage",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "crm_tag",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "crm_tag",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "crm_lost_reason",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "crm_lost_reason",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "crm_source",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "crm_source",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "crm_lead",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "crm_lead",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [],
+  "savedViews": [
+    {
+      "config": {
+        "groupBy": "stage_key",
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "expected_closing"
+          }
+        ],
+        "viewMode": "kanban"
+      },
+      "isDefault": true,
+      "label": "Pipeline Board",
+      "modelApiName": "crm_lead",
+      "name": "crm_pipeline_kanban"
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Seed CRM Defaults",
+      "modelApiName": "crm_stage",
+      "name": "seed_crm_defaults",
+      "sourceTs": "const defaultStages = [\n  { name: \"New\", sequence: 10, probability: \"10.00\", is_won: false, fold: false, is_active: true },\n  { name: \"Qualified\", sequence: 20, probability: \"35.00\", is_won: false, fold: false, is_active: true },\n  { name: \"Proposition\", sequence: 30, probability: \"70.00\", is_won: false, fold: false, is_active: true },\n  { name: \"Won\", sequence: 40, probability: \"100.00\", is_won: true, fold: false, is_active: true },\n  { name: \"Lost\", sequence: 50, probability: \"0.00\", is_won: false, fold: true, is_active: true },\n];\n\nconst defaultLostReasons = [\n  { name: \"Too Expensive\", code: \"price\", is_active: true },\n  { name: \"Competitor Chosen\", code: \"competitor\", is_active: true },\n  { name: \"No Budget\", code: \"no_budget\", is_active: true },\n  { name: \"No Response\", code: \"no_response\", is_active: true },\n];\n\nconst defaultTags = [\n  { name: \"Enterprise\", color: \"info\" },\n  { name: \"Hot\", color: \"destructive\" },\n  { name: \"Renewal\", color: \"success\" },\n  { name: \"Inbound\", color: \"secondary\" },\n];\n\nconst defaultSources = [\n  { name: \"Company Website\", channel: \"website\", campaign_name: \"Organic Web\", is_active: true },\n  { name: \"Partner Referral\", channel: \"referral\", campaign_name: \"Referral Program\", is_active: true },\n  { name: \"LinkedIn Campaign\", channel: \"social\", campaign_name: \"B2B Outreach\", is_active: true },\n  { name: \"Trade Event\", channel: \"event\", campaign_name: \"Annual Summit\", is_active: true },\n];\n\nlet stagesCreated = 0;\nfor (const stage of defaultStages) {\n  const existing = db.query(\"crm\", \"crm_stage\", {\n    filter: { field: \"name\", op: \"eq\", value: stage.name },\n    limit: 1,\n  }).data;\n  if (existing.length === 0) {\n    db.create(\"crm\", \"crm_stage\", stage);\n    stagesCreated += 1;\n  }\n}\n\nlet lostReasonsCreated = 0;\nfor (const reason of defaultLostReasons) {\n  const existing = db.query(\"crm\", \"crm_lost_reason\", {\n    filter: { field: \"code\", op: \"eq\", value: reason.code },\n    limit: 1,\n  }).data;\n  if (existing.length === 0) {\n    db.create(\"crm\", \"crm_lost_reason\", reason);\n    lostReasonsCreated += 1;\n  }\n}\n\nlet tagsCreated = 0;\nfor (const tag of defaultTags) {\n  const existing = db.query(\"crm\", \"crm_tag\", {\n    filter: { field: \"name\", op: \"eq\", value: tag.name },\n    limit: 1,\n  }).data;\n  if (existing.length === 0) {\n    db.create(\"crm\", \"crm_tag\", tag);\n    tagsCreated += 1;\n  }\n}\n\nlet sourcesCreated = 0;\nfor (const src of defaultSources) {\n  const existing = db.query(\"crm\", \"crm_source\", {\n    filter: { field: \"name\", op: \"eq\", value: src.name },\n    limit: 1,\n  }).data;\n  if (existing.length === 0) {\n    db.create(\"crm\", \"crm_source\", src);\n    sourcesCreated += 1;\n  }\n}\n\nreturn {\n  stagesCreated,\n  lostReasonsCreated,\n  tagsCreated,\n  sourcesCreated,\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Convert Lead to Quotation",
+      "modelApiName": "crm_lead",
+      "name": "convert_lead_to_quotation",
+      "sourceTs": "const lead = ctx.record;\nconst leadId = String(lead.id ?? \"\");\nif (!leadId) {\n  abort(\"VALIDATION_ERROR\", \"Lead record ID is required.\");\n}\n\nif (lead.quotation_id) {\n  return {\n    quotationId: String(lead.quotation_id),\n    alreadyLinked: true,\n  };\n}\n\nconst inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nlet customerId = String(lead.contact_id ?? inputObj.customerId ?? \"\");\n\nif (!customerId && lead.email) {\n  const matches = db.query(\"contacts\", \"contact\", {\n    filter: { field: \"email\", op: \"eq\", value: String(lead.email) },\n    limit: 1,\n  }).data;\n  if (matches.length > 0 && matches[0].id) {\n    customerId = String(matches[0].id);\n  }\n}\n\nif (!customerId) {\n  abort(\n    \"VALIDATION_ERROR\",\n    \"A customer contact is required to create a quotation. Link a contact, provide customerId, or set an email matching an existing contact.\",\n  );\n}\n\nconst today = new Date().toISOString().slice(0, 10);\nconst orderPayload: Record<string, unknown> = {\n  title: String(lead.name ?? \"CRM Quotation\"),\n  customer_id: customerId,\n  order_date: today,\n  quantity: 1,\n  unit_price: String(lead.expected_revenue ?? \"0.00\"),\n  crm_lead_ref_id: leadId,\n  status: \"draft\",\n};\n\nif (lead.partner_id) {\n  orderPayload.partner_id = String(lead.partner_id);\n}\nif (lead.sales_team_id) {\n  orderPayload.sales_team_id = String(lead.sales_team_id);\n}\nif (lead.account_id) {\n  orderPayload.account_id = String(lead.account_id);\n}\n\nconst quotation = db.create(\"sales\", \"sales_order\", orderPayload);\nconst quotationId = String(quotation.id);\n\nconst currentStageKey = String(lead.stage_key ?? \"new\");\nconst leadPatch: Record<string, unknown> = {\n  quotation_id: quotationId,\n  lead_type: \"opportunity\",\n};\n\nif (currentStageKey === \"new\" || currentStageKey === \"qualified\") {\n  leadPatch.stage_key = \"proposition\";\n  const propStages = db.query(\"crm\", \"crm_stage\", {\n    filter: { field: \"name\", op: \"eq\", value: \"Proposition\" },\n    limit: 1,\n  }).data;\n  if (propStages.length > 0 && propStages[0].id) {\n    leadPatch.stage_id = String(propStages[0].id);\n  }\n}\n\ndb.update(\"crm\", \"crm_lead\", leadId, leadPatch);\n\nreturn {\n  quotationId,\n  stageKey: String(leadPatch.stage_key ?? currentStageKey),\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Mark Lead Won",
+      "modelApiName": "crm_lead",
+      "name": "mark_lead_won",
+      "sourceTs": "const lead = ctx.record;\nconst leadId = String(lead.id ?? \"\");\nif (!leadId) {\n  abort(\"VALIDATION_ERROR\", \"Lead record ID is required.\");\n}\n\nconst patch: Record<string, unknown> = {\n  stage_key: \"won\",\n  probability: \"100.00\",\n};\n\nconst wonStages = db.query(\"crm\", \"crm_stage\", {\n  filter: { field: \"is_won\", op: \"eq\", value: true },\n  limit: 1,\n}).data;\nif (wonStages.length > 0 && wonStages[0].id) {\n  patch.stage_id = String(wonStages[0].id);\n}\n\ndb.update(\"crm\", \"crm_lead\", leadId, patch);\n\nreturn {\n  leadId,\n  stageKey: \"won\",\n  probability: \"100.00\",\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Mark Lead Lost",
+      "modelApiName": "crm_lead",
+      "name": "mark_lead_lost",
+      "sourceTs": "const lead = ctx.record;\nconst leadId = String(lead.id ?? \"\");\nif (!leadId) {\n  abort(\"VALIDATION_ERROR\", \"Lead record ID is required.\");\n}\n\nconst inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nconst patch: Record<string, unknown> = {\n  stage_key: \"lost\",\n  probability: \"0.00\",\n};\n\nif (inputObj.lost_reason_id) {\n  patch.lost_reason_id = String(inputObj.lost_reason_id);\n} else if (inputObj.lostReasonId) {\n  patch.lost_reason_id = String(inputObj.lostReasonId);\n}\n\nif (inputObj.lost_notes !== undefined && inputObj.lost_notes !== null) {\n  patch.lost_notes = String(inputObj.lost_notes);\n} else if (inputObj.lostNotes !== undefined && inputObj.lostNotes !== null) {\n  patch.lost_notes = String(inputObj.lostNotes);\n}\n\nconst lostStages = db.query(\"crm\", \"crm_stage\", {\n  filter: { field: \"name\", op: \"eq\", value: \"Lost\" },\n  limit: 1,\n}).data;\nif (lostStages.length > 0 && lostStages[0].id) {\n  patch.stage_id = String(lostStages[0].id);\n}\n\ndb.update(\"crm\", \"crm_lead\", leadId, patch);\n\nreturn {\n  leadId,\n  stageKey: \"lost\",\n  probability: \"0.00\",\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [],
+  "wizards": [],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "stage_key",
+      "initialState": "new",
+      "lockedStates": [
+        "won",
+        "lost"
+      ],
+      "modelApiName": "crm_lead",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "new"
+          ],
+          "guardExpr": null,
+          "label": "Qualify",
+          "name": "qualify",
+          "scriptName": null,
+          "toState": "qualified",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "qualified"
+          ],
+          "guardExpr": null,
+          "label": "Move to Proposition",
+          "name": "propose",
+          "scriptName": null,
+          "toState": "proposition",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "new",
+            "qualified",
+            "proposition"
+          ],
+          "guardExpr": null,
+          "label": "Mark Won",
+          "name": "mark_won",
+          "scriptName": "mark_lead_won",
+          "toState": "won",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to mark this opportunity as lost?",
+          "confirmTitle": "Mark Opportunity as Lost",
+          "fromStates": [
+            "new",
+            "qualified",
+            "proposition"
+          ],
+          "guardExpr": null,
+          "label": "Mark Lost",
+          "name": "mark_lost",
+          "scriptName": "mark_lead_lost",
+          "toState": "lost",
+          "variant": "destructive"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "lost"
+          ],
+          "guardExpr": null,
+          "label": "Reopen",
+          "name": "reopen",
+          "scriptName": null,
+          "toState": "new",
+          "variant": "secondary"
+        }
+      ]
+    }
+  ]
+}

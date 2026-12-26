@@ -116,12 +116,16 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
       apiName: "sales",
       label: "Sales",
       version: PLATFORM_VERSION,
-      modelCount: 3,
+      modelCount: 6,
       installedVersion: null,
       isLocked: false,
     });
     expect(salesSummary?.dependencies).toEqual([
-      { appApiName: "contacts", modelApiNames: ["company_account", "contact"] },
+      { appApiName: "contacts", modelApiNames: ["company_account", "contact", "partner"] },
+      {
+        appApiName: "products",
+        modelApiNames: ["product", "product_variant", "product_category", "uom"],
+      },
     ]);
 
     const pkgRes = await app.inject({
@@ -167,7 +171,7 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
     const blockedPlan = PackagePlanResponseSchema.parse(blockedPlanRes.json());
     expect(blockedPlan.blockers.some((b) => b.code === "PACKAGE_MISSING_DEPENDENCY")).toBe(true);
 
-    // Apply contacts first
+    // Apply contacts and products first (sales depends on both)
     const applyContactsRes = await app.inject({
       method: "POST",
       url: "/meta/packages/apply",
@@ -177,6 +181,22 @@ describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery Gate (B
     expect(applyContactsRes.statusCode).toBe(200);
     const appliedContacts = PackageApplyResponseSchema.parse(applyContactsRes.json());
     expect(appliedContacts.install.appApiName).toBe("contacts");
+
+    const productsPkgRes = await app.inject({
+      method: "GET",
+      url: "/meta/packages/starter-apps/products",
+      headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
+    });
+    const productsPkg = SmappPackageSchema.parse(productsPkgRes.json());
+    const applyProductsRes = await app.inject({
+      method: "POST",
+      url: "/meta/packages/apply",
+      headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
+      payload: { package: productsPkg, applyPermissions: true },
+    });
+    expect(applyProductsRes.statusCode).toBe(200);
+    const appliedProducts = PackageApplyResponseSchema.parse(applyProductsRes.json());
+    expect(appliedProducts.install.appApiName).toBe("products");
 
     // Now plan & apply sales -> 0 blockers
     const salesPlanRes = await app.inject({
