@@ -14,6 +14,68 @@
       "scriptName": "open_record_payment_wizard",
       "variant": "default",
       "visibilityExpr": "status == 'posted' && balance_due > 0"
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": "Seed the default Chart of Accounts, Journals, Taxes, Payment Terms, Fiscal Positions, and Bank Fees reconciliation rule?",
+      "confirmTitle": "Initialize Accounting",
+      "enabled": true,
+      "label": "Initialize Accounting",
+      "modelApiName": "gl_account",
+      "name": "initialize_accounting",
+      "placement": "list",
+      "position": 1,
+      "requiredPermission": "create",
+      "scriptName": "initialize_accounting",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Reconcile Line",
+      "modelApiName": "bank_statement_line",
+      "name": "reconcile_statement_line",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "reconcile_statement_line",
+      "variant": "default",
+      "visibilityExpr": "is_reconciled != true"
+    }
+  ],
+  "customViews": [
+    {
+      "allowedRoles": [],
+      "apiName": "coa_tree",
+      "description": "Interactive hierarchical Chart of Accounts tree view with search, type filter, expand/collapse, and rolled-up balances.",
+      "enabled": true,
+      "fullScreen": false,
+      "icon": "FolderTree",
+      "label": "Chart of Accounts Tree",
+      "mountMode": "model_view",
+      "sourceCss": "* { box-sizing: border-box; }\n.coa-app {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n  padding: 1rem;\n  min-height: 100%;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.coa-header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.coa-title-group {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n}\n.coa-title {\n  margin: 0;\n  font-size: 1.15rem;\n  font-weight: 700;\n}\n.coa-count-badge {\n  font-size: 0.75rem;\n  font-weight: 600;\n  padding: 0.2rem 0.55rem;\n  border-radius: 9999px;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  background: var(--sm-card, #ffffff);\n  color: var(--sm-muted-fg, #64748b);\n}\n.coa-controls {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.5rem;\n}\n.coa-search {\n  min-width: 240px;\n  padding: 0.45rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  font-size: 0.875rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n}\n.coa-btn {\n  padding: 0.45rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 0.8rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.coa-btn:hover {\n  border-color: var(--sm-primary, #0284c7);\n}\n.coa-btn:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.coa-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.4rem;\n}\n.coa-pill {\n  padding: 0.3rem 0.7rem;\n  border-radius: 9999px;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  background: var(--sm-card, #ffffff);\n  color: var(--sm-muted-fg, #475569);\n  font-size: 0.78rem;\n  font-weight: 600;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  gap: 0.35rem;\n}\n.coa-pill.active {\n  background: var(--sm-primary, #0284c7);\n  border-color: var(--sm-primary, #0284c7);\n  color: #ffffff;\n}\n.coa-error {\n  padding: 0.65rem 0.875rem;\n  border-radius: 0.5rem;\n  border: 1px solid #fecaca;\n  background: #fef2f2;\n  color: #991b1b;\n  font-size: 0.85rem;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.coa-summary-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));\n  gap: 0.625rem;\n}\n.coa-summary-card {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.75rem 0.875rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n.coa-summary-label {\n  font-size: 0.72rem;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  color: var(--sm-muted-fg, #64748b);\n  font-weight: 600;\n}\n.coa-summary-val {\n  font-size: 1rem;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.coa-panel {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  overflow: hidden;\n}\n.coa-table-wrap {\n  width: 100%;\n  overflow-x: auto;\n}\n.coa-table {\n  width: 100%;\n  border-collapse: collapse;\n  font-size: 0.85rem;\n}\n.coa-table th {\n  text-align: start;\n  padding: 0.65rem 0.75rem;\n  font-size: 0.75rem;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.03em;\n  color: var(--sm-muted-fg, #64748b);\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  background: var(--sm-muted, #f1f5f9);\n  white-space: nowrap;\n}\n.coa-table th.coa-num,\n.coa-table td.coa-num {\n  text-align: end;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.coa-row td {\n  padding: 0.55rem 0.75rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  vertical-align: middle;\n}\n.coa-row:last-child td {\n  border-bottom: none;\n}\n.coa-row:hover td {\n  background: var(--sm-muted, rgba(148, 163, 184, 0.08));\n}\n.coa-row.is-parent td {\n  font-weight: 600;\n}\n.coa-row.is-deprecated td {\n  opacity: 0.6;\n}\n.coa-name-cell {\n  display: flex;\n  align-items: center;\n  gap: 0.45rem;\n}\n.coa-toggle {\n  width: 1.45rem;\n  height: 1.45rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.35rem;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 0.7rem;\n  line-height: 1;\n  flex-shrink: 0;\n}\n.coa-toggle-spacer {\n  width: 1.45rem;\n  height: 1.45rem;\n  display: inline-block;\n  flex-shrink: 0;\n}\n.coa-code {\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 0.8rem;\n  color: var(--sm-muted-fg, #475569);\n  margin-inline-end: 0.25rem;\n  white-space: nowrap;\n}\n.coa-tag {\n  font-size: 0.7rem;\n  font-weight: 600;\n  padding: 0.15rem 0.45rem;\n  border-radius: 9999px;\n  border: 1px solid transparent;\n  white-space: nowrap;\n  text-transform: capitalize;\n}\n.coa-tag-asset { background: rgba(14, 165, 233, 0.12); color: #0369a1; border-color: rgba(14, 165, 233, 0.28); }\n.coa-tag-liability { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.3); }\n.coa-tag-equity { background: rgba(139, 92, 246, 0.12); color: #6d28d9; border-color: rgba(139, 92, 246, 0.28); }\n.coa-tag-revenue { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.28); }\n.coa-tag-expense { background: rgba(239, 68, 68, 0.12); color: #b91c1c; border-color: rgba(239, 68, 68, 0.28); }\n.coa-badge-recon {\n  font-size: 0.68rem;\n  font-weight: 600;\n  padding: 0.12rem 0.4rem;\n  border-radius: 0.3rem;\n  background: rgba(20, 184, 166, 0.12);\n  color: #0f766e;\n  margin-inline-start: 0.3rem;\n}\n.coa-badge-dep {\n  font-size: 0.68rem;\n  font-weight: 600;\n  padding: 0.12rem 0.4rem;\n  border-radius: 0.3rem;\n  background: rgba(100, 116, 139, 0.15);\n  color: var(--sm-muted-fg, #475569);\n  margin-inline-start: 0.3rem;\n}\n.coa-bal-neg {\n  color: #b91c1c;\n}\n.coa-bal-pos {\n  color: inherit;\n}\n.coa-empty {\n  text-align: center;\n  padding: 2.25rem 1rem;\n  color: var(--sm-muted-fg, #64748b);\n  font-size: 0.9rem;\n}",
+      "sourceHtml": "<div id=\"coa-tree-root\"></div>",
+      "sourceTs": "type AccountTypeFilter = \"all\" | \"asset\" | \"liability\" | \"equity\" | \"revenue\" | \"expense\";\n\ninterface GlAccountRow {\n  id: string;\n  code?: string;\n  name?: string;\n  account_type?: string;\n  account_subtype?: string | null;\n  parent_account_id?: string | { id?: string } | null;\n  reconcilable?: boolean;\n  deprecated?: boolean;\n  is_active?: boolean;\n}\n\ninterface AggregateRow {\n  account_id?: string | number | boolean | null;\n  total_debit?: string | number | boolean | null;\n  total_credit?: string | number | boolean | null;\n}\n\ninterface AggregateEnvelope {\n  rows?: AggregateRow[];\n  totalGroups?: number;\n}\n\ninterface AccountTotals {\n  debitCents: number;\n  creditCents: number;\n}\n\ninterface TreeNode {\n  account: GlAccountRow;\n  parentId: string | null;\n  children: TreeNode[];\n  ownDebitCents: number;\n  ownCreditCents: number;\n  rolledDebitCents: number;\n  rolledCreditCents: number;\n  rolledBalanceCents: number;\n}\n\ninterface VisibleRow {\n  node: TreeNode;\n  depth: number;\n  hasChildren: boolean;\n  isExpanded: boolean;\n}\n\nconst ACCOUNT_FILTERS: readonly AccountTypeFilter[] = [\n  \"all\",\n  \"asset\",\n  \"liability\",\n  \"equity\",\n  \"revenue\",\n  \"expense\",\n];\n\nfunction toCents(value: string | number | boolean | undefined | null): number {\n  if (typeof value === \"boolean\" || value === null || value === undefined) return 0;\n  const raw = String(value).trim();\n  const match = /^(-?)(\\d+)(?:\\.(\\d+))?/.exec(raw);\n  if (!match) return 0;\n  const sign = match[1] === \"-\" ? -1 : 1;\n  const whole = Number(match[2] ?? \"0\");\n  const fracRaw = match[3] ?? \"\";\n  const padded = (fracRaw + \"000\").slice(0, 3);\n  const firstTwo = Number(padded.slice(0, 2));\n  const third = Number(padded.slice(2, 3));\n  const roundedFrac = third >= 5 ? firstTwo + 1 : firstTwo;\n  return sign * (whole * 100 + roundedFrac);\n}\n\nfunction formatCents(cents: number): string {\n  const neg = cents < 0;\n  const abs = Math.abs(Math.round(cents));\n  const whole = Math.floor(abs / 100);\n  const frac = String(abs % 100).padStart(2, \"0\");\n  return (neg ? \"-\" : \"\") + String(whole) + \".\" + frac;\n}\n\nfunction extractRelationId(value: string | { id?: string } | null | undefined): string | null {\n  if (!value) return null;\n  if (typeof value === \"string\") {\n    const trimmed = value.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  if (typeof value === \"object\" && typeof value.id === \"string\") {\n    const trimmed = value.id.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  return null;\n}\n\nfunction normalizeType(raw: string | undefined): string {\n  return String(raw ?? \"\").trim().toLowerCase();\n}\n\nfunction computeNormalBalanceCents(accountType: string, debitCents: number, creditCents: number): number {\n  const t = normalizeType(accountType);\n  if (t === \"liability\" || t === \"equity\" || t === \"revenue\") {\n    return creditCents - debitCents;\n  }\n  return debitCents - creditCents;\n}\n\nfunction compareAccounts(a: GlAccountRow, b: GlAccountRow): number {\n  const codeA = String(a.code ?? \"\");\n  const codeB = String(b.code ?? \"\");\n  if (codeA !== codeB) return codeA.localeCompare(codeB);\n  return String(a.name ?? \"\").localeCompare(String(b.name ?? \"\"));\n}\n\nconst { h, Fragment, mount, useState, useEffect, useMemo } = sm.ui;\n\nfunction CoaTreeApp() {\n  const [accounts, setAccounts] = useState<GlAccountRow[]>([]);\n  const [balancesByAccount, setBalancesByAccount] = useState<Record<string, AccountTotals>>({});\n  const [search, setSearch] = useState(\"\");\n  const [typeFilter, setTypeFilter] = useState<AccountTypeFilter>(\"all\");\n  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});\n  const [loading, setLoading] = useState(true);\n  const [errorMsg, setErrorMsg] = useState<string | null>(null);\n  const [aggregateUnavailable, setAggregateUnavailable] = useState(false);\n\n  async function loadData() {\n    setLoading(true);\n    setErrorMsg(null);\n    try {\n      const accRes = await sm.data.list(\"gl_account\", { limit: 200, sort: \"code\" });\n      const accRows = Array.isArray(accRes?.data) ? (accRes.data as GlAccountRow[]) : [];\n      accRows.sort(compareAccounts);\n      setAccounts(accRows);\n\n      const defaultExpanded: Record<string, boolean> = {};\n      for (const acc of accRows) {\n        if (!extractRelationId(acc.parent_account_id)) {\n          defaultExpanded[acc.id] = true;\n        }\n      }\n      setExpandedIds((prev) => (Object.keys(prev).length > 0 ? prev : defaultExpanded));\n\n      try {\n        const aggRaw = await sm.aggregate.query(\"journal_line\", {\n          groupBy: [{ field: \"account_id\" }],\n          metrics: [\n            { fn: \"sum\", field: \"debit\", alias: \"total_debit\" },\n            { fn: \"sum\", field: \"credit\", alias: \"total_credit\" },\n          ],\n          limit: 200,\n        });\n        const aggEnv = aggRaw as AggregateEnvelope | null | undefined;\n        const aggRows = Array.isArray(aggEnv?.rows) ? aggEnv.rows : [];\n        const map: Record<string, AccountTotals> = {};\n        for (const row of aggRows) {\n          const accId = row.account_id !== null && row.account_id !== undefined ? String(row.account_id).trim() : \"\";\n          if (!accId) continue;\n          const prev = map[accId] ?? { debitCents: 0, creditCents: 0 };\n          map[accId] = {\n            debitCents: prev.debitCents + toCents(row.total_debit),\n            creditCents: prev.creditCents + toCents(row.total_credit),\n          };\n        }\n        setBalancesByAccount(map);\n        setAggregateUnavailable(false);\n      } catch {\n        setBalancesByAccount({});\n        setAggregateUnavailable(true);\n      }\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to load chart of accounts\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setLoading(false);\n    }\n  }\n\n  useEffect(() => {\n    void loadData();\n  }, []);\n\n  const typeCounts = useMemo(() => {\n    const counts: Record<string, number> = {\n      all: accounts.length,\n      asset: 0,\n      liability: 0,\n      equity: 0,\n      revenue: 0,\n      expense: 0,\n    };\n    for (const acc of accounts) {\n      const t = normalizeType(acc.account_type);\n      if (t in counts) {\n        counts[t] = (counts[t] ?? 0) + 1;\n      }\n    }\n    return counts;\n  }, [accounts]);\n\n  const treeData = useMemo(() => {\n    const nodeMap: Record<string, TreeNode> = {};\n    for (const acc of accounts) {\n      const totals = balancesByAccount[acc.id] ?? { debitCents: 0, creditCents: 0 };\n      nodeMap[acc.id] = {\n        account: acc,\n        parentId: extractRelationId(acc.parent_account_id),\n        children: [],\n        ownDebitCents: totals.debitCents,\n        ownCreditCents: totals.creditCents,\n        rolledDebitCents: totals.debitCents,\n        rolledCreditCents: totals.creditCents,\n        rolledBalanceCents: computeNormalBalanceCents(\n          acc.account_type ?? \"\",\n          totals.debitCents,\n          totals.creditCents,\n        ),\n      };\n    }\n\n    const roots: TreeNode[] = [];\n    for (const acc of accounts) {\n      const node = nodeMap[acc.id];\n      if (!node) continue;\n      if (node.parentId && node.parentId !== acc.id && nodeMap[node.parentId]) {\n        nodeMap[node.parentId].children.push(node);\n      } else {\n        roots.push(node);\n      }\n    }\n\n    const visited = new Set<string>();\n    function rollup(node: TreeNode) {\n      if (visited.has(node.account.id)) return;\n      visited.add(node.account.id);\n      let debitSum = node.ownDebitCents;\n      let creditSum = node.ownCreditCents;\n      for (const child of node.children) {\n        rollup(child);\n        debitSum += child.rolledDebitCents;\n        creditSum += child.rolledCreditCents;\n      }\n      node.rolledDebitCents = debitSum;\n      node.rolledCreditCents = creditSum;\n      node.rolledBalanceCents = computeNormalBalanceCents(\n        node.account.account_type ?? \"\",\n        debitSum,\n        creditSum,\n      );\n    }\n\n    for (const root of roots) {\n      rollup(root);\n    }\n\n    return { roots, nodeMap };\n  }, [accounts, balancesByAccount]);\n\n  const summaryTotals = useMemo(() => {\n    let totalDebitCents = 0;\n    let totalCreditCents = 0;\n    let assetCents = 0;\n    let liabilityCents = 0;\n    let equityCents = 0;\n    for (const acc of accounts) {\n      const totals = balancesByAccount[acc.id];\n      if (!totals) continue;\n      totalDebitCents += totals.debitCents;\n      totalCreditCents += totals.creditCents;\n      const t = normalizeType(acc.account_type);\n      const bal = computeNormalBalanceCents(t, totals.debitCents, totals.creditCents);\n      if (t === \"asset\") assetCents += bal;\n      else if (t === \"liability\") liabilityCents += bal;\n      else if (t === \"equity\") equityCents += bal;\n    }\n    return { totalDebitCents, totalCreditCents, assetCents, liabilityCents, equityCents };\n  }, [accounts, balancesByAccount]);\n\n  const visibleRows = useMemo(() => {\n    const q = search.trim().toLowerCase();\n    const filteringActive = q.length > 0 || typeFilter !== \"all\";\n\n    function nodeMatches(node: TreeNode): boolean {\n      const typeOk = typeFilter === \"all\" || normalizeType(node.account.account_type) === typeFilter;\n      if (!typeOk) return false;\n      if (!q) return true;\n      const code = String(node.account.code ?? \"\").toLowerCase();\n      const name = String(node.account.name ?? \"\").toLowerCase();\n      const subtype = String(node.account.account_subtype ?? \"\").toLowerCase();\n      return code.includes(q) || name.includes(q) || subtype.includes(q);\n    }\n\n    function hasMatchingDescendant(node: TreeNode, seen: Set<string>): boolean {\n      if (seen.has(node.account.id)) return false;\n      seen.add(node.account.id);\n      for (const child of node.children) {\n        if (nodeMatches(child) || hasMatchingDescendant(child, seen)) {\n          return true;\n        }\n      }\n      return false;\n    }\n\n    const out: VisibleRow[] = [];\n    const walked = new Set<string>();\n\n    function walk(node: TreeNode, depth: number) {\n      if (walked.has(node.account.id)) return;\n      walked.add(node.account.id);\n\n      const selfMatch = nodeMatches(node);\n      const childMatch = filteringActive ? hasMatchingDescendant(node, new Set<string>()) : false;\n      if (filteringActive && !selfMatch && !childMatch) return;\n\n      const hasChildren = node.children.length > 0;\n      const isExpanded = filteringActive ? true : Boolean(expandedIds[node.account.id]);\n      out.push({ node, depth, hasChildren, isExpanded });\n\n      if (hasChildren && isExpanded) {\n        for (const child of node.children) {\n          walk(child, depth + 1);\n        }\n      }\n    }\n\n    for (const root of treeData.roots) {\n      walk(root, 0);\n    }\n    return out;\n  }, [treeData, search, typeFilter, expandedIds]);\n\n  function toggleExpand(accountId: string) {\n    setExpandedIds((prev) => ({ ...prev, [accountId]: !prev[accountId] }));\n  }\n\n  function setAllExpanded(expand: boolean) {\n    const next: Record<string, boolean> = {};\n    for (const acc of accounts) {\n      next[acc.id] = expand;\n    }\n    setExpandedIds(next);\n  }\n\n  function tagClass(accountType: string | undefined): string {\n    const t = normalizeType(accountType);\n    if (t === \"asset\" || t === \"liability\" || t === \"equity\" || t === \"revenue\" || t === \"expense\") {\n      return \"coa-tag coa-tag-\" + t;\n    }\n    return \"coa-tag\";\n  }\n\n  return (\n    <Fragment>\n      <div className=\"coa-app\">\n        <header className=\"coa-header\">\n          <div className=\"coa-title-group\">\n            <h1 className=\"coa-title\">Chart of Accounts</h1>\n            <span className=\"coa-count-badge\">{visibleRows.length} / {accounts.length}</span>\n          </div>\n          <div className=\"coa-controls\">\n            <input\n              type=\"search\"\n              className=\"coa-search\"\n              placeholder=\"Search code, name, or subtype...\"\n              value={search}\n              onInput={(e: Event) => setSearch((e.target as HTMLInputElement).value)}\n            />\n            <button type=\"button\" className=\"coa-btn\" onClick={() => setAllExpanded(true)}>\n              Expand All\n            </button>\n            <button type=\"button\" className=\"coa-btn\" onClick={() => setAllExpanded(false)}>\n              Collapse All\n            </button>\n            <button\n              type=\"button\"\n              className=\"coa-btn\"\n              disabled={loading}\n              onClick={() => void loadData()}\n            >\n              {loading ? \"Loading...\" : \"Refresh\"}\n            </button>\n          </div>\n        </header>\n\n        <div className=\"coa-pills\">\n          {ACCOUNT_FILTERS.map((filterKey) => (\n            <button\n              key={filterKey}\n              type=\"button\"\n              className={\"coa-pill\" + (typeFilter === filterKey ? \" active\" : \"\")}\n              onClick={() => setTypeFilter(filterKey)}\n            >\n              <span>{filterKey === \"all\" ? \"All\" : filterKey.charAt(0).toUpperCase() + filterKey.slice(1)}</span>\n              <span>({typeCounts[filterKey] ?? 0})</span>\n            </button>\n          ))}\n        </div>\n\n        {errorMsg ? (\n          <div className=\"coa-error\" role=\"alert\">\n            <span>{errorMsg}</span>\n            <button type=\"button\" className=\"coa-btn\" onClick={() => setErrorMsg(null)}>Dismiss</button>\n          </div>\n        ) : null}\n\n        {aggregateUnavailable ? (\n          <div className=\"coa-summary-label\">\n            Live journal line totals unavailable — showing 0.00 balances.\n          </div>\n        ) : null}\n\n        <div className=\"coa-summary-grid\">\n          <div className=\"coa-summary-card\">\n            <span className=\"coa-summary-label\">Total Debits</span>\n            <span className=\"coa-summary-val\">{formatCents(summaryTotals.totalDebitCents)}</span>\n          </div>\n          <div className=\"coa-summary-card\">\n            <span className=\"coa-summary-label\">Total Credits</span>\n            <span className=\"coa-summary-val\">{formatCents(summaryTotals.totalCreditCents)}</span>\n          </div>\n          <div className=\"coa-summary-card\">\n            <span className=\"coa-summary-label\">Assets</span>\n            <span className=\"coa-summary-val\">{formatCents(summaryTotals.assetCents)}</span>\n          </div>\n          <div className=\"coa-summary-card\">\n            <span className=\"coa-summary-label\">Liabilities</span>\n            <span className=\"coa-summary-val\">{formatCents(summaryTotals.liabilityCents)}</span>\n          </div>\n          <div className=\"coa-summary-card\">\n            <span className=\"coa-summary-label\">Equity</span>\n            <span className=\"coa-summary-val\">{formatCents(summaryTotals.equityCents)}</span>\n          </div>\n        </div>\n\n        <section className=\"coa-panel\">\n          <div className=\"coa-table-wrap\">\n            <table className=\"coa-table\">\n              <thead>\n                <tr>\n                  <th>Account</th>\n                  <th>Type</th>\n                  <th>Subtype</th>\n                  <th className=\"coa-num\">Debit</th>\n                  <th className=\"coa-num\">Credit</th>\n                  <th className=\"coa-num\">Balance</th>\n                </tr>\n              </thead>\n              <tbody>\n                {loading && accounts.length === 0 ? (\n                  <tr>\n                    <td colSpan={6} className=\"coa-empty\">Loading chart of accounts...</td>\n                  </tr>\n                ) : visibleRows.length === 0 ? (\n                  <tr>\n                    <td colSpan={6} className=\"coa-empty\">No accounts match your filter.</td>\n                  </tr>\n                ) : (\n                  visibleRows.map((row) => {\n                    const acc = row.node.account;\n                    const indentRem = row.depth * 1.4;\n                    const rowClasses = \"coa-row\"\n                      + (row.hasChildren ? \" is-parent\" : \"\")\n                      + (acc.deprecated ? \" is-deprecated\" : \"\");\n                    return (\n                      <tr key={acc.id} className={rowClasses}>\n                        <td>\n                          <div className=\"coa-name-cell\" style={{ paddingInlineStart: indentRem + \"rem\" }}>\n                            {row.hasChildren ? (\n                              <button\n                                type=\"button\"\n                                className=\"coa-toggle\"\n                                aria-label={row.isExpanded ? \"Collapse account\" : \"Expand account\"}\n                                onClick={() => toggleExpand(acc.id)}\n                              >\n                                {row.isExpanded ? \"▾\" : \"▸\"}\n                              </button>\n                            ) : (\n                              <span className=\"coa-toggle-spacer\" />\n                            )}\n                            <span className=\"coa-code\">{acc.code ?? \"\"}</span>\n                            <span>{acc.name ?? acc.id}</span>\n                            {acc.reconcilable ? <span className=\"coa-badge-recon\">Reconcilable</span> : null}\n                            {acc.deprecated ? <span className=\"coa-badge-dep\">Deprecated</span> : null}\n                          </div>\n                        </td>\n                        <td>\n                          <span className={tagClass(acc.account_type)}>\n                            {acc.account_type ?? \"—\"}\n                          </span>\n                        </td>\n                        <td>{acc.account_subtype ? String(acc.account_subtype) : \"—\"}</td>\n                        <td className=\"coa-num\">{formatCents(row.node.rolledDebitCents)}</td>\n                        <td className=\"coa-num\">{formatCents(row.node.rolledCreditCents)}</td>\n                        <td className={\"coa-num \" + (row.node.rolledBalanceCents < 0 ? \"coa-bal-neg\" : \"coa-bal-pos\")}>\n                          {formatCents(row.node.rolledBalanceCents)}\n                        </td>\n                      </tr>\n                    );\n                  })\n                )}\n              </tbody>\n            </table>\n          </div>\n        </section>\n      </div>\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"coa-tree-root\");\nif (root) {\n  mount(CoaTreeApp, root);\n}",
+      "targetModelApiName": "gl_account",
+      "targetViewType": null
+    },
+    {
+      "allowedRoles": [],
+      "apiName": "bank_reconciliation",
+      "description": "Split-pane bank reconciliation workbench matching statement lines against invoices or write-off reconciliation models.",
+      "enabled": true,
+      "fullScreen": false,
+      "icon": "Scale",
+      "label": "Bank Reconciliation",
+      "mountMode": "page",
+      "sourceCss": "* { box-sizing: border-box; }\n.recon-app {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n  padding: 1rem;\n  min-height: 100%;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.recon-header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.recon-title-group {\n  display: flex;\n  align-items: center;\n  gap: 0.625rem;\n}\n.recon-title {\n  margin: 0;\n  font-size: 1.15rem;\n  font-weight: 700;\n}\n.recon-badge {\n  font-size: 0.75rem;\n  font-weight: 600;\n  padding: 0.2rem 0.6rem;\n  border-radius: 9999px;\n  background: rgba(14, 165, 233, 0.14);\n  color: #0369a1;\n}\n.recon-badge-ok {\n  background: rgba(16, 185, 129, 0.14);\n  color: #047857;\n}\n.recon-error {\n  padding: 0.65rem 0.875rem;\n  border-radius: 0.5rem;\n  border: 1px solid #fecaca;\n  background: #fef2f2;\n  color: #991b1b;\n  font-size: 0.85rem;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.recon-workspace {\n  display: grid;\n  grid-template-columns: minmax(280px, 340px) 1fr;\n  gap: 1rem;\n  align-items: start;\n}\n@media (max-width: 860px) {\n  .recon-workspace {\n    grid-template-columns: 1fr;\n  }\n}\n.recon-panel {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  overflow: hidden;\n  display: flex;\n  flex-direction: column;\n}\n.recon-panel-header {\n  padding: 0.75rem 1rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n  font-size: 0.875rem;\n  font-weight: 700;\n}\n.recon-list {\n  display: flex;\n  flex-direction: column;\n  max-height: 70vh;\n  overflow-y: auto;\n}\n.recon-line-btn {\n  width: 100%;\n  text-align: start;\n  border: none;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  border-inline-start: 3px solid transparent;\n  background: transparent;\n  color: inherit;\n  padding: 0.75rem 0.875rem;\n  cursor: pointer;\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n.recon-line-btn:last-child {\n  border-bottom: none;\n}\n.recon-line-btn:hover {\n  background: var(--sm-muted, rgba(148, 163, 184, 0.08));\n}\n.recon-line-btn.active {\n  border-inline-start-color: var(--sm-primary, #0284c7);\n  background: rgba(14, 165, 233, 0.08);\n}\n.recon-line-top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.recon-line-ref {\n  font-weight: 600;\n  font-size: 0.875rem;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.recon-line-date {\n  font-size: 0.75rem;\n  color: var(--sm-muted-fg, #64748b);\n}\n.recon-amt {\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.recon-amt-in { color: #047857; }\n.recon-amt-out { color: #b91c1c; }\n.recon-detail {\n  padding: 1rem;\n  display: flex;\n  flex-direction: column;\n  gap: 1.15rem;\n}\n.recon-selected-card {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.875rem 1rem;\n  background: var(--sm-bg, #f8fafc);\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.recon-selected-meta {\n  display: flex;\n  flex-direction: column;\n  gap: 0.2rem;\n}\n.recon-selected-label {\n  font-size: 0.72rem;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  color: var(--sm-muted-fg, #64748b);\n  font-weight: 600;\n}\n.recon-selected-ref {\n  font-size: 1rem;\n  font-weight: 700;\n}\n.recon-selected-amt {\n  font-size: 1.25rem;\n  font-weight: 700;\n  font-variant-numeric: tabular-nums;\n}\n.recon-section {\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n.recon-section-title {\n  margin: 0;\n  font-size: 0.85rem;\n  font-weight: 700;\n  color: var(--sm-muted-fg, #475569);\n  text-transform: uppercase;\n  letter-spacing: 0.03em;\n}\n.recon-invoice-list {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n.recon-invoice-row {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.7rem 0.875rem;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.recon-invoice-row.is-match {\n  border-color: #10b981;\n  background: rgba(16, 185, 129, 0.08);\n}\n.recon-invoice-info {\n  display: flex;\n  flex-direction: column;\n  gap: 0.15rem;\n}\n.recon-invoice-num {\n  font-weight: 700;\n  font-size: 0.9rem;\n  display: inline-flex;\n  align-items: center;\n  gap: 0.45rem;\n}\n.recon-invoice-sub {\n  font-size: 0.78rem;\n  color: var(--sm-muted-fg, #64748b);\n}\n.recon-invoice-actions {\n  display: flex;\n  align-items: center;\n  gap: 0.75rem;\n}\n.recon-match-pill {\n  font-size: 0.7rem;\n  font-weight: 700;\n  padding: 0.12rem 0.45rem;\n  border-radius: 9999px;\n  background: #10b981;\n  color: #ffffff;\n}\n.recon-writeoff-grid {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n}\n.recon-btn-primary {\n  padding: 0.45rem 0.875rem;\n  border: none;\n  border-radius: 0.5rem;\n  background: var(--sm-primary, #0284c7);\n  color: #ffffff;\n  font-size: 0.82rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.recon-btn-primary:hover {\n  opacity: 0.92;\n}\n.recon-btn-primary:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.recon-btn-secondary {\n  padding: 0.45rem 0.85rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 0.82rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.recon-btn-secondary:hover {\n  border-color: var(--sm-primary, #0284c7);\n}\n.recon-btn-secondary:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.recon-empty {\n  text-align: center;\n  padding: 2.5rem 1.25rem;\n  color: var(--sm-muted-fg, #64748b);\n  border: 1px dashed var(--sm-border, #cbd5e1);\n  border-radius: 0.75rem;\n  background: var(--sm-card, #ffffff);\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 0.4rem;\n}\n.recon-empty-title {\n  font-size: 1rem;\n  font-weight: 700;\n  color: var(--sm-fg, #0f172a);\n}",
+      "sourceHtml": "<div id=\"bank-recon-root\"></div>",
+      "sourceTs": "interface BankStatementLineRow {\n  id: string;\n  date?: string;\n  payment_ref?: string;\n  description?: string;\n  amount?: string | number;\n  is_reconciled?: boolean;\n  reconciled?: boolean;\n  status?: string;\n  partner_name?: string;\n}\n\ninterface InvoiceRow {\n  id: string;\n  invoice_number?: string;\n  invoice_date?: string;\n  due_date?: string;\n  status?: string;\n  total?: string | number;\n  balance_due?: string | number;\n  amount_paid?: string | number;\n}\n\ninterface ReconciliationModelRow {\n  id: string;\n  name?: string;\n  label?: string;\n  rule_type?: string;\n}\n\nfunction toCents(value: string | number | undefined | null): number {\n  const raw = String(value ?? \"0\").trim();\n  const match = /^(-?)(\\d+)(?:\\.(\\d+))?/.exec(raw);\n  if (!match) return 0;\n  const sign = match[1] === \"-\" ? -1 : 1;\n  const whole = Number(match[2] ?? \"0\");\n  const fracRaw = match[3] ?? \"\";\n  const padded = (fracRaw + \"000\").slice(0, 3);\n  const firstTwo = Number(padded.slice(0, 2));\n  const third = Number(padded.slice(2, 3));\n  const roundedFrac = third >= 5 ? firstTwo + 1 : firstTwo;\n  return sign * (whole * 100 + roundedFrac);\n}\n\nfunction formatCents(cents: number): string {\n  const neg = cents < 0;\n  const abs = Math.abs(Math.round(cents));\n  const whole = Math.floor(abs / 100);\n  const frac = String(abs % 100).padStart(2, \"0\");\n  return (neg ? \"-\" : \"\") + String(whole) + \".\" + frac;\n}\n\nfunction isLineUnreconciled(line: BankStatementLineRow): boolean {\n  if (line.is_reconciled === true || line.reconciled === true) return false;\n  const st = String(line.status ?? \"\").trim().toLowerCase();\n  if (st === \"reconciled\" || st === \"matched\" || st === \"done\") return false;\n  return true;\n}\n\nfunction getInvoiceOpenCents(inv: InvoiceRow): number {\n  if (inv.balance_due !== undefined && inv.balance_due !== null && String(inv.balance_due).trim() !== \"\") {\n    return toCents(inv.balance_due);\n  }\n  const total = toCents(inv.total);\n  const paid = toCents(inv.amount_paid);\n  return Math.max(0, total - paid);\n}\n\nfunction isInvoiceOpen(inv: InvoiceRow): boolean {\n  const st = String(inv.status ?? \"\").trim().toLowerCase();\n  if (st === \"paid\" || st === \"void\" || st === \"cancelled\" || st === \"draft\") return false;\n  if (st === \"posted\" || st === \"open\" || st === \"partial\" || st === \"sent\") return true;\n  return getInvoiceOpenCents(inv) > 0;\n}\n\nfunction getLineRef(line: BankStatementLineRow): string {\n  const ref = String(line.payment_ref ?? line.description ?? \"\").trim();\n  return ref.length > 0 ? ref : line.id;\n}\n\nconst { h, Fragment, mount, useState, useEffect, useMemo } = sm.ui;\n\nfunction BankReconciliationApp() {\n  const [lines, setLines] = useState<BankStatementLineRow[]>([]);\n  const [invoices, setInvoices] = useState<InvoiceRow[]>([]);\n  const [models, setModels] = useState<ReconciliationModelRow[]>([]);\n  const [selectedLineId, setSelectedLineId] = useState<string>(\"\");\n  const [loading, setLoading] = useState(true);\n  const [busyKey, setBusyKey] = useState<string | null>(null);\n  const [errorMsg, setErrorMsg] = useState<string | null>(null);\n\n  async function loadAll() {\n    setLoading(true);\n    setErrorMsg(null);\n    try {\n      const [lineRes, invRes] = await Promise.all([\n        sm.data.list(\"bank_statement_line\", { limit: 100, sort: \"date\" }),\n        sm.data.list(\"invoice\", { limit: 100, sort: \"-invoice_date\" }),\n      ]);\n\n      const rawLines = Array.isArray(lineRes?.data) ? (lineRes.data as BankStatementLineRow[]) : [];\n      const unreconciled = rawLines.filter(isLineUnreconciled);\n      setLines(unreconciled);\n\n      const rawInvoices = Array.isArray(invRes?.data) ? (invRes.data as InvoiceRow[]) : [];\n      setInvoices(rawInvoices.filter(isInvoiceOpen));\n\n      setSelectedLineId((prev) => {\n        if (prev && unreconciled.some((l) => l.id === prev)) return prev;\n        return unreconciled[0]?.id ?? \"\";\n      });\n\n      try {\n        const modelRes = await sm.data.list(\"reconciliation_model\", { limit: 50 });\n        const rawModels = Array.isArray(modelRes?.data)\n          ? (modelRes.data as ReconciliationModelRow[])\n          : [];\n        setModels(rawModels);\n      } catch {\n        setModels([]);\n      }\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to load reconciliation data\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setLoading(false);\n    }\n  }\n\n  useEffect(() => {\n    void loadAll();\n  }, []);\n\n  const selectedLine = useMemo(() => {\n    return lines.find((l) => l.id === selectedLineId) ?? null;\n  }, [lines, selectedLineId]);\n\n  const sortedInvoices = useMemo(() => {\n    if (!selectedLine) return [];\n    const targetAbsCents = Math.abs(toCents(selectedLine.amount));\n    const list = invoices.map((inv) => {\n      const openCents = getInvoiceOpenCents(inv);\n      const exactMatch = targetAbsCents > 0 && Math.abs(openCents) === targetAbsCents;\n      return { inv, openCents, exactMatch };\n    });\n    list.sort((a, b) => {\n      if (a.exactMatch !== b.exactMatch) return a.exactMatch ? -1 : 1;\n      const diffA = Math.abs(Math.abs(a.openCents) - targetAbsCents);\n      const diffB = Math.abs(Math.abs(b.openCents) - targetAbsCents);\n      return diffA - diffB;\n    });\n    return list;\n  }, [invoices, selectedLine]);\n\n  async function runReconcile(\n    line: BankStatementLineRow,\n    input: { invoiceId?: string; reconciliationModelId?: string },\n    label: string,\n    key: string,\n  ) {\n    if (busyKey) return;\n    setBusyKey(key);\n    setErrorMsg(null);\n    try {\n      await sm.actions.run(\"bank_statement_line\", \"reconcile_statement_line\", {\n        id: line.id,\n        input,\n      });\n      void sm.ui.toast(label + \" reconciled successfully\", \"success\");\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Reconciliation failed\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setBusyKey(null);\n    }\n  }\n\n  const selectedAmountCents = selectedLine ? toCents(selectedLine.amount) : 0;\n\n  return (\n    <Fragment>\n      <div className=\"recon-app\">\n        <header className=\"recon-header\">\n          <div className=\"recon-title-group\">\n            <h1 className=\"recon-title\">Bank Reconciliation</h1>\n            <span className={\"recon-badge\" + (lines.length === 0 ? \" recon-badge-ok\" : \"\")}>\n              {lines.length === 0 ? \"All reconciled\" : lines.length + \" unreconciled\"}\n            </span>\n          </div>\n          <button\n            type=\"button\"\n            className=\"recon-btn-secondary\"\n            disabled={loading || busyKey !== null}\n            onClick={() => void loadAll()}\n          >\n            {loading ? \"Refreshing...\" : \"Refresh\"}\n          </button>\n        </header>\n\n        {errorMsg ? (\n          <div className=\"recon-error\" role=\"alert\">\n            <span>{errorMsg}</span>\n            <button type=\"button\" className=\"recon-btn-secondary\" onClick={() => setErrorMsg(null)}>\n              Dismiss\n            </button>\n          </div>\n        ) : null}\n\n        {!loading && lines.length === 0 ? (\n          <div className=\"recon-empty\">\n            <div className=\"recon-empty-title\">All caught up!</div>\n            <div>Every bank statement line has been reconciled.</div>\n          </div>\n        ) : (\n          <div className=\"recon-workspace\">\n            <aside className=\"recon-panel\">\n              <div className=\"recon-panel-header\">\n                <span>Unreconciled Lines</span>\n                <span>{lines.length}</span>\n              </div>\n              <div className=\"recon-list\">\n                {loading && lines.length === 0 ? (\n                  <div className=\"recon-detail\">Loading bank statement lines...</div>\n                ) : (\n                  lines.map((line) => {\n                    const amtCents = toCents(line.amount);\n                    const isActive = line.id === selectedLineId;\n                    return (\n                      <button\n                        key={line.id}\n                        type=\"button\"\n                        className={\"recon-line-btn\" + (isActive ? \" active\" : \"\")}\n                        onClick={() => setSelectedLineId(line.id)}\n                      >\n                        <div className=\"recon-line-top\">\n                          <span className=\"recon-line-ref\">{getLineRef(line)}</span>\n                          <span className={\"recon-amt \" + (amtCents < 0 ? \"recon-amt-out\" : \"recon-amt-in\")}>\n                            {formatCents(amtCents)}\n                          </span>\n                        </div>\n                        <span className=\"recon-line-date\">{line.date ?? \"—\"}</span>\n                      </button>\n                    );\n                  })\n                )}\n              </div>\n            </aside>\n\n            <section className=\"recon-panel\">\n              <div className=\"recon-panel-header\">\n                <span>Reconciliation Workspace</span>\n                {selectedLine ? <span>{selectedLine.date ?? \"\"}</span> : null}\n              </div>\n              {!selectedLine ? (\n                <div className=\"recon-detail\">Select a bank statement line to reconcile.</div>\n              ) : (\n                <div className=\"recon-detail\">\n                  <div className=\"recon-selected-card\">\n                    <div className=\"recon-selected-meta\">\n                      <span className=\"recon-selected-label\">Selected Statement Line</span>\n                      <span className=\"recon-selected-ref\">{getLineRef(selectedLine)}</span>\n                      {selectedLine.partner_name ? (\n                        <span className=\"recon-line-date\">{selectedLine.partner_name}</span>\n                      ) : null}\n                    </div>\n                    <div className={\"recon-selected-amt \" + (selectedAmountCents < 0 ? \"recon-amt-out\" : \"recon-amt-in\")}>\n                      {formatCents(selectedAmountCents)}\n                    </div>\n                  </div>\n\n                  <div className=\"recon-section\">\n                    <h2 className=\"recon-section-title\">Suggested Open Invoices</h2>\n                    {sortedInvoices.length === 0 ? (\n                      <div className=\"recon-line-date\">No open invoices available to match.</div>\n                    ) : (\n                      <div className=\"recon-invoice-list\">\n                        {sortedInvoices.map((entry) => {\n                          const inv = entry.inv;\n                          const invLabel = String(inv.invoice_number ?? inv.id);\n                          const actionKey = \"inv:\" + inv.id;\n                          const isBusy = busyKey === actionKey;\n                          return (\n                            <div\n                              key={inv.id}\n                              className={\"recon-invoice-row\" + (entry.exactMatch ? \" is-match\" : \"\")}\n                            >\n                              <div className=\"recon-invoice-info\">\n                                <span className=\"recon-invoice-num\">\n                                  <span>{invLabel}</span>\n                                  {entry.exactMatch ? (\n                                    <span className=\"recon-match-pill\">Exact Match</span>\n                                  ) : null}\n                                </span>\n                                <span className=\"recon-invoice-sub\">\n                                  {\"Date: \" + String(inv.invoice_date ?? \"—\") + \" · Due: \" + String(inv.due_date ?? \"—\")}\n                                </span>\n                              </div>\n                              <div className=\"recon-invoice-actions\">\n                                <span className=\"recon-amt\">{formatCents(entry.openCents)}</span>\n                                <button\n                                  type=\"button\"\n                                  className=\"recon-btn-primary\"\n                                  disabled={busyKey !== null}\n                                  onClick={() =>\n                                    void runReconcile(\n                                      selectedLine,\n                                      { invoiceId: inv.id },\n                                      \"Invoice \" + invLabel,\n                                      actionKey,\n                                    )\n                                  }\n                                >\n                                  {isBusy ? \"Matching...\" : \"Match\"}\n                                </button>\n                              </div>\n                            </div>\n                          );\n                        })}\n                      </div>\n                    )}\n                  </div>\n\n                  <div className=\"recon-section\">\n                    <h2 className=\"recon-section-title\">Quick Write-Off</h2>\n                    {models.length === 0 ? (\n                      <div className=\"recon-line-date\">No reconciliation models configured.</div>\n                    ) : (\n                      <div className=\"recon-writeoff-grid\">\n                        {models.map((model) => {\n                          const label = String(model.name ?? model.label ?? model.id);\n                          const actionKey = \"model:\" + model.id;\n                          const isBusy = busyKey === actionKey;\n                          return (\n                            <button\n                              key={model.id}\n                              type=\"button\"\n                              className=\"recon-btn-secondary\"\n                              disabled={busyKey !== null}\n                              onClick={() =>\n                                void runReconcile(\n                                  selectedLine,\n                                  { reconciliationModelId: model.id },\n                                  label,\n                                  actionKey,\n                                )\n                              }\n                            >\n                              {isBusy ? \"Applying...\" : label}\n                            </button>\n                          );\n                        })}\n                      </div>\n                    )}\n                  </div>\n                </div>\n              )}\n            </section>\n          </div>\n        )}\n      </div>\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"bank-recon-root\");\nif (root) {\n  mount(BankReconciliationApp, root);\n}",
+      "targetModelApiName": null,
+      "targetViewType": null
     }
   ],
   "dashboards": [
@@ -97,7 +159,8 @@
         "appApiName": "contacts",
         "modelApiNames": [
           "company_account",
-          "contact"
+          "contact",
+          "partner"
         ]
       },
       {
@@ -105,9 +168,16 @@
         "modelApiNames": [
           "sales_order"
         ]
+      },
+      {
+        "appApiName": "products",
+        "modelApiNames": [
+          "product_category",
+          "product"
+        ]
       }
     ],
-    "description": "Official lightweight double-entry Accounting starter app with GL accounts, balanced journal entries, 14% VAT customer invoices, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
+    "description": "Official double-entry Accounting starter app with hierarchical Chart of Accounts, Journals, Taxes, Fiscal Positions, Payment Terms, Invoice Lines, Bank Statements & Reconciliation, balanced journal entries, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "iconConfig": {
       "bgColor": "#f59e0b",
@@ -121,6 +191,326 @@
     "sdkVersion": "2.0",
     "version": "2.4.0"
   },
+  "menus": [
+    {
+      "icon": "Users",
+      "key": "accounting_customers",
+      "kind": "folder",
+      "label": "Customers",
+      "sequence": 10
+    },
+    {
+      "icon": "FileText",
+      "key": "accounting_invoices",
+      "kind": "model",
+      "label": "Invoices",
+      "modelApiName": "invoice",
+      "parentKey": "accounting_customers",
+      "sequence": 10
+    },
+    {
+      "icon": "List",
+      "key": "accounting_invoice_lines",
+      "kind": "model",
+      "label": "Invoice Lines",
+      "modelApiName": "invoice_line",
+      "parentKey": "accounting_customers",
+      "sequence": 20
+    },
+    {
+      "icon": "CreditCard",
+      "key": "accounting_payments",
+      "kind": "model",
+      "label": "Payments",
+      "modelApiName": "payment",
+      "parentKey": "accounting_customers",
+      "sequence": 30
+    },
+    {
+      "icon": "BookOpen",
+      "key": "accounting_ledger",
+      "kind": "folder",
+      "label": "Accounting",
+      "sequence": 20
+    },
+    {
+      "icon": "NotebookPen",
+      "key": "accounting_journal_entries",
+      "kind": "model",
+      "label": "Journal Entries",
+      "modelApiName": "journal_entry",
+      "parentKey": "accounting_ledger",
+      "sequence": 10
+    },
+    {
+      "icon": "ListTree",
+      "key": "accounting_journal_lines",
+      "kind": "model",
+      "label": "Journal Lines",
+      "modelApiName": "journal_line",
+      "parentKey": "accounting_ledger",
+      "sequence": 20
+    },
+    {
+      "icon": "Landmark",
+      "key": "accounting_bank_statements",
+      "kind": "model",
+      "label": "Bank Statements",
+      "modelApiName": "bank_statement",
+      "parentKey": "accounting_ledger",
+      "sequence": 30
+    },
+    {
+      "icon": "ArrowLeftRight",
+      "key": "accounting_bank_statement_lines",
+      "kind": "model",
+      "label": "Statement Lines",
+      "modelApiName": "bank_statement_line",
+      "parentKey": "accounting_ledger",
+      "sequence": 40
+    },
+    {
+      "icon": "Scale",
+      "key": "accounting_bank_reconciliation",
+      "kind": "link",
+      "label": "Bank Reconciliation",
+      "parentKey": "accounting_ledger",
+      "sequence": 50,
+      "targetUrl": "/apps/accounting/views/bank_reconciliation"
+    },
+    {
+      "icon": "Settings",
+      "key": "accounting_configuration",
+      "kind": "folder",
+      "label": "Configuration",
+      "sequence": 90
+    },
+    {
+      "icon": "FolderTree",
+      "key": "accounting_gl_accounts",
+      "kind": "model",
+      "label": "Chart of Accounts",
+      "modelApiName": "gl_account",
+      "parentKey": "accounting_configuration",
+      "sequence": 10
+    },
+    {
+      "icon": "Book",
+      "key": "accounting_journals",
+      "kind": "model",
+      "label": "Journals",
+      "modelApiName": "journal",
+      "parentKey": "accounting_configuration",
+      "sequence": 20
+    },
+    {
+      "icon": "Percent",
+      "key": "accounting_taxes",
+      "kind": "model",
+      "label": "Taxes",
+      "modelApiName": "tax",
+      "parentKey": "accounting_configuration",
+      "sequence": 30
+    },
+    {
+      "icon": "Tags",
+      "key": "accounting_tax_groups",
+      "kind": "model",
+      "label": "Tax Groups",
+      "modelApiName": "tax_group",
+      "parentKey": "accounting_configuration",
+      "sequence": 40
+    },
+    {
+      "icon": "Globe",
+      "key": "accounting_fiscal_positions",
+      "kind": "model",
+      "label": "Fiscal Positions",
+      "modelApiName": "fiscal_position",
+      "parentKey": "accounting_configuration",
+      "sequence": 50
+    },
+    {
+      "icon": "CalendarClock",
+      "key": "accounting_payment_terms",
+      "kind": "model",
+      "label": "Payment Terms",
+      "modelApiName": "payment_term",
+      "parentKey": "accounting_configuration",
+      "sequence": 60
+    },
+    {
+      "icon": "Wand2",
+      "key": "accounting_reconciliation_models",
+      "kind": "model",
+      "label": "Reconciliation Models",
+      "modelApiName": "reconciliation_model",
+      "parentKey": "accounting_configuration",
+      "sequence": 70
+    }
+  ],
+  "modelExtensions": [
+    {
+      "fields": [
+        {
+          "apiName": "income_account_id",
+          "config": {},
+          "label": "Income Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "expense_account_id",
+          "config": {},
+          "label": "Expense Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "stock_valuation_account_id",
+          "config": {},
+          "label": "Stock Valuation Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "stock_input_account_id",
+          "config": {},
+          "label": "Stock Input Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "stock_output_account_id",
+          "config": {},
+          "label": "Stock Output Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        }
+      ],
+      "formLayoutPatches": [
+        {
+          "op": "append_section",
+          "section": {
+            "fields": [
+              "income_account_id",
+              "expense_account_id",
+              "stock_valuation_account_id",
+              "stock_input_account_id",
+              "stock_output_account_id"
+            ],
+            "id": "accounting_accounts",
+            "title": "Accounting Accounts"
+          }
+        }
+      ],
+      "targetAppApiName": "products",
+      "targetModelApiName": "product_category"
+    },
+    {
+      "fields": [
+        {
+          "apiName": "property_account_receivable_id",
+          "config": {},
+          "label": "Account Receivable",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "property_account_payable_id",
+          "config": {},
+          "label": "Account Payable",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "property_payment_term_id",
+          "config": {},
+          "label": "Payment Term",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "payment_term"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "property_fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        }
+      ],
+      "formLayoutPatches": [
+        {
+          "op": "append_section",
+          "section": {
+            "fields": [
+              "property_account_receivable_id",
+              "property_account_payable_id",
+              "property_payment_term_id",
+              "property_fiscal_position_id"
+            ],
+            "id": "partner_accounting",
+            "title": "Accounting"
+          }
+        }
+      ],
+      "targetAppApiName": "contacts",
+      "targetModelApiName": "partner"
+    }
+  ],
   "models": [
     {
       "apiName": "gl_account",
@@ -185,6 +575,133 @@
             "widget": "switch"
           },
           "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "parent_account_id",
+          "config": {},
+          "label": "Parent Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_subtype",
+          "config": {
+            "options": [
+              {
+                "color": "info",
+                "label": "Receivable",
+                "value": "asset_receivable"
+              },
+              {
+                "color": "success",
+                "label": "Bank and Cash",
+                "value": "asset_cash"
+              },
+              {
+                "color": "info",
+                "label": "Current Assets",
+                "value": "asset_current"
+              },
+              {
+                "color": "secondary",
+                "label": "Non-current Assets",
+                "value": "asset_non_current"
+              },
+              {
+                "color": "secondary",
+                "label": "Fixed Assets",
+                "value": "asset_fixed"
+              },
+              {
+                "color": "warning",
+                "label": "Payable",
+                "value": "liability_payable"
+              },
+              {
+                "color": "warning",
+                "label": "Current Liabilities",
+                "value": "liability_current"
+              },
+              {
+                "color": "default",
+                "label": "Non-current Liabilities",
+                "value": "liability_non_current"
+              },
+              {
+                "color": "secondary",
+                "label": "Equity",
+                "value": "equity"
+              },
+              {
+                "color": "success",
+                "label": "Income",
+                "value": "income"
+              },
+              {
+                "color": "success",
+                "label": "Other Income",
+                "value": "income_other"
+              },
+              {
+                "color": "destructive",
+                "label": "Expenses",
+                "value": "expense"
+              },
+              {
+                "color": "destructive",
+                "label": "Cost of Revenue",
+                "value": "expense_cogs"
+              },
+              {
+                "color": "destructive",
+                "label": "Depreciation",
+                "value": "expense_depreciation"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Account Subtype",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "reconcilable",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Allow Reconciliation",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "deprecated",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Deprecated",
           "required": false,
           "type": "boolean",
           "unique": false
@@ -314,6 +831,70 @@
           "label": "Supporting Document",
           "required": false,
           "type": "file",
+          "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Journal",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "entry_type",
+          "config": {
+            "defaultValue": "entry",
+            "options": [
+              {
+                "color": "default",
+                "label": "Journal Entry",
+                "value": "entry"
+              },
+              {
+                "color": "success",
+                "label": "Customer Invoice",
+                "value": "out_invoice"
+              },
+              {
+                "color": "warning",
+                "label": "Customer Credit Note",
+                "value": "out_refund"
+              },
+              {
+                "color": "info",
+                "label": "Vendor Bill",
+                "value": "in_invoice"
+              },
+              {
+                "color": "destructive",
+                "label": "Vendor Credit Note",
+                "value": "in_refund"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Entry Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": false,
+          "type": "many_to_one",
           "unique": false
         }
       ],
@@ -623,6 +1204,120 @@
           "required": false,
           "type": "file",
           "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_type",
+          "config": {
+            "defaultValue": "out_invoice",
+            "options": [
+              {
+                "color": "success",
+                "label": "Customer Invoice",
+                "value": "out_invoice"
+              },
+              {
+                "color": "warning",
+                "label": "Customer Credit Note",
+                "value": "out_refund"
+              },
+              {
+                "color": "info",
+                "label": "Vendor Bill",
+                "value": "in_invoice"
+              },
+              {
+                "color": "destructive",
+                "label": "Vendor Credit Note",
+                "value": "in_refund"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Invoice Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Journal",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_term_id",
+          "config": {},
+          "label": "Payment Term",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "payment_term"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_lines",
+          "config": {},
+          "label": "Invoice Lines",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "product_id",
+              "description",
+              "quantity",
+              "unit_price",
+              "discount_pct",
+              "tax_id",
+              "subtotal"
+            ],
+            "inverseFieldApiName": "invoice_id",
+            "onDelete": "cascade",
+            "sumColumns": [
+              "subtotal"
+            ],
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "invoice_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
         }
       ],
       "indexes": [
@@ -757,6 +1452,71 @@
           "required": false,
           "type": "file",
           "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Journal",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_type",
+          "config": {
+            "defaultValue": "inbound",
+            "options": [
+              {
+                "color": "success",
+                "label": "Receive (Inbound)",
+                "value": "inbound"
+              },
+              {
+                "color": "warning",
+                "label": "Send (Outbound)",
+                "value": "outbound"
+              },
+              {
+                "color": "info",
+                "label": "Internal Transfer",
+                "value": "internal"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Payment Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "reconciled",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Reconciled",
+          "required": false,
+          "type": "boolean",
+          "unique": false
         }
       ],
       "indexes": [],
@@ -772,6 +1532,1193 @@
         ],
         "displayFieldApiName": "payment_number",
         "displayTemplate": "{payment_number} — {method}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "journal",
+      "fields": [
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Journal Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "journal_type",
+          "config": {
+            "options": [
+              {
+                "color": "success",
+                "label": "Sales",
+                "value": "sales"
+              },
+              {
+                "color": "warning",
+                "label": "Purchase",
+                "value": "purchase"
+              },
+              {
+                "color": "info",
+                "label": "Bank",
+                "value": "bank"
+              },
+              {
+                "color": "secondary",
+                "label": "Cash",
+                "value": "cash"
+              },
+              {
+                "color": "default",
+                "label": "Miscellaneous",
+                "value": "misc"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Journal Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "default_account_id",
+          "config": {},
+          "label": "Default Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "suspense_account_id",
+          "config": {},
+          "label": "Suspense Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sequence_prefix",
+          "config": {},
+          "label": "Sequence Prefix",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Journals",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "code",
+          "name",
+          "journal_type",
+          "default_account_id",
+          "currency_code",
+          "active"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{code} — {name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "accent": "primary",
+            "appApiName": "accounting",
+            "filterFieldApiName": "journal_id",
+            "icon": "book-open",
+            "label": "Entries",
+            "modelApiName": "journal_entry",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "tax_group",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Group Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "country_code",
+          "config": {
+            "defaultValue": "EG"
+          },
+          "label": "Country Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Tax Groups",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "country_code",
+          "sequence"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "tax",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Tax Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "tax_type",
+          "config": {
+            "defaultValue": "sales",
+            "options": [
+              {
+                "color": "success",
+                "label": "Sales",
+                "value": "sales"
+              },
+              {
+                "color": "warning",
+                "label": "Purchase",
+                "value": "purchase"
+              },
+              {
+                "color": "default",
+                "label": "None",
+                "value": "none"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Tax Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "amount_type",
+          "config": {
+            "defaultValue": "percent",
+            "options": [
+              {
+                "color": "info",
+                "label": "Percentage",
+                "value": "percent"
+              },
+              {
+                "color": "secondary",
+                "label": "Fixed",
+                "value": "fixed"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Amount Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "amount",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 10,
+            "scale": 4
+          },
+          "label": "Amount",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "price_include",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Included in Price",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "tax_group_id",
+          "config": {},
+          "label": "Tax Group",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax_group"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_account_id",
+          "config": {},
+          "label": "Tax Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "refund_account_id",
+          "config": {},
+          "label": "Refund Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "cash_basis",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Cash Basis",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Taxes",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "tax_type",
+          "amount_type",
+          "amount",
+          "price_include",
+          "tax_group_id",
+          "active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "fiscal_position",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Fiscal Position",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "country_code",
+          "config": {},
+          "label": "Country Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "auto_apply",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Auto Apply",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "tax_maps",
+          "config": {},
+          "label": "Tax Mappings",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "tax_src_id",
+              "tax_dest_id"
+            ],
+            "inverseFieldApiName": "fiscal_position_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position_tax_map"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "account_maps",
+          "config": {},
+          "label": "Account Mappings",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "account_src_id",
+              "account_dest_id"
+            ],
+            "inverseFieldApiName": "fiscal_position_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position_account_map"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Fiscal Positions",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "country_code",
+          "auto_apply",
+          "active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "fiscal_position_tax_map",
+      "fields": [
+        {
+          "apiName": "fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_src_id",
+          "config": {},
+          "label": "Tax on Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_dest_id",
+          "config": {},
+          "label": "Tax to Apply",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Fiscal Position Tax Maps",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "fiscal_position_id",
+          "tax_src_id",
+          "tax_dest_id"
+        ],
+        "displayFieldApiName": "tax_src_id",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "fiscal_position_account_map",
+      "fields": [
+        {
+          "apiName": "fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_src_id",
+          "config": {},
+          "label": "Account on Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_dest_id",
+          "config": {},
+          "label": "Account to Use Instead",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Fiscal Position Account Maps",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "fiscal_position_id",
+          "account_src_id",
+          "account_dest_id"
+        ],
+        "displayFieldApiName": "account_src_id",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "payment_term",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Payment Term",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "note",
+          "config": {},
+          "label": "Description on Invoice",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "lines",
+          "config": {},
+          "label": "Term Lines",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "value_type",
+              "value_amount",
+              "nb_days"
+            ],
+            "inverseFieldApiName": "payment_term_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "payment_term_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Payment Terms",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "note",
+          "active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "payment_term_line",
+      "fields": [
+        {
+          "apiName": "payment_term_id",
+          "config": {},
+          "label": "Payment Term",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "payment_term"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "value_type",
+          "config": {
+            "defaultValue": "balance",
+            "options": [
+              {
+                "color": "info",
+                "label": "Percent",
+                "value": "percent"
+              },
+              {
+                "color": "success",
+                "label": "Balance",
+                "value": "balance"
+              },
+              {
+                "color": "secondary",
+                "label": "Fixed Amount",
+                "value": "fixed"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Value Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "value_amount",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 10,
+            "scale": 2
+          },
+          "label": "Value",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "nb_days",
+          "config": {
+            "defaultValue": 0
+          },
+          "label": "Number of Days",
+          "required": false,
+          "type": "number",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Payment Term Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "payment_term_id",
+          "value_type",
+          "value_amount",
+          "nb_days"
+        ],
+        "displayFieldApiName": "value_type",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "invoice_line",
+      "fields": [
+        {
+          "apiName": "invoice_id",
+          "config": {},
+          "label": "Invoice",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "invoice"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "quantity",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Unit Price",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 5,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_id",
+          "config": {},
+          "label": "Tax",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Subtotal",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Invoice Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "invoice_id",
+          "product_id",
+          "description",
+          "quantity",
+          "unit_price",
+          "discount_pct",
+          "tax_id",
+          "subtotal"
+        ],
+        "displayFieldApiName": "description",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "bank_statement",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Statement Reference",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Journal",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "date",
+          "config": {},
+          "label": "Statement Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "balance_start",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Starting Balance",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "balance_end_real",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Ending Balance",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "state",
+          "config": {
+            "defaultValue": "open",
+            "options": [
+              {
+                "color": "warning",
+                "label": "Open",
+                "value": "open"
+              },
+              {
+                "color": "success",
+                "label": "Posted",
+                "value": "posted"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "lines",
+          "config": {},
+          "label": "Statement Lines",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "date",
+              "payment_ref",
+              "partner_id",
+              "amount",
+              "is_reconciled"
+            ],
+            "inverseFieldApiName": "statement_id",
+            "onDelete": "cascade",
+            "sumColumns": [
+              "amount"
+            ],
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "bank_statement_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Bank Statements",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "journal_id",
+          "date",
+          "balance_start",
+          "balance_end_real",
+          "state"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "accent": "emerald",
+            "appApiName": "accounting",
+            "filterFieldApiName": "statement_id",
+            "icon": "list",
+            "label": "Lines",
+            "modelApiName": "bank_statement_line",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "bank_statement_line",
+      "fields": [
+        {
+          "apiName": "statement_id",
+          "config": {},
+          "label": "Bank Statement",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "bank_statement"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "date",
+          "config": {},
+          "label": "Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "payment_ref",
+          "config": {},
+          "label": "Payment Reference",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "amount",
+          "config": {
+            "currencyCode": "EGP",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Amount",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "is_reconciled",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Reconciled",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "matched_invoice_id",
+          "config": {},
+          "label": "Matched Invoice",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "invoice"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "matched_journal_entry_id",
+          "config": {},
+          "label": "Matched Journal Entry",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal_entry"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Bank Statement Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "statement_id",
+          "date",
+          "payment_ref",
+          "partner_id",
+          "amount",
+          "is_reconciled",
+          "matched_invoice_id"
+        ],
+        "displayFieldApiName": "payment_ref",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "reconciliation_model",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Model Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "rule_type",
+          "config": {
+            "defaultValue": "writeoff_button",
+            "options": [
+              {
+                "color": "info",
+                "label": "Write-Off Button",
+                "value": "writeoff_button"
+              },
+              {
+                "color": "success",
+                "label": "Invoice Matching",
+                "value": "invoice_matching"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Rule Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "match_label_contains",
+          "config": {},
+          "label": "Label Contains",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Counterpart Account",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_id",
+          "config": {},
+          "label": "Tax",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Reconciliation Models",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "rule_type",
+          "match_label_contains",
+          "account_id",
+          "active"
+        ],
+        "displayFieldApiName": "name",
         "softDelete": true
       }
     }
@@ -855,6 +2802,198 @@
       "canRead": true,
       "canUpdate": false,
       "modelApiName": "payment",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "journal",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "journal",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "tax_group",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "tax_group",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "tax",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "tax",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "fiscal_position",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "fiscal_position",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "fiscal_position_tax_map",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "fiscal_position_tax_map",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "fiscal_position_account_map",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "fiscal_position_account_map",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "payment_term",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "payment_term",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "payment_term_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "payment_term_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "invoice_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "invoice_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "bank_statement",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "bank_statement",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "bank_statement_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "bank_statement_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "reconciliation_model",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "reconciliation_model",
       "role": "viewer"
     }
   ],
@@ -1055,6 +3194,33 @@
       "name": "post_invoice_v4",
       "sourceTs": "const balance = calc.round(record.balance_due ?? 0, 2);\nworkflow.go(\"post_invoice\");\nchatter.note(`Invoice posted with balance ${calc.money(balance)}`);\nui.toast(`Invoice posted (${calc.money(balance)})`, \"success\").refresh();",
       "trigger": "action"
+    },
+    {
+      "enabled": true,
+      "label": "Accounting Tax & Fiscal Mapping Library",
+      "modelApiName": null,
+      "name": "accounting_tax_lib",
+      "sourceTs": "export interface TaxSpec {\n  amount_type?: \"percent\" | \"fixed\" | string;\n  amount: string | number;\n  price_include?: boolean;\n}\n\nexport interface FiscalTaxMapSpec {\n  tax_src_id: string;\n  tax_dest_id?: string | null;\n}\n\nexport interface TaxAmountsResult {\n  base: string;\n  tax: string;\n  total: string;\n}\n\nfunction parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    throw new Error(\"Invalid decimal value: \" + raw);\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\n\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) {\n    throw new Error(\"Division by zero\");\n  }\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\n\nfunction formatCents(cents: bigint): string {\n  const negative = cents < 0n;\n  const abs = negative ? -cents : cents;\n  const intPart = abs / 100n;\n  const fracPart = (abs % 100n).toString().padStart(2, \"0\");\n  return (negative ? \"-\" : \"\") + intPart.toString() + \".\" + fracPart;\n}\n\n/**\n * Exact BigInt scaled-decimal tax calculation.\n * Never uses IEEE-754 floating-point arithmetic.\n */\nexport function computeTaxAmounts(\n  unitPrice: string | number,\n  qty: string | number,\n  discountPct: string | number,\n  tax: TaxSpec | null | undefined,\n): TaxAmountsResult {\n  const p = parseScaled(unitPrice);\n  const q = parseScaled(qty);\n  const d = parseScaled(discountPct ?? \"0\");\n\n  // gross = unitPrice * qty * (100 - discountPct) / 100, rounded to 2dp cents\n  const hundredScaled = 100n * pow10(d.scale);\n  const discountFactorNum = hundredScaled - d.scaled;\n  const grossNum = p.scaled * q.scaled * discountFactorNum * 100n;\n  const grossDen = pow10(p.scale + q.scale + d.scale) * 100n;\n  const grossCents = divRoundHalfUp(grossNum, grossDen);\n\n  if (!tax) {\n    const s = formatCents(grossCents);\n    return { base: s, tax: \"0.00\", total: s };\n  }\n\n  const rate = parseScaled(tax.amount);\n  const amountType = String(tax.amount_type ?? \"percent\");\n  const priceInclude = Boolean(tax.price_include);\n\n  if (amountType === \"fixed\") {\n    // Fixed tax amount applies per unit quantity\n    const taxCents = divRoundHalfUp(rate.scaled * q.scaled * 100n, pow10(rate.scale + q.scale));\n    if (priceInclude) {\n      const baseCents = grossCents - taxCents;\n      return { base: formatCents(baseCents), tax: formatCents(taxCents), total: formatCents(grossCents) };\n    }\n    const totalCents = grossCents + taxCents;\n    return { base: formatCents(grossCents), tax: formatCents(taxCents), total: formatCents(totalCents) };\n  }\n\n  // Percentage tax\n  const rateDen = 100n * pow10(rate.scale);\n  if (priceInclude) {\n    const totalCents = grossCents;\n    const baseCents = divRoundHalfUp(totalCents * rateDen, rateDen + rate.scaled);\n    const taxCents = totalCents - baseCents;\n    return { base: formatCents(baseCents), tax: formatCents(taxCents), total: formatCents(totalCents) };\n  }\n\n  const baseCents = grossCents;\n  const taxCents = divRoundHalfUp(baseCents * rate.scaled, rateDen);\n  const totalCents = baseCents + taxCents;\n  return { base: formatCents(baseCents), tax: formatCents(taxCents), total: formatCents(totalCents) };\n}\n\nexport function mapTaxForFiscalPosition(\n  taxId: string | null | undefined,\n  taxMaps: FiscalTaxMapSpec[] | null | undefined,\n): string | null {\n  if (!taxId) {\n    return null;\n  }\n  if (!Array.isArray(taxMaps) || taxMaps.length === 0) {\n    return taxId;\n  }\n  for (const m of taxMaps) {\n    if (m.tax_src_id === taxId) {\n      return m.tax_dest_id ?? null;\n    }\n  }\n  return taxId;\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Initialize Accounting Setup",
+      "modelApiName": "gl_account",
+      "name": "initialize_accounting",
+      "sourceTs": "const params = ((ctx as unknown as { params?: Record<string, unknown> }).params ?? {});\nconst preset = String(params.preset ?? \"ifrs\").toLowerCase();\nconst currencyCode = preset === \"us_gaap\" ? \"USD\" : preset === \"eg_vat\" ? \"EGP\" : \"EGP\";\nconst countryCode = preset === \"us_gaap\" ? \"US\" : preset === \"eg_vat\" ? \"EG\" : \"EG\";\n\nfunction findOne(model: string, field: string, value: string): Record<string, unknown> | null {\n  const res = db.query(\"accounting\", model, {\n    filter: { field, op: \"eq\", value },\n    limit: 1,\n  });\n  return res.data.length > 0 ? (res.data[0] as Record<string, unknown>) : null;\n}\n\nconst accountSeeds: Array<{\n  code: string;\n  name: string;\n  account_type: string;\n  account_subtype: string;\n  parentCode?: string;\n  reconcilable?: boolean;\n}> = [\n  { code: \"1000\", name: \"Assets\", account_type: \"asset\", account_subtype: \"asset_current\" },\n  { code: \"1100\", name: \"Current Assets\", account_type: \"asset\", account_subtype: \"asset_current\", parentCode: \"1000\" },\n  { code: \"1110\", name: \"Cash on Hand\", account_type: \"asset\", account_subtype: \"asset_cash\", parentCode: \"1100\" },\n  { code: \"1120\", name: \"Bank Account\", account_type: \"asset\", account_subtype: \"asset_cash\", parentCode: \"1100\" },\n  { code: \"1125\", name: \"Bank Suspense Account\", account_type: \"asset\", account_subtype: \"asset_current\", parentCode: \"1100\", reconcilable: true },\n  { code: \"1130\", name: \"Accounts Receivable\", account_type: \"asset\", account_subtype: \"asset_receivable\", parentCode: \"1100\", reconcilable: true },\n  { code: \"1140\", name: \"Inventory / Stock Valuation\", account_type: \"asset\", account_subtype: \"asset_current\", parentCode: \"1100\" },\n  { code: \"1150\", name: \"Input VAT Receivable\", account_type: \"asset\", account_subtype: \"asset_current\", parentCode: \"1100\" },\n  { code: \"1500\", name: \"Fixed Assets\", account_type: \"asset\", account_subtype: \"asset_fixed\", parentCode: \"1000\" },\n  { code: \"2000\", name: \"Liabilities\", account_type: \"liability\", account_subtype: \"liability_current\" },\n  { code: \"2100\", name: \"Current Liabilities\", account_type: \"liability\", account_subtype: \"liability_current\", parentCode: \"2000\" },\n  { code: \"2110\", name: \"Accounts Payable\", account_type: \"liability\", account_subtype: \"liability_payable\", parentCode: \"2100\", reconcilable: true },\n  { code: \"2120\", name: \"Output VAT Payable\", account_type: \"liability\", account_subtype: \"liability_current\", parentCode: \"2100\" },\n  { code: \"2130\", name: \"Stock Interim (Received)\", account_type: \"liability\", account_subtype: \"liability_current\", parentCode: \"2100\" },\n  { code: \"3000\", name: \"Equity\", account_type: \"equity\", account_subtype: \"equity\" },\n  { code: \"3100\", name: \"Share Capital\", account_type: \"equity\", account_subtype: \"equity\", parentCode: \"3000\" },\n  { code: \"3200\", name: \"Retained Earnings\", account_type: \"equity\", account_subtype: \"equity\", parentCode: \"3000\" },\n  { code: \"4000\", name: \"Income\", account_type: \"revenue\", account_subtype: \"income\" },\n  { code: \"4100\", name: \"Sales Revenue\", account_type: \"revenue\", account_subtype: \"income\", parentCode: \"4000\" },\n  { code: \"4200\", name: \"Other Income\", account_type: \"revenue\", account_subtype: \"income_other\", parentCode: \"4000\" },\n  { code: \"5000\", name: \"Cost of Goods Sold\", account_type: \"expense\", account_subtype: \"expense_cogs\" },\n  { code: \"6000\", name: \"Operating Expenses\", account_type: \"expense\", account_subtype: \"expense\" },\n  { code: \"6100\", name: \"Salaries & Wages\", account_type: \"expense\", account_subtype: \"expense\", parentCode: \"6000\" },\n  { code: \"6200\", name: \"Rent & Utilities\", account_type: \"expense\", account_subtype: \"expense\", parentCode: \"6000\" },\n  { code: \"6300\", name: \"Bank Fees & Charges\", account_type: \"expense\", account_subtype: \"expense\", parentCode: \"6000\" },\n  { code: \"6400\", name: \"Depreciation Expense\", account_type: \"expense\", account_subtype: \"expense_depreciation\", parentCode: \"6000\" },\n];\n\nconst accountIds: Record<string, string> = {};\nlet accountsCreated = 0;\n\nfor (const seed of accountSeeds) {\n  const existing = findOne(\"gl_account\", \"code\", seed.code);\n  if (existing && existing.id) {\n    accountIds[seed.code] = String(existing.id);\n    continue;\n  }\n  const parentId = seed.parentCode ? accountIds[seed.parentCode] : undefined;\n  const created = db.create(\"accounting\", \"gl_account\", {\n    code: seed.code,\n    name: seed.name,\n    account_type: seed.account_type,\n    account_subtype: seed.account_subtype,\n    reconcilable: Boolean(seed.reconcilable),\n    currency_code: currencyCode,\n    is_active: true,\n    deprecated: false,\n    ...(parentId ? { parent_account_id: parentId } : {}),\n  });\n  accountIds[seed.code] = String(created.id);\n  accountsCreated += 1;\n}\n\nconst journalSeeds = [\n  { code: \"SAL\", name: \"Sales Journal\", journal_type: \"sales\", defaultCode: \"4100\", prefix: \"INV-\" },\n  { code: \"PUR\", name: \"Purchase Journal\", journal_type: \"purchase\", defaultCode: \"5000\", prefix: \"BILL-\" },\n  { code: \"BNK\", name: \"Bank Journal\", journal_type: \"bank\", defaultCode: \"1120\", suspenseCode: \"1125\", prefix: \"BNK-\" },\n  { code: \"CSH\", name: \"Cash Journal\", journal_type: \"cash\", defaultCode: \"1110\", suspenseCode: \"1125\", prefix: \"CSH-\" },\n  { code: \"MISC\", name: \"Miscellaneous Operations\", journal_type: \"misc\", defaultCode: \"6000\", prefix: \"MISC-\" },\n];\n\nlet journalsCreated = 0;\nfor (const j of journalSeeds) {\n  if (findOne(\"journal\", \"code\", j.code)) {\n    continue;\n  }\n  db.create(\"accounting\", \"journal\", {\n    code: j.code,\n    name: j.name,\n    journal_type: j.journal_type,\n    default_account_id: accountIds[j.defaultCode],\n    ...(j.suspenseCode ? { suspense_account_id: accountIds[j.suspenseCode] } : {}),\n    sequence_prefix: j.prefix,\n    currency_code: currencyCode,\n    active: true,\n  });\n  journalsCreated += 1;\n}\n\nconst groupName = preset === \"us_gaap\" ? \"US Sales Tax\" : preset === \"eg_vat\" ? \"EG VAT 14%\" : \"Standard VAT\";\nlet taxGroup = findOne(\"tax_group\", \"name\", groupName);\nif (!taxGroup) {\n  taxGroup = db.create(\"accounting\", \"tax_group\", {\n    name: groupName,\n    country_code: countryCode,\n    sequence: 10,\n  });\n}\nconst taxGroupId = String(taxGroup.id);\n\nconst taxSeeds =\n  preset === \"eg_vat\"\n    ? [\n        { name: \"VAT 14% (Sales)\", tax_type: \"sales\", amount: \"14.0000\", accountCode: \"2120\" },\n        { name: \"VAT 14% (Purchase)\", tax_type: \"purchase\", amount: \"14.0000\", accountCode: \"1150\" },\n        { name: \"Export 0% VAT\", tax_type: \"sales\", amount: \"0.0000\", accountCode: \"2120\" },\n      ]\n    : preset === \"us_gaap\"\n      ? [\n          { name: \"Sales Tax 8%\", tax_type: \"sales\", amount: \"8.0000\", accountCode: \"2120\" },\n          { name: \"Purchase Tax 8%\", tax_type: \"purchase\", amount: \"8.0000\", accountCode: \"1150\" },\n          { name: \"Tax Exempt 0%\", tax_type: \"sales\", amount: \"0.0000\", accountCode: \"2120\" },\n        ]\n      : [\n          { name: \"Standard VAT 15% (Sales)\", tax_type: \"sales\", amount: \"15.0000\", accountCode: \"2120\" },\n          { name: \"Standard VAT 15% (Purchase)\", tax_type: \"purchase\", amount: \"15.0000\", accountCode: \"1150\" },\n          { name: \"Export 0% Tax\", tax_type: \"sales\", amount: \"0.0000\", accountCode: \"2120\" },\n        ];\n\nlet standardSalesTaxId: string | null = null;\nlet zeroExportTaxId: string | null = null;\nlet taxesCreated = 0;\n\nfor (const t of taxSeeds) {\n  let taxRec = findOne(\"tax\", \"name\", t.name);\n  if (!taxRec) {\n    taxRec = db.create(\"accounting\", \"tax\", {\n      name: t.name,\n      tax_type: t.tax_type,\n      amount_type: \"percent\",\n      amount: t.amount,\n      price_include: false,\n      tax_group_id: taxGroupId,\n      tax_account_id: accountIds[t.accountCode],\n      refund_account_id: accountIds[t.accountCode],\n      cash_basis: false,\n      active: true,\n    });\n    taxesCreated += 1;\n  }\n  if (t.tax_type === \"sales\" && t.amount !== \"0.0000\" && !standardSalesTaxId) {\n    standardSalesTaxId = String(taxRec.id);\n  }\n  if (t.amount === \"0.0000\" && !zeroExportTaxId) {\n    zeroExportTaxId = String(taxRec.id);\n  }\n}\n\nconst termSeeds = [\n  {\n    name: \"Immediate Payment\",\n    note: \"Payment due immediately upon receipt.\",\n    lines: [{ value_type: \"balance\", value_amount: \"0.00\", nb_days: 0 }],\n  },\n  {\n    name: \"Net 15\",\n    note: \"Payment due within 15 days.\",\n    lines: [{ value_type: \"balance\", value_amount: \"0.00\", nb_days: 15 }],\n  },\n  {\n    name: \"Net 30\",\n    note: \"Payment due within 30 days.\",\n    lines: [{ value_type: \"balance\", value_amount: \"0.00\", nb_days: 30 }],\n  },\n  {\n    name: \"30/70 Split\",\n    note: \"30% upfront, remaining 70% due in 30 days.\",\n    lines: [\n      { value_type: \"percent\", value_amount: \"30.00\", nb_days: 0 },\n      { value_type: \"balance\", value_amount: \"0.00\", nb_days: 30 },\n    ],\n  },\n];\n\nlet termsCreated = 0;\nfor (const term of termSeeds) {\n  if (findOne(\"payment_term\", \"name\", term.name)) {\n    continue;\n  }\n  const createdTerm = db.create(\"accounting\", \"payment_term\", {\n    name: term.name,\n    note: term.note,\n    active: true,\n  });\n  for (const line of term.lines) {\n    db.create(\"accounting\", \"payment_term_line\", {\n      payment_term_id: String(createdTerm.id),\n      value_type: line.value_type,\n      value_amount: line.value_amount,\n      nb_days: line.nb_days,\n    });\n  }\n  termsCreated += 1;\n}\n\nconst fpName = \"Export — 0% Tax\";\nlet fp = findOne(\"fiscal_position\", \"name\", fpName);\nif (!fp) {\n  fp = db.create(\"accounting\", \"fiscal_position\", {\n    name: fpName,\n    auto_apply: false,\n    active: true,\n  });\n  if (standardSalesTaxId && zeroExportTaxId) {\n    db.create(\"accounting\", \"fiscal_position_tax_map\", {\n      fiscal_position_id: String(fp.id),\n      tax_src_id: standardSalesTaxId,\n      tax_dest_id: zeroExportTaxId,\n    });\n  }\n}\n\nconst reconModelName = \"Bank Fees\";\nif (!findOne(\"reconciliation_model\", \"name\", reconModelName)) {\n  db.create(\"accounting\", \"reconciliation_model\", {\n    name: reconModelName,\n    rule_type: \"writeoff_button\",\n    match_label_contains: \"fee\",\n    account_id: accountIds[\"6300\"],\n    active: true,\n  });\n}\n\nui.toast(\n  \"Accounting initialized (\" + preset + \"): \" + accountsCreated + \" accounts, \" + journalsCreated + \" journals, \" + taxesCreated + \" taxes, \" + termsCreated + \" terms.\",\n  \"success\",\n);\nui.refresh();\nreturn {\n  preset,\n  accountsCreated,\n  journalsCreated,\n  taxesCreated,\n  termsCreated,\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Reconcile Bank Statement Line",
+      "modelApiName": "bank_statement_line",
+      "name": "reconcile_statement_line",
+      "sourceTs": "const rec = ctx.record;\nif (Boolean(rec.is_reconciled)) {\n  ui.toast(\"Statement line is already reconciled\", \"info\");\n  return { alreadyReconciled: true, journalEntryId: rec.matched_journal_entry_id ?? null };\n}\n\nconst params = ((ctx as unknown as { params?: Record<string, unknown> }).params ?? {});\nconst invoiceId = params.invoiceId ? String(params.invoiceId) : \"\";\nconst reconModelId = params.reconciliationModelId ? String(params.reconciliationModelId) : \"\";\n\nif (!invoiceId && !reconModelId) {\n  abort(\"VALIDATION_ERROR\", \"Provide either invoiceId or reconciliationModelId to reconcile this bank line\");\n}\n\nfunction toCents(value: unknown): bigint {\n  const raw = String(value ?? \"0.00\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    abort(\"VALIDATION_ERROR\", \"Invalid decimal amount: \" + raw);\n  }\n  const neg = raw.startsWith(\"-\");\n  const abs = neg ? raw.slice(1) : raw;\n  const parts = abs.split(\".\");\n  const intPart = parts[0] ?? \"0\";\n  const fracPart = (parts[1] ?? \"\").padEnd(2, \"0\").slice(0, 2);\n  const cents = BigInt(intPart + fracPart);\n  return neg ? -cents : cents;\n}\n\nfunction formatCents(cents: bigint): string {\n  const neg = cents < 0n;\n  const abs = neg ? -cents : cents;\n  return (neg ? \"-\" : \"\") + (abs / 100n).toString() + \".\" + (abs % 100n).toString().padStart(2, \"0\");\n}\n\nconst amountCents = toCents(rec.amount);\nif (amountCents === 0n) {\n  abort(\"VALIDATION_ERROR\", \"Cannot reconcile a zero-amount bank statement line\");\n}\nconst isInbound = amountCents > 0n;\nconst absCents = isInbound ? amountCents : -amountCents;\nconst absStr = formatCents(absCents);\n\nlet bankJournalId: string | null = null;\nlet bankAccountId: string | null = null;\nif (rec.statement_id) {\n  const stmt = db.get(\"accounting\", \"bank_statement\", String(rec.statement_id));\n  if (stmt && stmt.journal_id) {\n    bankJournalId = String(stmt.journal_id);\n    const jrn = db.get(\"accounting\", \"journal\", bankJournalId);\n    if (jrn && jrn.default_account_id) {\n      bankAccountId = String(jrn.default_account_id);\n    }\n  }\n}\n\nif (!bankAccountId) {\n  const cashRes = db.query(\"accounting\", \"gl_account\", {\n    filter: { field: \"code\", op: \"eq\", value: \"1120\" },\n    limit: 1,\n  });\n  if (cashRes.data.length > 0) {\n    bankAccountId = String((cashRes.data[0] as Record<string, unknown>).id);\n  }\n}\nif (!bankAccountId) {\n  abort(\"MISSING_ACCOUNT\", \"Bank journal default GL account (or code 1120) not found\");\n}\n\nlet counterpartAccountId: string | null = null;\nlet matchedInvoiceId: string | null = null;\nlet labelSuffix = String(rec.payment_ref ?? \"Bank Reconciliation\");\n\nif (invoiceId) {\n  const inv = db.get(\"accounting\", \"invoice\", invoiceId);\n  if (!inv) {\n    abort(\"NOT_FOUND\", \"Invoice not found: \" + invoiceId);\n  }\n  matchedInvoiceId = String(inv.id);\n  labelSuffix = \"Reconcile Invoice \" + String(inv.invoice_number ?? matchedInvoiceId);\n  const targetCode = isInbound ? \"1130\" : \"2110\";\n  const arRes = db.query(\"accounting\", \"gl_account\", {\n    filter: { field: \"code\", op: \"eq\", value: targetCode },\n    limit: 1,\n  });\n  if (arRes.data.length > 0) {\n    counterpartAccountId = String((arRes.data[0] as Record<string, unknown>).id);\n  }\n} else {\n  const recon = db.get(\"accounting\", \"reconciliation_model\", reconModelId);\n  if (!recon) {\n    abort(\"NOT_FOUND\", \"Reconciliation model not found: \" + reconModelId);\n  }\n  counterpartAccountId = recon.account_id ? String(recon.account_id) : null;\n  labelSuffix = \"Write-off: \" + String(recon.name ?? \"Adjustment\");\n}\n\nif (!counterpartAccountId) {\n  abort(\"MISSING_ACCOUNT\", \"Counterpart GL account not found\");\n}\n\nconst entryDate = String(rec.date ?? new Date().toISOString().slice(0, 10));\nconst je = db.create(\"accounting\", \"journal_entry\", {\n  entry_date: entryDate,\n  reference: String(rec.payment_ref ?? labelSuffix),\n  status: \"posted\",\n  entry_type: \"entry\",\n  ...(bankJournalId ? { journal_id: bankJournalId } : {}),\n  total_debit: absStr,\n  total_credit: absStr,\n  notes: labelSuffix,\n});\n\nconst jeId = String(je.id);\n\n// Inbound bank line: Debit Bank, Credit Counterpart\n// Outbound bank line: Debit Counterpart, Credit Bank\ndb.create(\"accounting\", \"journal_line\", {\n  entry_id: jeId,\n  account_id: bankAccountId,\n  description: labelSuffix,\n  debit: isInbound ? absStr : \"0.00\",\n  credit: isInbound ? \"0.00\" : absStr,\n});\n\ndb.create(\"accounting\", \"journal_line\", {\n  entry_id: jeId,\n  account_id: counterpartAccountId,\n  description: labelSuffix,\n  debit: isInbound ? \"0.00\" : absStr,\n  credit: isInbound ? absStr : \"0.00\",\n});\n\ndb.update(\"accounting\", \"bank_statement_line\", String(rec.id), {\n  is_reconciled: true,\n  matched_journal_entry_id: jeId,\n  ...(matchedInvoiceId ? { matched_invoice_id: matchedInvoiceId } : {}),\n});\n\nui.toast(\"Reconciled bank line (\" + absStr + \")\", \"success\");\nui.refresh();\nreturn {\n  reconciled: true,\n  journalEntryId: jeId,\n  matchedInvoiceId,\n  amount: absStr,\n};\n",
+      "trigger": "action",
+      "watchFields": null
     }
   ],
   "sequences": [

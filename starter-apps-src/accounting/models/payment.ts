@@ -69,6 +69,41 @@ export const paymentModel = defineModel("payment", {
     proof_file: field.raw("file", {
       label: "Payment Proof",
     }),
+    journal_id: field.raw("many_to_one", {
+      label: "Journal",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "journal",
+        onDelete: "set_null",
+      },
+    }),
+    payment_type: field.raw("select", {
+      label: "Payment Type",
+      config: {
+        defaultValue: "inbound",
+        options: [
+          { color: "success", label: "Receive (Inbound)", value: "inbound" },
+          { color: "warning", label: "Send (Outbound)", value: "outbound" },
+          { color: "info", label: "Internal Transfer", value: "internal" },
+        ],
+        widget: "pills",
+      },
+    }),
+    partner_id: field.raw("many_to_one", {
+      label: "Partner",
+      relation: {
+        targetAppApiName: "contacts",
+        targetModelApiName: "partner",
+        onDelete: "set_null",
+      },
+    }),
+    reconciled: field.raw("boolean", {
+      label: "Reconciled",
+      config: {
+        defaultValue: false,
+        widget: "switch",
+      },
+    }),
   },
   settings: {
     displayFieldApiName: "payment_number",

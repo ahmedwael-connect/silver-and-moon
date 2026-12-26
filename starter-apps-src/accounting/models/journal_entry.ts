@@ -68,6 +68,36 @@ export const journalEntryModel = defineModel("journal_entry", {
     supporting_doc: field.raw("file", {
       label: "Supporting Document",
     }),
+    journal_id: field.raw("many_to_one", {
+      label: "Journal",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "journal",
+        onDelete: "set_null",
+      },
+    }),
+    entry_type: field.raw("select", {
+      label: "Entry Type",
+      config: {
+        defaultValue: "entry",
+        options: [
+          { color: "default", label: "Journal Entry", value: "entry" },
+          { color: "success", label: "Customer Invoice", value: "out_invoice" },
+          { color: "warning", label: "Customer Credit Note", value: "out_refund" },
+          { color: "info", label: "Vendor Bill", value: "in_invoice" },
+          { color: "destructive", label: "Vendor Credit Note", value: "in_refund" },
+        ],
+        widget: "badge",
+      },
+    }),
+    fiscal_position_id: field.raw("many_to_one", {
+      label: "Fiscal Position",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "fiscal_position",
+        onDelete: "set_null",
+      },
+    }),
   },
   settings: {
     displayFieldApiName: "entry_number",

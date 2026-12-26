@@ -142,6 +142,73 @@ export const invoiceModel = defineModel("invoice", {
     receipt_pdf: field.raw("file", {
       label: "Signed Receipt",
     }),
+    partner_id: field.raw("many_to_one", {
+      label: "Partner",
+      relation: {
+        targetAppApiName: "contacts",
+        targetModelApiName: "partner",
+        onDelete: "set_null",
+      },
+    }),
+    invoice_type: field.raw("select", {
+      label: "Invoice Type",
+      config: {
+        defaultValue: "out_invoice",
+        options: [
+          { color: "success", label: "Customer Invoice", value: "out_invoice" },
+          { color: "warning", label: "Customer Credit Note", value: "out_refund" },
+          { color: "info", label: "Vendor Bill", value: "in_invoice" },
+          { color: "destructive", label: "Vendor Credit Note", value: "in_refund" },
+        ],
+        widget: "badge",
+      },
+    }),
+    journal_id: field.raw("many_to_one", {
+      label: "Journal",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "journal",
+        onDelete: "set_null",
+      },
+    }),
+    payment_term_id: field.raw("many_to_one", {
+      label: "Payment Term",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "payment_term",
+        onDelete: "set_null",
+      },
+    }),
+    fiscal_position_id: field.raw("many_to_one", {
+      label: "Fiscal Position",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "fiscal_position",
+        onDelete: "set_null",
+      },
+    }),
+    invoice_lines: field.raw("one_to_many", {
+      label: "Invoice Lines",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "invoice_line",
+        onDelete: "cascade",
+        inverseFieldApiName: "invoice_id",
+        columns: [
+          "product_id",
+          "description",
+          "quantity",
+          "unit_price",
+          "discount_pct",
+          "tax_id",
+          "subtotal",
+        ],
+        sumColumns: ["subtotal"],
+        allowLinkExisting: false,
+        allowCreateNew: true,
+        allowReassign: false,
+      },
+    }),
   },
   settings: {
     displayFieldApiName: "invoice_number",
