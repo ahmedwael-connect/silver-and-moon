@@ -56,4 +56,95 @@ return { createdOrderId: created.id };
 `,
     enabled: true,
   }),
+  script({
+    name: "partner_normalize_and_guard_create",
+    label: "Normalize & Guard Partner (Create)",
+    trigger: "before_create",
+    modelApiName: "partner",
+    watchFields: null,
+    sourceTs: `const rec = ctx.record;
+const patch: Record<string, unknown> = {};
+if (typeof rec.email === "string") {
+  const normalized = rec.email.trim().toLowerCase();
+  if (normalized !== rec.email) {
+    patch.email = normalized;
+  }
+}
+if (rec.parent_id && rec.id && String(rec.parent_id) === String(rec.id)) {
+  abort("CIRCULAR_PARENT", "A partner cannot be its own parent company.");
+}
+return patch;
+`,
+    enabled: true,
+  }),
+  script({
+    name: "partner_normalize_and_guard_update",
+    label: "Normalize & Guard Partner (Update)",
+    trigger: "before_update",
+    modelApiName: "partner",
+    watchFields: null,
+    sourceTs: `const rec = ctx.record;
+const currentId = ctx.recordId ?? (rec.id ? String(rec.id) : null);
+const patch: Record<string, unknown> = {};
+if (typeof rec.email === "string") {
+  const normalized = rec.email.trim().toLowerCase();
+  if (normalized !== rec.email) {
+    patch.email = normalized;
+  }
+}
+if (rec.parent_id && currentId && String(rec.parent_id) === String(currentId)) {
+  abort("CIRCULAR_PARENT", "A partner cannot be its own parent company.");
+}
+return patch;
+`,
+    enabled: true,
+  }),
+  script({
+    name: "seed_contact_defaults",
+    label: "Seed Contact Defaults",
+    trigger: "action",
+    modelApiName: "partner",
+    watchFields: null,
+    sourceTs: `const defaultTitles: Array<{ name: string; shortcut: string }> = [
+  { name: "Mr.", shortcut: "Mr" },
+  { name: "Mrs.", shortcut: "Mrs" },
+  { name: "Ms.", shortcut: "Ms" },
+  { name: "Dr.", shortcut: "Dr" },
+  { name: "Eng.", shortcut: "Eng" },
+];
+const defaultTags: Array<{ name: string; color: string }> = [
+  { name: "VIP", color: "success" },
+  { name: "Wholesale", color: "info" },
+  { name: "Retail", color: "secondary" },
+  { name: "Export", color: "warning" },
+  { name: "Supplier", color: "default" },
+];
+
+let createdTitles = 0;
+for (const t of defaultTitles) {
+  const existing = db.find("contacts", "contact_title", { name: t.name }, { limit: 1 });
+  if (existing.length === 0) {
+    db.create("contacts", "contact_title", { name: t.name, shortcut: t.shortcut });
+    createdTitles += 1;
+  }
+}
+
+let createdTags = 0;
+for (const tag of defaultTags) {
+  const existing = db.find("contacts", "partner_tag", { name: tag.name }, { limit: 1 });
+  if (existing.length === 0) {
+    db.create("contacts", "partner_tag", { name: tag.name, color: tag.color });
+    createdTags += 1;
+  }
+}
+
+ui.toast(
+  "Seeded " + String(createdTitles) + " titles and " + String(createdTags) + " tags.",
+  "success",
+);
+ui.refresh();
+return { createdTitles, createdTags };
+`,
+    enabled: true,
+  }),
 ];

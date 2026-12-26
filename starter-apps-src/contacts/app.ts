@@ -1,9 +1,13 @@
 import { defineApp } from "@silvermoon/sdk";
 import { companyAccountModel } from "./models/company_account.js";
 import { contactModel } from "./models/contact.js";
+import { contactTitleModel } from "./models/contact_title.js";
+import { partnerTagModel } from "./models/partner_tag.js";
+import { partnerModel } from "./models/partner.js";
+import { partnerBankModel } from "./models/partner_bank.js";
 import { scripts } from "./scripts.js";
 import { actions } from "./actions.js";
-import { wizards, permissions, savedViews } from "./extra.js";
+import { wizards, permissions, savedViews, menus } from "./extra.js";
 
 export default defineApp({
   formatVersion: 2,
@@ -13,7 +17,7 @@ export default defineApp({
   sdkVersion: "2.0",
   minPlatformVersion: "2.4.0",
   description:
-    "Official CRM starter app for managing company accounts, contacts, and quick sales order creation.",
+    "Official CRM starter app for managing partners, contacts, company accounts, tags, bank accounts, and quick sales order creation.",
   author: "Silver & Moon",
   iconConfig: {
     kind: "preset",
@@ -23,10 +27,18 @@ export default defineApp({
     pinned: true,
   },
   exportedAt: "2026-12-24T00:00:00.000Z",
-  models: [companyAccountModel, contactModel],
+  models: [
+    companyAccountModel,
+    contactModel,
+    contactTitleModel,
+    partnerTagModel,
+    partnerModel,
+    partnerBankModel,
+  ],
   scripts,
   actions,
   wizards,
   permissions,
   savedViews,
+  menus,
 });

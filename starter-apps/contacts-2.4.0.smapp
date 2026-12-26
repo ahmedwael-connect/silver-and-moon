@@ -14,6 +14,21 @@
       "scriptName": "open_quick_order_wizard",
       "variant": "default",
       "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Seed Defaults",
+      "modelApiName": "partner",
+      "name": "seed_contact_defaults",
+      "placement": "list",
+      "position": 0,
+      "requiredPermission": "create",
+      "scriptName": "seed_contact_defaults",
+      "variant": "default",
+      "visibilityExpr": null
     }
   ],
   "dashboards": [],
@@ -22,7 +37,7 @@
     "apiName": "contacts",
     "author": "Silver & Moon",
     "dependencies": [],
-    "description": "Official CRM starter app for managing company accounts, contacts, and quick sales order creation.",
+    "description": "Official CRM starter app for managing partners, contacts, company accounts, tags, bank accounts, and quick sales order creation.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "iconConfig": {
       "bgColor": "#6366f1",
@@ -36,6 +51,83 @@
     "sdkVersion": "2.0",
     "version": "2.4.0"
   },
+  "menus": [
+    {
+      "icon": "Users",
+      "key": "contacts_partners",
+      "kind": "model",
+      "label": "Partners",
+      "labelAr": "الشركاء",
+      "modelApiName": "partner",
+      "sequence": 10
+    },
+    {
+      "icon": "Archive",
+      "key": "contacts_legacy",
+      "kind": "folder",
+      "label": "Legacy CRM",
+      "labelAr": "جهات الاتصال السابقة",
+      "sequence": 20
+    },
+    {
+      "icon": "Building2",
+      "key": "contacts_accounts",
+      "kind": "model",
+      "label": "Accounts",
+      "labelAr": "الحسابات",
+      "modelApiName": "company_account",
+      "parentKey": "contacts_legacy",
+      "sequence": 10
+    },
+    {
+      "icon": "Contact",
+      "key": "contacts_contacts",
+      "kind": "model",
+      "label": "Contacts",
+      "labelAr": "جهات الاتصال",
+      "modelApiName": "contact",
+      "parentKey": "contacts_legacy",
+      "sequence": 20
+    },
+    {
+      "icon": "Settings",
+      "key": "contacts_configuration",
+      "kind": "folder",
+      "label": "Configuration",
+      "labelAr": "الإعدادات",
+      "sequence": 90
+    },
+    {
+      "icon": "Award",
+      "key": "contacts_titles",
+      "kind": "model",
+      "label": "Titles",
+      "labelAr": "الألقاب",
+      "modelApiName": "contact_title",
+      "parentKey": "contacts_configuration",
+      "sequence": 10
+    },
+    {
+      "icon": "Tags",
+      "key": "contacts_tags",
+      "kind": "model",
+      "label": "Tags",
+      "labelAr": "الوسوم",
+      "modelApiName": "partner_tag",
+      "parentKey": "contacts_configuration",
+      "sequence": 20
+    },
+    {
+      "icon": "Landmark",
+      "key": "contacts_bank_accounts",
+      "kind": "model",
+      "label": "Bank Accounts",
+      "labelAr": "الحسابات البنكية",
+      "modelApiName": "partner_bank",
+      "parentKey": "contacts_configuration",
+      "sequence": 30
+    }
+  ],
   "models": [
     {
       "apiName": "company_account",
@@ -403,6 +495,815 @@
         "displayTemplate": "{full_name} — {job_title}",
         "softDelete": true
       }
+    },
+    {
+      "apiName": "contact_title",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Title",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "shortcut",
+          "config": {},
+          "label": "Abbreviation",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Contact Titles",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "shortcut"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "partner_tag",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Tag Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "color",
+          "config": {
+            "defaultValue": "info",
+            "options": [
+              {
+                "color": "info",
+                "label": "Info",
+                "value": "info"
+              },
+              {
+                "color": "success",
+                "label": "Success",
+                "value": "success"
+              },
+              {
+                "color": "warning",
+                "label": "Warning",
+                "value": "warning"
+              },
+              {
+                "color": "destructive",
+                "label": "Destructive",
+                "value": "destructive"
+              },
+              {
+                "color": "secondary",
+                "label": "Secondary",
+                "value": "secondary"
+              },
+              {
+                "color": "default",
+                "label": "Default",
+                "value": "default"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Color",
+          "required": false,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Partner Tags",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "color"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "partner",
+      "fields": [
+        {
+          "apiName": "company_type",
+          "config": {
+            "defaultValue": "company",
+            "options": [
+              {
+                "color": "info",
+                "label": "Company",
+                "value": "company"
+              },
+              {
+                "color": "secondary",
+                "label": "Person",
+                "value": "person"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Partner Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "ref",
+          "config": {},
+          "label": "Internal Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "title_id",
+          "config": {
+            "uiConditions": {
+              "visibleWhen": {
+                "field": "company_type",
+                "op": "eq",
+                "value": "person"
+              }
+            }
+          },
+          "label": "Title",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "contact_title"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "job_title",
+          "config": {
+            "uiConditions": {
+              "visibleWhen": {
+                "field": "company_type",
+                "op": "eq",
+                "value": "person"
+              }
+            }
+          },
+          "label": "Job Position",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "avatar",
+          "config": {
+            "shape": "circle"
+          },
+          "label": "Avatar",
+          "required": false,
+          "type": "image",
+          "unique": false
+        },
+        {
+          "apiName": "parent_id",
+          "config": {},
+          "label": "Parent Company",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "address_type",
+          "config": {
+            "defaultValue": "contact",
+            "options": [
+              {
+                "color": "info",
+                "label": "Contact",
+                "value": "contact"
+              },
+              {
+                "color": "success",
+                "label": "Invoice",
+                "value": "invoice"
+              },
+              {
+                "color": "warning",
+                "label": "Delivery",
+                "value": "delivery"
+              },
+              {
+                "color": "secondary",
+                "label": "Other",
+                "value": "other"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Address Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "child_ids",
+          "config": {},
+          "label": "Contacts & Addresses",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": true,
+            "columns": [
+              "name",
+              "address_type",
+              "email",
+              "phone",
+              "city"
+            ],
+            "inverseFieldApiName": "parent_id",
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "is_customer",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Is Customer",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "is_vendor",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Is Vendor",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "tax_id",
+          "config": {},
+          "label": "Tax ID",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "commercial_register",
+          "config": {},
+          "label": "Commercial Register",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "credit_limit",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Credit Limit",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "is_vip",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "VIP",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "tier",
+          "config": {
+            "options": [
+              {
+                "color": "info",
+                "label": "Enterprise",
+                "value": "enterprise"
+              },
+              {
+                "color": "success",
+                "label": "Mid-Market",
+                "value": "mid_market"
+              },
+              {
+                "color": "warning",
+                "label": "SMB",
+                "value": "smb"
+              },
+              {
+                "color": "secondary",
+                "label": "Startup",
+                "value": "startup"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Tier",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "industry",
+          "config": {
+            "options": [
+              {
+                "color": "info",
+                "label": "Technology",
+                "value": "technology"
+              },
+              {
+                "color": "success",
+                "label": "Retail",
+                "value": "retail"
+              },
+              {
+                "color": "warning",
+                "label": "Manufacturing",
+                "value": "manufacturing"
+              },
+              {
+                "color": "destructive",
+                "label": "Healthcare",
+                "value": "healthcare"
+              },
+              {
+                "color": "secondary",
+                "label": "Finance",
+                "value": "finance"
+              },
+              {
+                "color": "info",
+                "label": "Services",
+                "value": "services"
+              },
+              {
+                "color": "default",
+                "label": "Other",
+                "value": "other"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Industry",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "email",
+          "config": {
+            "widget": "email"
+          },
+          "label": "Email",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "phone",
+          "config": {
+            "widget": "phone"
+          },
+          "label": "Phone",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "mobile",
+          "config": {
+            "widget": "phone"
+          },
+          "label": "Mobile",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "website",
+          "config": {
+            "widget": "url"
+          },
+          "label": "Website",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "street",
+          "config": {},
+          "label": "Street",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "street2",
+          "config": {},
+          "label": "Street 2",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "city",
+          "config": {},
+          "label": "City",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "state",
+          "config": {},
+          "label": "State / Province",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "zip",
+          "config": {},
+          "label": "ZIP / Postal Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "country",
+          "config": {
+            "defaultValue": "EG"
+          },
+          "label": "Country",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "language",
+          "config": {
+            "defaultValue": "en",
+            "options": [
+              {
+                "color": "info",
+                "label": "English",
+                "value": "en"
+              },
+              {
+                "color": "success",
+                "label": "Arabic",
+                "value": "ar"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Language",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {
+            "widget": "textarea"
+          },
+          "label": "Internal Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "tag_ids",
+          "config": {
+            "widget": "tags"
+          },
+          "label": "Tags",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner_tag"
+          },
+          "required": false,
+          "type": "many_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "bank_accounts",
+          "config": {},
+          "label": "Bank Accounts",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "bank_name",
+              "iban",
+              "swift_bic",
+              "currency_code",
+              "is_default"
+            ],
+            "inverseFieldApiName": "partner_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner_bank"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "name",
+            "city"
+          ],
+          "isUnique": false,
+          "name": "ix_partner_name_city"
+        },
+        {
+          "fieldApiNames": [
+            "email"
+          ],
+          "isUnique": false,
+          "name": "ix_partner_email"
+        }
+      ],
+      "label": "Partners",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "company_type",
+          "email",
+          "phone",
+          "city",
+          "is_customer",
+          "is_vendor",
+          "is_vip"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name} ({city})",
+        "formLayout": {
+          "headerFields": [
+            "company_type",
+            "name",
+            "ref",
+            "avatar"
+          ],
+          "sections": [
+            {
+              "fields": [
+                "title_id",
+                "job_title",
+                "email",
+                "phone",
+                "mobile",
+                "website"
+              ],
+              "id": "contact_info",
+              "title": "Contact Information"
+            },
+            {
+              "fields": [
+                "street",
+                "street2",
+                "city",
+                "state",
+                "zip",
+                "country"
+              ],
+              "id": "address",
+              "title": "Address"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "parent_id",
+                "address_type",
+                "child_ids"
+              ],
+              "id": "contacts_addresses",
+              "title": "Contacts & Addresses"
+            },
+            {
+              "fields": [
+                "is_customer",
+                "is_vendor",
+                "tier",
+                "industry",
+                "is_vip",
+                "tag_ids",
+                "language",
+                "active"
+              ],
+              "id": "sales_purchase",
+              "title": "Sales & Purchase"
+            },
+            {
+              "fields": [
+                "tax_id",
+                "commercial_register",
+                "credit_limit",
+                "bank_accounts"
+              ],
+              "id": "accounting",
+              "title": "Accounting"
+            },
+            {
+              "fields": [
+                "notes"
+              ],
+              "id": "internal_notes",
+              "title": "Internal Notes"
+            }
+          ]
+        },
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "contacts",
+            "filterFieldApiName": "parent_id",
+            "icon": "users",
+            "label": "Contacts",
+            "modelApiName": "partner",
+            "position": 1
+          }
+        ],
+        "viewConfig": {
+          "defaultSortDir": "asc",
+          "defaultSortField": "name",
+          "defaultView": "table",
+          "kanban": {
+            "cardFields": [
+              "phone",
+              "city",
+              "tier",
+              "is_vip"
+            ],
+            "cardSubtitleField": "email",
+            "cardTitleField": "name",
+            "groupByField": "company_type"
+          },
+          "rowDecorations": [
+            {
+              "condition": {
+                "field": "is_vip",
+                "op": "eq",
+                "value": true
+              },
+              "label": "VIP Partner",
+              "tone": "success"
+            },
+            {
+              "condition": {
+                "field": "active",
+                "op": "eq",
+                "value": false
+              },
+              "label": "Archived",
+              "strikethrough": true,
+              "tone": "muted"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "apiName": "partner_bank",
+      "fields": [
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "bank_name",
+          "config": {},
+          "label": "Bank Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "iban",
+          "config": {},
+          "label": "IBAN",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "swift_bic",
+          "config": {},
+          "label": "SWIFT / BIC",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_default",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Default Account",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Partner Bank Accounts",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "partner_id",
+          "bank_name",
+          "iban",
+          "currency_code",
+          "is_default"
+        ],
+        "displayFieldApiName": "bank_name",
+        "displayTemplate": "{bank_name} — {iban}",
+        "softDelete": true
+      }
     }
   ],
   "permissions": [
@@ -436,6 +1337,70 @@
       "canRead": true,
       "canUpdate": false,
       "modelApiName": "contact",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "contact_title",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "contact_title",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "partner_tag",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "partner_tag",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "partner",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "partner",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "partner_bank",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "partner_bank",
       "role": "viewer"
     }
   ],
@@ -481,6 +1446,71 @@
       "label": "All Contacts",
       "modelApiName": "contact",
       "name": "all_contacts"
+    },
+    {
+      "config": {
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "name"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": true,
+      "label": "All Partners",
+      "modelApiName": "partner",
+      "name": "all_partners"
+    },
+    {
+      "config": {
+        "filter": {
+          "conditions": [
+            {
+              "field": "is_customer",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "match": "all"
+        },
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "name"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": false,
+      "label": "Customers",
+      "modelApiName": "partner",
+      "name": "customers"
+    },
+    {
+      "config": {
+        "filter": {
+          "conditions": [
+            {
+              "field": "is_vendor",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "match": "all"
+        },
+        "sort": [
+          {
+            "direction": "asc",
+            "field": "name"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": false,
+      "label": "Vendors",
+      "modelApiName": "partner",
+      "name": "vendors"
     }
   ],
   "schedules": [],
@@ -500,6 +1530,33 @@
       "modelApiName": null,
       "name": "submit_quick_order_wizard",
       "sourceTs": "const customerId = (ctx as unknown as { recordId?: string }).recordId;\nif (!customerId) {\n  abort(\"VALIDATION_ERROR\", \"Contact ID is required to create a sales order\");\n}\nconst wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};\nconst title = String(wiz.title ?? \"\").trim();\nif (!title) {\n  abort(\"VALIDATION_ERROR\", \"Order title is required\");\n}\nlet created: Record<string, unknown>;\ntry {\n  created = db.create(\"sales\", \"sales_order\", {\n    title,\n    customer_id: String(customerId),\n    quantity: Number(wiz.quantity ?? 1),\n    unit_price: String(wiz.unit_price ?? \"0.00\"),\n    order_date: String(wiz.order_date ?? new Date().toISOString().slice(0, 10)),\n    ...(wiz.notes ? { notes: String(wiz.notes) } : {}),\n  });\n} catch (err) {\n  const msg = err instanceof Error ? err.message : String(err);\n  if (msg.includes(\"MODEL_NOT_FOUND\")) {\n    abort(\"SALES_APP_NOT_INSTALLED\", \"Sales app is not installed. Install Sales to create quick orders.\");\n  }\n  throw err;\n}\nui.toast(\"Created sales order \" + String(created.order_number ?? created.title), \"success\");\nui.refresh();\nreturn { createdOrderId: created.id };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Normalize & Guard Partner (Create)",
+      "modelApiName": "partner",
+      "name": "partner_normalize_and_guard_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (typeof rec.email === \"string\") {\n  const normalized = rec.email.trim().toLowerCase();\n  if (normalized !== rec.email) {\n    patch.email = normalized;\n  }\n}\nif (rec.parent_id && rec.id && String(rec.parent_id) === String(rec.id)) {\n  abort(\"CIRCULAR_PARENT\", \"A partner cannot be its own parent company.\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Normalize & Guard Partner (Update)",
+      "modelApiName": "partner",
+      "name": "partner_normalize_and_guard_update",
+      "sourceTs": "const rec = ctx.record;\nconst currentId = ctx.recordId ?? (rec.id ? String(rec.id) : null);\nconst patch: Record<string, unknown> = {};\nif (typeof rec.email === \"string\") {\n  const normalized = rec.email.trim().toLowerCase();\n  if (normalized !== rec.email) {\n    patch.email = normalized;\n  }\n}\nif (rec.parent_id && currentId && String(rec.parent_id) === String(currentId)) {\n  abort(\"CIRCULAR_PARENT\", \"A partner cannot be its own parent company.\");\n}\nreturn patch;\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Seed Contact Defaults",
+      "modelApiName": "partner",
+      "name": "seed_contact_defaults",
+      "sourceTs": "const defaultTitles: Array<{ name: string; shortcut: string }> = [\n  { name: \"Mr.\", shortcut: \"Mr\" },\n  { name: \"Mrs.\", shortcut: \"Mrs\" },\n  { name: \"Ms.\", shortcut: \"Ms\" },\n  { name: \"Dr.\", shortcut: \"Dr\" },\n  { name: \"Eng.\", shortcut: \"Eng\" },\n];\nconst defaultTags: Array<{ name: string; color: string }> = [\n  { name: \"VIP\", color: \"success\" },\n  { name: \"Wholesale\", color: \"info\" },\n  { name: \"Retail\", color: \"secondary\" },\n  { name: \"Export\", color: \"warning\" },\n  { name: \"Supplier\", color: \"default\" },\n];\n\nlet createdTitles = 0;\nfor (const t of defaultTitles) {\n  const existing = db.find(\"contacts\", \"contact_title\", { name: t.name }, { limit: 1 });\n  if (existing.length === 0) {\n    db.create(\"contacts\", \"contact_title\", { name: t.name, shortcut: t.shortcut });\n    createdTitles += 1;\n  }\n}\n\nlet createdTags = 0;\nfor (const tag of defaultTags) {\n  const existing = db.find(\"contacts\", \"partner_tag\", { name: tag.name }, { limit: 1 });\n  if (existing.length === 0) {\n    db.create(\"contacts\", \"partner_tag\", { name: tag.name, color: tag.color });\n    createdTags += 1;\n  }\n}\n\nui.toast(\n  \"Seeded \" + String(createdTitles) + \" titles and \" + String(createdTags) + \" tags.\",\n  \"success\",\n);\nui.refresh();\nreturn { createdTitles, createdTags };\n",
       "trigger": "action",
       "watchFields": null
     }

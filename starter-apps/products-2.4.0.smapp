@@ -1,0 +1,1367 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Generate Variants",
+      "modelApiName": "product",
+      "name": "generate_variants",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "generate_variants",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": "Idempotently creates standard UoM categories, units of measure, and base product categories.",
+      "confirmTitle": "Seed Product Defaults?",
+      "enabled": true,
+      "label": "Seed Default UoMs & Categories",
+      "modelApiName": "product",
+      "name": "seed_product_defaults",
+      "placement": "list",
+      "position": 1,
+      "requiredPermission": "create",
+      "scriptName": "seed_product_defaults",
+      "variant": "secondary",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Catalog counts, variant coverage, category distribution, and product type mix.",
+      "enabled": true,
+      "label": "Product Catalog KPIs",
+      "name": "product_catalog_overview",
+      "widgets": [
+        {
+          "appApiName": "products",
+          "id": "kpi_total_products",
+          "metric": {
+            "alias": "product_count",
+            "fn": "count"
+          },
+          "modelApiName": "product",
+          "title": "Total Products",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "products",
+          "id": "kpi_total_variants",
+          "metric": {
+            "alias": "variant_count",
+            "fn": "count"
+          },
+          "modelApiName": "product_variant",
+          "title": "Total Variants",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "products",
+          "id": "kpi_total_categories",
+          "metric": {
+            "alias": "category_count",
+            "fn": "count"
+          },
+          "modelApiName": "product_category",
+          "title": "Product Categories",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "products",
+          "groupBy": "category_id",
+          "id": "bar_products_by_category",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "product",
+          "title": "Products by Category",
+          "type": "bar"
+        },
+        {
+          "appApiName": "products",
+          "groupBy": "product_type",
+          "id": "donut_products_by_type",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "product",
+          "title": "Products by Type",
+          "type": "donut"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 2,
+  "manifest": {
+    "apiName": "products",
+    "author": "Silver & Moon",
+    "defaultDashboardName": "product_catalog_overview",
+    "dependencies": [],
+    "description": "Standalone product master foundation app with Units of Measure, hierarchical categories, product attributes & variants, packagings, UoM conversion library, and catalog KPI dashboard.",
+    "exportedAt": "2026-12-25T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#0ea5e9",
+      "color": "#ffffff",
+      "icon": "Package",
+      "kind": "preset",
+      "pinned": true
+    },
+    "label": "Products",
+    "minPlatformVersion": "2.4.0",
+    "sdkVersion": "2.0",
+    "version": "2.4.0"
+  },
+  "menus": [
+    {
+      "icon": "Package",
+      "key": "products_catalog_menu",
+      "kind": "model",
+      "label": "Products",
+      "modelApiName": "product",
+      "sequence": 0
+    },
+    {
+      "icon": "Layers",
+      "key": "product_variants_menu",
+      "kind": "model",
+      "label": "Variants",
+      "modelApiName": "product_variant",
+      "sequence": 0
+    },
+    {
+      "icon": "FolderTree",
+      "key": "product_categories_menu",
+      "kind": "model",
+      "label": "Categories",
+      "modelApiName": "product_category",
+      "sequence": 0
+    },
+    {
+      "icon": "SlidersHorizontal",
+      "key": "product_attributes_menu",
+      "kind": "model",
+      "label": "Attributes",
+      "modelApiName": "product_attribute",
+      "sequence": 0
+    },
+    {
+      "icon": "Tags",
+      "key": "product_attribute_values_menu",
+      "kind": "model",
+      "label": "Attribute Values",
+      "modelApiName": "product_attribute_value",
+      "sequence": 0
+    },
+    {
+      "icon": "Box",
+      "key": "product_packagings_menu",
+      "kind": "model",
+      "label": "Packagings",
+      "modelApiName": "product_packaging",
+      "sequence": 0
+    },
+    {
+      "icon": "Ruler",
+      "key": "uom_menu",
+      "kind": "model",
+      "label": "Units of Measure",
+      "modelApiName": "uom",
+      "sequence": 0
+    },
+    {
+      "icon": "Scale",
+      "key": "uom_categories_menu",
+      "kind": "model",
+      "label": "UoM Categories",
+      "modelApiName": "uom_category",
+      "sequence": 0
+    }
+  ],
+  "models": [
+    {
+      "apiName": "uom_category",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Category Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        }
+      ],
+      "indexes": [],
+      "label": "UoM Categories",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "uom",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Unit Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "category_id",
+          "config": {},
+          "label": "Category",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom_category"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "uom_type",
+          "config": {
+            "defaultValue": "reference",
+            "options": [
+              {
+                "color": "info",
+                "label": "Reference Unit",
+                "value": "reference"
+              },
+              {
+                "color": "success",
+                "label": "Bigger than Reference",
+                "value": "bigger"
+              },
+              {
+                "color": "secondary",
+                "label": "Smaller than Reference",
+                "value": "smaller"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "ratio",
+          "config": {
+            "defaultValue": "1.000000",
+            "precision": 12,
+            "scale": 6
+          },
+          "label": "Ratio",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "rounding",
+          "config": {
+            "defaultValue": "0.0100",
+            "precision": 8,
+            "scale": 4
+          },
+          "label": "Rounding Precision",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "category_id",
+            "active"
+          ],
+          "isUnique": false,
+          "name": "ix_uom_category_active"
+        }
+      ],
+      "label": "Units of Measure",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "category_id",
+          "uom_type",
+          "ratio",
+          "rounding",
+          "active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "product_category",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Category Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "parent_id",
+          "config": {},
+          "label": "Parent Category",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_category"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "complete_name",
+          "config": {},
+          "label": "Complete Name",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "costing_method",
+          "config": {
+            "defaultValue": "avco",
+            "options": [
+              {
+                "color": "secondary",
+                "label": "Standard Price",
+                "value": "standard"
+              },
+              {
+                "color": "info",
+                "label": "Average Cost (AVCO)",
+                "value": "avco"
+              },
+              {
+                "color": "warning",
+                "label": "First In First Out (FIFO)",
+                "value": "fifo"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Costing Method",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "valuation_mode",
+          "config": {
+            "defaultValue": "manual",
+            "options": [
+              {
+                "color": "default",
+                "label": "Manual",
+                "value": "manual"
+              },
+              {
+                "color": "success",
+                "label": "Automated",
+                "value": "automated"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Inventory Valuation",
+          "required": true,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Product Categories",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "parent_id",
+          "complete_name",
+          "costing_method",
+          "valuation_mode"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "product_attribute",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Attribute Name",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "display_type",
+          "config": {
+            "defaultValue": "pills",
+            "options": [
+              {
+                "color": "info",
+                "label": "Pills",
+                "value": "pills"
+              },
+              {
+                "color": "secondary",
+                "label": "Select",
+                "value": "select"
+              },
+              {
+                "color": "warning",
+                "label": "Color",
+                "value": "color"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Display Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Product Attributes",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "display_type"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "product_attribute_value",
+      "fields": [
+        {
+          "apiName": "attribute_id",
+          "config": {},
+          "label": "Attribute",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_attribute"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Value Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "color_hex",
+          "config": {},
+          "label": "Color Hex",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "default_price_extra",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Default Price Extra",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Attribute Values",
+      "scope": "shared",
+      "settings": {
+        "defaultColumnApiNames": [
+          "attribute_id",
+          "name",
+          "color_hex",
+          "default_price_extra"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "product",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Product Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "default_code",
+          "config": {},
+          "label": "Internal Reference (SKU)",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "barcode",
+          "config": {},
+          "label": "Barcode",
+          "required": false,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "product_type",
+          "config": {
+            "defaultValue": "storable",
+            "options": [
+              {
+                "color": "info",
+                "label": "Storable Product",
+                "value": "storable"
+              },
+              {
+                "color": "warning",
+                "label": "Consumable",
+                "value": "consumable"
+              },
+              {
+                "color": "success",
+                "label": "Service",
+                "value": "service"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Product Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "category_id",
+          "config": {},
+          "label": "Product Category",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_category"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "purchase_uom_id",
+          "config": {},
+          "label": "Purchase UoM",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "list_price",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Sales Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "standard_cost",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cost",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "can_be_sold",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Can be Sold",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "can_be_purchased",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Can be Purchased",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "tracking",
+          "config": {
+            "defaultValue": "none",
+            "options": [
+              {
+                "color": "default",
+                "label": "No Tracking",
+                "value": "none"
+              },
+              {
+                "color": "info",
+                "label": "By Lots",
+                "value": "lot"
+              },
+              {
+                "color": "warning",
+                "label": "By Unique Serial Number",
+                "value": "serial"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Tracking",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "weight_kg",
+          "config": {
+            "precision": 10,
+            "scale": 3
+          },
+          "label": "Weight (kg)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "volume_m3",
+          "config": {
+            "precision": 10,
+            "scale": 4
+          },
+          "label": "Volume (m3)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "image",
+          "config": {
+            "shape": "square"
+          },
+          "label": "Product Image",
+          "required": false,
+          "type": "image",
+          "unique": false
+        },
+        {
+          "apiName": "spec_sheet",
+          "config": {},
+          "label": "Spec Sheet",
+          "required": false,
+          "type": "file",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "variants",
+          "config": {},
+          "label": "Variants",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "sku",
+              "variant_name",
+              "price_extra",
+              "effective_price",
+              "is_default",
+              "active"
+            ],
+            "inverseFieldApiName": "product_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "packagings",
+          "config": {},
+          "label": "Packagings",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "name",
+              "qty",
+              "barcode",
+              "sales_enabled",
+              "purchase_enabled"
+            ],
+            "inverseFieldApiName": "product_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_packaging"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_type",
+            "active"
+          ],
+          "isUnique": false,
+          "name": "ix_product_type_active"
+        },
+        {
+          "fieldApiNames": [
+            "category_id"
+          ],
+          "isUnique": false,
+          "name": "ix_product_category"
+        }
+      ],
+      "label": "Products",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "default_code",
+          "name",
+          "product_type",
+          "category_id",
+          "uom_id",
+          "list_price",
+          "standard_cost",
+          "active"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "[{default_code}] {name}",
+        "formLayout": {
+          "headerFields": [
+            "image",
+            "name",
+            "default_code",
+            "product_type",
+            "active"
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "barcode",
+                "category_id",
+                "uom_id",
+                "purchase_uom_id",
+                "list_price",
+                "can_be_sold",
+                "can_be_purchased",
+                "spec_sheet",
+                "description"
+              ],
+              "id": "general",
+              "title": "General"
+            },
+            {
+              "fields": [
+                "variants"
+              ],
+              "id": "variants",
+              "title": "Variants"
+            },
+            {
+              "fields": [
+                "packagings"
+              ],
+              "id": "packaging",
+              "title": "Packaging"
+            },
+            {
+              "fields": [
+                "tracking",
+                "weight_kg",
+                "volume_m3"
+              ],
+              "id": "inventory",
+              "title": "Inventory"
+            },
+            {
+              "fields": [
+                "standard_cost",
+                "category_id"
+              ],
+              "id": "accounting",
+              "title": "Accounting"
+            }
+          ]
+        },
+        "softDelete": true,
+        "statButtons": [
+          {
+            "accent": "primary",
+            "appApiName": "products",
+            "filterFieldApiName": "product_id",
+            "hideWhenZero": false,
+            "icon": "layers",
+            "label": "Variants",
+            "metric": "count",
+            "modelApiName": "product_variant",
+            "openSingleDirectly": false,
+            "position": 1
+          },
+          {
+            "accent": "amber",
+            "appApiName": "products",
+            "filterFieldApiName": "product_id",
+            "hideWhenZero": false,
+            "icon": "package",
+            "label": "Packagings",
+            "metric": "count",
+            "modelApiName": "product_packaging",
+            "openSingleDirectly": false,
+            "position": 2
+          }
+        ],
+        "viewConfig": {
+          "defaultSortDir": "asc",
+          "defaultSortField": "name",
+          "defaultView": "table",
+          "kanban": {
+            "cardFields": [
+              "category_id",
+              "list_price",
+              "uom_id"
+            ],
+            "cardSubtitleField": "default_code",
+            "cardTitleField": "name",
+            "groupByField": "product_type",
+            "subtotalField": "list_price"
+          },
+          "rowDecorations": [
+            {
+              "condition": {
+                "field": "active",
+                "op": "eq",
+                "value": false
+              },
+              "label": "Inactive product",
+              "strikethrough": true,
+              "tone": "muted"
+            },
+            {
+              "condition": {
+                "field": "product_type",
+                "op": "eq",
+                "value": "service"
+              },
+              "label": "Service product",
+              "tone": "info"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "apiName": "product_variant",
+      "fields": [
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product Template",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sku",
+          "config": {},
+          "label": "SKU",
+          "required": true,
+          "type": "text",
+          "unique": true
+        },
+        {
+          "apiName": "barcode",
+          "config": {},
+          "label": "Barcode",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "variant_name",
+          "config": {},
+          "label": "Variant Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "attribute_value_ids",
+          "config": {},
+          "label": "Attribute Values",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_attribute_value"
+          },
+          "required": false,
+          "type": "many_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "price_extra",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Price Extra",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "effective_price",
+          "config": {
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Effective Price",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "standard_cost",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "is_default",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Is Default",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_id",
+            "active"
+          ],
+          "isUnique": false,
+          "name": "ix_product_variant_product"
+        }
+      ],
+      "label": "Product Variants",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "product_id",
+          "sku",
+          "variant_name",
+          "price_extra",
+          "effective_price",
+          "is_default",
+          "active"
+        ],
+        "displayFieldApiName": "variant_name",
+        "displayTemplate": "[{sku}] {variant_name}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "product_packaging",
+      "fields": [
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Packaging Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "qty",
+          "config": {
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Contained Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "barcode",
+          "config": {},
+          "label": "Barcode",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sales_enabled",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Sales",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "purchase_enabled",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Purchase",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Product Packagings",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "product_id",
+          "name",
+          "qty",
+          "barcode",
+          "sales_enabled",
+          "purchase_enabled"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "uom_category",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "uom_category",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "uom",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "uom",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product_category",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product_category",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product_attribute",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product_attribute",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product_attribute_value",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product_attribute_value",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product_variant",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product_variant",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "product_packaging",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "product_packaging",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "UoM Conversion Library",
+      "modelApiName": null,
+      "name": "uom_lib",
+      "sourceTs": "export interface UomSpec {\n  id?: string;\n  name?: string;\n  category_id: string;\n  uom_type?: \"reference\" | \"bigger\" | \"smaller\" | string;\n  ratio: string | number;\n  rounding?: string | number;\n}\n\nfunction parseScaledDecimal(value: string | number, label: string): { scaled: bigint; scale: number } {\n  const raw = String(value).trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    throw new Error(\"Invalid decimal value for \" + label + \": \" + raw);\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const parts = abs.split(\".\");\n  const intPart = parts[0] ?? \"0\";\n  const fracPart = parts[1] ?? \"\";\n  const combined = BigInt(intPart + fracPart);\n  return {\n    scaled: negative ? -combined : combined,\n    scale: fracPart.length,\n  };\n}\n\nfunction formatScaledDecimal(scaled: bigint, scale: number): string {\n  if (scale <= 0) {\n    return scaled.toString();\n  }\n  const negative = scaled < 0n;\n  const abs = negative ? -scaled : scaled;\n  const digits = abs.toString().padStart(scale + 1, \"0\");\n  const intPart = digits.slice(0, digits.length - scale);\n  const fracPart = digits.slice(digits.length - scale).replace(/0+$/, \"\");\n  const sign = negative ? \"-\" : \"\";\n  return fracPart.length > 0 ? sign + intPart + \".\" + fracPart : sign + intPart;\n}\n\nfunction roundToIncrement(num: bigint, den: bigint, stepNum: bigint, stepDen: bigint): { num: bigint; den: bigint } {\n  if (stepNum <= 0n || stepDen <= 0n) {\n    return { num, den };\n  }\n  // Divide (num/den) by (stepNum/stepDen) => (num * stepDen) / (den * stepNum)\n  const scaledNum = num * stepDen;\n  const scaledDen = den * stepNum;\n  const negative = scaledNum < 0n;\n  const absNum = negative ? -scaledNum : scaledNum;\n  const half = scaledDen / 2n;\n  const q = (absNum + half) / scaledDen;\n  const roundedUnits = negative ? -q : q;\n  return { num: roundedUnits * stepNum, den: stepDen };\n}\n\nfunction pow10(n: number): bigint {\n  let result = 1n;\n  for (let i = 0; i < n; i += 1) {\n    result *= 10n;\n  }\n  return result;\n}\n\nfunction toFactorToReference(uom: UomSpec): { num: bigint; den: bigint } {\n  const ratio = parseScaledDecimal(uom.ratio, \"ratio\");\n  if (ratio.scaled <= 0n) {\n    throw new Error(\"UoM ratio must be greater than zero for \" + String(uom.name ?? uom.id ?? \"UoM\"));\n  }\n  const ratioDen = pow10(ratio.scale);\n  if (uom.uom_type === \"reference\") {\n    return { num: 1n, den: 1n };\n  }\n  // In both bigger (e.g. Dozen ratio=12) and smaller (e.g. g ratio=0.001),\n  // ratio represents how many reference units equal 1 unit of this UoM.\n  return { num: ratio.scaled, den: ratioDen };\n}\n\nexport function convertUom(qty: string | number, fromUom: UomSpec, toUom: UomSpec): number {\n  if (!fromUom || !toUom) {\n    throw new Error(\"Both source and target units of measure are required\");\n  }\n  if (!fromUom.category_id || !toUom.category_id || fromUom.category_id !== toUom.category_id) {\n    const fromLabel = String(fromUom.name ?? fromUom.id ?? \"unknown\");\n    const toLabel = String(toUom.name ?? toUom.id ?? \"unknown\");\n    throw new Error(\n      \"Cannot convert between different UoM categories (\" +\n        fromLabel +\n        \" [\" +\n        String(fromUom.category_id ?? \"\") +\n        \"] -> \" +\n        toLabel +\n        \" [\" +\n        String(toUom.category_id ?? \"\") +\n        \"])\",\n    );\n  }\n  const parsedQty = parseScaledDecimal(qty, \"qty\");\n  const fromFactor = toFactorToReference(fromUom);\n  const toFactor = toFactorToReference(toUom);\n\n  // targetQty = qty * fromFactor / toFactor\n  const num = parsedQty.scaled * fromFactor.num * toFactor.den;\n  const den = pow10(parsedQty.scale) * fromFactor.den * toFactor.num;\n\n  const roundingVal = toUom.rounding !== undefined && toUom.rounding !== null ? toUom.rounding : \"0.0100\";\n  const parsedRounding = parseScaledDecimal(roundingVal, \"rounding\");\n  const rounded = roundToIncrement(num, den, parsedRounding.scaled, pow10(parsedRounding.scale));\n\n  const targetScale = Math.max(parsedRounding.scale, 4);\n  const scaledOut = (rounded.num * pow10(targetScale)) / rounded.den;\n  return Number(formatScaledDecimal(scaledOut, targetScale));\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Auto-Create Default Variant",
+      "modelApiName": "product",
+      "name": "product_auto_default_variant",
+      "sourceTs": "const rec = ctx.record;\nconst productId = String(rec.id ?? \"\");\nconst sku = String(rec.default_code ?? \"\").trim();\nif (!productId || !sku) {\n  return {};\n}\nconst existing = db.query(\"products\", \"product_variant\", {\n  filter: {\n    and: [\n      { field: \"product_id\", op: \"eq\", value: productId },\n      { field: \"is_default\", op: \"eq\", value: true },\n    ],\n  },\n  limit: 1,\n});\nif (existing.data.length > 0) {\n  return { variantId: existing.data[0]?.id, skipped: true };\n}\nconst listPrice = String(rec.list_price ?? \"0.00\");\nconst standardCost = String(rec.standard_cost ?? \"0.00\");\nconst payload: Record<string, unknown> = {\n  product_id: productId,\n  sku,\n  variant_name: String(rec.name ?? sku),\n  price_extra: \"0.00\",\n  effective_price: listPrice,\n  standard_cost: standardCost,\n  is_default: true,\n  active: true,\n};\nif (rec.barcode && String(rec.barcode).trim() !== \"\") {\n  payload.barcode = String(rec.barcode).trim();\n}\nconst created = db.create(\"products\", \"product_variant\", payload);\nreturn { variantId: created.id };\n",
+      "trigger": "after_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Generate Variants",
+      "modelApiName": "product",
+      "name": "generate_variants",
+      "sourceTs": "function toCents(value: unknown): bigint {\n  const raw = String(value ?? \"0\").trim();\n  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    return 0n;\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const parts = abs.split(\".\");\n  const intPart = parts[0] ?? \"0\";\n  const fracPart = (parts[1] ?? \"\").padEnd(2, \"0\").slice(0, 2);\n  const cents = BigInt(intPart + fracPart);\n  return negative ? -cents : cents;\n}\n\nfunction fromCents(cents: bigint): string {\n  const negative = cents < 0n;\n  const abs = negative ? -cents : cents;\n  const digits = abs.toString().padStart(3, \"0\");\n  return (negative ? \"-\" : \"\") + digits.slice(0, -2) + \".\" + digits.slice(-2);\n}\n\nconst rec = ctx.record;\nconst productId = String(rec.id ?? \"\");\nconst baseSku = String(rec.default_code ?? \"\").trim();\nconst baseName = String(rec.name ?? baseSku).trim();\nconst basePriceCents = toCents(rec.list_price);\nconst baseCost = String(rec.standard_cost ?? \"0.00\");\n\nif (!productId || !baseSku) {\n  abort(\"VALIDATION_ERROR\", \"Product must have an internal reference (SKU) before generating variants.\");\n}\n\ninterface VariantCombo {\n  sku?: string;\n  barcode?: string;\n  variant_name?: string;\n  attribute_value_ids?: string[];\n  price_extra?: string | number;\n}\n\nconst params = (ctx as unknown as { params?: Record<string, unknown> }).params ?? {};\nconst rawCombos = Array.isArray(params.combinations) ? (params.combinations as VariantCombo[]) : [];\n\nconst existingResult = db.query(\"products\", \"product_variant\", {\n  filter: { field: \"product_id\", op: \"eq\", value: productId },\n  limit: 200,\n});\nconst existingSkus = new Set<string>();\nfor (const row of existingResult.data) {\n  if (typeof row.sku === \"string\") {\n    existingSkus.add(row.sku);\n  }\n}\n\nlet createdCount = 0;\nlet skippedCount = 0;\n\nif (rawCombos.length === 0) {\n  // Fallback: ensure the default variant exists\n  if (existingSkus.has(baseSku)) {\n    skippedCount += 1;\n  } else {\n    db.create(\"products\", \"product_variant\", {\n      product_id: productId,\n      sku: baseSku,\n      variant_name: baseName,\n      price_extra: \"0.00\",\n      effective_price: fromCents(basePriceCents),\n      standard_cost: baseCost,\n      is_default: true,\n      active: true,\n    });\n    existingSkus.add(baseSku);\n    createdCount += 1;\n  }\n} else {\n  for (let i = 0; i < rawCombos.length; i += 1) {\n    const combo = rawCombos[i] ?? {};\n    const attrIds = Array.isArray(combo.attribute_value_ids)\n      ? combo.attribute_value_ids.map((id) => String(id)).filter((id) => id.length > 0)\n      : [];\n\n    let extraCents = toCents(combo.price_extra ?? \"0.00\");\n    const attrLabels: string[] = [];\n\n    if (attrIds.length > 0 && combo.price_extra === undefined) {\n      extraCents = 0n;\n    }\n\n    for (const valId of attrIds) {\n      const attrVal = db.get(\"products\", \"product_attribute_value\", valId);\n      if (attrVal) {\n        if (typeof attrVal.name === \"string\" && attrVal.name.length > 0) {\n          attrLabels.push(attrVal.name);\n        }\n        if (combo.price_extra === undefined) {\n          extraCents += toCents(attrVal.default_price_extra);\n        }\n      }\n    }\n\n    const suffix =\n      attrLabels.length > 0\n        ? attrLabels\n            .map((l) => l.toUpperCase().replace(/[^A-Z0-9]+/g, \"\"))\n            .filter((s) => s.length > 0)\n            .join(\"-\")\n        : String(i + 1);\n    const sku = typeof combo.sku === \"string\" && combo.sku.trim().length > 0\n      ? combo.sku.trim()\n      : baseSku + \"-\" + suffix;\n\n    if (existingSkus.has(sku)) {\n      skippedCount += 1;\n      continue;\n    }\n\n    const variantName =\n      typeof combo.variant_name === \"string\" && combo.variant_name.trim().length > 0\n        ? combo.variant_name.trim()\n        : attrLabels.length > 0\n          ? baseName + \" (\" + attrLabels.join(\", \") + \")\"\n          : baseName + \" - \" + suffix;\n\n    const payload: Record<string, unknown> = {\n      product_id: productId,\n      sku,\n      variant_name: variantName,\n      price_extra: fromCents(extraCents),\n      effective_price: fromCents(basePriceCents + extraCents),\n      standard_cost: baseCost,\n      is_default: false,\n      active: true,\n    };\n    if (typeof combo.barcode === \"string\" && combo.barcode.trim().length > 0) {\n      payload.barcode = combo.barcode.trim();\n    }\n    if (attrIds.length > 0) {\n      payload.attribute_value_ids = attrIds;\n    }\n\n    db.create(\"products\", \"product_variant\", payload);\n    existingSkus.add(sku);\n    createdCount += 1;\n  }\n}\n\nui.toast(\n  \"Variants generated: \" + String(createdCount) + \" created, \" + String(skippedCount) + \" skipped.\",\n  \"success\",\n);\nui.refresh();\nreturn { createdCount, skippedCount };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Seed Product Defaults",
+      "modelApiName": "product",
+      "name": "seed_product_defaults",
+      "sourceTs": "const uomCategories = [\"Units\", \"Weight\", \"Volume\", \"Length\", \"Working Time\"];\nconst categoryIdByName: Record<string, string> = {};\n\nlet seededCategories = 0;\nlet seededUoms = 0;\nlet seededProductCategories = 0;\n\nfor (const name of uomCategories) {\n  const existing = db.query(\"products\", \"uom_category\", {\n    filter: { field: \"name\", op: \"eq\", value: name },\n    limit: 1,\n  });\n  const first = existing.data[0];\n  if (first && typeof first.id === \"string\") {\n    categoryIdByName[name] = first.id;\n  } else {\n    const created = db.create(\"products\", \"uom_category\", { name });\n    categoryIdByName[name] = String(created.id);\n    seededCategories += 1;\n  }\n}\n\nconst uomSeeds: Array<{\n  category: string;\n  name: string;\n  uom_type: \"reference\" | \"bigger\" | \"smaller\";\n  ratio: string;\n  rounding: string;\n}> = [\n  { category: \"Units\", name: \"Units\", uom_type: \"reference\", ratio: \"1.000000\", rounding: \"1.0000\" },\n  { category: \"Units\", name: \"Dozen\", uom_type: \"bigger\", ratio: \"12.000000\", rounding: \"1.0000\" },\n  { category: \"Weight\", name: \"kg\", uom_type: \"reference\", ratio: \"1.000000\", rounding: \"0.0100\" },\n  { category: \"Weight\", name: \"g\", uom_type: \"smaller\", ratio: \"0.001000\", rounding: \"0.0100\" },\n  { category: \"Volume\", name: \"L\", uom_type: \"reference\", ratio: \"1.000000\", rounding: \"0.0100\" },\n  { category: \"Volume\", name: \"mL\", uom_type: \"smaller\", ratio: \"0.001000\", rounding: \"0.0100\" },\n  { category: \"Length\", name: \"m\", uom_type: \"reference\", ratio: \"1.000000\", rounding: \"0.0100\" },\n  { category: \"Length\", name: \"cm\", uom_type: \"smaller\", ratio: \"0.010000\", rounding: \"0.0100\" },\n  { category: \"Working Time\", name: \"Hours\", uom_type: \"reference\", ratio: \"1.000000\", rounding: \"0.0100\" },\n  { category: \"Working Time\", name: \"Days\", uom_type: \"bigger\", ratio: \"8.000000\", rounding: \"0.0100\" },\n];\n\nfor (const uom of uomSeeds) {\n  const catId = categoryIdByName[uom.category];\n  if (!catId) continue;\n  const existing = db.query(\"products\", \"uom\", {\n    filter: {\n      and: [\n        { field: \"name\", op: \"eq\", value: uom.name },\n        { field: \"category_id\", op: \"eq\", value: catId },\n      ],\n    },\n    limit: 1,\n  });\n  if (existing.data.length === 0) {\n    db.create(\"products\", \"uom\", {\n      name: uom.name,\n      category_id: catId,\n      uom_type: uom.uom_type,\n      ratio: uom.ratio,\n      rounding: uom.rounding,\n      active: true,\n    });\n    seededUoms += 1;\n  }\n}\n\nconst prodCatSeeds: Array<{\n  name: string;\n  complete_name: string;\n  parent_complete_name: string | null;\n  costing_method: \"standard\" | \"avco\" | \"fifo\";\n  valuation_mode: \"manual\" | \"automated\";\n}> = [\n  {\n    name: \"All\",\n    complete_name: \"All\",\n    parent_complete_name: null,\n    costing_method: \"avco\",\n    valuation_mode: \"manual\",\n  },\n  {\n    name: \"Goods\",\n    complete_name: \"All / Goods\",\n    parent_complete_name: \"All\",\n    costing_method: \"avco\",\n    valuation_mode: \"manual\",\n  },\n  {\n    name: \"Raw Materials\",\n    complete_name: \"All / Raw Materials\",\n    parent_complete_name: \"All\",\n    costing_method: \"fifo\",\n    valuation_mode: \"manual\",\n  },\n  {\n    name: \"Finished Goods\",\n    complete_name: \"All / Finished Goods\",\n    parent_complete_name: \"All\",\n    costing_method: \"avco\",\n    valuation_mode: \"manual\",\n  },\n  {\n    name: \"Services\",\n    complete_name: \"All / Services\",\n    parent_complete_name: \"All\",\n    costing_method: \"standard\",\n    valuation_mode: \"manual\",\n  },\n];\n\nconst prodCatIdByCompleteName: Record<string, string> = {};\n\nfor (const cat of prodCatSeeds) {\n  const existing = db.query(\"products\", \"product_category\", {\n    filter: { field: \"complete_name\", op: \"eq\", value: cat.complete_name },\n    limit: 1,\n  });\n  const first = existing.data[0];\n  if (first && typeof first.id === \"string\") {\n    prodCatIdByCompleteName[cat.complete_name] = first.id;\n  } else {\n    const payload: Record<string, unknown> = {\n      name: cat.name,\n      complete_name: cat.complete_name,\n      costing_method: cat.costing_method,\n      valuation_mode: cat.valuation_mode,\n    };\n    if (cat.parent_complete_name && prodCatIdByCompleteName[cat.parent_complete_name]) {\n      payload.parent_id = prodCatIdByCompleteName[cat.parent_complete_name];\n    }\n    const created = db.create(\"products\", \"product_category\", payload);\n    prodCatIdByCompleteName[cat.complete_name] = String(created.id);\n    seededProductCategories += 1;\n  }\n}\n\nui.toast(\n  \"Defaults seeded: \" +\n    String(seededCategories) +\n    \" UoM categories, \" +\n    String(seededUoms) +\n    \" UoMs, \" +\n    String(seededProductCategories) +\n    \" product categories.\",\n  \"success\",\n);\nui.refresh();\nreturn { seededCategories, seededUoms, seededProductCategories };\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [],
+  "wizards": [],
+  "workflows": []
+}
