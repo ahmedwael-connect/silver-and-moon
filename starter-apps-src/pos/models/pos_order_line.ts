@@ -21,6 +21,30 @@ export const posOrderLineModel = defineModel("pos_order_line", {
         onDelete: "set_null",
       },
     }),
+    catalog_product_id: field.raw("many_to_one", {
+      label: "Catalog Product",
+      relation: {
+        targetAppApiName: "products",
+        targetModelApiName: "product",
+        onDelete: "set_null",
+      },
+    }),
+    variant_id: field.raw("many_to_one", {
+      label: "Product Variant",
+      relation: {
+        targetAppApiName: "products",
+        targetModelApiName: "product_variant",
+        onDelete: "set_null",
+      },
+    }),
+    pos_category_id: field.raw("many_to_one", {
+      label: "POS Category",
+      relation: {
+        targetAppApiName: "pos",
+        targetModelApiName: "pos_category",
+        onDelete: "set_null",
+      },
+    }),
     description: field.raw("text", {
       label: "Item",
       required: true,

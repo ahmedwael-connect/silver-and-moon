@@ -338,9 +338,12 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     expect(cloneViews.targetViewType).toBe("list");
   });
 
-  it("D349: Official pos-2.4.0.smapp installs after contacts + sales, extends sales.product, and registers TSX views", async () => {
+  it("D349: Official pos-2.4.0.smapp installs after contacts + products + sales + accounting + inventory, extends sales.product, and registers TSX views", async () => {
     const contactsPkg = getStarterAppPackage("contacts");
+    const productsPkg = getStarterAppPackage("products");
     const salesPkg = getStarterAppPackage("sales");
+    const accountingPkg = getStarterAppPackage("accounting");
+    const inventoryPkg = getStarterAppPackage("inventory");
     const posPkg = getStarterAppPackage("pos");
 
     expect(posPkg.manifest.version).toBe("2.4.0");
@@ -348,7 +351,10 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     expect(posPkg.customViews?.map((v) => v.apiName)).toEqual(["pos_register", "session_summary"]);
 
     await applyAppPackage(db, { package: contactsPkg });
+    await applyAppPackage(db, { package: productsPkg });
     await applyAppPackage(db, { package: salesPkg });
+    await applyAppPackage(db, { package: accountingPkg });
+    await applyAppPackage(db, { package: inventoryPkg });
     await applyAppPackage(db, { package: posPkg });
 
     // Verify sales.product received extended fields from pos

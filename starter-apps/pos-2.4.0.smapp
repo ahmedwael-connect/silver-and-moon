@@ -1,5 +1,36 @@
 {
-  "actions": [],
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Complete Order",
+      "modelApiName": "pos_order",
+      "name": "complete_pos_order",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "complete_pos_order",
+      "variant": "default",
+      "visibilityExpr": "status == 'draft'"
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": "Close this session, calculate expected cash & variance, and post the closing journal entry if accounting is configured?",
+      "confirmTitle": "Close POS Session",
+      "enabled": true,
+      "label": "Close & Post Session",
+      "modelApiName": "pos_session",
+      "name": "close_pos_session",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "close_pos_session",
+      "variant": "destructive",
+      "visibilityExpr": "status == 'open'"
+    }
+  ],
   "customViews": [
     {
       "allowedRoles": [],
@@ -10,9 +41,9 @@
       "icon": "ShoppingBag",
       "label": "POS Register",
       "mountMode": "page",
-      "sourceCss": "* { box-sizing: border-box; }\n.pos-app {\n  display: grid;\n  grid-template-columns: 1fr 390px;\n  gap: 1rem;\n  min-height: 100vh;\n  padding: 1rem;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.pos-panel {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n.pos-toolbar {\n  display: flex;\n  gap: 0.75rem;\n  align-items: center;\n  padding: 0.875rem 1rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n}\n.pos-search {\n  flex: 1;\n  padding: 0.5rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  font-size: 0.9rem;\n  background: var(--sm-bg, #fff);\n  color: inherit;\n}\n.pos-badge {\n  font-size: 0.75rem;\n  font-weight: 600;\n  padding: 0.25rem 0.625rem;\n  border-radius: 9999px;\n  background: #10b981;\n  color: #ffffff;\n}\n.pos-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));\n  gap: 0.75rem;\n  padding: 1rem;\n  overflow-y: auto;\n  flex: 1;\n}\n.pos-card {\n  text-align: start;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.875rem;\n  background: var(--sm-card, #fff);\n  color: inherit;\n  cursor: pointer;\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n.pos-card:hover {\n  border-color: #0ea5e9;\n  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.12);\n}\n.pos-card-title { font-weight: 600; font-size: 0.9rem; }\n.pos-card-meta { font-size: 0.75rem; color: var(--sm-muted-fg, #64748b); }\n.pos-card-price { font-weight: 700; color: #0284c7; margin-top: auto; }\n.pos-cart-header {\n  padding: 0.875rem 1rem;\n  border-bottom: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n.pos-select {\n  width: 100%;\n  padding: 0.45rem 0.625rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-bg, #fff);\n  color: inherit;\n}\n.pos-cart-items {\n  flex: 1;\n  overflow-y: auto;\n  padding: 0.75rem 1rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n.pos-cart-row {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.5rem;\n  padding: 0.625rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n.pos-cart-top {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 0.5rem;\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n.pos-cart-controls {\n  display: flex;\n  align-items: center;\n  gap: 0.4rem;\n  font-size: 0.8rem;\n}\n.pos-qty-btn {\n  width: 1.75rem;\n  height: 1.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.375rem;\n  background: var(--sm-bg, #f8fafc);\n  cursor: pointer;\n  font-weight: 700;\n}\n.pos-disc-input {\n  width: 4.5rem;\n  padding: 0.2rem 0.35rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.375rem;\n  font-size: 0.78rem;\n}\n.pos-totals {\n  padding: 0.875rem 1rem;\n  border-top: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n  font-size: 0.875rem;\n}\n.pos-total-row { display: flex; justify-content: space-between; }\n.pos-grand { font-size: 1.15rem; font-weight: 700; margin-top: 0.25rem; }\n.pos-btn-primary {\n  margin-top: 0.625rem;\n  width: 100%;\n  padding: 0.75rem;\n  border: none;\n  border-radius: 0.5rem;\n  background: #0284c7;\n  color: #ffffff;\n  font-weight: 700;\n  cursor: pointer;\n}\n.pos-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }\n.pos-btn-secondary {\n  padding: 0.5rem 0.875rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  font-weight: 600;\n}\n.pos-modal-backdrop {\n  position: fixed;\n  inset: 0;\n  background: rgba(15, 23, 42, 0.55);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 1rem;\n  z-index: 50;\n}\n.pos-modal {\n  width: 100%;\n  max-width: 440px;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  border-radius: 0.75rem;\n  padding: 1.25rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n}\n.pos-method-grid {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 0.625rem;\n}\n.pos-method-btn {\n  padding: 0.625rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: transparent;\n  color: inherit;\n  font-weight: 600;\n  cursor: pointer;\n}\n.pos-method-btn.active {\n  border-color: #0284c7;\n  background: rgba(2, 132, 199, 0.1);\n  color: #0284c7;\n}\n.pos-receipt-preview {\n  max-height: 360px;\n  overflow-y: auto;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.5rem;\n  padding: 0.875rem;\n  background: #ffffff;\n  color: #111827;\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  font-size: 0.85rem;\n}\n.pos-receipt-header {\n  text-align: center;\n  border-bottom: 1px dashed #cbd5e1;\n  padding-bottom: 0.5rem;\n}\n.pos-receipt-meta {\n  display: flex;\n  flex-direction: column;\n  gap: 0.15rem;\n  font-size: 0.78rem;\n  color: #475569;\n  border-bottom: 1px dashed #cbd5e1;\n  padding-bottom: 0.5rem;\n}\n.pos-receipt-lines {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n  border-bottom: 1px dashed #cbd5e1;\n  padding-bottom: 0.5rem;\n}\n.pos-receipt-line {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.pos-receipt-line-meta {\n  font-size: 0.75rem;\n  color: #64748b;\n}\n.pos-receipt-totals {\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n.pos-receipt-status {\n  font-size: 0.75rem;\n  color: #64748b;\n  text-align: center;\n}\n.pos-empty {\n  grid-column: 1 / -1;\n  text-align: center;\n  padding: 2rem;\n  color: var(--sm-muted-fg, #64748b);\n  border: 1px dashed var(--sm-border, #cbd5e1);\n  border-radius: 0.625rem;\n}",
+      "sourceCss": "* { box-sizing: border-box; }\n.pos-app {\n  display: grid;\n  grid-template-columns: 1fr 400px;\n  gap: 1rem;\n  min-height: 100vh;\n  padding: 1rem;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.pos-panel {\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n.pos-toolbar {\n  display: flex;\n  gap: 0.75rem;\n  align-items: center;\n  padding: 0.875rem 1rem;\n  border-block-end: 1px solid var(--sm-border, #e2e8f0);\n}\n.pos-search {\n  flex: 1;\n  width: 100%;\n  padding: 0.5rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  font-size: 0.9rem;\n  background: var(--sm-bg, #fff);\n  color: inherit;\n}\n.pos-badge {\n  font-size: 0.75rem;\n  font-weight: 600;\n  padding: 0.25rem 0.625rem;\n  border-radius: 9999px;\n  background: #10b981;\n  color: #ffffff;\n  white-space: nowrap;\n}\n.pos-categories {\n  display: flex;\n  gap: 0.5rem;\n  align-items: center;\n  padding: 0.625rem 1rem;\n  overflow-x: auto;\n  border-block-end: 1px solid var(--sm-border, #e2e8f0);\n}\n.pos-cat-tab {\n  padding: 0.375rem 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 9999px;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.8rem;\n  font-weight: 600;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.pos-cat-tab.active {\n  border-color: #0284c7;\n  background: #0284c7;\n  color: #ffffff;\n}\n.pos-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));\n  gap: 0.75rem;\n  padding: 1rem;\n  overflow-y: auto;\n  flex: 1;\n}\n.pos-card {\n  text-align: start;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.875rem;\n  background: var(--sm-card, #fff);\n  color: inherit;\n  cursor: pointer;\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n.pos-card:hover {\n  border-color: #0ea5e9;\n  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.12);\n}\n.pos-card-title { font-weight: 600; font-size: 0.9rem; }\n.pos-card-meta { font-size: 0.75rem; color: var(--sm-muted-fg, #64748b); }\n.pos-card-price { font-weight: 700; color: #0284c7; margin-block-start: auto; }\n.pos-cart-header {\n  padding: 0.875rem 1rem;\n  border-block-end: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n.pos-select {\n  width: 100%;\n  padding: 0.45rem 0.625rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-bg, #fff);\n  color: inherit;\n}\n.pos-cart-items {\n  flex: 1;\n  overflow-y: auto;\n  padding: 0.75rem 1rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.625rem;\n}\n.pos-cart-row {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.5rem;\n  padding: 0.625rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n}\n.pos-cart-top {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 0.5rem;\n  font-size: 0.875rem;\n  font-weight: 600;\n}\n.pos-cart-controls {\n  display: flex;\n  align-items: center;\n  gap: 0.4rem;\n  font-size: 0.8rem;\n}\n.pos-qty-btn {\n  width: 1.75rem;\n  height: 1.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.375rem;\n  background: var(--sm-bg, #f8fafc);\n  cursor: pointer;\n  font-weight: 700;\n}\n.pos-disc-input {\n  width: 4.5rem;\n  padding: 0.2rem 0.35rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.375rem;\n  font-size: 0.78rem;\n}\n.pos-totals {\n  padding: 0.875rem 1rem;\n  border-block-start: 1px solid var(--sm-border, #e2e8f0);\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n  font-size: 0.875rem;\n}\n.pos-total-row { display: flex; justify-content: space-between; gap: 0.5rem; }\n.pos-grand { font-size: 1.15rem; font-weight: 700; margin-block-start: 0.25rem; }\n.pos-remaining { color: #dc2626; font-weight: 600; }\n.pos-change { color: #059669; font-weight: 600; }\n.pos-btn-primary {\n  margin-block-start: 0.5rem;\n  width: 100%;\n  padding: 0.75rem;\n  border: none;\n  border-radius: 0.5rem;\n  background: #0284c7;\n  color: #ffffff;\n  font-weight: 700;\n  cursor: pointer;\n}\n.pos-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }\n.pos-btn-secondary {\n  margin-block-start: 0.5rem;\n  width: 100%;\n  padding: 0.625rem 0.875rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: transparent;\n  color: inherit;\n  cursor: pointer;\n  font-weight: 600;\n}\n.pos-btn-inline {\n  padding: 0.3rem 0.6rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.375rem;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.75rem;\n  font-weight: 600;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.pos-modal-backdrop {\n  position: fixed;\n  inset: 0;\n  background: rgba(15, 23, 42, 0.55);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  padding: 1rem;\n  z-index: 50;\n}\n.pos-modal {\n  width: 100%;\n  max-width: 460px;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  border-radius: 0.75rem;\n  padding: 1.25rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n}\n.pos-method-grid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 0.5rem;\n}\n.pos-actions-grid {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 0.625rem;\n}\n.pos-method-btn {\n  padding: 0.625rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: transparent;\n  color: inherit;\n  font-weight: 600;\n  cursor: pointer;\n}\n.pos-method-btn.active {\n  border-color: #0284c7;\n  background: rgba(2, 132, 199, 0.1);\n  color: #0284c7;\n}\n.pos-field-group {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n  font-size: 0.85rem;\n  font-weight: 600;\n}\n.pos-field-row {\n  display: flex;\n  gap: 0.5rem;\n  align-items: center;\n}\n.pos-pay-summary {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.5rem;\n  padding: 0.625rem 0.75rem;\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n  font-size: 0.85rem;\n  background: var(--sm-bg, #f8fafc);\n}\n.pos-receipt-preview {\n  max-height: 360px;\n  overflow-y: auto;\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.5rem;\n  padding: 0.875rem;\n  background: #ffffff;\n  color: #111827;\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  font-size: 0.85rem;\n}\n.pos-receipt-header {\n  text-align: center;\n  border-block-end: 1px dashed #cbd5e1;\n  padding-block-end: 0.5rem;\n}\n.pos-receipt-meta {\n  display: flex;\n  flex-direction: column;\n  gap: 0.15rem;\n  font-size: 0.78rem;\n  color: #475569;\n  border-block-end: 1px dashed #cbd5e1;\n  padding-block-end: 0.5rem;\n}\n.pos-receipt-lines {\n  display: flex;\n  flex-direction: column;\n  gap: 0.35rem;\n  border-block-end: 1px dashed #cbd5e1;\n  padding-block-end: 0.5rem;\n}\n.pos-receipt-line {\n  display: flex;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.pos-receipt-line-meta {\n  font-size: 0.75rem;\n  color: #64748b;\n}\n.pos-receipt-totals {\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n.pos-receipt-status {\n  font-size: 0.75rem;\n  color: #64748b;\n  text-align: center;\n}\n.pos-empty {\n  grid-column: 1 / -1;\n  text-align: center;\n  padding: 2rem;\n  color: var(--sm-muted-fg, #64748b);\n  border: 1px dashed var(--sm-border, #cbd5e1);\n  border-radius: 0.625rem;\n}",
       "sourceHtml": "<div id=\"pos-root\"></div>",
-      "sourceTs": "interface ProductRow {\n  id: string;\n  sku?: string;\n  name?: string;\n  barcode?: string | null;\n  unit_price?: string | number;\n  available_in_pos?: boolean;\n}\n\ninterface CustomerRow {\n  id: string;\n  full_name?: string;\n}\n\ninterface CartItem {\n  productId: string;\n  name: string;\n  sku: string;\n  unitPriceCents: number;\n  quantity: number;\n  discountPct: number;\n}\n\ninterface ReceiptLineSnapshot {\n  productId: string;\n  name: string;\n  quantity: number;\n  unitPriceCents: number;\n  discountPct: number;\n  lineTotalCents: number;\n}\n\ninterface ReceiptSnapshot {\n  orderId: string;\n  orderNumber: string;\n  paymentMethod: \"cash\" | \"card\";\n  customerName: string;\n  lines: ReceiptLineSnapshot[];\n  subtotalCents: number;\n  discountCents: number;\n  taxCents: number;\n  totalCents: number;\n  createdAt: string;\n}\n\ninterface CreateOrderEnvelope {\n  id?: string;\n  order_number?: string;\n  data?: {\n    id?: string;\n    order_number?: string;\n  };\n}\n\nfunction toCents(value: string | number | undefined | null): number {\n  const raw = String(value ?? \"0\").trim();\n  const match = /^(-?)(\\d+)(?:\\.(\\d{1,2}))?/.exec(raw);\n  if (!match) return 0;\n  const sign = match[1] === \"-\" ? -1 : 1;\n  const whole = Number(match[2] ?? \"0\");\n  const frac = (match[3] ?? \"\").padEnd(2, \"0\");\n  return sign * (whole * 100 + Number(frac));\n}\n\nfunction formatCents(cents: number): string {\n  const neg = cents < 0;\n  const abs = Math.abs(Math.round(cents));\n  const whole = Math.floor(abs / 100);\n  const frac = String(abs % 100).padStart(2, \"0\");\n  return (neg ? \"-\" : \"\") + whole + \".\" + frac;\n}\n\nconst { h, Fragment, mount, useState, useEffect, useMemo } = sm.ui;\n\nfunction PosRegisterApp() {\n  const [products, setProducts] = useState<ProductRow[]>([]);\n  const [customers, setCustomers] = useState<CustomerRow[]>([]);\n  const [query, setQuery] = useState(\"\");\n  const [customerId, setCustomerId] = useState(\"\");\n  const [cart, setCart] = useState<CartItem[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [payModalOpen, setPayModalOpen] = useState(false);\n  const [paymentMethod, setPaymentMethod] = useState<\"cash\" | \"card\">(\"cash\");\n  const [tenderedInput, setTenderedInput] = useState(\"\");\n  const [submitting, setSubmitting] = useState(false);\n  const [receiptData, setReceiptData] = useState<ReceiptSnapshot | null>(null);\n  const [receiptReady, setReceiptReady] = useState(false);\n\n  useEffect(() => {\n    let active = true;\n    async function load() {\n      try {\n        const [prodRes, custRes] = await Promise.all([\n          sm.data.list(\"sales.product\", { limit: 100 }),\n          sm.data.list(\"contacts.contact\", { limit: 100 }),\n        ]);\n        if (!active) return;\n        const prodRows = Array.isArray(prodRes?.data) ? (prodRes.data as ProductRow[]) : [];\n        const custRows = Array.isArray(custRes?.data) ? (custRes.data as CustomerRow[]) : [];\n        setProducts(prodRows.filter((p) => p.available_in_pos !== false));\n        setCustomers(custRows);\n      } catch (err) {\n        const msg = err instanceof Error ? err.message : \"Failed to load catalog\";\n        void sm.ui.toast(msg, \"error\");\n      } finally {\n        if (active) setLoading(false);\n      }\n    }\n    void load();\n    return () => {\n      active = false;\n    };\n  }, []);\n\n  const filteredProducts = useMemo(() => {\n    const q = query.trim().toLowerCase();\n    if (!q) return products;\n    return products.filter((p) => {\n      const name = String(p.name ?? \"\").toLowerCase();\n      const sku = String(p.sku ?? \"\").toLowerCase();\n      const barcode = String(p.barcode ?? \"\").toLowerCase();\n      return name.includes(q) || sku.includes(q) || barcode.includes(q);\n    });\n  }, [products, query]);\n\n  const totals = useMemo(() => {\n    let grossCents = 0;\n    let discountCents = 0;\n    for (const item of cart) {\n      const lineGross = item.unitPriceCents * item.quantity;\n      const pctBasis = Math.max(0, Math.min(100, Math.round(item.discountPct)));\n      const lineDisc = Math.round((lineGross * pctBasis) / 100);\n      grossCents += lineGross;\n      discountCents += lineDisc;\n    }\n    const netCents = grossCents - discountCents;\n    const taxCents = Math.round((netCents * 14) / 100);\n    const totalCents = netCents + taxCents;\n    return { grossCents, discountCents, netCents, taxCents, totalCents };\n  }, [cart]);\n\n  function addToCart(product: ProductRow) {\n    setCart((prev) => {\n      const existing = prev.find((i) => i.productId === product.id);\n      if (existing) {\n        return prev.map((i) =>\n          i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i,\n        );\n      }\n      return [\n        ...prev,\n        {\n          productId: product.id,\n          name: String(product.name ?? product.sku ?? \"Item\"),\n          sku: String(product.sku ?? \"\"),\n          unitPriceCents: toCents(product.unit_price),\n          quantity: 1,\n          discountPct: 0,\n        },\n      ];\n    });\n  }\n\n  function updateQty(productId: string, delta: number) {\n    setCart((prev) =>\n      prev\n        .map((item) =>\n          item.productId === productId ? { ...item, quantity: item.quantity + delta } : item,\n        )\n        .filter((item) => item.quantity > 0),\n    );\n  }\n\n  function updateDiscount(productId: string, rawVal: string) {\n    const parsed = Number(rawVal);\n    const safePct = Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 0;\n    setCart((prev) =>\n      prev.map((item) =>\n        item.productId === productId ? { ...item, discountPct: safePct } : item,\n      ),\n    );\n  }\n\n  function openPayment() {\n    if (cart.length === 0) return;\n    setTenderedInput(formatCents(totals.totalCents));\n    setPayModalOpen(true);\n  }\n\n  async function completeSale() {\n    if (cart.length === 0 || submitting) return;\n    const tenderedCents =\n      paymentMethod === \"card\" ? totals.totalCents : toCents(tenderedInput);\n    if (paymentMethod === \"cash\" && tenderedCents < totals.totalCents) {\n      void sm.ui.toast(\"Tendered cash is less than the total due\", \"error\");\n      return;\n    }\n    const changeCents = Math.max(0, tenderedCents - totals.totalCents);\n    setSubmitting(true);\n    try {\n      const orderPayload: Record<string, unknown> = {\n        status: \"paid\",\n        payment_method: paymentMethod,\n        subtotal: formatCents(totals.grossCents),\n        discount_amount: formatCents(totals.discountCents),\n        tax_amount: formatCents(totals.taxCents),\n        total: formatCents(totals.totalCents),\n        amount_tendered: formatCents(tenderedCents),\n        change_due: formatCents(changeCents),\n      };\n      if (customerId) {\n        orderPayload.customer_id = customerId;\n      }\n\n      const created = await sm.data.create(\"pos_order\", orderPayload);\n      const createdEnv = created as CreateOrderEnvelope | null | undefined;\n      const orderId = String(createdEnv?.data?.id ?? createdEnv?.id ?? \"\").trim();\n      if (!orderId) {\n        throw new Error(\"Order creation did not return an order ID\");\n      }\n      const orderNumber = String(\n        createdEnv?.data?.order_number ?? createdEnv?.order_number ?? orderId,\n      );\n\n      const snapshotLines: ReceiptLineSnapshot[] = [];\n      for (const item of cart) {\n        await sm.data.create(\"pos_order_line\", {\n          order_id: orderId,\n          product_id: item.productId,\n          description: item.name,\n          quantity: item.quantity,\n          unit_price: formatCents(item.unitPriceCents),\n          discount_pct: String(item.discountPct),\n        });\n        const lineGross = item.unitPriceCents * item.quantity;\n        const pctBasis = Math.max(0, Math.min(100, Math.round(item.discountPct)));\n        const lineDisc = Math.round((lineGross * pctBasis) / 100);\n        snapshotLines.push({\n          productId: item.productId,\n          name: item.name,\n          quantity: item.quantity,\n          unitPriceCents: item.unitPriceCents,\n          discountPct: pctBasis,\n          lineTotalCents: lineGross - lineDisc,\n        });\n      }\n\n      const matchedCustomer = customerId\n        ? customers.find((c) => c.id === customerId)\n        : undefined;\n      const customerName = matchedCustomer\n        ? String(matchedCustomer.full_name ?? matchedCustomer.id)\n        : \"Walk-in Customer\";\n\n      let templateRendered = false;\n      try {\n        const rendered = await sm.print.render(\"pos_receipt\", orderId, { model: \"pos_order\" });\n        templateRendered = Boolean(rendered && typeof rendered.html === \"string\");\n      } catch {\n        templateRendered = false;\n      }\n\n      setReceiptReady(templateRendered);\n      setReceiptData({\n        orderId,\n        orderNumber,\n        paymentMethod,\n        customerName,\n        lines: snapshotLines,\n        subtotalCents: totals.grossCents,\n        discountCents: totals.discountCents,\n        taxCents: totals.taxCents,\n        totalCents: totals.totalCents,\n        createdAt: new Date().toLocaleString(),\n      });\n\n      setCart([]);\n      setPayModalOpen(false);\n      void sm.ui.toast(\"Sale completed successfully\", \"success\");\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Checkout failed\";\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setSubmitting(false);\n    }\n  }\n\n  return (\n    <Fragment>\n      <div className=\"pos-app\">\n        <section className=\"pos-panel\">\n          <div className=\"pos-toolbar\">\n            <input\n              className=\"pos-search\"\n              type=\"search\"\n              placeholder=\"Search products by name, SKU, or barcode...\"\n              value={query}\n              onInput={(e: Event) => setQuery((e.target as HTMLInputElement).value)}\n            />\n            <span className=\"pos-badge\">{filteredProducts.length} items</span>\n          </div>\n          <div className=\"pos-grid\">\n            {loading ? (\n              <div className=\"pos-empty\">Loading products...</div>\n            ) : filteredProducts.length === 0 ? (\n              <div className=\"pos-empty\">No POS products found.</div>\n            ) : (\n              filteredProducts.map((product) => (\n                <button\n                  key={product.id}\n                  type=\"button\"\n                  className=\"pos-card\"\n                  onClick={() => addToCart(product)}\n                >\n                  <div className=\"pos-card-title\">{product.name ?? product.sku ?? \"Product\"}</div>\n                  <div className=\"pos-card-meta\">\n                    {product.sku ?? \"\"}{product.barcode ? \" • \" + product.barcode : \"\"}\n                  </div>\n                  <div className=\"pos-card-price\">{formatCents(toCents(product.unit_price))} EGP</div>\n                </button>\n              ))\n            )}\n          </div>\n        </section>\n\n        <aside className=\"pos-panel\">\n          <div className=\"pos-cart-header\">\n            <strong>Current Cart</strong>\n            <select\n              className=\"pos-select\"\n              value={customerId}\n              onChange={(e: Event) => setCustomerId((e.target as HTMLSelectElement).value)}\n            >\n              <option value=\"\">Walk-in Customer</option>\n              {customers.map((c) => (\n                <option key={c.id} value={c.id}>{c.full_name ?? c.id}</option>\n              ))}\n            </select>\n          </div>\n          <div className=\"pos-cart-items\">\n            {cart.length === 0 ? (\n              <div className=\"pos-empty\">Tap a product to start an order.</div>\n            ) : (\n              cart.map((item) => (\n                <div key={item.productId} className=\"pos-cart-row\">\n                  <div className=\"pos-cart-top\">\n                    <span>{item.name}</span>\n                    <span>{formatCents(item.unitPriceCents * item.quantity)} EGP</span>\n                  </div>\n                  <div className=\"pos-cart-controls\">\n                    <button type=\"button\" className=\"pos-qty-btn\" onClick={() => updateQty(item.productId, -1)}>-</button>\n                    <span>{item.quantity}</span>\n                    <button type=\"button\" className=\"pos-qty-btn\" onClick={() => updateQty(item.productId, 1)}>+</button>\n                    <span>Disc %</span>\n                    <input\n                      type=\"number\"\n                      min=\"0\"\n                      max=\"100\"\n                      className=\"pos-disc-input\"\n                      value={String(item.discountPct)}\n                      onInput={(e: Event) => updateDiscount(item.productId, (e.target as HTMLInputElement).value)}\n                    />\n                  </div>\n                </div>\n              ))\n            )}\n          </div>\n          <div className=\"pos-totals\">\n            <div className=\"pos-total-row\">\n              <span>Subtotal</span>\n              <span>{formatCents(totals.grossCents)} EGP</span>\n            </div>\n            <div className=\"pos-total-row\">\n              <span>Discount</span>\n              <span>-{formatCents(totals.discountCents)} EGP</span>\n            </div>\n            <div className=\"pos-total-row\">\n              <span>VAT (14%)</span>\n              <span>{formatCents(totals.taxCents)} EGP</span>\n            </div>\n            <div className=\"pos-total-row pos-grand\">\n              <span>Total</span>\n              <span>{formatCents(totals.totalCents)} EGP</span>\n            </div>\n            <button\n              type=\"button\"\n              className=\"pos-btn-primary\"\n              disabled={cart.length === 0}\n              onClick={openPayment}\n            >\n              Charge {formatCents(totals.totalCents)} EGP\n            </button>\n          </div>\n        </aside>\n      </div>\n\n      {payModalOpen ? (\n        <div className=\"pos-modal-backdrop\">\n          <div className=\"pos-modal\">\n            <strong>Complete Payment</strong>\n            <div className=\"pos-method-grid\">\n              <button\n                type=\"button\"\n                className={\"pos-method-btn\" + (paymentMethod === \"cash\" ? \" active\" : \"\")}\n                onClick={() => setPaymentMethod(\"cash\")}\n              >\n                Cash\n              </button>\n              <button\n                type=\"button\"\n                className={\"pos-method-btn\" + (paymentMethod === \"card\" ? \" active\" : \"\")}\n                onClick={() => setPaymentMethod(\"card\")}\n              >\n                Card\n              </button>\n            </div>\n            {paymentMethod === \"cash\" ? (\n              <label>\n                Amount Tendered (EGP)\n                <input\n                  type=\"text\"\n                  className=\"pos-search\"\n                  value={tenderedInput}\n                  onInput={(e: Event) => setTenderedInput((e.target as HTMLInputElement).value)}\n                />\n              </label>\n            ) : null}\n            <div className=\"pos-total-row pos-grand\">\n              <span>Due</span>\n              <span>{formatCents(totals.totalCents)} EGP</span>\n            </div>\n            <div className=\"pos-method-grid\">\n              <button\n                type=\"button\"\n                className=\"pos-btn-secondary\"\n                onClick={() => setPayModalOpen(false)}\n              >\n                Cancel\n              </button>\n              <button\n                type=\"button\"\n                className=\"pos-btn-primary\"\n                disabled={submitting}\n                onClick={() => void completeSale()}\n              >\n                {submitting ? \"Processing...\" : \"Confirm Payment\"}\n              </button>\n            </div>\n          </div>\n        </div>\n      ) : null}\n\n      {receiptData ? (\n        <div className=\"pos-modal-backdrop\">\n          <div className=\"pos-modal\">\n            <strong>Receipt Preview</strong>\n            <div className=\"pos-receipt-preview\">\n              <div className=\"pos-receipt-header\">\n                <strong>Order {receiptData.orderNumber}</strong>\n              </div>\n              <div className=\"pos-receipt-meta\">\n                <div>Customer: {receiptData.customerName}</div>\n                <div>Payment: {receiptData.paymentMethod === \"card\" ? \"Card\" : \"Cash\"}</div>\n                <div>Date: {receiptData.createdAt}</div>\n              </div>\n              <div className=\"pos-receipt-lines\">\n                {receiptData.lines.map((line) => (\n                  <div key={line.productId} className=\"pos-receipt-line\">\n                    <div>\n                      <div>{line.name}</div>\n                      <div className=\"pos-receipt-line-meta\">\n                        {line.quantity} x {formatCents(line.unitPriceCents)} EGP\n                        {line.discountPct > 0 ? \" (-\" + line.discountPct + \"%)\" : \"\"}\n                      </div>\n                    </div>\n                    <span>{formatCents(line.lineTotalCents)} EGP</span>\n                  </div>\n                ))}\n              </div>\n              <div className=\"pos-receipt-totals\">\n                <div className=\"pos-total-row\">\n                  <span>Subtotal</span>\n                  <span>{formatCents(receiptData.subtotalCents)} EGP</span>\n                </div>\n                <div className=\"pos-total-row\">\n                  <span>Discount</span>\n                  <span>-{formatCents(receiptData.discountCents)} EGP</span>\n                </div>\n                <div className=\"pos-total-row\">\n                  <span>VAT (14%)</span>\n                  <span>{formatCents(receiptData.taxCents)} EGP</span>\n                </div>\n                <div className=\"pos-total-row pos-grand\">\n                  <span>Total</span>\n                  <span>{formatCents(receiptData.totalCents)} EGP</span>\n                </div>\n              </div>\n              {receiptReady ? (\n                <div className=\"pos-receipt-status\">Print template verified.</div>\n              ) : (\n                <div className=\"pos-receipt-status\">Receipt recorded (print preview unavailable).</div>\n              )}\n            </div>\n            <button\n              type=\"button\"\n              className=\"pos-btn-primary\"\n              onClick={() => {\n                setReceiptData(null);\n                setReceiptReady(false);\n              }}\n            >\n              Done\n            </button>\n          </div>\n        </div>\n      ) : null}\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"pos-root\");\nif (root) {\n  mount(PosRegisterApp, root);\n}",
+      "sourceTs": "interface CategoryRow {\n  id: string;\n  name?: string;\n}\n\ninterface ProductRow {\n  id: string;\n  sku?: string;\n  name?: string;\n  barcode?: string | null;\n  unit_price?: string | number;\n  available_in_pos?: boolean;\n  pos_category_id?: string | null;\n  category_id?: string | null;\n}\n\ninterface CustomerRow {\n  id: string;\n  name?: string;\n  full_name?: string;\n  display_name?: string;\n}\n\ninterface CartItem {\n  productId: string;\n  name: string;\n  sku: string;\n  unitPriceCents: number;\n  quantity: number;\n  discountPct: number;\n}\n\ninterface ReceiptLineSnapshot {\n  productId: string;\n  name: string;\n  quantity: number;\n  unitPriceCents: number;\n  discountPct: number;\n  lineTotalCents: number;\n}\n\ninterface PaymentEntry {\n  paymentType: \"cash\" | \"card\";\n  amount: string;\n}\n\ninterface ReceiptSnapshot {\n  orderId: string;\n  orderNumber: string;\n  payments: PaymentEntry[];\n  changeDueCents: number;\n  customerName: string;\n  lines: ReceiptLineSnapshot[];\n  subtotalCents: number;\n  discountCents: number;\n  taxCents: number;\n  totalCents: number;\n  createdAt: string;\n}\n\ninterface CreateOrderEnvelope {\n  id?: string;\n  order_number?: string;\n  data?: {\n    id?: string;\n    order_number?: string;\n  };\n}\n\ntype PaymentMode = \"cash\" | \"card\" | \"split\";\n\nfunction toCents(value: string | number | undefined | null): number {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw) return 0;\n  const match = /^(-?)(\\d+)(?:\\.(\\d{1,2}))?/.exec(raw);\n  if (!match) return 0;\n  const sign = match[1] === \"-\" ? -1 : 1;\n  const whole = Number(match[2] ?? \"0\");\n  const frac = (match[3] ?? \"\").padEnd(2, \"0\");\n  return sign * (whole * 100 + Number(frac));\n}\n\nfunction formatCents(cents: number): string {\n  const neg = cents < 0;\n  const abs = Math.abs(Math.round(cents));\n  const whole = Math.floor(abs / 100);\n  const frac = String(abs % 100).padStart(2, \"0\");\n  return (neg ? \"-\" : \"\") + whole + \".\" + frac;\n}\n\nfunction getCustomerLabel(customer: CustomerRow): string {\n  return String(customer.name ?? customer.full_name ?? customer.display_name ?? customer.id);\n}\n\nconst { h, Fragment, mount, useState, useEffect, useMemo } = sm.ui;\n\nfunction PosRegisterApp() {\n  const [products, setProducts] = useState<ProductRow[]>([]);\n  const [categories, setCategories] = useState<CategoryRow[]>([]);\n  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(\"all\");\n  const [customers, setCustomers] = useState<CustomerRow[]>([]);\n  const [customerModel, setCustomerModel] = useState<\"partner\" | \"contact\">(\"partner\");\n  const [query, setQuery] = useState(\"\");\n  const [customerId, setCustomerId] = useState(\"\");\n  const [cart, setCart] = useState<CartItem[]>([]);\n  const [loading, setLoading] = useState(true);\n  const [payModalOpen, setPayModalOpen] = useState(false);\n  const [paymentMode, setPaymentMode] = useState<PaymentMode>(\"cash\");\n  const [cashInput, setCashInput] = useState(\"\");\n  const [cardInput, setCardInput] = useState(\"\");\n  const [submitting, setSubmitting] = useState(false);\n  const [receiptData, setReceiptData] = useState<ReceiptSnapshot | null>(null);\n  const [receiptReady, setReceiptReady] = useState(false);\n\n  useEffect(() => {\n    let active = true;\n    async function loadCategories() {\n      try {\n        const res = await sm.data.list(\"pos_category\", { limit: 100 });\n        if (!active) return;\n        const rows = Array.isArray(res?.data) ? (res.data as CategoryRow[]) : [];\n        setCategories(rows);\n      } catch {\n        if (active) setCategories([]);\n      }\n    }\n    async function loadCustomers() {\n      try {\n        const partnerRes = await sm.data.list(\"contacts.partner\", { limit: 100 });\n        if (!active) return;\n        const rows = Array.isArray(partnerRes?.data) ? (partnerRes.data as CustomerRow[]) : [];\n        setCustomers(rows);\n        setCustomerModel(\"partner\");\n        return;\n      } catch {\n        // Fallback to legacy contacts.contact model\n      }\n      try {\n        const contactRes = await sm.data.list(\"contacts.contact\", { limit: 100 });\n        if (!active) return;\n        const rows = Array.isArray(contactRes?.data) ? (contactRes.data as CustomerRow[]) : [];\n        setCustomers(rows);\n        setCustomerModel(\"contact\");\n      } catch {\n        if (active) setCustomers([]);\n      }\n    }\n    async function load() {\n      try {\n        const [prodRes] = await Promise.all([\n          sm.data.list(\"sales.product\", { limit: 200 }),\n          loadCategories(),\n          loadCustomers(),\n        ]);\n        if (!active) return;\n        const prodRows = Array.isArray(prodRes?.data) ? (prodRes.data as ProductRow[]) : [];\n        setProducts(prodRows.filter((p) => p.available_in_pos !== false));\n      } catch (err) {\n        const msg = err instanceof Error ? err.message : \"Failed to load catalog\";\n        void sm.ui.toast(msg, \"error\");\n      } finally {\n        if (active) setLoading(false);\n      }\n    }\n    void load();\n    return () => {\n      active = false;\n    };\n  }, []);\n\n  const filteredProducts = useMemo(() => {\n    const q = query.trim().toLowerCase();\n    return products.filter((p) => {\n      if (selectedCategoryId !== \"all\") {\n        const prodCat = String(p.pos_category_id ?? p.category_id ?? \"\");\n        if (prodCat !== selectedCategoryId) return false;\n      }\n      if (!q) return true;\n      const name = String(p.name ?? \"\").toLowerCase();\n      const sku = String(p.sku ?? \"\").toLowerCase();\n      const barcode = String(p.barcode ?? \"\").toLowerCase();\n      return name.includes(q) || sku.includes(q) || barcode.includes(q);\n    });\n  }, [products, query, selectedCategoryId]);\n\n  const totals = useMemo(() => {\n    let grossCents = 0;\n    let discountCents = 0;\n    for (const item of cart) {\n      const lineGross = item.unitPriceCents * item.quantity;\n      const pctBasis = Math.max(0, Math.min(100, Math.round(item.discountPct)));\n      const lineDisc = Math.round((lineGross * pctBasis) / 100);\n      grossCents += lineGross;\n      discountCents += lineDisc;\n    }\n    const netCents = grossCents - discountCents;\n    const taxCents = Math.round((netCents * 14) / 100);\n    const totalCents = netCents + taxCents;\n    return { grossCents, discountCents, netCents, taxCents, totalCents };\n  }, [cart]);\n\n  const paymentBreakdown = useMemo(() => {\n    const cashCents = Math.max(0, toCents(cashInput));\n    const cardCents = Math.max(0, toCents(cardInput));\n    const totalPaidCents = cashCents + cardCents;\n    const remainingCents = Math.max(0, totals.totalCents - totalPaidCents);\n    const changeCents = Math.max(0, totalPaidCents - totals.totalCents);\n    return { cashCents, cardCents, totalPaidCents, remainingCents, changeCents };\n  }, [cashInput, cardInput, totals.totalCents]);\n\n  function addToCart(product: ProductRow) {\n    setCart((prev) => {\n      const existing = prev.find((i) => i.productId === product.id);\n      if (existing) {\n        return prev.map((i) =>\n          i.productId === product.id ? { ...i, quantity: i.quantity + 1 } : i,\n        );\n      }\n      return [\n        ...prev,\n        {\n          productId: product.id,\n          name: String(product.name ?? product.sku ?? \"Item\"),\n          sku: String(product.sku ?? \"\"),\n          unitPriceCents: toCents(product.unit_price),\n          quantity: 1,\n          discountPct: 0,\n        },\n      ];\n    });\n  }\n\n  function handleSearchKeyDown(e: KeyboardEvent) {\n    if (e.key !== \"Enter\") return;\n    const q = query.trim().toLowerCase();\n    if (!q) return;\n    const exact = products.find((p) => {\n      const barcode = String(p.barcode ?? \"\").toLowerCase();\n      const sku = String(p.sku ?? \"\").toLowerCase();\n      return (barcode && barcode === q) || (sku && sku === q);\n    });\n    if (exact) {\n      e.preventDefault();\n      addToCart(exact);\n      setQuery(\"\");\n      void sm.ui.toast(\"Added \" + String(exact.name ?? exact.sku ?? \"item\"), \"success\");\n    }\n  }\n\n  function updateQty(productId: string, delta: number) {\n    setCart((prev) =>\n      prev\n        .map((item) =>\n          item.productId === productId ? { ...item, quantity: item.quantity + delta } : item,\n        )\n        .filter((item) => item.quantity > 0),\n    );\n  }\n\n  function updateDiscount(productId: string, rawVal: string) {\n    const parsed = Number(rawVal);\n    const safePct = Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 0;\n    setCart((prev) =>\n      prev.map((item) =>\n        item.productId === productId ? { ...item, discountPct: safePct } : item,\n      ),\n    );\n  }\n\n  function selectPaymentMode(mode: PaymentMode) {\n    setPaymentMode(mode);\n    const totalStr = formatCents(totals.totalCents);\n    if (mode === \"cash\") {\n      setCashInput(totalStr);\n      setCardInput(\"0.00\");\n    } else if (mode === \"card\") {\n      setCashInput(\"0.00\");\n      setCardInput(totalStr);\n    } else {\n      const half = Math.floor(totals.totalCents / 2);\n      setCashInput(formatCents(half));\n      setCardInput(formatCents(totals.totalCents - half));\n    }\n  }\n\n  function openPayment() {\n    if (cart.length === 0) return;\n    selectPaymentMode(\"cash\");\n    setPayModalOpen(true);\n  }\n\n  function fillRemaining(target: \"cash\" | \"card\") {\n    const otherCents = target === \"cash\" ? paymentBreakdown.cardCents : paymentBreakdown.cashCents;\n    const needed = Math.max(0, totals.totalCents - otherCents);\n    if (target === \"cash\") {\n      setCashInput(formatCents(needed));\n    } else {\n      setCardInput(formatCents(needed));\n    }\n  }\n\n  async function completeSale() {\n    if (cart.length === 0 || submitting) return;\n    const { cashCents, cardCents, remainingCents, changeCents } = paymentBreakdown;\n    if (remainingCents > 0) {\n      void sm.ui.toast(\"Payment is less than the total due\", \"error\");\n      return;\n    }\n    if (cardCents > totals.totalCents) {\n      void sm.ui.toast(\"Card amount cannot exceed the total due\", \"error\");\n      return;\n    }\n\n    const appliedCashCents = Math.max(0, Math.min(cashCents, totals.totalCents - cardCents));\n    const payments: PaymentEntry[] = [];\n    if (appliedCashCents > 0) {\n      payments.push({ paymentType: \"cash\", amount: formatCents(appliedCashCents) });\n    }\n    if (cardCents > 0) {\n      payments.push({ paymentType: \"card\", amount: formatCents(cardCents) });\n    }\n    if (payments.length === 0) {\n      payments.push({ paymentType: \"cash\", amount: formatCents(0) });\n    }\n\n    const primaryMethod: \"cash\" | \"card\" =\n      cardCents > 0 && appliedCashCents === 0 ? \"card\" : \"cash\";\n\n    setSubmitting(true);\n    try {\n      const orderPayload: Record<string, unknown> = {\n        status: \"draft\",\n        payment_method: primaryMethod,\n        subtotal: formatCents(totals.grossCents),\n        discount_amount: formatCents(totals.discountCents),\n        tax_amount: formatCents(totals.taxCents),\n        total: formatCents(totals.totalCents),\n        amount_tendered: formatCents(cashCents + cardCents),\n        change_due: formatCents(changeCents),\n      };\n      if (customerId) {\n        if (customerModel === \"partner\") {\n          orderPayload.partner_id = customerId;\n        } else {\n          orderPayload.customer_id = customerId;\n        }\n      }\n\n      const created = await sm.data.create(\"pos_order\", orderPayload);\n      const createdEnv = created as CreateOrderEnvelope | null | undefined;\n      const orderId = String(createdEnv?.data?.id ?? createdEnv?.id ?? \"\").trim();\n      if (!orderId) {\n        throw new Error(\"Order creation did not return an order ID\");\n      }\n      const orderNumber = String(\n        createdEnv?.data?.order_number ?? createdEnv?.order_number ?? orderId,\n      );\n\n      const snapshotLines: ReceiptLineSnapshot[] = [];\n      for (const item of cart) {\n        await sm.data.create(\"pos_order_line\", {\n          order_id: orderId,\n          product_id: item.productId,\n          description: item.name,\n          quantity: item.quantity,\n          unit_price: formatCents(item.unitPriceCents),\n          discount_pct: String(item.discountPct),\n        });\n        const lineGross = item.unitPriceCents * item.quantity;\n        const pctBasis = Math.max(0, Math.min(100, Math.round(item.discountPct)));\n        const lineDisc = Math.round((lineGross * pctBasis) / 100);\n        snapshotLines.push({\n          productId: item.productId,\n          name: item.name,\n          quantity: item.quantity,\n          unitPriceCents: item.unitPriceCents,\n          discountPct: pctBasis,\n          lineTotalCents: lineGross - lineDisc,\n        });\n      }\n\n      await sm.actions.run(\"pos_order\", \"complete_pos_order\", {\n        id: orderId,\n        input: { payments },\n      });\n\n      const matchedCustomer = customerId\n        ? customers.find((c) => c.id === customerId)\n        : undefined;\n      const customerName = matchedCustomer\n        ? getCustomerLabel(matchedCustomer)\n        : \"Walk-in Customer\";\n\n      let templateRendered = false;\n      try {\n        const rendered = await sm.print.render(\"pos_receipt\", orderId, { model: \"pos_order\" });\n        templateRendered = Boolean(rendered && typeof rendered.html === \"string\");\n      } catch {\n        templateRendered = false;\n      }\n\n      setReceiptReady(templateRendered);\n      setReceiptData({\n        orderId,\n        orderNumber,\n        payments,\n        changeDueCents: changeCents,\n        customerName,\n        lines: snapshotLines,\n        subtotalCents: totals.grossCents,\n        discountCents: totals.discountCents,\n        taxCents: totals.taxCents,\n        totalCents: totals.totalCents,\n        createdAt: new Date().toLocaleString(),\n      });\n\n      setCart([]);\n      setPayModalOpen(false);\n      void sm.ui.toast(\"Sale completed successfully\", \"success\");\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Checkout failed\";\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setSubmitting(false);\n    }\n  }\n\n  function handlePrintReceipt() {\n    if (typeof window !== \"undefined\" && typeof window.print === \"function\") {\n      window.print();\n    }\n  }\n\n  return (\n    <Fragment>\n      <div className=\"pos-app\">\n        <section className=\"pos-panel\">\n          <div className=\"pos-toolbar\">\n            <input\n              className=\"pos-search\"\n              type=\"search\"\n              placeholder=\"Search or scan barcode (Enter to add)...\"\n              value={query}\n              onInput={(e: Event) => setQuery((e.target as HTMLInputElement).value)}\n              onKeyDown={(e: KeyboardEvent) => handleSearchKeyDown(e)}\n            />\n            <span className=\"pos-badge\">{filteredProducts.length} items</span>\n          </div>\n          {categories.length > 0 ? (\n            <div className=\"pos-categories\" role=\"tablist\" aria-label=\"POS Categories\">\n              <button\n                type=\"button\"\n                role=\"tab\"\n                aria-selected={selectedCategoryId === \"all\"}\n                className={\"pos-cat-tab\" + (selectedCategoryId === \"all\" ? \" active\" : \"\")}\n                onClick={() => setSelectedCategoryId(\"all\")}\n              >\n                All\n              </button>\n              {categories.map((cat) => (\n                <button\n                  key={cat.id}\n                  type=\"button\"\n                  role=\"tab\"\n                  aria-selected={selectedCategoryId === cat.id}\n                  className={\"pos-cat-tab\" + (selectedCategoryId === cat.id ? \" active\" : \"\")}\n                  onClick={() => setSelectedCategoryId(cat.id)}\n                >\n                  {cat.name ?? cat.id}\n                </button>\n              ))}\n            </div>\n          ) : null}\n          <div className=\"pos-grid\">\n            {loading ? (\n              <div className=\"pos-empty\">Loading products...</div>\n            ) : filteredProducts.length === 0 ? (\n              <div className=\"pos-empty\">No POS products found.</div>\n            ) : (\n              filteredProducts.map((product) => (\n                <button\n                  key={product.id}\n                  type=\"button\"\n                  className=\"pos-card\"\n                  onClick={() => addToCart(product)}\n                >\n                  <div className=\"pos-card-title\">{product.name ?? product.sku ?? \"Product\"}</div>\n                  <div className=\"pos-card-meta\">\n                    {product.sku ?? \"\"}{product.barcode ? \" • \" + product.barcode : \"\"}\n                  </div>\n                  <div className=\"pos-card-price\">{formatCents(toCents(product.unit_price))} EGP</div>\n                </button>\n              ))\n            )}\n          </div>\n        </section>\n\n        <aside className=\"pos-panel\">\n          <div className=\"pos-cart-header\">\n            <strong>Current Cart</strong>\n            <select\n              className=\"pos-select\"\n              aria-label=\"Customer\"\n              value={customerId}\n              onChange={(e: Event) => setCustomerId((e.target as HTMLSelectElement).value)}\n            >\n              <option value=\"\">Walk-in Customer</option>\n              {customers.map((c) => (\n                <option key={c.id} value={c.id}>{getCustomerLabel(c)}</option>\n              ))}\n            </select>\n          </div>\n          <div className=\"pos-cart-items\">\n            {cart.length === 0 ? (\n              <div className=\"pos-empty\">Tap a product to start an order.</div>\n            ) : (\n              cart.map((item) => (\n                <div key={item.productId} className=\"pos-cart-row\">\n                  <div className=\"pos-cart-top\">\n                    <span>{item.name}</span>\n                    <span>{formatCents(item.unitPriceCents * item.quantity)} EGP</span>\n                  </div>\n                  <div className=\"pos-cart-controls\">\n                    <button type=\"button\" className=\"pos-qty-btn\" onClick={() => updateQty(item.productId, -1)}>-</button>\n                    <span>{item.quantity}</span>\n                    <button type=\"button\" className=\"pos-qty-btn\" onClick={() => updateQty(item.productId, 1)}>+</button>\n                    <span>Disc %</span>\n                    <input\n                      type=\"number\"\n                      min=\"0\"\n                      max=\"100\"\n                      className=\"pos-disc-input\"\n                      value={String(item.discountPct)}\n                      onInput={(e: Event) => updateDiscount(item.productId, (e.target as HTMLInputElement).value)}\n                    />\n                  </div>\n                </div>\n              ))\n            )}\n          </div>\n          <div className=\"pos-totals\">\n            <div className=\"pos-total-row\">\n              <span>Subtotal</span>\n              <span>{formatCents(totals.grossCents)} EGP</span>\n            </div>\n            <div className=\"pos-total-row\">\n              <span>Discount</span>\n              <span>-{formatCents(totals.discountCents)} EGP</span>\n            </div>\n            <div className=\"pos-total-row\">\n              <span>VAT (14%)</span>\n              <span>{formatCents(totals.taxCents)} EGP</span>\n            </div>\n            <div className=\"pos-total-row pos-grand\">\n              <span>Total</span>\n              <span>{formatCents(totals.totalCents)} EGP</span>\n            </div>\n            <button\n              type=\"button\"\n              className=\"pos-btn-primary\"\n              disabled={cart.length === 0}\n              onClick={openPayment}\n            >\n              Charge {formatCents(totals.totalCents)} EGP\n            </button>\n          </div>\n        </aside>\n      </div>\n\n      {payModalOpen ? (\n        <div className=\"pos-modal-backdrop\">\n          <div className=\"pos-modal\">\n            <strong>Complete Payment</strong>\n            <div className=\"pos-method-grid\">\n              <button\n                type=\"button\"\n                className={\"pos-method-btn\" + (paymentMode === \"cash\" ? \" active\" : \"\")}\n                onClick={() => selectPaymentMode(\"cash\")}\n              >\n                Cash\n              </button>\n              <button\n                type=\"button\"\n                className={\"pos-method-btn\" + (paymentMode === \"card\" ? \" active\" : \"\")}\n                onClick={() => selectPaymentMode(\"card\")}\n              >\n                Card\n              </button>\n              <button\n                type=\"button\"\n                className={\"pos-method-btn\" + (paymentMode === \"split\" ? \" active\" : \"\")}\n                onClick={() => selectPaymentMode(\"split\")}\n              >\n                Split Cash + Card\n              </button>\n            </div>\n\n            {paymentMode === \"cash\" || paymentMode === \"split\" ? (\n              <label className=\"pos-field-group\">\n                <span>Cash Amount (EGP)</span>\n                <div className=\"pos-field-row\">\n                  <input\n                    type=\"text\"\n                    inputMode=\"decimal\"\n                    className=\"pos-search\"\n                    value={cashInput}\n                    onInput={(e: Event) => setCashInput((e.target as HTMLInputElement).value)}\n                  />\n                  {paymentMode === \"split\" ? (\n                    <button\n                      type=\"button\"\n                      className=\"pos-btn-inline\"\n                      onClick={() => fillRemaining(\"cash\")}\n                    >\n                      Fill Due\n                    </button>\n                  ) : null}\n                </div>\n              </label>\n            ) : null}\n\n            {paymentMode === \"card\" || paymentMode === \"split\" ? (\n              <label className=\"pos-field-group\">\n                <span>Card Amount (EGP)</span>\n                <div className=\"pos-field-row\">\n                  <input\n                    type=\"text\"\n                    inputMode=\"decimal\"\n                    className=\"pos-search\"\n                    value={cardInput}\n                    onInput={(e: Event) => setCardInput((e.target as HTMLInputElement).value)}\n                  />\n                  {paymentMode === \"split\" ? (\n                    <button\n                      type=\"button\"\n                      className=\"pos-btn-inline\"\n                      onClick={() => fillRemaining(\"card\")}\n                    >\n                      Fill Due\n                    </button>\n                  ) : null}\n                </div>\n              </label>\n            ) : null}\n\n            <div className=\"pos-pay-summary\">\n              <div className=\"pos-total-row\">\n                <span>Total Due</span>\n                <span>{formatCents(totals.totalCents)} EGP</span>\n              </div>\n              <div className=\"pos-total-row\">\n                <span>Cash Entered</span>\n                <span>{formatCents(paymentBreakdown.cashCents)} EGP</span>\n              </div>\n              <div className=\"pos-total-row\">\n                <span>Card Entered</span>\n                <span>{formatCents(paymentBreakdown.cardCents)} EGP</span>\n              </div>\n              {paymentBreakdown.remainingCents > 0 ? (\n                <div className=\"pos-total-row pos-remaining\">\n                  <span>Remaining Due</span>\n                  <span>{formatCents(paymentBreakdown.remainingCents)} EGP</span>\n                </div>\n              ) : (\n                <div className=\"pos-total-row pos-change\">\n                  <span>Change Due</span>\n                  <span>{formatCents(paymentBreakdown.changeCents)} EGP</span>\n                </div>\n              )}\n            </div>\n\n            <div className=\"pos-actions-grid\">\n              <button\n                type=\"button\"\n                className=\"pos-btn-secondary\"\n                onClick={() => setPayModalOpen(false)}\n              >\n                Cancel\n              </button>\n              <button\n                type=\"button\"\n                className=\"pos-btn-primary\"\n                disabled={submitting || paymentBreakdown.remainingCents > 0}\n                onClick={() => void completeSale()}\n              >\n                {submitting ? \"Processing...\" : \"Confirm Payment\"}\n              </button>\n            </div>\n          </div>\n        </div>\n      ) : null}\n\n      {receiptData ? (\n        <div className=\"pos-modal-backdrop\">\n          <div className=\"pos-modal\">\n            <strong>Receipt Preview</strong>\n            <div className=\"pos-receipt-preview\">\n              <div className=\"pos-receipt-header\">\n                <strong>Order {receiptData.orderNumber}</strong>\n              </div>\n              <div className=\"pos-receipt-meta\">\n                <div>Customer: {receiptData.customerName}</div>\n                <div>Date: {receiptData.createdAt}</div>\n                {receiptData.payments.map((pay, idx) => (\n                  <div key={pay.paymentType + \"-\" + idx}>\n                    {pay.paymentType === \"card\" ? \"Card\" : \"Cash\"}: {pay.amount} EGP\n                  </div>\n                ))}\n                {receiptData.changeDueCents > 0 ? (\n                  <div>Change Due: {formatCents(receiptData.changeDueCents)} EGP</div>\n                ) : null}\n              </div>\n              <div className=\"pos-receipt-lines\">\n                {receiptData.lines.map((line) => (\n                  <div key={line.productId} className=\"pos-receipt-line\">\n                    <div>\n                      <div>{line.name}</div>\n                      <div className=\"pos-receipt-line-meta\">\n                        {line.quantity} x {formatCents(line.unitPriceCents)} EGP\n                        {line.discountPct > 0 ? \" (-\" + line.discountPct + \"%)\" : \"\"}\n                      </div>\n                    </div>\n                    <span>{formatCents(line.lineTotalCents)} EGP</span>\n                  </div>\n                ))}\n              </div>\n              <div className=\"pos-receipt-totals\">\n                <div className=\"pos-total-row\">\n                  <span>Subtotal</span>\n                  <span>{formatCents(receiptData.subtotalCents)} EGP</span>\n                </div>\n                <div className=\"pos-total-row\">\n                  <span>Discount</span>\n                  <span>-{formatCents(receiptData.discountCents)} EGP</span>\n                </div>\n                <div className=\"pos-total-row\">\n                  <span>VAT (14%)</span>\n                  <span>{formatCents(receiptData.taxCents)} EGP</span>\n                </div>\n                <div className=\"pos-total-row pos-grand\">\n                  <span>Total</span>\n                  <span>{formatCents(receiptData.totalCents)} EGP</span>\n                </div>\n              </div>\n              {receiptReady ? (\n                <div className=\"pos-receipt-status\">Print template verified.</div>\n              ) : (\n                <div className=\"pos-receipt-status\">Receipt recorded (print preview unavailable).</div>\n              )}\n            </div>\n            <div className=\"pos-actions-grid\">\n              <button\n                type=\"button\"\n                className=\"pos-btn-secondary\"\n                onClick={handlePrintReceipt}\n              >\n                Print Receipt\n              </button>\n              <button\n                type=\"button\"\n                className=\"pos-btn-primary\"\n                onClick={() => {\n                  setReceiptData(null);\n                  setReceiptReady(false);\n                }}\n              >\n                Done\n              </button>\n            </div>\n          </div>\n        </div>\n      ) : null}\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"pos-root\");\nif (root) {\n  mount(PosRegisterApp, root);\n}",
       "targetModelApiName": null,
       "targetViewType": null
     },
@@ -25,9 +56,9 @@
       "icon": "BarChart3",
       "label": "Session Summary",
       "mountMode": "form_widget",
-      "sourceCss": ".ss-wrap {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 0.75rem;\n  font-family: system-ui, -apple-system, sans-serif;\n  color: var(--sm-fg, #0f172a);\n}\n.ss-card {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.875rem;\n  background: var(--sm-card, #ffffff);\n}\n.ss-label {\n  font-size: 0.75rem;\n  color: var(--sm-muted-fg, #64748b);\n  margin-bottom: 0.25rem;\n}\n.ss-val {\n  font-size: 1.25rem;\n  font-weight: 700;\n}",
+      "sourceCss": ".ss-shell {\n  display: flex;\n  flex-direction: column;\n  gap: 0.875rem;\n  font-family: system-ui, -apple-system, sans-serif;\n  color: var(--sm-fg, #0f172a);\n}\n.ss-wrap {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));\n  gap: 0.75rem;\n}\n.ss-card {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.875rem;\n  background: var(--sm-card, #ffffff);\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n}\n.ss-label {\n  font-size: 0.75rem;\n  color: var(--sm-muted-fg, #64748b);\n}\n.ss-val {\n  font-size: 1.15rem;\n  font-weight: 700;\n}\n.ss-val-pos {\n  color: #059669;\n}\n.ss-val-neg {\n  color: #dc2626;\n}\n.ss-footer {\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.625rem;\n  padding: 0.875rem;\n  background: var(--sm-card, #ffffff);\n  display: flex;\n  flex-wrap: wrap;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 0.75rem;\n}\n.ss-field {\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n  min-width: 180px;\n  font-size: 0.78rem;\n  font-weight: 600;\n}\n.ss-input {\n  padding: 0.45rem 0.65rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.5rem;\n  background: var(--sm-bg, #ffffff);\n  color: inherit;\n  font-size: 0.9rem;\n}\n.ss-btn-close {\n  padding: 0.55rem 1rem;\n  border: none;\n  border-radius: 0.5rem;\n  background: #0284c7;\n  color: #ffffff;\n  font-weight: 700;\n  font-size: 0.85rem;\n  cursor: pointer;\n}\n.ss-btn-close:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.ss-posted-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 0.375rem;\n  padding: 0.35rem 0.75rem;\n  border-radius: 9999px;\n  background: #d1fae5;\n  color: #065f46;\n  font-size: 0.78rem;\n  font-weight: 700;\n}\n.ss-source-note {\n  font-size: 0.72rem;\n  color: var(--sm-muted-fg, #64748b);\n  text-align: start;\n}",
       "sourceHtml": "<div id=\"session-summary-root\"></div>",
-      "sourceTs": "interface AggregateBucket {\n  payment_method?: string;\n  total_sum?: string | number;\n  order_count?: number;\n}\n\nconst { h, mount, useState, useEffect } = sm.ui;\n\nfunction SessionSummaryWidget() {\n  const [cashTotal, setCashTotal] = useState(\"0.00\");\n  const [cardTotal, setCardTotal] = useState(\"0.00\");\n  const [orderCount, setOrderCount] = useState(0);\n\n  useEffect(() => {\n    let active = true;\n    async function load() {\n      try {\n        const res = await sm.aggregate.query(\"pos_order\", {\n          filter: { field: \"status\", op: \"eq\", value: \"paid\" },\n          groupBy: [\"payment_method\"],\n          metrics: [\n            { field: \"total\", op: \"sum\", as: \"total_sum\" },\n            { field: \"id\", op: \"count\", as: \"order_count\" },\n          ],\n        });\n        if (!active) return;\n        const rows = Array.isArray(res?.rows) ? (res.rows as AggregateBucket[]) : [];\n        let cash = \"0.00\";\n        let card = \"0.00\";\n        let count = 0;\n        for (const r of rows) {\n          count += Number(r.order_count ?? 0);\n          if (r.payment_method === \"cash\") cash = String(r.total_sum ?? \"0.00\");\n          if (r.payment_method === \"card\") card = String(r.total_sum ?? \"0.00\");\n        }\n        setCashTotal(cash);\n        setCardTotal(card);\n        setOrderCount(count);\n      } catch {\n        // Leave default zeros if no aggregate rows exist yet\n      }\n    }\n    void load();\n    return () => {\n      active = false;\n    };\n  }, []);\n\n  return (\n    <div className=\"ss-wrap\">\n      <div className=\"ss-card\">\n        <div className=\"ss-label\">Paid Orders</div>\n        <div className=\"ss-val\">{orderCount}</div>\n      </div>\n      <div className=\"ss-card\">\n        <div className=\"ss-label\">Cash Sales</div>\n        <div className=\"ss-val\">{cashTotal} EGP</div>\n      </div>\n      <div className=\"ss-card\">\n        <div className=\"ss-label\">Card Sales</div>\n        <div className=\"ss-val\">{cardTotal} EGP</div>\n      </div>\n    </div>\n  );\n}\n\nconst root = document.getElementById(\"session-summary-root\");\nif (root) {\n  mount(SessionSummaryWidget, root);\n}",
+      "sourceTs": "interface AggregateBucket {\n  payment_method?: string;\n  payment_type?: string;\n  total_sum?: string | number;\n  amount_sum?: string | number;\n  order_count?: number;\n  payment_count?: number;\n}\n\ninterface SessionRecord {\n  id?: string;\n  name?: string;\n  status?: string;\n  opening_cash?: string | number | null;\n  closing_cash?: string | number | null;\n  journal_entry_id?: string | null;\n}\n\ninterface CloseActionResult {\n  journal_entry_id?: string | null;\n  journalEntryId?: string | null;\n  data?: {\n    journal_entry_id?: string | null;\n    journalEntryId?: string | null;\n  };\n}\n\nfunction toCents(value: string | number | undefined | null): number {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw) return 0;\n  const match = /^(-?)(\\d+)(?:\\.(\\d{1,2}))?/.exec(raw);\n  if (!match) return 0;\n  const sign = match[1] === \"-\" ? -1 : 1;\n  const whole = Number(match[2] ?? \"0\");\n  const frac = (match[3] ?? \"\").padEnd(2, \"0\");\n  return sign * (whole * 100 + Number(frac));\n}\n\nfunction formatCents(cents: number): string {\n  const neg = cents < 0;\n  const abs = Math.abs(Math.round(cents));\n  const whole = Math.floor(abs / 100);\n  const frac = String(abs % 100).padStart(2, \"0\");\n  return (neg ? \"-\" : \"\") + whole + \".\" + frac;\n}\n\nfunction readRecordId(): string | null {\n  const ctx = sm.context as { recordId?: string | null };\n  const id = typeof ctx?.recordId === \"string\" ? ctx.recordId.trim() : \"\";\n  return id || null;\n}\n\nconst { h, mount, useState, useEffect, useMemo } = sm.ui;\n\nfunction SessionSummaryWidget() {\n  const [sessionId, setSessionId] = useState<string | null>(() => readRecordId());\n  const [status, setStatus] = useState<string>(\"open\");\n  const [openingCashCents, setOpeningCashCents] = useState(0);\n  const [cashSalesCents, setCashSalesCents] = useState(0);\n  const [cardSalesCents, setCardSalesCents] = useState(0);\n  const [orderCount, setOrderCount] = useState(0);\n  const [closingCashInput, setClosingCashInput] = useState(\"0.00\");\n  const [journalEntryId, setJournalEntryId] = useState<string | null>(null);\n  const [dataSource, setDataSource] = useState<\"pos_payment\" | \"pos_order\">(\"pos_payment\");\n  const [closing, setClosing] = useState(false);\n\n  useEffect(() => {\n    let active = true;\n    const currentId = readRecordId();\n    setSessionId(currentId);\n\n    async function load() {\n      let cashCents = 0;\n      let cardCents = 0;\n      let count = 0;\n      let loadedFromPayments = false;\n\n      let loadedOpeningCents = 0;\n      let loadedClosingCents: number | null = null;\n      if (currentId) {\n        try {\n          const rec = (await sm.data.get(\"pos_session\", currentId)) as SessionRecord | null;\n          if (active && rec) {\n            setStatus(String(rec.status ?? \"open\"));\n            loadedOpeningCents = toCents(rec.opening_cash);\n            setOpeningCashCents(loadedOpeningCents);\n            if (rec.closing_cash !== null && rec.closing_cash !== undefined && String(rec.closing_cash) !== \"\") {\n              loadedClosingCents = toCents(rec.closing_cash);\n            }\n            if (typeof rec.journal_entry_id === \"string\" && rec.journal_entry_id.trim()) {\n              setJournalEntryId(rec.journal_entry_id.trim());\n            }\n          }\n        } catch {\n          // Continue loading aggregate totals even if session record fetch fails\n        }\n      }\n\n      try {\n        const payRes = await sm.aggregate.query(\"pos_payment\", {\n          ...(currentId ? { filter: { field: \"session_id\", op: \"eq\", value: currentId } } : {}),\n          groupBy: [\"payment_type\"],\n          metrics: [\n            { field: \"amount\", op: \"sum\", as: \"amount_sum\" },\n            { field: \"id\", op: \"count\", as: \"payment_count\" },\n          ],\n        });\n        const payRows = Array.isArray(payRes?.rows) ? (payRes.rows as AggregateBucket[]) : [];\n        if (payRows.length > 0) {\n          loadedFromPayments = true;\n          for (const r of payRows) {\n            const pType = String(r.payment_type ?? r.payment_method ?? \"\").toLowerCase();\n            const sumVal = toCents(r.amount_sum ?? r.total_sum);\n            count += Number(r.payment_count ?? r.order_count ?? 0);\n            if (pType === \"cash\") cashCents += sumVal;\n            if (pType === \"card\") cardCents += sumVal;\n          }\n        }\n      } catch {\n        loadedFromPayments = false;\n      }\n\n      if (!loadedFromPayments) {\n        try {\n          const orderRes = await sm.aggregate.query(\"pos_order\", {\n            filter: { field: \"status\", op: \"eq\", value: \"paid\" },\n            groupBy: [\"payment_method\"],\n            metrics: [\n              { field: \"total\", op: \"sum\", as: \"total_sum\" },\n              { field: \"id\", op: \"count\", as: \"order_count\" },\n            ],\n          });\n          const orderRows = Array.isArray(orderRes?.rows)\n            ? (orderRes.rows as AggregateBucket[])\n            : [];\n          for (const r of orderRows) {\n            count += Number(r.order_count ?? 0);\n            if (r.payment_method === \"cash\") cashCents += toCents(r.total_sum);\n            if (r.payment_method === \"card\") cardCents += toCents(r.total_sum);\n          }\n        } catch {\n          // Leave default zeros if no aggregate rows exist yet\n        }\n      }\n\n      if (!active) return;\n      setCashSalesCents(cashCents);\n      setCardSalesCents(cardCents);\n      setOrderCount(count);\n      setDataSource(loadedFromPayments ? \"pos_payment\" : \"pos_order\");\n      const expected = loadedOpeningCents + cashCents;\n      setClosingCashInput(\n        loadedClosingCents !== null ? formatCents(loadedClosingCents) : formatCents(expected),\n      );\n    }\n\n    void load();\n    return () => {\n      active = false;\n    };\n  }, []);\n\n  const expectedCashCents = useMemo(\n    () => openingCashCents + cashSalesCents,\n    [openingCashCents, cashSalesCents],\n  );\n\n  const closingCashCents = useMemo(() => toCents(closingCashInput), [closingCashInput]);\n\n  const cashDifferenceCents = useMemo(\n    () => closingCashCents - expectedCashCents,\n    [closingCashCents, expectedCashCents],\n  );\n\n  async function handleCloseSession() {\n    if (!sessionId || closing || status === \"closed\") return;\n    setClosing(true);\n    try {\n      const closingCash = formatCents(closingCashCents);\n      const result = (await sm.actions.run(\"pos_session\", \"close_pos_session\", {\n        id: sessionId,\n        input: { closingCash },\n      })) as CloseActionResult | null | undefined;\n\n      let postedJeId = String(\n        result?.data?.journal_entry_id ??\n          result?.data?.journalEntryId ??\n          result?.journal_entry_id ??\n          result?.journalEntryId ??\n          \"\",\n      ).trim();\n\n      if (!postedJeId) {\n        try {\n          const refreshed = (await sm.data.get(\"pos_session\", sessionId)) as SessionRecord | null;\n          if (refreshed?.journal_entry_id) {\n            postedJeId = String(refreshed.journal_entry_id).trim();\n          }\n        } catch {\n          // Ignore refresh failure if action already succeeded\n        }\n      }\n\n      setStatus(\"closed\");\n      if (postedJeId) {\n        setJournalEntryId(postedJeId);\n      }\n      void sm.ui.toast(\"Session closed and posted to accounting\", \"success\");\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to close session\";\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setClosing(false);\n    }\n  }\n\n  return (\n    <div className=\"ss-shell\">\n      <div className=\"ss-wrap\">\n        <div className=\"ss-card\">\n          <div className=\"ss-label\">{dataSource === \"pos_payment\" ? \"Payments\" : \"Paid Orders\"}</div>\n          <div className=\"ss-val\">{orderCount}</div>\n        </div>\n        <div className=\"ss-card\">\n          <div className=\"ss-label\">Opening Cash</div>\n          <div className=\"ss-val\">{formatCents(openingCashCents)} EGP</div>\n        </div>\n        <div className=\"ss-card\">\n          <div className=\"ss-label\">Cash Sales</div>\n          <div className=\"ss-val\">{formatCents(cashSalesCents)} EGP</div>\n        </div>\n        <div className=\"ss-card\">\n          <div className=\"ss-label\">Card Sales</div>\n          <div className=\"ss-val\">{formatCents(cardSalesCents)} EGP</div>\n        </div>\n        <div className=\"ss-card\">\n          <div className=\"ss-label\">Expected Cash</div>\n          <div className=\"ss-val\">{formatCents(expectedCashCents)} EGP</div>\n        </div>\n        <div className=\"ss-card\">\n          <div className=\"ss-label\">Cash Difference</div>\n          <div\n            className={\n              \"ss-val\" +\n              (cashDifferenceCents > 0\n                ? \" ss-val-pos\"\n                : cashDifferenceCents < 0\n                  ? \" ss-val-neg\"\n                  : \"\")\n            }\n          >\n            {cashDifferenceCents > 0 ? \"+\" : \"\"}{formatCents(cashDifferenceCents)} EGP\n          </div>\n        </div>\n      </div>\n\n      <div className=\"ss-footer\">\n        <label className=\"ss-field\">\n          <span>Closing Cash (EGP)</span>\n          <input\n            type=\"text\"\n            inputMode=\"decimal\"\n            className=\"ss-input\"\n            value={closingCashInput}\n            disabled={status === \"closed\" || closing}\n            onInput={(e: Event) => setClosingCashInput((e.target as HTMLInputElement).value)}\n          />\n        </label>\n\n        {journalEntryId ? (\n          <span className=\"ss-posted-badge\">\n            Posted JE: {journalEntryId}\n          </span>\n        ) : (\n          <button\n            type=\"button\"\n            className=\"ss-btn-close\"\n            disabled={!sessionId || status === \"closed\" || closing}\n            onClick={() => void handleCloseSession()}\n          >\n            {closing\n              ? \"Posting...\"\n              : status === \"closed\"\n                ? \"Session Closed\"\n                : \"Close & Post to Accounting\"}\n          </button>\n        )}\n      </div>\n\n      <div className=\"ss-source-note\">\n        Breakdown source: {dataSource === \"pos_payment\" ? \"pos_payment\" : \"pos_order (fallback)\"}\n      </div>\n    </div>\n  );\n}\n\nconst root = document.getElementById(\"session-summary-root\");\nif (root) {\n  mount(SessionSummaryWidget, root);\n}",
       "targetModelApiName": "pos_session",
       "targetViewType": null
     }
@@ -41,17 +72,47 @@
       {
         "appApiName": "contacts",
         "modelApiNames": [
-          "contact"
+          "contact",
+          "partner"
+        ]
+      },
+      {
+        "appApiName": "products",
+        "modelApiNames": [
+          "product",
+          "product_variant",
+          "uom"
         ]
       },
       {
         "appApiName": "sales",
         "modelApiNames": [
-          "product"
+          "product",
+          "pricelist"
+        ]
+      },
+      {
+        "appApiName": "inventory",
+        "modelApiNames": [
+          "warehouse",
+          "stock_location",
+          "operation_type",
+          "stock_picking",
+          "stock_move",
+          "stock_quant"
+        ]
+      },
+      {
+        "appApiName": "accounting",
+        "modelApiNames": [
+          "gl_account",
+          "journal",
+          "journal_entry",
+          "journal_line"
         ]
       }
     ],
-    "description": "Official Point of Sale starter app extending sales.product with barcode & POS availability, plus full-screen TSX POS Register, live session summary form widget, shift workflows, and thermal receipt printing.",
+    "description": "Official Point of Sale starter app extending sales.product with barcode & POS availability, plus full-screen TSX POS Register, live session summary form widget, shift workflows, split payments, inventory delivery, accounting closing entries, and thermal receipt printing.",
     "exportedAt": "2026-12-25T00:00:00.000Z",
     "iconConfig": {
       "bgColor": "#f59e0b",
@@ -80,6 +141,48 @@
       "kind": "model",
       "label": "Sessions",
       "modelApiName": "pos_session",
+      "sequence": 0
+    },
+    {
+      "icon": "CreditCard",
+      "key": "pos_payments_menu",
+      "kind": "model",
+      "label": "Payments",
+      "modelApiName": "pos_payment",
+      "sequence": 0
+    },
+    {
+      "icon": "Settings",
+      "key": "pos_config_folder",
+      "kind": "folder",
+      "label": "Configuration",
+      "sequence": 0
+    },
+    {
+      "icon": "Monitor",
+      "key": "pos_configs_menu",
+      "kind": "model",
+      "label": "Registers",
+      "modelApiName": "pos_config",
+      "parentKey": "pos_config_folder",
+      "sequence": 0
+    },
+    {
+      "icon": "Wallet",
+      "key": "pos_payment_methods_menu",
+      "kind": "model",
+      "label": "Payment Methods",
+      "modelApiName": "pos_payment_method",
+      "parentKey": "pos_config_folder",
+      "sequence": 0
+    },
+    {
+      "icon": "FolderTree",
+      "key": "pos_categories_menu",
+      "kind": "model",
+      "label": "Categories",
+      "modelApiName": "pos_category",
+      "parentKey": "pos_config_folder",
       "sequence": 0
     }
   ],
@@ -215,6 +318,89 @@
           "unique": false
         },
         {
+          "apiName": "config_id",
+          "config": {},
+          "label": "POS Config",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_config"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "cash_in_total",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cash In Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "cash_out_total",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cash Out Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "expected_cash",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Expected Cash",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "cash_difference",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(closing_cash - expected_cash, 2)",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Cash Difference",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "journal_entry_id",
+          "config": {},
+          "label": "Journal Entry",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal_entry"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
           "apiName": "notes",
           "config": {},
           "label": "Shift Notes",
@@ -299,6 +485,45 @@
           "unique": false
         },
         {
+          "apiName": "config_id",
+          "config": {},
+          "label": "POS Config",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_config"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "picking_id",
+          "config": {},
+          "label": "Delivery Transfer",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_picking"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
           "apiName": "status",
           "config": {
             "defaultValue": "draft",
@@ -340,6 +565,11 @@
                 "color": "info",
                 "label": "Card",
                 "value": "card"
+              },
+              {
+                "color": "warning",
+                "label": "Split",
+                "value": "split"
               }
             ]
           },
@@ -431,6 +661,37 @@
           "required": false,
           "type": "decimal",
           "unique": false
+        },
+        {
+          "apiName": "is_split_payment",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Split Payment",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "payment_ids",
+          "config": {},
+          "label": "Payments",
+          "relation": {
+            "columns": [
+              "payment_type",
+              "amount",
+              "payment_date",
+              "reference"
+            ],
+            "inverseFieldApiName": "order_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_payment"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
         }
       ],
       "indexes": [],
@@ -473,6 +734,45 @@
             "onDelete": "set_null",
             "targetAppApiName": "sales",
             "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "catalog_product_id",
+          "config": {},
+          "label": "Catalog Product",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "pos_category_id",
+          "config": {},
+          "label": "POS Category",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_category"
           },
           "required": false,
           "type": "many_to_one",
@@ -553,6 +853,518 @@
         "displayFieldApiName": "description",
         "softDelete": true
       }
+    },
+    {
+      "apiName": "pos_category",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Category Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "parent_id",
+          "config": {},
+          "label": "Parent Category",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_category"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "color",
+          "config": {
+            "defaultValue": "default",
+            "options": [
+              {
+                "color": "default",
+                "label": "Default",
+                "value": "default"
+              },
+              {
+                "color": "success",
+                "label": "Success",
+                "value": "success"
+              },
+              {
+                "color": "warning",
+                "label": "Warning",
+                "value": "warning"
+              },
+              {
+                "color": "info",
+                "label": "Info",
+                "value": "info"
+              },
+              {
+                "color": "destructive",
+                "label": "Destructive",
+                "value": "destructive"
+              },
+              {
+                "color": "secondary",
+                "label": "Secondary",
+                "value": "secondary"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Color",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "POS Categories",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "parent_id",
+          "sequence",
+          "color",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "pos_payment_method",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Method Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {
+            "defaultValue": "cash",
+            "options": [
+              {
+                "color": "success",
+                "label": "Cash",
+                "value": "cash"
+              },
+              {
+                "color": "info",
+                "label": "Card",
+                "value": "card"
+              },
+              {
+                "color": "secondary",
+                "label": "Bank",
+                "value": "bank"
+              },
+              {
+                "color": "warning",
+                "label": "Wallet",
+                "value": "wallet"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Code",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Journal",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "receivable_account_id",
+          "config": {},
+          "label": "Receivable Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "is_cash_count",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Cash Control",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "POS Payment Methods",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "journal_id",
+          "is_cash_count",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "pos_config",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Register Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "operation_type_id",
+          "config": {},
+          "label": "Operation Type",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "operation_type"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Sales Journal",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sales_account_id",
+          "config": {},
+          "label": "Sales Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_account_id",
+          "config": {},
+          "label": "Tax Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "gl_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "default_partner_id",
+          "config": {},
+          "label": "Default Customer",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "pricelist_id",
+          "config": {},
+          "label": "Pricelist",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "pricelist"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_included",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Prices Include Tax",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "receipt_header",
+          "config": {},
+          "label": "Receipt Header",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "receipt_footer",
+          "config": {},
+          "label": "Receipt Footer",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "payment_method_ids",
+          "config": {},
+          "label": "Payment Methods",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_payment_method"
+          },
+          "required": false,
+          "type": "many_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "POS Configurations",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "warehouse_id",
+          "journal_id",
+          "tax_included",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "pos_payment",
+      "fields": [
+        {
+          "apiName": "order_id",
+          "config": {},
+          "label": "Order",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_order"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "session_id",
+          "config": {},
+          "label": "POS Session",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_session"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_method_id",
+          "config": {},
+          "label": "Payment Method",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "pos",
+            "targetModelApiName": "pos_payment_method"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_type",
+          "config": {
+            "defaultValue": "cash",
+            "options": [
+              {
+                "color": "success",
+                "label": "Cash",
+                "value": "cash"
+              },
+              {
+                "color": "info",
+                "label": "Card",
+                "value": "card"
+              },
+              {
+                "color": "secondary",
+                "label": "Bank",
+                "value": "bank"
+              },
+              {
+                "color": "warning",
+                "label": "Wallet",
+                "value": "wallet"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Payment Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "amount",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Amount",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "payment_date",
+          "config": {},
+          "label": "Payment Date",
+          "required": false,
+          "type": "datetime",
+          "unique": false
+        },
+        {
+          "apiName": "reference",
+          "config": {},
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "POS Payments",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_id",
+          "session_id",
+          "payment_type",
+          "amount",
+          "payment_date",
+          "reference"
+        ],
+        "displayFieldApiName": "payment_type",
+        "softDelete": true
+      }
     }
   ],
   "permissions": [
@@ -603,6 +1415,70 @@
       "canUpdate": false,
       "modelApiName": "pos_order_line",
       "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "pos_category",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "pos_category",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "pos_payment_method",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "pos_payment_method",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "pos_config",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "pos_config",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "pos_payment",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "pos_payment",
+      "role": "viewer"
     }
   ],
   "printTemplates": [
@@ -620,7 +1496,35 @@
   ],
   "rules": [],
   "schedules": [],
-  "scripts": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "POS Math Library",
+      "modelApiName": null,
+      "name": "pos_math_lib",
+      "sourceTs": "export interface PosLineInput {\n  quantity: string | number;\n  unitPrice: string | number;\n  discountPct?: string | number;\n}\n\nexport interface PosOrderTotalsResult {\n  subtotal: string;\n  discountAmount: string;\n  taxAmount: string;\n  total: string;\n}\n\nexport interface PosPaymentEntryInput {\n  paymentType: string;\n  amount: string | number;\n  paymentMethodId?: string | null;\n  reference?: string | null;\n}\n\nexport interface PosSplitPaymentResult {\n  payments: Array<{\n    paymentType: string;\n    amount: string;\n    paymentMethodId: string | null;\n    reference: string | null;\n  }>;\n  totalPaid: string;\n  changeDue: string;\n  isShort: boolean;\n  shortfall: string;\n  isSplit: boolean;\n}\n\nexport interface PosSessionCashSummaryResult {\n  openingCash: string;\n  cashInTotal: string;\n  cashOutTotal: string;\n  cashSales: string;\n  cardSales: string;\n  totalSales: string;\n  totalTax: string;\n  expectedCash: string;\n  closingCash: string;\n  cashDifference: string;\n}\n\nexport function pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nexport function divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) {\n    throw new Error(\"Division by zero\");\n  }\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\n\nexport function toScaled(value: string | number | null | undefined, scale: number): bigint {\n  if (value === null || value === undefined || value === \"\") {\n    return 0n;\n  }\n  const raw = String(value).trim();\n  if (!raw) {\n    return 0n;\n  }\n  const negative = raw.startsWith(\"-\");\n  const cleaned = raw.replace(/^[+-]/, \"\");\n  const parts = cleaned.split(\".\");\n  const intPart = parts[0] || \"0\";\n  const fracPart = parts[1] || \"\";\n  if (!/^\\d+$/.test(intPart) || (fracPart !== \"\" && !/^\\d+$/.test(fracPart))) {\n    return 0n;\n  }\n  const padded = (fracPart + \"0\".repeat(scale + 1)).slice(0, scale + 1);\n  const baseFrac = padded.slice(0, scale);\n  const roundDigit = Number(padded.slice(scale, scale + 1));\n  let mag = BigInt(intPart) * pow10(scale) + (baseFrac ? BigInt(baseFrac) : 0n);\n  if (roundDigit >= 5) {\n    mag += 1n;\n  }\n  return negative ? -mag : mag;\n}\n\nexport function fromScaled(value: bigint, scale: number): string {\n  const negative = value < 0n;\n  const absVal = negative ? -value : value;\n  const factor = pow10(scale);\n  const intPart = absVal / factor;\n  const fracPart = (absVal % factor).toString().padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + intPart.toString() + \".\" + fracPart;\n}\n\nexport function computePosOrderTotals(\n  lines: PosLineInput[],\n  taxRatePct: string | number = 0,\n  taxIncluded: boolean = false,\n): PosOrderTotalsResult {\n  let grossCents = 0n;\n  let discountCents = 0n;\n  for (let i = 0; i < lines.length; i += 1) {\n    const line = lines[i];\n    const qtyScaled = toScaled(line.quantity, 4);\n    const priceCents = toScaled(line.unitPrice, 2);\n    const discBps = toScaled(line.discountPct ?? 0, 2);\n    const lineGrossCents = divRoundHalfUp(qtyScaled * priceCents, 10000n);\n    const lineDiscCents = divRoundHalfUp(lineGrossCents * discBps, 10000n);\n    grossCents += lineGrossCents;\n    discountCents += lineDiscCents;\n  }\n  const netAfterDisc = grossCents - discountCents;\n  const rateBps = toScaled(taxRatePct, 2);\n  let subtotalCents = netAfterDisc;\n  let taxCents = 0n;\n  let totalCents = netAfterDisc;\n  if (rateBps > 0n) {\n    if (taxIncluded) {\n      totalCents = netAfterDisc;\n      subtotalCents = divRoundHalfUp(netAfterDisc * 10000n, 10000n + rateBps);\n      taxCents = totalCents - subtotalCents;\n    } else {\n      subtotalCents = netAfterDisc;\n      taxCents = divRoundHalfUp(netAfterDisc * rateBps, 10000n);\n      totalCents = subtotalCents + taxCents;\n    }\n  }\n  return {\n    subtotal: fromScaled(subtotalCents, 2),\n    discountAmount: fromScaled(discountCents, 2),\n    taxAmount: fromScaled(taxCents, 2),\n    total: fromScaled(totalCents, 2),\n  };\n}\n\nexport function computeSplitPayments(\n  orderTotal: string | number,\n  entries: PosPaymentEntryInput[],\n): PosSplitPaymentResult {\n  const totalCents = toScaled(orderTotal, 2);\n  let paidCents = 0n;\n  const normalized: Array<{\n    paymentType: string;\n    amount: string;\n    paymentMethodId: string | null;\n    reference: string | null;\n  }> = [];\n  for (let i = 0; i < entries.length; i += 1) {\n    const entry = entries[i];\n    const amtCents = toScaled(entry.amount, 2);\n    if (amtCents <= 0n) {\n      continue;\n    }\n    paidCents += amtCents;\n    normalized.push({\n      paymentType: String(entry.paymentType || \"cash\"),\n      amount: fromScaled(amtCents, 2),\n      paymentMethodId: entry.paymentMethodId ? String(entry.paymentMethodId) : null,\n      reference: entry.reference ? String(entry.reference) : null,\n    });\n  }\n  const diffCents = paidCents - totalCents;\n  const isShort = diffCents < 0n;\n  const changeCents = diffCents > 0n ? diffCents : 0n;\n  const shortfallCents = isShort ? -diffCents : 0n;\n  return {\n    payments: normalized,\n    totalPaid: fromScaled(paidCents, 2),\n    changeDue: fromScaled(changeCents, 2),\n    isShort,\n    shortfall: fromScaled(shortfallCents, 2),\n    isSplit: normalized.length > 1,\n  };\n}\n\nexport function computeSessionCashSummary(params: {\n  openingCash: string | number;\n  cashInTotal?: string | number;\n  cashOutTotal?: string | number;\n  cashSales: string | number;\n  cardSales: string | number;\n  totalSales: string | number;\n  totalTax?: string | number;\n  closingCash?: string | number | null;\n}): PosSessionCashSummaryResult {\n  const openingCents = toScaled(params.openingCash, 2);\n  const cashInCents = toScaled(params.cashInTotal ?? 0, 2);\n  const cashOutCents = toScaled(params.cashOutTotal ?? 0, 2);\n  const cashSalesCents = toScaled(params.cashSales, 2);\n  const cardSalesCents = toScaled(params.cardSales, 2);\n  const totalSalesCents = toScaled(params.totalSales, 2);\n  const totalTaxCents = toScaled(params.totalTax ?? 0, 2);\n  const expectedCents = openingCents + cashInCents - cashOutCents + cashSalesCents;\n  const closingCents =\n    params.closingCash === null || params.closingCash === undefined || params.closingCash === \"\"\n      ? expectedCents\n      : toScaled(params.closingCash, 2);\n  const diffCents = closingCents - expectedCents;\n  return {\n    openingCash: fromScaled(openingCents, 2),\n    cashInTotal: fromScaled(cashInCents, 2),\n    cashOutTotal: fromScaled(cashOutCents, 2),\n    cashSales: fromScaled(cashSalesCents, 2),\n    cardSales: fromScaled(cardSalesCents, 2),\n    totalSales: fromScaled(totalSalesCents, 2),\n    totalTax: fromScaled(totalTaxCents, 2),\n    expectedCash: fromScaled(expectedCents, 2),\n    closingCash: fromScaled(closingCents, 2),\n    cashDifference: fromScaled(diffCents, 2),\n  };\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Complete POS Order",
+      "modelApiName": "pos_order",
+      "name": "complete_pos_order",
+      "sourceTs": "function pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nfunction toScaled(value: unknown, scale: number): bigint {\n  if (value === null || value === undefined || value === \"\") {\n    return 0n;\n  }\n  const raw = String(value).trim();\n  if (!raw) {\n    return 0n;\n  }\n  const negative = raw.startsWith(\"-\");\n  const cleaned = raw.replace(/^[+-]/, \"\");\n  const parts = cleaned.split(\".\");\n  const intPart = parts[0] || \"0\";\n  const fracPart = parts[1] || \"\";\n  if (!/^\\d+$/.test(intPart) || (fracPart !== \"\" && !/^\\d+$/.test(fracPart))) {\n    return 0n;\n  }\n  const padded = (fracPart + \"0\".repeat(scale + 1)).slice(0, scale + 1);\n  const baseFrac = padded.slice(0, scale);\n  const roundDigit = Number(padded.slice(scale, scale + 1));\n  let mag = BigInt(intPart) * pow10(scale) + (baseFrac ? BigInt(baseFrac) : 0n);\n  if (roundDigit >= 5) {\n    mag += 1n;\n  }\n  return negative ? -mag : mag;\n}\n\nfunction fromScaled(value: bigint, scale: number): string {\n  const negative = value < 0n;\n  const absVal = negative ? -value : value;\n  const factor = pow10(scale);\n  const intPart = absVal / factor;\n  const fracPart = (absVal % factor).toString().padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + intPart.toString() + \".\" + fracPart;\n}\n\nconst rec = ctx.record as Record<string, unknown>;\nconst orderId = String(rec.id ?? \"\");\nif (!orderId) {\n  abort(\"VALIDATION_ERROR\", \"POS order ID is required\");\n}\n\nconst status = String(rec.status ?? \"draft\");\nif (status === \"paid\" || status === \"refunded\") {\n  abort(\"ALREADY_PAID\", \"POS order is already \" + status);\n}\n\nconst input = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {}) as Record<string, unknown>;\nconst totalCents = toScaled(rec.total ?? \"0.00\", 2);\n\nconst rawPayments = Array.isArray(input.payments) ? input.payments : null;\nconst normalizedPayments: Array<{\n  paymentType: string;\n  amountCents: bigint;\n  paymentMethodId: string | null;\n  reference: string | null;\n}> = [];\n\nif (rawPayments && rawPayments.length > 0) {\n  for (let i = 0; i < rawPayments.length; i += 1) {\n    const entry = rawPayments[i] as Record<string, unknown>;\n    const amtCents = toScaled(entry.amount ?? \"0.00\", 2);\n    if (amtCents <= 0n) {\n      continue;\n    }\n    const pType = String(entry.paymentType ?? entry.payment_type ?? \"cash\");\n    const pmIdRaw = entry.paymentMethodId ?? entry.payment_method_id;\n    const refRaw = entry.reference;\n    normalizedPayments.push({\n      paymentType: pType,\n      amountCents: amtCents,\n      paymentMethodId: pmIdRaw ? String(pmIdRaw) : null,\n      reference: refRaw ? String(refRaw) : null,\n    });\n  }\n} else {\n  const fallbackMethod = String(rec.payment_method ?? \"cash\");\n  const tenderedRaw = rec.amount_tendered;\n  const fallbackAmt =\n    tenderedRaw !== null && tenderedRaw !== undefined && toScaled(tenderedRaw, 2) > 0n\n      ? toScaled(tenderedRaw, 2)\n      : totalCents;\n  normalizedPayments.push({\n    paymentType: fallbackMethod === \"split\" ? \"cash\" : fallbackMethod,\n    amountCents: fallbackAmt,\n    paymentMethodId: null,\n    reference: null,\n  });\n}\n\nlet paidCents = 0n;\nfor (let i = 0; i < normalizedPayments.length; i += 1) {\n  paidCents += normalizedPayments[i].amountCents;\n}\n\nif (paidCents < totalCents) {\n  abort(\n    \"INSUFFICIENT_PAYMENT\",\n    \"Total paid (\" + fromScaled(paidCents, 2) + \") is less than order total (\" + fromScaled(totalCents, 2) + \")\",\n  );\n}\n\nconst changeCents = paidCents - totalCents;\nconst isSplit = normalizedPayments.length > 1;\nconst finalPaymentMethod = isSplit\n  ? \"split\"\n  : normalizedPayments[0].paymentType === \"card\"\n    ? \"card\"\n    : \"cash\";\n\nconst nowIso = new Date().toISOString();\nconst sessionId = rec.session_id ? String(rec.session_id) : null;\n\nconst createdPaymentIds: string[] = [];\nfor (let i = 0; i < normalizedPayments.length; i += 1) {\n  const p = normalizedPayments[i];\n  const created = db.create(\"pos\", \"pos_payment\", {\n    order_id: orderId,\n    session_id: sessionId,\n    payment_method_id: p.paymentMethodId,\n    payment_type: p.paymentType,\n    amount: fromScaled(p.amountCents, 2),\n    payment_date: nowIso,\n    reference: p.reference,\n  });\n  createdPaymentIds.push(String(created.id ?? \"\"));\n}\n\nlet operationTypeId = input.operationTypeId\n  ? String(input.operationTypeId)\n  : input.operation_type_id\n    ? String(input.operation_type_id)\n    : \"\";\nlet srcLocationId = input.srcLocationId\n  ? String(input.srcLocationId)\n  : input.src_location_id\n    ? String(input.src_location_id)\n    : \"\";\nlet dstLocationId = input.dstLocationId\n  ? String(input.dstLocationId)\n  : input.dst_location_id\n    ? String(input.dst_location_id)\n    : \"\";\nlet warehouseId = input.warehouseId\n  ? String(input.warehouseId)\n  : input.warehouse_id\n    ? String(input.warehouse_id)\n    : \"\";\n\nconst configId = rec.config_id ? String(rec.config_id) : \"\";\nif (configId && (!operationTypeId || !srcLocationId || !dstLocationId || !warehouseId)) {\n  const cfg = db.get(\"pos\", \"pos_config\", configId) as Record<string, unknown> | null;\n  if (cfg) {\n    if (!operationTypeId && cfg.operation_type_id) {\n      operationTypeId = String(cfg.operation_type_id);\n    }\n    if (!warehouseId && cfg.warehouse_id) {\n      warehouseId = String(cfg.warehouse_id);\n    }\n  }\n}\n\nif (operationTypeId && (!srcLocationId || !dstLocationId || !warehouseId)) {\n  const opType = db.get(\"inventory\", \"operation_type\", operationTypeId) as Record<string, unknown> | null;\n  if (opType) {\n    if (!srcLocationId && opType.default_src_location_id) {\n      srcLocationId = String(opType.default_src_location_id);\n    }\n    if (!dstLocationId && opType.default_dst_location_id) {\n      dstLocationId = String(opType.default_dst_location_id);\n    }\n    if (!warehouseId && opType.warehouse_id) {\n      warehouseId = String(opType.warehouse_id);\n    }\n  }\n}\n\nlet pickingId: string | null = null;\nif (operationTypeId && srcLocationId && dstLocationId) {\n  const linesRes = db.query(\"pos\", \"pos_order_line\", {\n    filter: { field: \"order_id\", op: \"eq\", value: orderId },\n    limit: 500,\n  });\n  const todayStr = nowIso.slice(0, 10);\n  const originStr = String(rec.order_number ?? orderId);\n  const picking = db.create(\"inventory\", \"stock_picking\", {\n    operation_type_id: operationTypeId,\n    warehouse_id: warehouseId || null,\n    partner_id: rec.partner_id ? String(rec.partner_id) : null,\n    src_location_id: srcLocationId,\n    dst_location_id: dstLocationId,\n    scheduled_date: todayStr,\n    date_done: nowIso,\n    origin: originStr,\n    status: \"done\",\n  });\n  pickingId = String(picking.id ?? \"\");\n\n  const orderLines = linesRes.data as Array<Record<string, unknown>>;\n  for (let i = 0; i < orderLines.length; i += 1) {\n    const line = orderLines[i];\n    const qtyScaled = toScaled(line.quantity ?? 0, 4);\n    if (qtyScaled <= 0n) {\n      continue;\n    }\n    const qtyDecimalStr = fromScaled(qtyScaled, 4);\n    const catalogProductId = line.catalog_product_id ? String(line.catalog_product_id) : \"\";\n    const variantId = line.variant_id ? String(line.variant_id) : null;\n    const salesProductId = line.product_id ? String(line.product_id) : null;\n\n    db.create(\"inventory\", \"stock_move\", {\n      move_type: \"delivery\",\n      product_id: salesProductId,\n      catalog_product_id: catalogProductId || null,\n      variant_id: variantId,\n      warehouse_id: warehouseId || null,\n      picking_id: pickingId,\n      src_location_id: srcLocationId,\n      dst_location_id: dstLocationId,\n      quantity: Math.max(1, Math.round(Number(line.quantity ?? 1))),\n      qty_demand: qtyDecimalStr,\n      qty_done: qtyDecimalStr,\n      move_date: todayStr,\n      status: \"done\",\n      reference: originStr,\n    });\n\n    if (catalogProductId) {\n      const quantFilter = variantId\n        ? {\n            and: [\n              { field: \"product_id\", op: \"eq\", value: catalogProductId },\n              { field: \"location_id\", op: \"eq\", value: srcLocationId },\n              { field: \"variant_id\", op: \"eq\", value: variantId },\n            ],\n          }\n        : {\n            and: [\n              { field: \"product_id\", op: \"eq\", value: catalogProductId },\n              { field: \"location_id\", op: \"eq\", value: srcLocationId },\n            ],\n          };\n      const quantRes = db.query(\"inventory\", \"stock_quant\", {\n        filter: quantFilter,\n        limit: 1,\n      });\n      const existingQuant = quantRes.data[0] as Record<string, unknown> | undefined;\n      if (existingQuant) {\n        const curQtyScaled = toScaled(existingQuant.quantity ?? \"0.0000\", 4);\n        const newQtyScaled = curQtyScaled - qtyScaled;\n        db.update(\"inventory\", \"stock_quant\", String(existingQuant.id), {\n          quantity: fromScaled(newQtyScaled, 4),\n        });\n      } else {\n        db.create(\"inventory\", \"stock_quant\", {\n          product_id: catalogProductId,\n          variant_id: variantId,\n          location_id: srcLocationId,\n          quantity: fromScaled(-qtyScaled, 4),\n          reserved_quantity: \"0.0000\",\n        });\n      }\n    }\n  }\n}\n\nconst orderPatch: Record<string, unknown> = {\n  amount_tendered: fromScaled(paidCents, 2),\n  change_due: fromScaled(changeCents, 2),\n  is_split_payment: isSplit,\n  payment_method: finalPaymentMethod,\n  status: \"paid\",\n};\nif (pickingId) {\n  orderPatch.picking_id = pickingId;\n}\ndb.update(\"pos\", \"pos_order\", orderId, orderPatch);\n\nreturn {\n  orderId,\n  status: \"paid\",\n  amountTendered: fromScaled(paidCents, 2),\n  changeDue: fromScaled(changeCents, 2),\n  isSplitPayment: isSplit,\n  paymentIds: createdPaymentIds,\n  pickingId,\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Close POS Session",
+      "modelApiName": "pos_session",
+      "name": "close_pos_session",
+      "sourceTs": "function pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nfunction toScaled(value: unknown, scale: number): bigint {\n  if (value === null || value === undefined || value === \"\") {\n    return 0n;\n  }\n  const raw = String(value).trim();\n  if (!raw) {\n    return 0n;\n  }\n  const negative = raw.startsWith(\"-\");\n  const cleaned = raw.replace(/^[+-]/, \"\");\n  const parts = cleaned.split(\".\");\n  const intPart = parts[0] || \"0\";\n  const fracPart = parts[1] || \"\";\n  if (!/^\\d+$/.test(intPart) || (fracPart !== \"\" && !/^\\d+$/.test(fracPart))) {\n    return 0n;\n  }\n  const padded = (fracPart + \"0\".repeat(scale + 1)).slice(0, scale + 1);\n  const baseFrac = padded.slice(0, scale);\n  const roundDigit = Number(padded.slice(scale, scale + 1));\n  let mag = BigInt(intPart) * pow10(scale) + (baseFrac ? BigInt(baseFrac) : 0n);\n  if (roundDigit >= 5) {\n    mag += 1n;\n  }\n  return negative ? -mag : mag;\n}\n\nfunction fromScaled(value: bigint, scale: number): string {\n  const negative = value < 0n;\n  const absVal = negative ? -value : value;\n  const factor = pow10(scale);\n  const intPart = absVal / factor;\n  const fracPart = (absVal % factor).toString().padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + intPart.toString() + \".\" + fracPart;\n}\n\nconst rec = ctx.record as Record<string, unknown>;\nconst sessionId = String(rec.id ?? \"\");\nif (!sessionId) {\n  abort(\"VALIDATION_ERROR\", \"POS session ID is required\");\n}\n\nif (String(rec.status ?? \"\") === \"closed\") {\n  abort(\"ALREADY_CLOSED\", \"POS session is already closed\");\n}\n\nconst input = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {}) as Record<string, unknown>;\n\nconst paidOrdersRes = db.query(\"pos\", \"pos_order\", {\n  filter: {\n    and: [\n      { field: \"session_id\", op: \"eq\", value: sessionId },\n      { field: \"status\", op: \"eq\", value: \"paid\" },\n    ],\n  },\n  limit: 1000,\n});\nconst paidOrders = paidOrdersRes.data as Array<Record<string, unknown>>;\n\nconst paymentsRes = db.query(\"pos\", \"pos_payment\", {\n  filter: { field: \"session_id\", op: \"eq\", value: sessionId },\n  limit: 2000,\n});\nconst payments = paymentsRes.data as Array<Record<string, unknown>>;\n\nlet totalSalesCents = 0n;\nlet totalTaxCents = 0n;\nlet totalChangeDueCents = 0n;\nconst orderIdsWithPayments: Record<string, boolean> = {};\n\nlet cashSalesCents = 0n;\nlet cardSalesCents = 0n;\n\nfor (let i = 0; i < payments.length; i += 1) {\n  const p = payments[i];\n  const oid = p.order_id ? String(p.order_id) : \"\";\n  if (oid) {\n    orderIdsWithPayments[oid] = true;\n  }\n  const amtCents = toScaled(p.amount ?? \"0.00\", 2);\n  const pType = String(p.payment_type ?? \"cash\");\n  if (pType === \"cash\") {\n    cashSalesCents += amtCents;\n  } else {\n    cardSalesCents += amtCents;\n  }\n}\n\nfor (let i = 0; i < paidOrders.length; i += 1) {\n  const o = paidOrders[i];\n  const oid = String(o.id ?? \"\");\n  const oTotalCents = toScaled(o.total ?? \"0.00\", 2);\n  const oTaxCents = toScaled(o.tax_amount ?? \"0.00\", 2);\n  const oChangeCents = toScaled(o.change_due ?? \"0.00\", 2);\n  totalSalesCents += oTotalCents;\n  totalTaxCents += oTaxCents;\n  if (orderIdsWithPayments[oid]) {\n    totalChangeDueCents += oChangeCents;\n  } else {\n    const method = String(o.payment_method ?? \"cash\");\n    if (method === \"card\") {\n      cardSalesCents += oTotalCents;\n    } else {\n      cashSalesCents += oTotalCents;\n    }\n  }\n}\n\nif (totalChangeDueCents > 0n) {\n  cashSalesCents = cashSalesCents - totalChangeDueCents;\n  if (cashSalesCents < 0n) {\n    cashSalesCents = 0n;\n  }\n}\n\nconst openingCashCents = toScaled(rec.opening_cash ?? \"0.00\", 2);\nconst cashInCents = toScaled(rec.cash_in_total ?? \"0.00\", 2);\nconst cashOutCents = toScaled(rec.cash_out_total ?? \"0.00\", 2);\nconst expectedCashCents = openingCashCents + cashInCents - cashOutCents + cashSalesCents;\n\nconst closingCashRaw =\n  input.closingCash ?? input.closing_cash ?? rec.closing_cash ?? fromScaled(expectedCashCents, 2);\nconst closingCashCents = toScaled(closingCashRaw, 2);\nconst cashDifferenceCents = closingCashCents - expectedCashCents;\n\nlet journalId = input.journalId\n  ? String(input.journalId)\n  : input.journal_id\n    ? String(input.journal_id)\n    : \"\";\nlet salesAccountId = input.salesAccountId\n  ? String(input.salesAccountId)\n  : input.sales_account_id\n    ? String(input.sales_account_id)\n    : \"\";\nlet taxAccountId = input.taxAccountId\n  ? String(input.taxAccountId)\n  : input.tax_account_id\n    ? String(input.tax_account_id)\n    : \"\";\nlet cashAccountId = input.cashAccountId\n  ? String(input.cashAccountId)\n  : input.cash_account_id\n    ? String(input.cash_account_id)\n    : \"\";\nlet cardAccountId = input.cardAccountId\n  ? String(input.cardAccountId)\n  : input.card_account_id\n    ? String(input.card_account_id)\n    : \"\";\n\nconst configId = rec.config_id ? String(rec.config_id) : \"\";\nif (configId) {\n  const cfg = db.get(\"pos\", \"pos_config\", configId) as Record<string, unknown> | null;\n  if (cfg) {\n    if (!journalId && cfg.journal_id) {\n      journalId = String(cfg.journal_id);\n    }\n    if (!salesAccountId && cfg.sales_account_id) {\n      salesAccountId = String(cfg.sales_account_id);\n    }\n    if (!taxAccountId && cfg.tax_account_id) {\n      taxAccountId = String(cfg.tax_account_id);\n    }\n  }\n}\n\nif (!cashAccountId || !cardAccountId) {\n  const methodsRes = db.query(\"pos\", \"pos_payment_method\", {\n    filter: { field: \"is_active\", op: \"eq\", value: true },\n    limit: 50,\n  });\n  const methods = methodsRes.data as Array<Record<string, unknown>>;\n  for (let i = 0; i < methods.length; i += 1) {\n    const m = methods[i];\n    const code = String(m.code ?? \"\");\n    const acct = m.receivable_account_id ? String(m.receivable_account_id) : \"\";\n    if (!acct) {\n      continue;\n    }\n    if (code === \"cash\" && !cashAccountId) {\n      cashAccountId = acct;\n    } else if (code === \"card\" && !cardAccountId) {\n      cardAccountId = acct;\n    }\n  }\n}\n\nlet journalEntryId: string | null = null;\nconst cashDebitAccount = cashAccountId;\nconst cardDebitAccount = cardAccountId || cashAccountId;\nconst cashDebitCents = cashSalesCents > 0n && cashDebitAccount ? cashSalesCents : 0n;\nconst cardDebitCents = cardSalesCents > 0n && cardDebitAccount ? cardSalesCents : 0n;\nconst totalDebitCents = cashDebitCents + cardDebitCents;\n\nif (journalId && salesAccountId && totalDebitCents > 0n) {\n  const nowIso = new Date().toISOString();\n  const entryDate = nowIso.slice(0, 10);\n  const sessionName = String(rec.name ?? sessionId);\n  const je = db.create(\"accounting\", \"journal_entry\", {\n    entry_date: entryDate,\n    reference: \"POS Session \" + sessionName,\n    status: \"posted\",\n    total_debit: fromScaled(totalDebitCents, 2),\n    total_credit: fromScaled(totalDebitCents, 2),\n    notes: \"Auto-posted POS closing entry for session \" + sessionName,\n    journal_id: journalId,\n    entry_type: \"entry\",\n  });\n  journalEntryId = String(je.id ?? \"\");\n\n  if (cashDebitCents > 0n) {\n    db.create(\"accounting\", \"journal_line\", {\n      entry_id: journalEntryId,\n      account_id: cashDebitAccount,\n      description: \"POS Cash Sales - \" + sessionName,\n      debit: fromScaled(cashDebitCents, 2),\n      credit: \"0.00\",\n    });\n  }\n  if (cardDebitCents > 0n) {\n    db.create(\"accounting\", \"journal_line\", {\n      entry_id: journalEntryId,\n      account_id: cardDebitAccount,\n      description: \"POS Card/Non-Cash Sales - \" + sessionName,\n      debit: fromScaled(cardDebitCents, 2),\n      credit: \"0.00\",\n    });\n  }\n\n  const taxCreditCents =\n    taxAccountId && totalTaxCents > 0n && totalTaxCents <= totalDebitCents ? totalTaxCents : 0n;\n  const salesCreditCents = totalDebitCents - taxCreditCents;\n\n  if (salesCreditCents > 0n) {\n    db.create(\"accounting\", \"journal_line\", {\n      entry_id: journalEntryId,\n      account_id: salesAccountId,\n      description: \"POS Sales Revenue - \" + sessionName,\n      debit: \"0.00\",\n      credit: fromScaled(salesCreditCents, 2),\n    });\n  }\n  if (taxCreditCents > 0n) {\n    db.create(\"accounting\", \"journal_line\", {\n      entry_id: journalEntryId,\n      account_id: taxAccountId,\n      description: \"POS Output Tax - \" + sessionName,\n      debit: \"0.00\",\n      credit: fromScaled(taxCreditCents, 2),\n    });\n  }\n}\n\nconst closedAt = new Date().toISOString();\nconst sessionPatch: Record<string, unknown> = {\n  closing_cash: fromScaled(closingCashCents, 2),\n  expected_cash: fromScaled(expectedCashCents, 2),\n  status: \"closed\",\n  closed_at: closedAt,\n};\nif (journalEntryId) {\n  sessionPatch.journal_entry_id = journalEntryId;\n}\ndb.update(\"pos\", \"pos_session\", sessionId, sessionPatch);\n\nreturn {\n  sessionId,\n  status: \"closed\",\n  totalSales: fromScaled(totalSalesCents, 2),\n  totalTax: fromScaled(totalTaxCents, 2),\n  cashSales: fromScaled(cashSalesCents, 2),\n  cardSales: fromScaled(cardSalesCents, 2),\n  expectedCash: fromScaled(expectedCashCents, 2),\n  closingCash: fromScaled(closingCashCents, 2),\n  cashDifference: fromScaled(cashDifferenceCents, 2),\n  journalEntryId,\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
   "sequences": [
     {
       "enabled": true,

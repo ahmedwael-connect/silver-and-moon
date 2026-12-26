@@ -52,6 +52,63 @@ export const posSessionModel = defineModel("pos_session", {
         widget: "currency",
       },
     }),
+    config_id: field.raw("many_to_one", {
+      label: "POS Config",
+      relation: {
+        targetAppApiName: "pos",
+        targetModelApiName: "pos_config",
+        onDelete: "set_null",
+      },
+    }),
+    cash_in_total: field.raw("decimal", {
+      label: "Cash In Total",
+      config: {
+        defaultValue: "0.00",
+        precision: 14,
+        scale: 2,
+        currencyCode: "EGP",
+        widget: "currency",
+      },
+    }),
+    cash_out_total: field.raw("decimal", {
+      label: "Cash Out Total",
+      config: {
+        defaultValue: "0.00",
+        precision: 14,
+        scale: 2,
+        currencyCode: "EGP",
+        widget: "currency",
+      },
+    }),
+    expected_cash: field.raw("decimal", {
+      label: "Expected Cash",
+      config: {
+        defaultValue: "0.00",
+        precision: 14,
+        scale: 2,
+        currencyCode: "EGP",
+        widget: "currency",
+      },
+    }),
+    cash_difference: field.raw("decimal", {
+      label: "Cash Difference",
+      config: {
+        defaultValue: "0.00",
+        precision: 14,
+        scale: 2,
+        currencyCode: "EGP",
+        widget: "currency",
+        formula: "round(closing_cash - expected_cash, 2)",
+      },
+    }),
+    journal_entry_id: field.raw("many_to_one", {
+      label: "Journal Entry",
+      relation: {
+        targetAppApiName: "accounting",
+        targetModelApiName: "journal_entry",
+        onDelete: "set_null",
+      },
+    }),
     notes: field.raw("text", {
       label: "Shift Notes",
     }),

@@ -28,6 +28,30 @@ export const posOrderModel = defineModel("pos_order", {
         onDelete: "set_null",
       },
     }),
+    config_id: field.raw("many_to_one", {
+      label: "POS Config",
+      relation: {
+        targetAppApiName: "pos",
+        targetModelApiName: "pos_config",
+        onDelete: "set_null",
+      },
+    }),
+    partner_id: field.raw("many_to_one", {
+      label: "Partner",
+      relation: {
+        targetAppApiName: "contacts",
+        targetModelApiName: "partner",
+        onDelete: "set_null",
+      },
+    }),
+    picking_id: field.raw("many_to_one", {
+      label: "Delivery Transfer",
+      relation: {
+        targetAppApiName: "inventory",
+        targetModelApiName: "stock_picking",
+        onDelete: "set_null",
+      },
+    }),
     status: field.raw("select", {
       label: "Status",
       required: true,
@@ -49,6 +73,7 @@ export const posOrderModel = defineModel("pos_order", {
         options: [
           { label: "Cash", value: "cash", color: "success" },
           { label: "Card", value: "card", color: "info" },
+          { label: "Split", value: "split", color: "warning" },
         ],
       },
     }),
@@ -112,6 +137,23 @@ export const posOrderModel = defineModel("pos_order", {
         scale: 2,
         currencyCode: "EGP",
         widget: "currency",
+      },
+    }),
+    is_split_payment: field.raw("boolean", {
+      label: "Split Payment",
+      config: {
+        defaultValue: false,
+        widget: "switch",
+      },
+    }),
+    payment_ids: field.raw("one_to_many", {
+      label: "Payments",
+      relation: {
+        targetAppApiName: "pos",
+        targetModelApiName: "pos_payment",
+        onDelete: "cascade",
+        inverseFieldApiName: "order_id",
+        columns: ["payment_type", "amount", "payment_date", "reference"],
       },
     }),
   },
