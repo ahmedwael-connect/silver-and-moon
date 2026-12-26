@@ -582,9 +582,9 @@ describe("M66 Track A Cross-App Model Inheritance Gate (D339–D344)", () => {
     expect(readFromB.statusCode).toBe(404);
   });
 
-  it("D344: all 8 bundled starter apps install cleanly in topological order via applyAppPackage", async () => {
+  it("D344: all 9 bundled starter apps install cleanly in topological order via applyAppPackage", async () => {
     const starters = await listStarterApps(db);
-    expect(starters.length).toBe(8);
+    expect(starters.length).toBe(9);
     for (const summary of starters) {
       const pkg = getStarterAppPackage(summary.apiName);
       const res = await applyAppPackage(db, { package: pkg });

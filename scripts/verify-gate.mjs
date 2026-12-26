@@ -11,7 +11,7 @@ const ROOT = process.cwd();
  */
 const SCENARIO_RANGES = [
   { prefix: "S", start: 1, end: 40 },
-  { prefix: "D", start: 1, end: 379 },
+  { prefix: "D", start: 1, end: 385 },
   { prefix: "A", start: 1, end: 30 },
   { prefix: "C", start: 1, end: 48 },
   { prefix: "H", start: 1, end: 5 },

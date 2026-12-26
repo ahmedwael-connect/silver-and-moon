@@ -1,0 +1,1859 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Confirm",
+      "modelApiName": "mrp_production",
+      "name": "confirm_production",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "confirm_production",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Mark as Done",
+      "modelApiName": "mrp_production",
+      "name": "complete_production",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "complete_production",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Start",
+      "modelApiName": "mrp_workorder",
+      "name": "start_workorder",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "start_workorder",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Done",
+      "modelApiName": "mrp_workorder",
+      "name": "complete_workorder",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "complete_workorder",
+      "variant": "default",
+      "visibilityExpr": null
+    }
+  ],
+  "customViews": [
+    {
+      "allowedRoles": [],
+      "apiName": "shop_floor",
+      "description": "Touch-friendly full-screen Shop Floor console for operators to start, pause, inspect, and complete manufacturing work orders.",
+      "enabled": true,
+      "fullScreen": true,
+      "icon": "Wrench",
+      "label": "Shop Floor",
+      "mountMode": "page",
+      "sourceCss": "* { box-sizing: border-box; }\n.sf-app {\n  display: flex;\n  flex-direction: column;\n  gap: 1rem;\n  min-height: 100vh;\n  padding: 1rem;\n  background: var(--sm-bg, #f8fafc);\n  color: var(--sm-fg, #0f172a);\n  font-family: system-ui, -apple-system, sans-serif;\n}\n.sf-header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n  padding-block: 0.75rem;\n  padding-inline: 1rem;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.875rem;\n}\n.sf-title-group {\n  display: flex;\n  flex-direction: column;\n  gap: 0.15rem;\n}\n.sf-title {\n  margin: 0;\n  font-size: 1.25rem;\n  font-weight: 700;\n  text-align: start;\n}\n.sf-subtitle {\n  margin: 0;\n  font-size: 0.85rem;\n  color: #64748b;\n  text-align: start;\n}\n.sf-header-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.5rem;\n}\n.sf-btn {\n  min-height: 44px;\n  padding-block: 0.5rem;\n  padding-inline: 1rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.65rem;\n  background: var(--sm-card, #ffffff);\n  color: inherit;\n  font-size: 0.9rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.sf-btn:hover {\n  border-color: var(--sm-primary, #0f766e);\n}\n.sf-btn:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.sf-btn-primary {\n  min-height: 46px;\n  padding-block: 0.55rem;\n  padding-inline: 1.25rem;\n  border: none;\n  border-radius: 0.65rem;\n  background: var(--sm-primary, #0f766e);\n  color: #ffffff;\n  font-size: 0.95rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.sf-btn-primary:hover {\n  opacity: 0.92;\n}\n.sf-btn-primary:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.sf-btn-start {\n  min-height: 46px;\n  padding-block: 0.55rem;\n  padding-inline: 1.25rem;\n  border: none;\n  border-radius: 0.65rem;\n  background: #2563eb;\n  color: #ffffff;\n  font-size: 0.95rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.sf-btn-start:hover {\n  background: #1d4ed8;\n}\n.sf-btn-start:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.sf-btn-complete {\n  min-height: 46px;\n  padding-block: 0.55rem;\n  padding-inline: 1.25rem;\n  border: none;\n  border-radius: 0.65rem;\n  background: #059669;\n  color: #ffffff;\n  font-size: 0.95rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.sf-btn-complete:hover {\n  background: #047857;\n}\n.sf-btn-complete:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.sf-btn-close-mo {\n  min-height: 46px;\n  padding-block: 0.55rem;\n  padding-inline: 1.25rem;\n  border: none;\n  border-radius: 0.65rem;\n  background: #7c3aed;\n  color: #ffffff;\n  font-size: 0.95rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.sf-btn-close-mo:hover {\n  background: #6d28d9;\n}\n.sf-btn-close-mo:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}\n.sf-kpis {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));\n  gap: 0.75rem;\n}\n.sf-kpi-card {\n  display: flex;\n  flex-direction: column;\n  gap: 0.25rem;\n  padding-block: 0.85rem;\n  padding-inline: 1rem;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-inline-start-width: 4px;\n  border-radius: 0.75rem;\n  text-align: start;\n}\n.sf-kpi-ready { border-inline-start-color: #2563eb; }\n.sf-kpi-progress { border-inline-start-color: #d97706; }\n.sf-kpi-done { border-inline-start-color: #059669; }\n.sf-kpi-to-close { border-inline-start-color: #7c3aed; }\n.sf-kpi-label {\n  font-size: 0.8rem;\n  font-weight: 600;\n  color: #64748b;\n  text-transform: uppercase;\n  letter-spacing: 0.03em;\n}\n.sf-kpi-value {\n  font-size: 1.75rem;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  line-height: 1.1;\n}\n.sf-pills-bar {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 0.5rem;\n  padding-block: 0.65rem;\n  padding-inline: 0.85rem;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.75rem;\n}\n.sf-pill {\n  min-height: 44px;\n  padding-block: 0.45rem;\n  padding-inline: 1rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 9999px;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.88rem;\n  font-weight: 600;\n  cursor: pointer;\n}\n.sf-pill:hover {\n  border-color: var(--sm-primary, #0f766e);\n}\n.sf-pill.active {\n  background: var(--sm-primary, #0f766e);\n  border-color: var(--sm-primary, #0f766e);\n  color: #ffffff;\n}\n.sf-error {\n  padding-block: 0.7rem;\n  padding-inline: 0.95rem;\n  border-radius: 0.65rem;\n  border: 1px solid #fecaca;\n  background: #fef2f2;\n  color: #991b1b;\n  font-size: 0.9rem;\n  font-weight: 500;\n  text-align: start;\n}\n.sf-section {\n  display: flex;\n  flex-direction: column;\n  gap: 0.75rem;\n}\n.sf-section-header {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n}\n.sf-section-title {\n  margin: 0;\n  font-size: 1.05rem;\n  font-weight: 700;\n  text-align: start;\n}\n.sf-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));\n  gap: 0.9rem;\n}\n.sf-card {\n  display: flex;\n  flex-direction: column;\n  gap: 0.75rem;\n  padding: 1rem;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid var(--sm-border, #e2e8f0);\n  border-radius: 0.875rem;\n  text-align: start;\n}\n.sf-card-progress {\n  border-color: #f59e0b;\n  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);\n}\n.sf-card-ready {\n  border-color: #93c5fd;\n}\n.sf-card-done {\n  opacity: 0.86;\n}\n.sf-card-top {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 0.6rem;\n}\n.sf-card-title {\n  margin: 0;\n  font-size: 1.02rem;\n  font-weight: 700;\n}\n.sf-card-meta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.35rem 0.75rem;\n  font-size: 0.82rem;\n  color: #475569;\n}\n.sf-badge {\n  display: inline-flex;\n  align-items: center;\n  padding-block: 0.25rem;\n  padding-inline: 0.65rem;\n  border-radius: 9999px;\n  font-size: 0.75rem;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.03em;\n  white-space: nowrap;\n}\n.sf-badge-pending { background: #f1f5f9; color: #475569; }\n.sf-badge-ready { background: #dbeafe; color: #1d4ed8; }\n.sf-badge-progress { background: #fef3c7; color: #b45309; }\n.sf-badge-done { background: #d1fae5; color: #047857; }\n.sf-badge-to_close { background: #ede9fe; color: #6d28d9; }\n.sf-badge-cancel { background: #fee2e2; color: #b91c1c; }\n.sf-timer-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.5rem;\n  padding-block: 0.55rem;\n  padding-inline: 0.75rem;\n  border-radius: 0.65rem;\n  background: var(--sm-bg, #f8fafc);\n  border: 1px solid var(--sm-border, #e2e8f0);\n}\n.sf-timer-active {\n  background: #fffbeb;\n  border-color: #fcd34d;\n}\n.sf-timer-label {\n  font-size: 0.8rem;\n  font-weight: 600;\n  color: #64748b;\n}\n.sf-timer-value {\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 1.15rem;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n}\n.sf-instructions-toggle {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  width: 100%;\n  min-height: 44px;\n  padding-block: 0.45rem;\n  padding-inline: 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.6rem;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.85rem;\n  font-weight: 600;\n  cursor: pointer;\n  text-align: start;\n}\n.sf-instructions-body {\n  padding-block: 0.65rem;\n  padding-inline: 0.8rem;\n  border-radius: 0.6rem;\n  background: #f1f5f9;\n  color: #1e293b;\n  font-size: 0.86rem;\n  line-height: 1.45;\n  white-space: pre-wrap;\n  text-align: start;\n}\n.sf-field-group {\n  display: flex;\n  flex-direction: column;\n  gap: 0.3rem;\n}\n.sf-field-label {\n  font-size: 0.78rem;\n  font-weight: 600;\n  color: #475569;\n  text-align: start;\n}\n.sf-input {\n  width: 100%;\n  min-height: 44px;\n  padding-block: 0.5rem;\n  padding-inline: 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.6rem;\n  background: var(--sm-bg, #ffffff);\n  color: inherit;\n  font-size: 0.92rem;\n}\n.sf-qc-row {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 0.5rem;\n}\n.sf-qc-btn {\n  min-height: 44px;\n  padding-block: 0.45rem;\n  padding-inline: 0.75rem;\n  border: 1px solid var(--sm-border, #cbd5e1);\n  border-radius: 0.6rem;\n  background: var(--sm-bg, #f8fafc);\n  color: inherit;\n  font-size: 0.88rem;\n  font-weight: 700;\n  cursor: pointer;\n}\n.sf-qc-btn.pass-active {\n  background: #d1fae5;\n  border-color: #059669;\n  color: #065f46;\n}\n.sf-qc-btn.fail-active {\n  background: #fee2e2;\n  border-color: #dc2626;\n  color: #991b1b;\n}\n.sf-card-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0.5rem;\n  margin-block-start: auto;\n}\n.sf-card-actions > button {\n  flex: 1;\n  min-width: 130px;\n}\n.sf-mo-list {\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));\n  gap: 0.75rem;\n}\n.sf-mo-card {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 0.75rem;\n  padding: 0.9rem 1rem;\n  background: var(--sm-card, #ffffff);\n  border: 1px solid #c4b5fd;\n  border-inline-start-width: 4px;\n  border-inline-start-color: #7c3aed;\n  border-radius: 0.8rem;\n}\n.sf-mo-info {\n  display: flex;\n  flex-direction: column;\n  gap: 0.2rem;\n  text-align: start;\n}\n.sf-empty {\n  padding: 1.5rem;\n  text-align: center;\n  color: #64748b;\n  background: var(--sm-card, #ffffff);\n  border: 1px dashed var(--sm-border, #cbd5e1);\n  border-radius: 0.75rem;\n  font-size: 0.92rem;\n}\n.sf-muted-note {\n  font-size: 0.82rem;\n  color: #64748b;\n  margin-inline-start: 0.35rem;\n}",
+      "sourceHtml": "<div id=\"shop-floor-root\"></div>",
+      "sourceTs": "type QualityChoice = \"pass\" | \"fail\";\n\ninterface RelationValue {\n  id?: string;\n  name?: string;\n  code?: string;\n  mo_number?: string;\n  reference?: string;\n}\n\ninterface WorkcenterRow {\n  id: string;\n  name?: string;\n  code?: string;\n  status?: string;\n  capacity?: number | string | null;\n}\n\ninterface ProductionRow {\n  id: string;\n  name?: string;\n  mo_number?: string;\n  reference?: string;\n  status?: string;\n  product_id?: string | RelationValue | null;\n  qty_producing?: number | string | null;\n  qty_produced?: number | string | null;\n  product_qty?: number | string | null;\n  qty_to_produce?: number | string | null;\n}\n\ninterface WorkorderRow {\n  id: string;\n  name?: string;\n  sequence?: number | string | null;\n  status?: string;\n  production_id?: string | RelationValue | null;\n  workcenter_id?: string | RelationValue | null;\n  work_center_id?: string | RelationValue | null;\n  duration_expected?: number | string | null;\n  planned_duration?: number | string | null;\n  duration_real?: number | string | null;\n  real_duration?: number | string | null;\n  date_start?: string | null;\n  started_at?: string | null;\n  updated_at?: string | null;\n  work_instructions?: string | null;\n  instructions?: string | null;\n  quality_state?: string | null;\n  quality_check?: string | null;\n  operator_name?: string | null;\n  operator?: string | null;\n}\n\nfunction extractRelationId(value: string | RelationValue | null | undefined): string | null {\n  if (!value) return null;\n  if (typeof value === \"string\") {\n    const trimmed = value.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  if (typeof value === \"object\" && typeof value.id === \"string\") {\n    const trimmed = value.id.trim();\n    return trimmed.length > 0 ? trimmed : null;\n  }\n  return null;\n}\n\nfunction extractRelationLabel(\n  value: string | RelationValue | null | undefined,\n  fallback: string,\n): string {\n  if (!value) return fallback;\n  if (typeof value === \"object\") {\n    const label = value.name || value.mo_number || value.reference || value.code;\n    if (typeof label === \"string\" && label.trim().length > 0) return label.trim();\n  }\n  return fallback;\n}\n\nfunction toNumber(value: number | string | null | undefined): number {\n  if (typeof value === \"number\") return Number.isFinite(value) ? value : 0;\n  if (typeof value === \"string\") {\n    const parsed = Number(value);\n    return Number.isFinite(parsed) ? parsed : 0;\n  }\n  return 0;\n}\n\nfunction formatDurationSeconds(totalSeconds: number): string {\n  const safe = Math.max(0, Math.floor(totalSeconds));\n  const hours = Math.floor(safe / 3600);\n  const minutes = Math.floor((safe % 3600) / 60);\n  const seconds = safe % 60;\n  const hh = hours < 10 ? \"0\" + String(hours) : String(hours);\n  const mm = minutes < 10 ? \"0\" + String(minutes) : String(minutes);\n  const ss = seconds < 10 ? \"0\" + String(seconds) : String(seconds);\n  return hh + \":\" + mm + \":\" + ss;\n}\n\nfunction getWorkorderStatusLabel(status: string): string {\n  if (status === \"pending\") return \"Pending\";\n  if (status === \"ready\") return \"Ready\";\n  if (status === \"progress\") return \"In Progress\";\n  if (status === \"done\") return \"Done\";\n  if (status === \"cancel\" || status === \"cancelled\") return \"Cancelled\";\n  return status || \"Unknown\";\n}\n\nfunction getWorkorderBadgeClass(status: string): string {\n  if (status === \"pending\") return \"sf-badge sf-badge-pending\";\n  if (status === \"ready\") return \"sf-badge sf-badge-ready\";\n  if (status === \"progress\") return \"sf-badge sf-badge-progress\";\n  if (status === \"done\") return \"sf-badge sf-badge-done\";\n  if (status === \"cancel\" || status === \"cancelled\") return \"sf-badge sf-badge-cancel\";\n  return \"sf-badge sf-badge-pending\";\n}\n\nfunction getMoLabel(mo: ProductionRow): string {\n  const label = mo.mo_number || mo.name || mo.reference;\n  return typeof label === \"string\" && label.trim().length > 0 ? label.trim() : mo.id;\n}\n\nfunction getWoWorkcenterId(wo: WorkorderRow): string | null {\n  return extractRelationId(wo.workcenter_id ?? wo.work_center_id);\n}\n\nfunction getWoInstructions(wo: WorkorderRow): string {\n  const raw = wo.work_instructions ?? wo.instructions ?? \"\";\n  return typeof raw === \"string\" ? raw.trim() : \"\";\n}\n\nfunction getWoPlannedMinutes(wo: WorkorderRow): number {\n  return toNumber(wo.duration_expected ?? wo.planned_duration);\n}\n\nfunction getWoRealMinutes(wo: WorkorderRow): number {\n  return toNumber(wo.duration_real ?? wo.real_duration);\n}\n\nfunction parseStartTimestampMs(wo: WorkorderRow, clientStarts: Record<string, number>): number | null {\n  const clientStart = clientStarts[wo.id];\n  if (typeof clientStart === \"number\" && Number.isFinite(clientStart)) return clientStart;\n  const rawDate = wo.date_start ?? wo.started_at ?? wo.updated_at ?? null;\n  if (typeof rawDate === \"string\" && rawDate.trim().length > 0) {\n    const parsed = Date.parse(rawDate);\n    if (Number.isFinite(parsed)) return parsed;\n  }\n  return null;\n}\n\nfunction ShopFloorApp() {\n  const [workcenters, setWorkcenters] = useState<WorkcenterRow[]>([]);\n  const [workorders, setWorkorders] = useState<WorkorderRow[]>([]);\n  const [productions, setProductions] = useState<ProductionRow[]>([]);\n  const [selectedWcId, setSelectedWcId] = useState<string>(\"all\");\n  const [showDone, setShowDone] = useState<boolean>(false);\n  const [loading, setLoading] = useState<boolean>(true);\n  const [busyId, setBusyId] = useState<string | null>(null);\n  const [errorMsg, setErrorMsg] = useState<string | null>(null);\n  const [nowMs, setNowMs] = useState<number>(() => Date.now());\n  const [expandedByWo, setExpandedByWo] = useState<Record<string, boolean>>({});\n  const [operatorByWo, setOperatorByWo] = useState<Record<string, string>>({});\n  const [qualityByWo, setQualityByWo] = useState<Record<string, QualityChoice>>({});\n  const [clientStarts, setClientStarts] = useState<Record<string, number>>({});\n\n  async function loadAll() {\n    setLoading(true);\n    setErrorMsg(null);\n    try {\n      const [wcRes, woRes, moRes] = await Promise.all([\n        sm.data.list(\"mrp_workcenter\", { limit: 100 }),\n        sm.data.list(\"mrp_workorder\", { limit: 200, sort: \"sequence\" }),\n        sm.data.list(\"mrp_production\", { limit: 200 }),\n      ]);\n      const wcRows = Array.isArray(wcRes?.data) ? (wcRes.data as WorkcenterRow[]) : [];\n      const woRows = Array.isArray(woRes?.data) ? (woRes.data as WorkorderRow[]) : [];\n      const moRows = Array.isArray(moRes?.data) ? (moRes.data as ProductionRow[]) : [];\n      setWorkcenters(wcRows);\n      setWorkorders(woRows);\n      setProductions(moRows);\n      setOperatorByWo((prev) => {\n        const next: Record<string, string> = { ...prev };\n        for (const wo of woRows) {\n          if (typeof next[wo.id] !== \"string\") {\n            const existingOp = wo.operator_name ?? wo.operator ?? \"\";\n            if (typeof existingOp === \"string\" && existingOp.trim().length > 0) {\n              next[wo.id] = existingOp.trim();\n            }\n          }\n        }\n        return next;\n      });\n      setQualityByWo((prev) => {\n        const next: Record<string, QualityChoice> = { ...prev };\n        for (const wo of woRows) {\n          if (!next[wo.id]) {\n            const q = (wo.quality_state ?? wo.quality_check ?? \"\").toLowerCase();\n            next[wo.id] = q === \"fail\" ? \"fail\" : \"pass\";\n          }\n        }\n        return next;\n      });\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to load shop floor data\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setLoading(false);\n    }\n  }\n\n  useEffect(() => {\n    void loadAll();\n  }, []);\n\n  useEffect(() => {\n    const hasInProgress = workorders.some((wo) => wo.status === \"progress\");\n    if (!hasInProgress) return undefined;\n    const intervalId = window.setInterval(() => {\n      setNowMs(Date.now());\n    }, 1000);\n    return () => {\n      window.clearInterval(intervalId);\n    };\n  }, [workorders]);\n\n  const workcenterMap = useMemo(() => {\n    const map: Record<string, WorkcenterRow> = {};\n    for (const wc of workcenters) map[wc.id] = wc;\n    return map;\n  }, [workcenters]);\n\n  const productionMap = useMemo(() => {\n    const map: Record<string, ProductionRow> = {};\n    for (const mo of productions) map[mo.id] = mo;\n    return map;\n  }, [productions]);\n\n  const toCloseMos = useMemo(\n    () => productions.filter((mo) => mo.status === \"to_close\"),\n    [productions],\n  );\n\n  const kpis = useMemo(() => {\n    let ready = 0;\n    let progress = 0;\n    let done = 0;\n    for (const wo of workorders) {\n      if (wo.status === \"ready\") ready += 1;\n      else if (wo.status === \"progress\") progress += 1;\n      else if (wo.status === \"done\") done += 1;\n    }\n    return {\n      ready,\n      progress,\n      done,\n      toClose: toCloseMos.length,\n    };\n  }, [workorders, toCloseMos]);\n\n  const filteredWorkorders = useMemo(() => {\n    return workorders.filter((wo) => {\n      if (selectedWcId !== \"all\") {\n        const wcId = getWoWorkcenterId(wo);\n        if (wcId !== selectedWcId) return false;\n      }\n      if (!showDone && wo.status === \"done\") return false;\n      if (wo.status === \"cancel\" || wo.status === \"cancelled\") return false;\n      return true;\n    });\n  }, [workorders, selectedWcId, showDone]);\n\n  function toggleInstructions(woId: string) {\n    setExpandedByWo((prev) => ({ ...prev, [woId]: !prev[woId] }));\n  }\n\n  function handleOperatorChange(woId: string, value: string) {\n    setOperatorByWo((prev) => ({ ...prev, [woId]: value }));\n  }\n\n  function handleQualityChange(woId: string, choice: QualityChoice) {\n    setQualityByWo((prev) => ({ ...prev, [woId]: choice }));\n  }\n\n  async function handleStartWorkorder(wo: WorkorderRow) {\n    if (busyId) return;\n    setBusyId(wo.id);\n    setErrorMsg(null);\n    const operatorName = (operatorByWo[wo.id] ?? \"\").trim();\n    try {\n      await sm.actions.run(\"mrp_workorder\", \"start_workorder\", {\n        id: wo.id,\n        input: operatorName.length > 0 ? { operatorName } : {},\n      });\n      setClientStarts((prev) => ({ ...prev, [wo.id]: Date.now() }));\n      setNowMs(Date.now());\n      void sm.ui.toast(\"Work order started\", \"success\");\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to start work order\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setBusyId(null);\n    }\n  }\n\n  async function handleCompleteWorkorder(wo: WorkorderRow) {\n    if (busyId) return;\n    setBusyId(wo.id);\n    setErrorMsg(null);\n    const operatorName = (operatorByWo[wo.id] ?? \"\").trim();\n    const qualityChoice: QualityChoice = qualityByWo[wo.id] ?? \"pass\";\n    const startMs = parseStartTimestampMs(wo, clientStarts);\n    const elapsedSeconds = startMs !== null ? Math.max(0, Math.floor((Date.now() - startMs) / 1000)) : 0;\n    const elapsedMinutes = Math.max(1, Math.round(elapsedSeconds / 60));\n    const inputPayload: Record<string, string | number> = {\n      durationReal: elapsedMinutes,\n      qualityState: qualityChoice,\n    };\n    if (operatorName.length > 0) {\n      inputPayload.operatorName = operatorName;\n    }\n    try {\n      await sm.actions.run(\"mrp_workorder\", \"complete_workorder\", {\n        id: wo.id,\n        input: inputPayload,\n      });\n      void sm.ui.toast(\"Work order completed (\" + qualityChoice.toUpperCase() + \")\", \"success\");\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to complete work order\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setBusyId(null);\n    }\n  }\n\n  async function handleCloseProduction(mo: ProductionRow) {\n    if (busyId) return;\n    setBusyId(mo.id);\n    setErrorMsg(null);\n    try {\n      await sm.actions.run(\"mrp_production\", \"complete_production\", {\n        id: mo.id,\n        input: {},\n      });\n      void sm.ui.toast(\"Closed \" + getMoLabel(mo), \"success\");\n      await loadAll();\n    } catch (err) {\n      const msg = err instanceof Error ? err.message : \"Failed to close manufacturing order\";\n      setErrorMsg(msg);\n      void sm.ui.toast(msg, \"error\");\n    } finally {\n      setBusyId(null);\n    }\n  }\n\n  return (\n    <Fragment>\n      <div className=\"sf-app\">\n        <header className=\"sf-header\">\n          <div className=\"sf-title-group\">\n            <h1 className=\"sf-title\">Shop Floor</h1>\n            <p className=\"sf-subtitle\">\n              Work order execution, live timer, quality checks, and MO closeout\n            </p>\n          </div>\n          <div className=\"sf-header-actions\">\n            <button\n              type=\"button\"\n              className=\"sf-btn\"\n              onClick={() => setShowDone((prev) => !prev)}\n            >\n              {showDone ? \"Hide Done\" : \"Show Done (\" + String(kpis.done) + \")\"}\n            </button>\n            <button\n              type=\"button\"\n              className=\"sf-btn-primary\"\n              disabled={loading || busyId !== null}\n              onClick={() => {\n                void loadAll();\n              }}\n            >\n              {loading ? \"Refreshing...\" : \"Refresh\"}\n            </button>\n          </div>\n        </header>\n\n        {errorMsg ? <div className=\"sf-error\">{errorMsg}</div> : null}\n\n        <section className=\"sf-kpis\" aria-label=\"Shop Floor Summary\">\n          <div className=\"sf-kpi-card sf-kpi-ready\">\n            <span className=\"sf-kpi-label\">Ready</span>\n            <span className=\"sf-kpi-value\">{kpis.ready}</span>\n          </div>\n          <div className=\"sf-kpi-card sf-kpi-progress\">\n            <span className=\"sf-kpi-label\">In Progress</span>\n            <span className=\"sf-kpi-value\">{kpis.progress}</span>\n          </div>\n          <div className=\"sf-kpi-card sf-kpi-done\">\n            <span className=\"sf-kpi-label\">Done</span>\n            <span className=\"sf-kpi-value\">{kpis.done}</span>\n          </div>\n          <div className=\"sf-kpi-card sf-kpi-to-close\">\n            <span className=\"sf-kpi-label\">To Close</span>\n            <span className=\"sf-kpi-value\">{kpis.toClose}</span>\n          </div>\n        </section>\n\n        <nav className=\"sf-pills-bar\" aria-label=\"Work Center Filter\">\n          <button\n            type=\"button\"\n            className={\"sf-pill\" + (selectedWcId === \"all\" ? \" active\" : \"\")}\n            onClick={() => setSelectedWcId(\"all\")}\n          >\n            All Work Centers\n          </button>\n          {workcenters.map((wc) => (\n            <button\n              key={wc.id}\n              type=\"button\"\n              className={\"sf-pill\" + (selectedWcId === wc.id ? \" active\" : \"\")}\n              onClick={() => setSelectedWcId(wc.id)}\n            >\n              {wc.name || wc.code || wc.id}\n            </button>\n          ))}\n        </nav>\n\n        {toCloseMos.length > 0 ? (\n          <section className=\"sf-section\">\n            <div className=\"sf-section-header\">\n              <h2 className=\"sf-section-title\">\n                Manufacturing Orders Ready to Close ({toCloseMos.length})\n              </h2>\n            </div>\n            <div className=\"sf-mo-list\">\n              {toCloseMos.map((mo) => {\n                const qty = toNumber(\n                  mo.qty_producing ?? mo.qty_produced ?? mo.product_qty ?? mo.qty_to_produce,\n                );\n                const prodLabel = extractRelationLabel(mo.product_id, \"Product\");\n                return (\n                  <div key={mo.id} className=\"sf-mo-card\">\n                    <div className=\"sf-mo-info\">\n                      <strong>{getMoLabel(mo)}</strong>\n                      <span className=\"sf-card-meta\">\n                        <span>{prodLabel}</span>\n                        {qty > 0 ? <span>{\"Qty: \" + String(qty)}</span> : null}\n                      </span>\n                    </div>\n                    <button\n                      type=\"button\"\n                      className=\"sf-btn-close-mo\"\n                      disabled={busyId !== null}\n                      onClick={() => {\n                        void handleCloseProduction(mo);\n                      }}\n                    >\n                      {busyId === mo.id ? \"Closing...\" : \"Close MO\"}\n                    </button>\n                  </div>\n                );\n              })}\n            </div>\n          </section>\n        ) : null}\n\n        <section className=\"sf-section\">\n          <div className=\"sf-section-header\">\n            <h2 className=\"sf-section-title\">\n              Work Orders ({filteredWorkorders.length})\n            </h2>\n          </div>\n\n          {loading && workorders.length === 0 ? (\n            <div className=\"sf-empty\">Loading work orders...</div>\n          ) : filteredWorkorders.length === 0 ? (\n            <div className=\"sf-empty\">\n              No work orders match the selected work center and status filter.\n            </div>\n          ) : (\n            <div className=\"sf-grid\">\n              {filteredWorkorders.map((wo) => {\n                const status = wo.status ?? \"pending\";\n                const wcId = getWoWorkcenterId(wo);\n                const wc = wcId ? workcenterMap[wcId] : undefined;\n                const wcLabel = wc?.name || wc?.code || extractRelationLabel(wo.workcenter_id ?? wo.work_center_id, \"Unassigned\");\n                const moId = extractRelationId(wo.production_id);\n                const mo = moId ? productionMap[moId] : undefined;\n                const moLabel = mo ? getMoLabel(mo) : extractRelationLabel(wo.production_id, \"—\");\n                const plannedMin = getWoPlannedMinutes(wo);\n                const realMin = getWoRealMinutes(wo);\n                const instructions = getWoInstructions(wo);\n                const isExpanded = Boolean(expandedByWo[wo.id]);\n                const operatorVal = operatorByWo[wo.id] ?? \"\";\n                const qcChoice: QualityChoice = qualityByWo[wo.id] ?? \"pass\";\n                const isProgress = status === \"progress\";\n                const isReady = status === \"ready\";\n                const isDone = status === \"done\";\n                const startMs = isProgress ? parseStartTimestampMs(wo, clientStarts) : null;\n                const elapsedSec = startMs !== null ? Math.max(0, Math.floor((nowMs - startMs) / 1000)) : 0;\n                const cardClass =\n                  \"sf-card\" +\n                  (isProgress ? \" sf-card-progress\" : isReady ? \" sf-card-ready\" : isDone ? \" sf-card-done\" : \"\");\n\n                return (\n                  <article key={wo.id} className={cardClass}>\n                    <div className=\"sf-card-top\">\n                      <div>\n                        <h3 className=\"sf-card-title\">{wo.name || \"Operation \" + String(wo.sequence ?? \"\")}</h3>\n                        <div className=\"sf-card-meta\">\n                          <span>{\"MO: \" + moLabel}</span>\n                          <span>{\"WC: \" + wcLabel}</span>\n                          {wo.sequence !== undefined && wo.sequence !== null ? (\n                            <span>{\"#\" + String(wo.sequence)}</span>\n                          ) : null}\n                        </div>\n                      </div>\n                      <span className={getWorkorderBadgeClass(status)}>\n                        {getWorkorderStatusLabel(status)}\n                      </span>\n                    </div>\n\n                    <div className={\"sf-timer-row\" + (isProgress ? \" sf-timer-active\" : \"\")}>\n                      <span className=\"sf-timer-label\">\n                        {isProgress\n                          ? \"Elapsed\"\n                          : isDone\n                            ? \"Actual Duration\"\n                            : \"Planned Duration\"}\n                      </span>\n                      <span className=\"sf-timer-value\">\n                        {isProgress\n                          ? formatDurationSeconds(elapsedSec)\n                          : isDone\n                            ? String(realMin) + \" min\"\n                            : String(plannedMin) + \" min\"}\n                      </span>\n                    </div>\n\n                    {instructions.length > 0 ? (\n                      <div>\n                        <button\n                          type=\"button\"\n                          className=\"sf-instructions-toggle\"\n                          onClick={() => toggleInstructions(wo.id)}\n                        >\n                          <span>Work Instructions</span>\n                          <span>{isExpanded ? \"Hide\" : \"Show\"}</span>\n                        </button>\n                        {isExpanded ? (\n                          <div className=\"sf-instructions-body\">{instructions}</div>\n                        ) : null}\n                      </div>\n                    ) : null}\n\n                    {!isDone ? (\n                      <Fragment>\n                        <div className=\"sf-field-group\">\n                          <label className=\"sf-field-label\" htmlFor={\"sf-op-\" + wo.id}>\n                            Operator Name\n                          </label>\n                          <input\n                            id={\"sf-op-\" + wo.id}\n                            type=\"text\"\n                            className=\"sf-input\"\n                            placeholder=\"Enter operator name\"\n                            value={operatorVal}\n                            disabled={busyId !== null}\n                            onInput={(e) => {\n                              const target = e.target as HTMLInputElement;\n                              handleOperatorChange(wo.id, target.value);\n                            }}\n                          />\n                        </div>\n\n                        <div className=\"sf-field-group\">\n                          <span className=\"sf-field-label\">Quality Check</span>\n                          <div className=\"sf-qc-row\">\n                            <button\n                              type=\"button\"\n                              className={\"sf-qc-btn\" + (qcChoice === \"pass\" ? \" pass-active\" : \"\")}\n                              disabled={busyId !== null}\n                              onClick={() => handleQualityChange(wo.id, \"pass\")}\n                            >\n                              Pass\n                            </button>\n                            <button\n                              type=\"button\"\n                              className={\"sf-qc-btn\" + (qcChoice === \"fail\" ? \" fail-active\" : \"\")}\n                              disabled={busyId !== null}\n                              onClick={() => handleQualityChange(wo.id, \"fail\")}\n                            >\n                              Fail\n                            </button>\n                          </div>\n                        </div>\n                      </Fragment>\n                    ) : (\n                      <div className=\"sf-card-meta\">\n                        <span>{\"Operator: \" + (operatorVal || \"—\")}</span>\n                        <span>{\"QC: \" + (wo.quality_state ?? wo.quality_check ?? \"—\")}</span>\n                      </div>\n                    )}\n\n                    <div className=\"sf-card-actions\">\n                      {isReady ? (\n                        <button\n                          type=\"button\"\n                          className=\"sf-btn-start\"\n                          disabled={busyId !== null}\n                          onClick={() => {\n                            void handleStartWorkorder(wo);\n                          }}\n                        >\n                          {busyId === wo.id ? \"Starting...\" : \"Start\"}\n                        </button>\n                      ) : null}\n                      {isProgress ? (\n                        <button\n                          type=\"button\"\n                          className=\"sf-btn-complete\"\n                          disabled={busyId !== null}\n                          onClick={() => {\n                            void handleCompleteWorkorder(wo);\n                          }}\n                        >\n                          {busyId === wo.id ? \"Completing...\" : \"Complete\"}\n                        </button>\n                      ) : null}\n                      {status === \"pending\" ? (\n                        <span className=\"sf-muted-note\">Waiting for previous operation</span>\n                      ) : null}\n                    </div>\n                  </article>\n                );\n              })}\n            </div>\n          )}\n        </section>\n      </div>\n    </Fragment>\n  );\n}\n\nconst root = document.getElementById(\"shop-floor-root\");\nif (root) {\n  mount(ShopFloorApp, root);\n}",
+      "targetModelApiName": null,
+      "targetViewType": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Manufacturing order volume, production status breakdown, work order execution, and active work centers.",
+      "enabled": true,
+      "label": "MRP Overview",
+      "name": "mrp_overview",
+      "widgets": [
+        {
+          "appApiName": "manufacturing",
+          "id": "kpi_mo_count",
+          "metric": {
+            "alias": "mo_count",
+            "fn": "count"
+          },
+          "modelApiName": "mrp_production",
+          "title": "Manufacturing Orders",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "manufacturing",
+          "id": "kpi_wo_count",
+          "metric": {
+            "alias": "wo_count",
+            "fn": "count"
+          },
+          "modelApiName": "mrp_workorder",
+          "title": "Work Orders",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "manufacturing",
+          "groupBy": "status",
+          "id": "donut_mo_by_status",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "mrp_production",
+          "title": "Orders by Status",
+          "type": "donut"
+        },
+        {
+          "appApiName": "manufacturing",
+          "groupBy": "workcenter_id",
+          "id": "bar_wo_by_workcenter",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "mrp_workorder",
+          "title": "Work Orders by Work Center",
+          "type": "bar"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 2,
+  "manifest": {
+    "apiName": "manufacturing",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "products",
+        "modelApiNames": [
+          "product",
+          "product_variant",
+          "uom"
+        ]
+      },
+      {
+        "appApiName": "inventory",
+        "modelApiNames": [
+          "warehouse",
+          "stock_location",
+          "stock_move",
+          "stock_quant",
+          "stock_valuation_layer"
+        ]
+      },
+      {
+        "appApiName": "accounting",
+        "modelApiNames": [
+          "gl_account",
+          "journal",
+          "journal_entry"
+        ]
+      }
+    ],
+    "description": "Official Manufacturing (MRP) starter app with bills of materials, by-products, work centers, routing operations, manufacturing orders, work orders, component availability checks, stock move & valuation layer generation, BigInt costing & OEE library, and MRP overview dashboard.",
+    "exportedAt": "2026-12-26T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#6366f1",
+      "color": "#ffffff",
+      "icon": "Wrench",
+      "kind": "preset",
+      "pinned": false
+    },
+    "label": "Manufacturing",
+    "minPlatformVersion": "2.4.0",
+    "sdkVersion": "2.0",
+    "version": "2.4.0"
+  },
+  "menus": [
+    {
+      "icon": "Factory",
+      "key": "mrp_operations_folder",
+      "kind": "folder",
+      "label": "Operations",
+      "sequence": 10
+    },
+    {
+      "icon": "Hammer",
+      "key": "mrp_shop_floor_menu",
+      "kind": "link",
+      "label": "Shop Floor",
+      "parentKey": "mrp_operations_folder",
+      "sequence": 5,
+      "targetUrl": "/apps/manufacturing/views/shop_floor"
+    },
+    {
+      "icon": "Wrench",
+      "key": "mrp_productions_menu",
+      "kind": "model",
+      "label": "Manufacturing Orders",
+      "modelApiName": "mrp_production",
+      "parentKey": "mrp_operations_folder",
+      "sequence": 10
+    },
+    {
+      "icon": "ClipboardList",
+      "key": "mrp_workorders_menu",
+      "kind": "model",
+      "label": "Work Orders",
+      "modelApiName": "mrp_workorder",
+      "parentKey": "mrp_operations_folder",
+      "sequence": 20
+    },
+    {
+      "icon": "Layers",
+      "key": "mrp_products_folder",
+      "kind": "folder",
+      "label": "Products",
+      "sequence": 20
+    },
+    {
+      "icon": "GitBranch",
+      "key": "mrp_boms_menu",
+      "kind": "model",
+      "label": "Bills of Materials",
+      "modelApiName": "mrp_bom",
+      "parentKey": "mrp_products_folder",
+      "sequence": 10
+    },
+    {
+      "icon": "Cpu",
+      "key": "mrp_workcenters_menu",
+      "kind": "model",
+      "label": "Work Centers",
+      "modelApiName": "mrp_workcenter",
+      "parentKey": "mrp_products_folder",
+      "sequence": 20
+    },
+    {
+      "icon": "BarChart3",
+      "key": "mrp_reporting_folder",
+      "kind": "folder",
+      "label": "Reporting",
+      "sequence": 30
+    },
+    {
+      "dashboardName": "mrp_overview",
+      "icon": "LayoutDashboard",
+      "key": "mrp_overview_menu",
+      "kind": "dashboard",
+      "label": "MRP Overview",
+      "parentKey": "mrp_reporting_folder",
+      "sequence": 10
+    }
+  ],
+  "modelExtensions": [
+    {
+      "fields": [
+        {
+          "apiName": "manufacturing_lead_time",
+          "config": {
+            "defaultValue": 0
+          },
+          "label": "Manufacturing Lead Time (days)",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "mrp_produce_delay",
+          "config": {
+            "defaultValue": 0
+          },
+          "label": "Production Delay (days)",
+          "required": false,
+          "type": "number",
+          "unique": false
+        }
+      ],
+      "formLayoutPatches": [
+        {
+          "op": "append_section",
+          "section": {
+            "fields": [
+              "manufacturing_lead_time",
+              "mrp_produce_delay"
+            ],
+            "id": "product_manufacturing_settings",
+            "title": "Manufacturing"
+          }
+        }
+      ],
+      "statButtons": [
+        {
+          "accent": "violet",
+          "appApiName": "manufacturing",
+          "filterFieldApiName": "product_id",
+          "icon": "layers",
+          "label": "Bills of Materials",
+          "modelApiName": "mrp_bom",
+          "position": 30
+        },
+        {
+          "accent": "emerald",
+          "appApiName": "manufacturing",
+          "filterFieldApiName": "product_id",
+          "icon": "wrench",
+          "label": "Manufacturing Orders",
+          "modelApiName": "mrp_production",
+          "position": 31
+        }
+      ],
+      "targetAppApiName": "products",
+      "targetModelApiName": "product"
+    }
+  ],
+  "models": [
+    {
+      "apiName": "mrp_bom",
+      "fields": [
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "bom_type",
+          "config": {
+            "defaultValue": "normal",
+            "options": [
+              {
+                "color": "info",
+                "label": "Manufacture this product",
+                "value": "normal"
+              },
+              {
+                "color": "secondary",
+                "label": "Kit (Phantom)",
+                "value": "phantom_kit"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "BoM Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "product_qty",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "line_ids",
+          "config": {},
+          "label": "Components",
+          "relation": {
+            "inverseFieldApiName": "bom_id",
+            "onDelete": "restrict",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_bom_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "byproduct_ids",
+          "config": {},
+          "label": "By-products",
+          "relation": {
+            "inverseFieldApiName": "bom_id",
+            "onDelete": "restrict",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_bom_byproduct"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        },
+        {
+          "apiName": "operation_ids",
+          "config": {},
+          "label": "Operations",
+          "relation": {
+            "inverseFieldApiName": "bom_id",
+            "onDelete": "restrict",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_routing_operation"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_id",
+            "is_active"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_bom_product_active"
+        }
+      ],
+      "label": "Bills of Materials",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "code",
+          "product_id",
+          "bom_type",
+          "product_qty",
+          "uom_id",
+          "is_active"
+        ],
+        "displayFieldApiName": "code",
+        "displayTemplate": "{code} ({bom_type})",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "mrp_bom_line",
+      "fields": [
+        {
+          "apiName": "bom_id",
+          "config": {},
+          "label": "Bill of Materials",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_bom"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Component",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Component Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_qty",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "operation_id",
+          "config": {},
+          "label": "Consumed in Operation",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_routing_operation"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "bom_id",
+            "sequence"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_bom_line_bom_seq"
+        }
+      ],
+      "label": "BoM Components",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "sequence",
+          "product_id",
+          "product_qty",
+          "uom_id",
+          "operation_id"
+        ],
+        "displayFieldApiName": "product_id",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "mrp_bom_byproduct",
+      "fields": [
+        {
+          "apiName": "bom_id",
+          "config": {},
+          "label": "Bill of Materials",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_bom"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "By-product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_qty",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "cost_share_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "Cost Share (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "bom_id"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_bom_byproduct_bom"
+        }
+      ],
+      "label": "BoM By-products",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "product_id",
+          "product_qty",
+          "uom_id",
+          "cost_share_pct"
+        ],
+        "displayFieldApiName": "product_id",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "mrp_workcenter",
+      "fields": [
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "capacity",
+          "config": {
+            "defaultValue": "1.00",
+            "precision": 10,
+            "scale": 2
+          },
+          "label": "Capacity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "time_efficiency_pct",
+          "config": {
+            "defaultValue": "100.00",
+            "precision": 6,
+            "scale": 2
+          },
+          "label": "Time Efficiency (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "oee_target_pct",
+          "config": {
+            "defaultValue": "90.00",
+            "precision": 5,
+            "scale": 2
+          },
+          "label": "OEE Target (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "costs_hour",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 12,
+            "scale": 2
+          },
+          "label": "Cost per Hour",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "available",
+            "options": [
+              {
+                "color": "success",
+                "label": "Available",
+                "value": "available"
+              },
+              {
+                "color": "info",
+                "label": "Running",
+                "value": "running"
+              },
+              {
+                "color": "warning",
+                "label": "Maintenance",
+                "value": "maintenance"
+              },
+              {
+                "color": "destructive",
+                "label": "Blocked",
+                "value": "blocked"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "code"
+          ],
+          "isUnique": true,
+          "name": "ix_mrp_workcenter_code"
+        }
+      ],
+      "label": "Work Centers",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "code",
+          "name",
+          "capacity",
+          "time_efficiency_pct",
+          "oee_target_pct",
+          "costs_hour",
+          "status",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{code} - {name}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "mrp_routing_operation",
+      "fields": [
+        {
+          "apiName": "bom_id",
+          "config": {},
+          "label": "Bill of Materials",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_bom"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Operation",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "workcenter_id",
+          "config": {},
+          "label": "Work Center",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_workcenter"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "time_cycle_manual",
+          "config": {
+            "defaultValue": "15.00",
+            "precision": 10,
+            "scale": 2
+          },
+          "label": "Default Duration (min)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "work_instructions",
+          "config": {},
+          "label": "Work Instructions",
+          "required": false,
+          "type": "text",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "bom_id",
+            "sequence"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_routing_op_bom_seq"
+        }
+      ],
+      "label": "Routing Operations",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "sequence",
+          "name",
+          "workcenter_id",
+          "time_cycle_manual"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "mrp_production",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "mrp_production_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "bom_id",
+          "config": {},
+          "label": "Bill of Materials",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_bom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty_producing",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity to Produce",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_produced",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity Produced",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "src_location_id",
+          "config": {},
+          "label": "Components Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "dst_location_id",
+          "config": {},
+          "label": "Finished Products Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "production_location_id",
+          "config": {},
+          "label": "Production Location",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "date_planned_start",
+          "config": {},
+          "label": "Scheduled Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_finished",
+          "config": {},
+          "label": "Finished Date",
+          "required": false,
+          "type": "datetime",
+          "unique": false
+        },
+        {
+          "apiName": "origin",
+          "config": {},
+          "label": "Source",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "normal",
+            "options": [
+              {
+                "color": "default",
+                "label": "Normal",
+                "value": "normal"
+              },
+              {
+                "color": "destructive",
+                "label": "Urgent",
+                "value": "urgent"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Priority",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "component_availability",
+          "config": {
+            "defaultValue": "not_checked",
+            "options": [
+              {
+                "color": "default",
+                "label": "Not Checked",
+                "value": "not_checked"
+              },
+              {
+                "color": "success",
+                "label": "Available",
+                "value": "available"
+              },
+              {
+                "color": "warning",
+                "label": "Partial",
+                "value": "partial"
+              },
+              {
+                "color": "destructive",
+                "label": "Unavailable",
+                "value": "unavailable"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Component Availability",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "info",
+                "label": "Confirmed",
+                "value": "confirmed"
+              },
+              {
+                "color": "warning",
+                "label": "In Progress",
+                "value": "in_progress"
+              },
+              {
+                "color": "secondary",
+                "label": "To Close",
+                "value": "to_close"
+              },
+              {
+                "color": "success",
+                "label": "Done",
+                "value": "done"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "total_component_cost",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2
+          },
+          "label": "Total Component Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total_operation_cost",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2
+          },
+          "label": "Total Operation Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_cost",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Cost",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "workorder_ids",
+          "config": {},
+          "label": "Work Orders",
+          "relation": {
+            "inverseFieldApiName": "production_id",
+            "onDelete": "restrict",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_workorder"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "date_planned_start"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_production_status_date"
+        }
+      ],
+      "label": "Manufacturing Orders",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "product_id",
+          "qty_producing",
+          "qty_produced",
+          "date_planned_start",
+          "priority",
+          "component_availability",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name} ({status})",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "mrp_workorder",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Operation",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "production_id",
+          "config": {},
+          "label": "Manufacturing Order",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_production"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "workcenter_id",
+          "config": {},
+          "label": "Work Center",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_workcenter"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "operation_id",
+          "config": {},
+          "label": "Routing Operation",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "manufacturing",
+            "targetModelApiName": "mrp_routing_operation"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "duration_expected",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 10,
+            "scale": 2
+          },
+          "label": "Expected Duration (min)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "duration_real",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 10,
+            "scale": 2
+          },
+          "label": "Real Duration (min)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "pending",
+            "options": [
+              {
+                "color": "default",
+                "label": "Pending",
+                "value": "pending"
+              },
+              {
+                "color": "info",
+                "label": "Ready",
+                "value": "ready"
+              },
+              {
+                "color": "warning",
+                "label": "In Progress",
+                "value": "progress"
+              },
+              {
+                "color": "success",
+                "label": "Done",
+                "value": "done"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "quality_state",
+          "config": {
+            "defaultValue": "none",
+            "options": [
+              {
+                "color": "default",
+                "label": "None",
+                "value": "none"
+              },
+              {
+                "color": "success",
+                "label": "Pass",
+                "value": "pass"
+              },
+              {
+                "color": "destructive",
+                "label": "Fail",
+                "value": "fail"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Quality Check",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "operator_name",
+          "config": {},
+          "label": "Operator",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "work_instructions",
+          "config": {},
+          "label": "Work Instructions",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "date_start",
+          "config": {},
+          "label": "Start Date",
+          "required": false,
+          "type": "datetime",
+          "unique": false
+        },
+        {
+          "apiName": "date_finished",
+          "config": {},
+          "label": "Finished Date",
+          "required": false,
+          "type": "datetime",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "production_id",
+            "sequence"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_workorder_prod_seq"
+        },
+        {
+          "fieldApiNames": [
+            "workcenter_id",
+            "status"
+          ],
+          "isUnique": false,
+          "name": "ix_mrp_workorder_wc_status"
+        }
+      ],
+      "label": "Work Orders",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "production_id",
+          "name",
+          "workcenter_id",
+          "sequence",
+          "duration_expected",
+          "duration_real",
+          "quality_state",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name} ({status})",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_bom",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_bom",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_bom_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_bom_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_bom_byproduct",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_bom_byproduct",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_workcenter",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_workcenter",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_routing_operation",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_routing_operation",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_production",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_production",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "mrp_workorder",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "mrp_workorder",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [],
+  "rules": [],
+  "savedViews": [
+    {
+      "config": {
+        "sort": [
+          {
+            "direction": "desc",
+            "field": "date_planned_start"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": true,
+      "label": "Manufacturing Orders",
+      "modelApiName": "mrp_production",
+      "name": "mrp_productions_list"
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "MRP Costing & OEE Library",
+      "modelApiName": null,
+      "name": "mrp_costing_lib",
+      "sourceTs": "export interface ScaleBomQtyInput {\n  lineQty: string | number;\n  bomQty: string | number;\n  producingQty: string | number;\n}\n\nexport interface OperationCostInput {\n  durationMinutes: string | number;\n  costsHour: string | number;\n  capacity?: string | number | null;\n  timeEfficiencyPct?: string | number | null;\n}\n\nexport interface ProductionUnitCostInput {\n  totalComponentCost: string | number;\n  totalOperationCost: string | number;\n  qtyProduced: string | number;\n  byproductCostSharePct?: string | number | null;\n}\n\nexport interface OeeInput {\n  expectedMinutes: string | number;\n  realMinutes: string | number;\n  passedQty?: string | number | null;\n  totalQty?: string | number | null;\n}\n\nfunction parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) throw new Error(\"Division by zero\");\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nexport function scaleBomQty(input: ScaleBomQtyInput): string {\n  const line4 = toFixedScaled(input.lineQty, 4);\n  const bom4 = toFixedScaled(input.bomQty, 4);\n  const prod4 = toFixedScaled(input.producingQty, 4);\n  if (bom4 <= 0n) return \"0.0000\";\n  const scaled4 = divRoundHalfUp(line4 * prod4, bom4);\n  return formatFixed(scaled4, 4);\n}\n\nexport function computeOperationCost(input: OperationCostInput): string {\n  const minutes2 = toFixedScaled(input.durationMinutes, 2);\n  const rate2 = toFixedScaled(input.costsHour, 2);\n  const cap2 = toFixedScaled(input.capacity ?? \"1.00\", 2);\n  const eff2 = toFixedScaled(input.timeEfficiencyPct ?? \"100.00\", 2);\n  if (minutes2 <= 0n || rate2 <= 0n) return \"0.00\";\n  // base cost (scale 2) = (minutes2 * rate2) / (60 * 100)\n  // adjusted for capacity (cap2 / 100) and efficiency (eff2 / 10000)\n  const effectiveCap = cap2 > 0n ? cap2 : 100n;\n  const effectiveEff = eff2 > 0n ? eff2 : 10000n;\n  const num = minutes2 * rate2 * 10000n;\n  const den = 60n * effectiveCap * effectiveEff;\n  return formatFixed(divRoundHalfUp(num, den), 2);\n}\n\nexport function computeProductionUnitCost(input: ProductionUnitCostInput): string {\n  const comp2 = toFixedScaled(input.totalComponentCost, 2);\n  const op2 = toFixedScaled(input.totalOperationCost, 2);\n  const qty4 = toFixedScaled(input.qtyProduced, 4);\n  const share2 = toFixedScaled(input.byproductCostSharePct ?? \"0.00\", 2);\n  if (qty4 <= 0n) return \"0.0000\";\n  const clampedShare2 = share2 < 0n ? 0n : share2 > 10000n ? 10000n : share2;\n  const mainShare4 = 10000n - clampedShare2;\n  const total2 = comp2 + op2;\n  // total2 * (mainShare4 / 10000) / (qty4 / 10000) -> scale 4 = (total2 * mainShare4 * 100) / qty4\n  const unit4 = divRoundHalfUp(total2 * mainShare4 * 100n, qty4);\n  return formatFixed(unit4, 4);\n}\n\nexport function computeOeePct(input: OeeInput): string {\n  const exp2 = toFixedScaled(input.expectedMinutes, 2);\n  const real2 = toFixedScaled(input.realMinutes, 2);\n  const passed4 = toFixedScaled(input.passedQty ?? \"1.0000\", 4);\n  const total4 = toFixedScaled(input.totalQty ?? \"1.0000\", 4);\n  if (real2 <= 0n || total4 <= 0n) return \"0.00\";\n  const perf4 = exp2 > 0n ? divRoundHalfUp(exp2 * 10000n, real2) : 10000n;\n  const qual4 = divRoundHalfUp(passed4 * 10000n, total4);\n  // oee at scale 2 = (perf4 * qual4) / 10000\n  const oee2 = divRoundHalfUp(perf4 * qual4, 10000n);\n  const clamped2 = oee2 < 0n ? 0n : oee2 > 10000n ? 10000n : oee2;\n  return formatFixed(clamped2, 2);\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Manufacturing Order Before Create",
+      "modelApiName": "mrp_production",
+      "name": "mo_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.name || String(rec.name).trim() === \"\") {\n  patch.name = seq.next(\"mrp_production_seq\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Confirm Manufacturing Order",
+      "modelApiName": "mrp_production",
+      "name": "confirm_production",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) throw new Error(\"Division by zero\");\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst mo = ctx.record;\nconst moId = String(mo.id ?? \"\");\nconst currentStatus = String(mo.status ?? \"draft\");\nif (currentStatus !== \"draft\") {\n  abort(\"ALREADY_CONFIRMED\", \"Manufacturing order is already in status: \" + currentStatus);\n}\n\nconst moName = String(mo.name ?? moId);\nconst productId = String(mo.product_id ?? \"\");\nconst qtyProducing4 = toFixedScaled(String(mo.qty_producing ?? \"1.0000\"), 4);\nif (qtyProducing4 <= 0n) {\n  abort(\"VALIDATION_ERROR\", \"Quantity to produce must be greater than zero.\");\n}\n\nconst bomId = mo.bom_id ? String(mo.bom_id) : \"\";\nlet bomBaseQty4 = 10000n;\nlet bomLines: Array<Record<string, unknown>> = [];\nlet routingOps: Array<Record<string, unknown>> = [];\n\nif (bomId) {\n  const bomRec = db.get(\"manufacturing\", \"mrp_bom\", bomId) as Record<string, unknown> | null;\n  if (bomRec) {\n    const parsedBomQty = toFixedScaled(String(bomRec.product_qty ?? \"1.0000\"), 4);\n    if (parsedBomQty > 0n) bomBaseQty4 = parsedBomQty;\n  }\n  const linesRes = db.query(\"manufacturing\", \"mrp_bom_line\", {\n    filter: { field: \"bom_id\", op: \"eq\", value: bomId },\n    limit: 200,\n  });\n  bomLines = linesRes.data as Array<Record<string, unknown>>;\n  const opsRes = db.query(\"manufacturing\", \"mrp_routing_operation\", {\n    filter: { field: \"bom_id\", op: \"eq\", value: bomId },\n    limit: 100,\n  });\n  routingOps = (opsRes.data as Array<Record<string, unknown>>).slice().sort((a, b) => {\n    return Number(a.sequence ?? 10) - Number(b.sequence ?? 10);\n  });\n}\n\nlet srcLocationId = mo.src_location_id ? String(mo.src_location_id) : \"\";\nlet dstLocationId = mo.dst_location_id ? String(mo.dst_location_id) : \"\";\nlet productionLocationId = mo.production_location_id ? String(mo.production_location_id) : \"\";\nconst warehouseId = mo.warehouse_id ? String(mo.warehouse_id) : \"\";\n\nif (!srcLocationId || !dstLocationId) {\n  const internalLocRes = db.query(\"inventory\", \"stock_location\", {\n    filter: { field: \"usage\", op: \"eq\", value: \"internal\" },\n    limit: 1,\n  });\n  const fallbackInternal = internalLocRes.data[0] ? String(internalLocRes.data[0].id) : \"\";\n  if (!srcLocationId) srcLocationId = fallbackInternal;\n  if (!dstLocationId) dstLocationId = fallbackInternal;\n}\nif (!productionLocationId) {\n  const prodLocRes = db.query(\"inventory\", \"stock_location\", {\n    filter: { field: \"usage\", op: \"eq\", value: \"production\" },\n    limit: 1,\n  });\n  productionLocationId = prodLocRes.data[0] ? String(prodLocRes.data[0].id) : srcLocationId;\n}\n\nconst moveDate = mo.date_planned_start\n  ? String(mo.date_planned_start).slice(0, 10)\n  : new Date().toISOString().slice(0, 10);\n\nlet allAvailable = bomLines.length > 0;\nlet anyAvailable = false;\n\nfor (const line of bomLines) {\n  const compProductId = String(line.product_id ?? \"\");\n  const lineQty4 = toFixedScaled(String(line.product_qty ?? \"0\"), 4);\n  const requiredQty4 = divRoundHalfUp(lineQty4 * qtyProducing4, bomBaseQty4);\n  if (!compProductId || requiredQty4 <= 0n) continue;\n\n  const quantRes = db.query(\"inventory\", \"stock_quant\", {\n    filter: {\n      and: [\n        { field: \"product_id\", op: \"eq\", value: compProductId },\n        ...(srcLocationId ? [{ field: \"location_id\", op: \"eq\", value: srcLocationId }] : []),\n      ],\n    },\n    limit: 50,\n  });\n  let avail4 = 0n;\n  for (const q of quantRes.data) {\n    const qty4 = toFixedScaled(String(q.quantity ?? \"0\"), 4);\n    const res4 = toFixedScaled(String(q.reserved_quantity ?? \"0\"), 4);\n    avail4 += qty4 - res4;\n  }\n  if (avail4 >= requiredQty4) {\n    anyAvailable = true;\n  } else if (avail4 > 0n) {\n    anyAvailable = true;\n    allAvailable = false;\n  } else {\n    allAvailable = false;\n  }\n\n  const movePayload: Record<string, unknown> = {\n    move_type: \"internal\",\n    catalog_product_id: compProductId,\n    variant_id: line.variant_id ? String(line.variant_id) : null,\n    uom_id: line.uom_id ? String(line.uom_id) : null,\n    warehouse_id: warehouseId || null,\n    src_location_id: srcLocationId || null,\n    dst_location_id: productionLocationId || null,\n    quantity: Math.max(1, Number(divRoundHalfUp(requiredQty4, 10000n))),\n    qty_demand: formatFixed(requiredQty4, 4),\n    qty_done: \"0.0000\",\n    move_date: moveDate,\n    status: \"ready\",\n    reference: moName,\n    notes: \"Component consumption for \" + moName,\n  };\n  db.create(\"inventory\", \"stock_move\", movePayload);\n}\n\nlet componentAvailability = \"available\";\nif (bomLines.length > 0) {\n  if (allAvailable) componentAvailability = \"available\";\n  else if (anyAvailable) componentAvailability = \"partial\";\n  else componentAvailability = \"unavailable\";\n}\n\n// Finished product output stock move\nif (productId) {\n  db.create(\"inventory\", \"stock_move\", {\n    move_type: \"internal\",\n    catalog_product_id: productId,\n    variant_id: mo.variant_id ? String(mo.variant_id) : null,\n    uom_id: mo.uom_id ? String(mo.uom_id) : null,\n    warehouse_id: warehouseId || null,\n    src_location_id: productionLocationId || null,\n    dst_location_id: dstLocationId || null,\n    quantity: Math.max(1, Number(divRoundHalfUp(qtyProducing4, 10000n))),\n    qty_demand: formatFixed(qtyProducing4, 4),\n    qty_done: \"0.0000\",\n    move_date: moveDate,\n    status: \"ready\",\n    reference: moName,\n    notes: \"Finished output for \" + moName,\n  });\n}\n\n// Create work orders from routing operations\nconst createdWorkorderIds: string[] = [];\nfor (let i = 0; i < routingOps.length; i += 1) {\n  const op = routingOps[i];\n  if (!op) continue;\n  const cycle2 = toFixedScaled(String(op.time_cycle_manual ?? \"15.00\"), 2);\n  const expectedMin2 = divRoundHalfUp(cycle2 * qtyProducing4, bomBaseQty4);\n  const wo = db.create(\"manufacturing\", \"mrp_workorder\", {\n    name: String(op.name ?? \"Operation \" + String(i + 1)),\n    production_id: moId,\n    workcenter_id: String(op.workcenter_id ?? \"\"),\n    operation_id: String(op.id ?? \"\"),\n    sequence: Number(op.sequence ?? (i + 1) * 10),\n    duration_expected: formatFixed(expectedMin2, 2),\n    duration_real: \"0.00\",\n    status: i === 0 ? \"ready\" : \"pending\",\n    quality_state: \"none\",\n    work_instructions: op.work_instructions ? String(op.work_instructions) : \"\",\n  });\n  createdWorkorderIds.push(String(wo.id));\n}\n\ndb.update(\"manufacturing\", \"mrp_production\", moId, {\n  status: \"confirmed\",\n  component_availability: componentAvailability,\n  src_location_id: srcLocationId || null,\n  dst_location_id: dstLocationId || null,\n  production_location_id: productionLocationId || null,\n});\n\nui.toast(\"Manufacturing order confirmed (\" + componentAvailability + \").\", \"success\");\nui.refresh();\nreturn {\n  status: \"confirmed\",\n  component_availability: componentAvailability,\n  workorders_created: createdWorkorderIds.length,\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Start Work Order",
+      "modelApiName": "mrp_workorder",
+      "name": "start_workorder",
+      "sourceTs": "const wo = ctx.record;\nconst woId = String(wo.id ?? \"\");\nconst currentStatus = String(wo.status ?? \"pending\");\nif (currentStatus === \"done\" || currentStatus === \"cancelled\") {\n  abort(\"INVALID_STATE\", \"Cannot start a work order in status: \" + currentStatus);\n}\n\nconst inputObj = (ctx as unknown as { input?: Record<string, unknown> }).input ?? {};\nconst operatorName = String(inputObj.operatorName ?? inputObj.operator_name ?? \"\").trim();\n\nconst nowIso = new Date().toISOString();\nconst updatePatch: Record<string, unknown> = {\n  status: \"progress\",\n  date_start: wo.date_start ? String(wo.date_start) : nowIso,\n};\nif (operatorName.length > 0) {\n  updatePatch.operator_name = operatorName;\n}\ndb.update(\"manufacturing\", \"mrp_workorder\", woId, updatePatch);\n\nconst productionId = wo.production_id ? String(wo.production_id) : \"\";\nif (productionId) {\n  const mo = db.get(\"manufacturing\", \"mrp_production\", productionId);\n  if (mo && String(mo.status ?? \"\") === \"confirmed\") {\n    db.update(\"manufacturing\", \"mrp_production\", productionId, {\n      status: \"in_progress\",\n    });\n  }\n}\n\nui.toast(\"Work order started.\", \"info\");\nui.refresh();\nreturn { status: \"progress\", date_start: nowIso };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Complete Work Order",
+      "modelApiName": "mrp_workorder",
+      "name": "complete_workorder",
+      "sourceTs": "const wo = ctx.record;\nconst woId = String(wo.id ?? \"\");\nconst currentStatus = String(wo.status ?? \"pending\");\nif (currentStatus === \"done\" || currentStatus === \"cancelled\") {\n  abort(\"INVALID_STATE\", \"Work order is already in status: \" + currentStatus);\n}\n\nconst inputObj = (ctx as unknown as { input?: Record<string, unknown> }).input ?? {};\nconst rawDuration = inputObj.durationReal ?? inputObj.duration_real;\nconst durationReal =\n  rawDuration !== undefined && rawDuration !== null\n    ? String(rawDuration)\n    : String(wo.duration_expected ?? \"0.00\");\nconst rawQuality = String(inputObj.qualityState ?? inputObj.quality_state ?? \"pass\");\nconst qualityState =\n  rawQuality === \"pass\" || rawQuality === \"fail\" || rawQuality === \"none\" ? rawQuality : \"pass\";\nconst operatorName = String(inputObj.operatorName ?? inputObj.operator_name ?? \"\").trim();\n\nconst nowIso = new Date().toISOString();\nconst updatePatch: Record<string, unknown> = {\n  status: \"done\",\n  date_finished: nowIso,\n  duration_real: durationReal,\n  quality_state: qualityState,\n};\nif (operatorName.length > 0) {\n  updatePatch.operator_name = operatorName;\n}\ndb.update(\"manufacturing\", \"mrp_workorder\", woId, updatePatch);\n\nconst productionId = wo.production_id ? String(wo.production_id) : \"\";\nlet moStatus = \"\";\nif (productionId) {\n  const siblingsRes = db.query(\"manufacturing\", \"mrp_workorder\", {\n    filter: { field: \"production_id\", op: \"eq\", value: productionId },\n    limit: 100,\n  });\n  const siblings = (siblingsRes.data as Array<Record<string, unknown>>).slice().sort((a, b) => {\n    return Number(a.sequence ?? 10) - Number(b.sequence ?? 10);\n  });\n\n  let promoted = false;\n  let allDone = true;\n  for (const s of siblings) {\n    const sId = String(s.id ?? \"\");\n    const sStatus = sId === woId ? \"done\" : String(s.status ?? \"pending\");\n    if (sStatus !== \"done\" && sStatus !== \"cancelled\") {\n      allDone = false;\n      if (!promoted && sStatus === \"pending\") {\n        db.update(\"manufacturing\", \"mrp_workorder\", sId, { status: \"ready\" });\n        promoted = true;\n      }\n    }\n  }\n\n  if (allDone) {\n    const mo = db.get(\"manufacturing\", \"mrp_production\", productionId);\n    if (mo && String(mo.status ?? \"\") !== \"done\" && String(mo.status ?? \"\") !== \"cancelled\") {\n      db.update(\"manufacturing\", \"mrp_production\", productionId, { status: \"to_close\" });\n      moStatus = \"to_close\";\n    }\n  }\n}\n\nui.toast(\"Work order completed.\", \"success\");\nui.refresh();\nreturn { status: \"done\", quality_state: qualityState, duration_real: durationReal, mo_status: moStatus };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Complete Manufacturing Order",
+      "modelApiName": "mrp_production",
+      "name": "complete_production",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) throw new Error(\"Division by zero\");\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst mo = ctx.record;\nconst moId = String(mo.id ?? \"\");\nconst currentStatus = String(mo.status ?? \"draft\");\nif (currentStatus === \"done\" || currentStatus === \"cancelled\") {\n  abort(\"ALREADY_DONE\", \"Manufacturing order is already in status: \" + currentStatus);\n}\n\nconst moName = String(mo.name ?? moId);\nconst productId = String(mo.product_id ?? \"\");\nconst qtyProducing4 = toFixedScaled(String(mo.qty_producing ?? \"1.0000\"), 4);\nif (qtyProducing4 <= 0n) {\n  abort(\"VALIDATION_ERROR\", \"Quantity to produce must be greater than zero.\");\n}\n\nconst srcLocationId = mo.src_location_id ? String(mo.src_location_id) : \"\";\nconst dstLocationId = mo.dst_location_id ? String(mo.dst_location_id) : \"\";\nconst nowIso = new Date().toISOString();\nconst valDate = nowIso.slice(0, 10);\n\n// 1. Mark related stock moves as done\nconst movesRes = db.query(\"inventory\", \"stock_move\", {\n  filter: { field: \"reference\", op: \"eq\", value: moName },\n  limit: 200,\n});\nfor (const mv of movesRes.data) {\n  if (String(mv.status ?? \"\") !== \"done\" && String(mv.status ?? \"\") !== \"cancelled\") {\n    db.update(\"inventory\", \"stock_move\", String(mv.id), {\n      status: \"done\",\n      qty_done: String(mv.qty_demand ?? \"0.0000\"),\n    });\n  }\n}\n\n// 2. Decrement component stock quants and compute total component cost\nconst bomId = mo.bom_id ? String(mo.bom_id) : \"\";\nlet bomBaseQty4 = 10000n;\nlet bomLines: Array<Record<string, unknown>> = [];\nlet byproducts: Array<Record<string, unknown>> = [];\n\nif (bomId) {\n  const bomRec = db.get(\"manufacturing\", \"mrp_bom\", bomId) as Record<string, unknown> | null;\n  if (bomRec) {\n    const parsedBomQty = toFixedScaled(String(bomRec.product_qty ?? \"1.0000\"), 4);\n    if (parsedBomQty > 0n) bomBaseQty4 = parsedBomQty;\n  }\n  const linesRes = db.query(\"manufacturing\", \"mrp_bom_line\", {\n    filter: { field: \"bom_id\", op: \"eq\", value: bomId },\n    limit: 200,\n  });\n  bomLines = linesRes.data as Array<Record<string, unknown>>;\n  const bypRes = db.query(\"manufacturing\", \"mrp_bom_byproduct\", {\n    filter: { field: \"bom_id\", op: \"eq\", value: bomId },\n    limit: 100,\n  });\n  byproducts = bypRes.data as Array<Record<string, unknown>>;\n}\n\nlet totalComponentCost2 = 0n;\nfor (const line of bomLines) {\n  const compProductId = String(line.product_id ?? \"\");\n  const lineQty4 = toFixedScaled(String(line.product_qty ?? \"0\"), 4);\n  const consumedQty4 = divRoundHalfUp(lineQty4 * qtyProducing4, bomBaseQty4);\n  if (!compProductId || consumedQty4 <= 0n) continue;\n\n  const quantRes = db.query(\"inventory\", \"stock_quant\", {\n    filter: {\n      and: [\n        { field: \"product_id\", op: \"eq\", value: compProductId },\n        ...(srcLocationId ? [{ field: \"location_id\", op: \"eq\", value: srcLocationId }] : []),\n      ],\n    },\n    limit: 1,\n  });\n  const quant = quantRes.data[0] as Record<string, unknown> | undefined;\n  let compUnitCost4 = 0n;\n  if (quant) {\n    const curQty4 = toFixedScaled(String(quant.quantity ?? \"0\"), 4);\n    const newQty4 = curQty4 - consumedQty4;\n    compUnitCost4 = toFixedScaled(String(quant.unit_cost ?? \"0\"), 4);\n    db.update(\"inventory\", \"stock_quant\", String(quant.id), {\n      quantity: formatFixed(newQty4, 4),\n    });\n  }\n  totalComponentCost2 += divRoundHalfUp(consumedQty4 * compUnitCost4, 1000000n);\n}\n\n// 3. Compute total operation cost from work orders\nconst woRes = db.query(\"manufacturing\", \"mrp_workorder\", {\n  filter: { field: \"production_id\", op: \"eq\", value: moId },\n  limit: 100,\n});\nlet totalOperationCost2 = 0n;\nfor (const wo of woRes.data) {\n  const wcId = wo.workcenter_id ? String(wo.workcenter_id) : \"\";\n  const dur2 = toFixedScaled(\n    String(\n      toFixedScaled(String(wo.duration_real ?? \"0\"), 2) > 0n\n        ? wo.duration_real\n        : (wo.duration_expected ?? \"0\"),\n    ),\n    2,\n  );\n  if (!wcId || dur2 <= 0n) continue;\n  const wc = db.get(\"manufacturing\", \"mrp_workcenter\", wcId) as Record<string, unknown> | null;\n  if (!wc) continue;\n  const rate2 = toFixedScaled(String(wc.costs_hour ?? \"0\"), 2);\n  const cap2 = toFixedScaled(String(wc.capacity ?? \"1.00\"), 2);\n  const eff2 = toFixedScaled(String(wc.time_efficiency_pct ?? \"100.00\"), 2);\n  const effCap = cap2 > 0n ? cap2 : 100n;\n  const effPct = eff2 > 0n ? eff2 : 10000n;\n  totalOperationCost2 += divRoundHalfUp(dur2 * rate2 * 10000n, 60n * effCap * effPct);\n}\n\n// 4. Compute byproduct cost share and finished unit cost\nlet byproductShare2 = 0n;\nfor (const bp of byproducts) {\n  byproductShare2 += toFixedScaled(String(bp.cost_share_pct ?? \"0\"), 2);\n}\nif (byproductShare2 > 10000n) byproductShare2 = 10000n;\nconst mainShare4 = 10000n - byproductShare2;\nconst totalCost2 = totalComponentCost2 + totalOperationCost2;\nconst unitCost4 = divRoundHalfUp(totalCost2 * mainShare4 * 100n, qtyProducing4);\nconst finishedValue2 = divRoundHalfUp(totalCost2 * mainShare4, 10000n);\n\n// 5. Increment finished product stock quant\nif (productId && dstLocationId) {\n  const finQuantRes = db.query(\"inventory\", \"stock_quant\", {\n    filter: {\n      and: [\n        { field: \"product_id\", op: \"eq\", value: productId },\n        { field: \"location_id\", op: \"eq\", value: dstLocationId },\n      ],\n    },\n    limit: 1,\n  });\n  const finQuant = finQuantRes.data[0] as Record<string, unknown> | undefined;\n  if (finQuant) {\n    const existingQty4 = toFixedScaled(String(finQuant.quantity ?? \"0\"), 4);\n    const updatedQty4 = existingQty4 + qtyProducing4;\n    db.update(\"inventory\", \"stock_quant\", String(finQuant.id), {\n      quantity: formatFixed(updatedQty4, 4),\n      unit_cost: formatFixed(unitCost4, 4),\n    });\n  } else {\n    db.create(\"inventory\", \"stock_quant\", {\n      product_id: productId,\n      variant_id: mo.variant_id ? String(mo.variant_id) : null,\n      location_id: dstLocationId,\n      quantity: formatFixed(qtyProducing4, 4),\n      reserved_quantity: \"0.0000\",\n      unit_cost: formatFixed(unitCost4, 4),\n    });\n  }\n}\n\n// 6. Increment byproduct stock quants\nfor (const bp of byproducts) {\n  const bpProductId = String(bp.product_id ?? \"\");\n  const bpQty4 = divRoundHalfUp(\n    toFixedScaled(String(bp.product_qty ?? \"0\"), 4) * qtyProducing4,\n    bomBaseQty4,\n  );\n  if (!bpProductId || bpQty4 <= 0n || !dstLocationId) continue;\n  const bpQuantRes = db.query(\"inventory\", \"stock_quant\", {\n    filter: {\n      and: [\n        { field: \"product_id\", op: \"eq\", value: bpProductId },\n        { field: \"location_id\", op: \"eq\", value: dstLocationId },\n      ],\n    },\n    limit: 1,\n  });\n  const bpQuant = bpQuantRes.data[0] as Record<string, unknown> | undefined;\n  if (bpQuant) {\n    const cur4 = toFixedScaled(String(bpQuant.quantity ?? \"0\"), 4);\n    db.update(\"inventory\", \"stock_quant\", String(bpQuant.id), {\n      quantity: formatFixed(cur4 + bpQty4, 4),\n    });\n  } else {\n    db.create(\"inventory\", \"stock_quant\", {\n      product_id: bpProductId,\n      location_id: dstLocationId,\n      quantity: formatFixed(bpQty4, 4),\n      reserved_quantity: \"0.0000\",\n      unit_cost: \"0.0000\",\n    });\n  }\n}\n\n// 7. Create stock valuation layer for finished goods\nif (productId) {\n  db.create(\"inventory\", \"stock_valuation_layer\", {\n    product_id: productId,\n    variant_id: mo.variant_id ? String(mo.variant_id) : null,\n    valuation_method: \"avco\",\n    quantity: formatFixed(qtyProducing4, 4),\n    remaining_qty: formatFixed(qtyProducing4, 4),\n    unit_cost: formatFixed(unitCost4, 4),\n    value: formatFixed(finishedValue2, 2),\n    remaining_value: formatFixed(finishedValue2, 2),\n    valuation_date: valDate,\n    description: \"Manufacturing output \" + moName,\n  });\n}\n\n// 8. Finalize manufacturing order\ndb.update(\"manufacturing\", \"mrp_production\", moId, {\n  qty_produced: formatFixed(qtyProducing4, 4),\n  date_finished: nowIso,\n  total_component_cost: formatFixed(totalComponentCost2, 2),\n  total_operation_cost: formatFixed(totalOperationCost2, 2),\n  unit_cost: formatFixed(unitCost4, 4),\n  status: \"done\",\n});\n\nui.toast(\"Manufacturing order completed.\", \"success\");\nui.refresh();\nreturn {\n  status: \"done\",\n  total_component_cost: formatFixed(totalComponentCost2, 2),\n  total_operation_cost: formatFixed(totalOperationCost2, 2),\n  unit_cost: formatFixed(unitCost4, 4),\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Manufacturing Order Sequence",
+      "name": "mrp_production_seq",
+      "padding": 4,
+      "prefix": "MO-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "done",
+        "cancelled"
+      ],
+      "modelApiName": "mrp_production",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Confirm",
+          "name": "confirm_production",
+          "scriptName": "confirm_production",
+          "toState": "confirmed",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "confirmed"
+          ],
+          "guardExpr": null,
+          "label": "Start",
+          "name": "start_production",
+          "scriptName": null,
+          "toState": "in_progress",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "in_progress"
+          ],
+          "guardExpr": null,
+          "label": "Mark To Close",
+          "name": "mark_to_close",
+          "scriptName": null,
+          "toState": "to_close",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "confirmed",
+            "in_progress",
+            "to_close"
+          ],
+          "guardExpr": null,
+          "label": "Mark as Done",
+          "name": "complete_production",
+          "scriptName": "complete_production",
+          "toState": "done",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this manufacturing order?",
+          "confirmTitle": "Cancel Manufacturing Order",
+          "fromStates": [
+            "draft",
+            "confirmed",
+            "in_progress",
+            "to_close"
+          ],
+          "guardExpr": null,
+          "label": "Cancel",
+          "name": "cancel_production",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "pending",
+      "lockedStates": [
+        "done",
+        "cancelled"
+      ],
+      "modelApiName": "mrp_workorder",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending"
+          ],
+          "guardExpr": null,
+          "label": "Mark Ready",
+          "name": "mark_ready",
+          "scriptName": null,
+          "toState": "ready",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending",
+            "ready"
+          ],
+          "guardExpr": null,
+          "label": "Start",
+          "name": "start_workorder",
+          "scriptName": "start_workorder",
+          "toState": "progress",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "ready",
+            "progress"
+          ],
+          "guardExpr": null,
+          "label": "Done",
+          "name": "complete_workorder",
+          "scriptName": "complete_workorder",
+          "toState": "done",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this work order?",
+          "confirmTitle": "Cancel Work Order",
+          "fromStates": [
+            "pending",
+            "ready",
+            "progress"
+          ],
+          "guardExpr": null,
+          "label": "Cancel",
+          "name": "cancel_workorder",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}

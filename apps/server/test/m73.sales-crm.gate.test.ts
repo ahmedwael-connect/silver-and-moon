@@ -970,12 +970,13 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
       alreadyLinked: true,
     });
 
-    // Validate all 8 bundled starter apps with validate-smapp.mjs
+    // Validate all 9 bundled starter apps with validate-smapp.mjs
     const starterApps = [
       "accounting",
       "contacts",
       "crm",
       "inventory",
+      "manufacturing",
       "pos",
       "products",
       "purchase",
@@ -987,7 +988,7 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
       { encoding: "utf8" },
     );
     expect(validatorOutput).toContain(
-      "Topological install order: contacts -> products -> sales -> accounting -> crm -> inventory -> pos -> purchase",
+      "Topological install order: contacts -> products -> sales -> accounting -> crm -> inventory -> manufacturing -> pos -> purchase",
     );
   }, 30_000);
 });

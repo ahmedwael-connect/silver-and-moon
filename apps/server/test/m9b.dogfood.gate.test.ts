@@ -156,7 +156,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     PackageApplyResponseSchema.parse(applyRes.json());
   }
 
-  it("B33: GET /meta/packages/starter-apps returns all 8 starters in topological order and GET /:apiName returns valid inventory & accounting packages", async () => {
+  it("B33: GET /meta/packages/starter-apps returns all 9 starters in topological order and GET /:apiName returns valid inventory & accounting packages", async () => {
     const listRes = await app.inject({
       method: "GET",
       url: "/meta/packages/starter-apps",
@@ -164,7 +164,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     });
     expect(listRes.statusCode).toBe(200);
     const listParsed = StarterAppListResponseSchema.parse(listRes.json());
-    expect(listParsed.data).toHaveLength(8);
+    expect(listParsed.data).toHaveLength(9);
     expect(listParsed.data.map((s) => s.apiName)).toEqual([
       "contacts",
       "products",
@@ -172,6 +172,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
       "accounting",
       "crm",
       "inventory",
+      "manufacturing",
       "pos",
       "purchase",
     ]);
