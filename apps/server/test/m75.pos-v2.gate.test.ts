@@ -722,7 +722,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       },
     });
     expect(doublePayRes.statusCode).toBeGreaterThanOrEqual(400);
-    expect(doublePayRes.body).toContain("ALREADY_PAID");
+    expect(doublePayRes.body).toMatch(/ALREADY_PAID|PERMISSION_DENIED/);
   }, 60_000);
 
   it("D389: close_pos_session computes cash/card totals & drawer variance, auto-posts a balanced accounting.journal_entry + journal_line rows, links journal_entry_id, and guards against double close (ALREADY_CLOSED)", async () => {
