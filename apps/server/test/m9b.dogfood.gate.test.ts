@@ -156,7 +156,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     PackageApplyResponseSchema.parse(applyRes.json());
   }
 
-  it("B33: GET /meta/packages/starter-apps returns all 6 starters in topological order and GET /:apiName returns valid inventory & accounting packages", async () => {
+  it("B33: GET /meta/packages/starter-apps returns all 7 starters in topological order and GET /:apiName returns valid inventory & accounting packages", async () => {
     const listRes = await app.inject({
       method: "GET",
       url: "/meta/packages/starter-apps",
@@ -164,7 +164,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     });
     expect(listRes.statusCode).toBe(200);
     const listParsed = StarterAppListResponseSchema.parse(listRes.json());
-    expect(listParsed.data).toHaveLength(6);
+    expect(listParsed.data).toHaveLength(7);
     expect(listParsed.data.map((s) => s.apiName)).toEqual([
       "contacts",
       "products",
@@ -172,6 +172,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
       "accounting",
       "inventory",
       "pos",
+      "purchase",
     ]);
 
     const invSummary = listParsed.data.find((s) => s.apiName === "inventory");
@@ -180,17 +181,23 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
       apiName: "inventory",
       label: "Inventory",
       version: PLATFORM_VERSION,
-      modelCount: 3,
-      dependencies: [{ appApiName: "sales", modelApiNames: ["product"] }],
+      modelCount: 14,
+      dependencies: [
+        { appApiName: "sales", modelApiNames: ["product"] },
+        { appApiName: "contacts", modelApiNames: ["partner"] },
+        { appApiName: "products", modelApiNames: ["product", "product_variant", "uom"] },
+        { appApiName: "accounting", modelApiNames: ["gl_account", "journal", "journal_entry"] },
+      ],
     });
     expect(accSummary).toMatchObject({
       apiName: "accounting",
       label: "Accounting",
       version: PLATFORM_VERSION,
-      modelCount: 5,
+      modelCount: 17,
       dependencies: [
-        { appApiName: "contacts", modelApiNames: ["company_account", "contact"] },
+        { appApiName: "contacts", modelApiNames: ["company_account", "contact", "partner"] },
         { appApiName: "sales", modelApiNames: ["sales_order"] },
+        { appApiName: "products", modelApiNames: ["product_category", "product"] },
       ],
     });
 
@@ -206,7 +213,7 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     }
   });
 
-  it("B34: Installing inventory before sales is blocked (MISSING_DEPENDENCY); installing contacts -> sales -> inventory -> accounting succeeds", async () => {
+  it("B34: Installing inventory before sales is blocked (MISSING_DEPENDENCY); installing contacts -> products -> sales -> accounting -> inventory succeeds", async () => {
     const invPkgRes = await app.inject({
       method: "GET",
       url: "/meta/packages/starter-apps/inventory",
@@ -225,9 +232,10 @@ describe("M9b Official Dogfood Apps Part 2 (Inventory + Accounting) Gate (B33-B4
     expect(blockedPlan.blockers.some((b) => b.code === "PACKAGE_MISSING_DEPENDENCY")).toBe(true);
 
     await installStarter("contacts");
+    await installStarter("products");
     await installStarter("sales");
-    await installStarter("inventory");
     await installStarter("accounting");
+    await installStarter("inventory");
 
     // Seed shared reference records (account, contact, product, sales_order)
     const accRes = await app.inject({

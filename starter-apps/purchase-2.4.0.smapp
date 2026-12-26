@@ -1,0 +1,1828 @@
+{
+  "actions": [
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Confirm Order",
+      "modelApiName": "purchase_order",
+      "name": "confirm_purchase_order",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "confirm_purchase_order",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Sync Receipts",
+      "modelApiName": "purchase_order",
+      "name": "sync_po_receipts",
+      "placement": "form",
+      "position": 1,
+      "requiredPermission": "update",
+      "scriptName": "sync_po_receipts",
+      "variant": "secondary",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "Create Vendor Bill",
+      "modelApiName": "purchase_order",
+      "name": "create_vendor_bill",
+      "placement": "form",
+      "position": 2,
+      "requiredPermission": "update",
+      "scriptName": "create_vendor_bill",
+      "variant": "default",
+      "visibilityExpr": null
+    },
+    {
+      "allowedRoles": [],
+      "confirmMessage": null,
+      "confirmTitle": null,
+      "enabled": true,
+      "label": "New RFQ",
+      "modelApiName": "purchase_agreement",
+      "name": "create_rfq_from_agreement",
+      "placement": "form",
+      "position": 0,
+      "requiredPermission": "update",
+      "scriptName": "create_rfq_from_agreement",
+      "variant": "default",
+      "visibilityExpr": null
+    }
+  ],
+  "dashboards": [
+    {
+      "allowedRoles": [],
+      "description": "Spend totals, open RFQs and orders, receipt/billing status breakdown, and vendor order volume.",
+      "enabled": true,
+      "label": "Purchase Overview",
+      "name": "purchase_overview",
+      "widgets": [
+        {
+          "appApiName": "purchase",
+          "id": "kpi_po_count",
+          "metric": {
+            "alias": "po_count",
+            "fn": "count"
+          },
+          "modelApiName": "purchase_order",
+          "title": "Purchase Orders",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "purchase",
+          "id": "kpi_total_spend",
+          "metric": {
+            "alias": "total_spend",
+            "field": "amount_total",
+            "fn": "sum"
+          },
+          "modelApiName": "purchase_order",
+          "title": "Total Spend",
+          "type": "kpi"
+        },
+        {
+          "appApiName": "purchase",
+          "groupBy": "status",
+          "id": "donut_po_by_status",
+          "metric": {
+            "alias": "count",
+            "fn": "count"
+          },
+          "modelApiName": "purchase_order",
+          "title": "Orders by Status",
+          "type": "donut"
+        },
+        {
+          "appApiName": "purchase",
+          "groupBy": "vendor_id",
+          "id": "bar_spend_by_vendor",
+          "metric": {
+            "alias": "spend",
+            "field": "amount_total",
+            "fn": "sum"
+          },
+          "modelApiName": "purchase_order",
+          "title": "Spend by Vendor",
+          "type": "bar"
+        }
+      ]
+    }
+  ],
+  "formatVersion": 2,
+  "manifest": {
+    "apiName": "purchase",
+    "author": "Silver & Moon",
+    "dependencies": [
+      {
+        "appApiName": "contacts",
+        "modelApiNames": [
+          "partner"
+        ]
+      },
+      {
+        "appApiName": "products",
+        "modelApiNames": [
+          "product",
+          "product_variant",
+          "uom"
+        ]
+      },
+      {
+        "appApiName": "inventory",
+        "modelApiNames": [
+          "warehouse",
+          "stock_location",
+          "operation_type",
+          "stock_picking",
+          "stock_move"
+        ]
+      },
+      {
+        "appApiName": "accounting",
+        "modelApiNames": [
+          "tax",
+          "payment_term",
+          "fiscal_position",
+          "invoice",
+          "invoice_line"
+        ]
+      }
+    ],
+    "description": "Official Purchase starter app with vendor pricelists, RFQs and purchase orders, blanket orders & calls for tender, multi-track receipt/billing workflows, approval thresholds, automated incoming receipt generation, 3-way matching guard, vendor bill creation, RFQ/PO print template, and purchase overview dashboard.",
+    "exportedAt": "2026-12-26T00:00:00.000Z",
+    "iconConfig": {
+      "bgColor": "#8b5cf6",
+      "color": "#ffffff",
+      "icon": "ShoppingCart",
+      "kind": "preset",
+      "pinned": false
+    },
+    "label": "Purchase",
+    "minPlatformVersion": "2.4.0",
+    "sdkVersion": "2.0",
+    "version": "2.4.0"
+  },
+  "menus": [
+    {
+      "icon": "ShoppingCart",
+      "key": "purchase_orders_folder",
+      "kind": "folder",
+      "label": "Orders",
+      "sequence": 10
+    },
+    {
+      "icon": "FileText",
+      "key": "purchase_orders_menu",
+      "kind": "model",
+      "label": "Purchase Orders & RFQs",
+      "modelApiName": "purchase_order",
+      "parentKey": "purchase_orders_folder",
+      "sequence": 10
+    },
+    {
+      "icon": "Handshake",
+      "key": "purchase_agreements_menu",
+      "kind": "model",
+      "label": "Purchase Agreements",
+      "modelApiName": "purchase_agreement",
+      "parentKey": "purchase_orders_folder",
+      "sequence": 20
+    },
+    {
+      "icon": "Tags",
+      "key": "purchase_vendor_pricelists_menu",
+      "kind": "model",
+      "label": "Vendor Pricelists",
+      "modelApiName": "vendor_pricelist",
+      "parentKey": "purchase_orders_folder",
+      "sequence": 30
+    },
+    {
+      "icon": "BarChart3",
+      "key": "purchase_reporting_folder",
+      "kind": "folder",
+      "label": "Reporting",
+      "sequence": 20
+    },
+    {
+      "dashboardName": "purchase_overview",
+      "icon": "LayoutDashboard",
+      "key": "purchase_overview_menu",
+      "kind": "dashboard",
+      "label": "Purchase Overview",
+      "parentKey": "purchase_reporting_folder",
+      "sequence": 10
+    }
+  ],
+  "modelExtensions": [
+    {
+      "fields": [
+        {
+          "apiName": "purchase_tax_id",
+          "config": {},
+          "label": "Vendor Tax",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "purchase_control_policy",
+          "config": {
+            "defaultValue": "received",
+            "options": [
+              {
+                "color": "info",
+                "label": "On Ordered Quantities",
+                "value": "ordered"
+              },
+              {
+                "color": "success",
+                "label": "On Received Quantities",
+                "value": "received"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Bill Control Policy",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "purchase_description",
+          "config": {},
+          "label": "Purchase Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "purchase_ok",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Can be Purchased",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "formLayoutPatches": [
+        {
+          "op": "append_section",
+          "section": {
+            "fields": [
+              "purchase_ok",
+              "purchase_control_policy",
+              "purchase_tax_id",
+              "purchase_description"
+            ],
+            "id": "product_purchase_settings",
+            "title": "Purchase"
+          }
+        }
+      ],
+      "statButtons": [
+        {
+          "accent": "violet",
+          "appApiName": "purchase",
+          "filterFieldApiName": "product_id",
+          "icon": "tags",
+          "label": "Vendor Pricelists",
+          "modelApiName": "vendor_pricelist",
+          "position": 20
+        },
+        {
+          "accent": "amber",
+          "appApiName": "purchase",
+          "filterFieldApiName": "product_id",
+          "icon": "shopping-cart",
+          "label": "Purchase Lines",
+          "modelApiName": "purchase_order_line",
+          "position": 21
+        }
+      ],
+      "targetAppApiName": "products",
+      "targetModelApiName": "product"
+    }
+  ],
+  "models": [
+    {
+      "apiName": "vendor_pricelist",
+      "fields": [
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "vendor_id",
+          "config": {},
+          "label": "Vendor",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "vendor_product_name",
+          "config": {},
+          "label": "Vendor Product Name",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "vendor_sku",
+          "config": {},
+          "label": "Vendor Product Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "min_qty",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Min Quantity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "price",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "lead_time_days",
+          "config": {
+            "defaultValue": 0
+          },
+          "label": "Delivery Lead Time (Days)",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "date_start",
+          "config": {},
+          "label": "Valid From",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_end",
+          "config": {},
+          "label": "Valid To",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Priority Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "product_id",
+            "vendor_id",
+            "is_active"
+          ],
+          "isUnique": false,
+          "name": "ix_vendor_pricelist_lookup"
+        }
+      ],
+      "label": "Vendor Pricelists",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "vendor_id",
+          "product_id",
+          "vendor_sku",
+          "min_qty",
+          "price",
+          "currency_code",
+          "lead_time_days",
+          "is_active"
+        ],
+        "displayFieldApiName": "vendor_sku",
+        "displayTemplate": "{vendor_sku} — {price}",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "purchase_order",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "purchase_order_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Order Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "vendor_id",
+          "config": {},
+          "label": "Vendor",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "vendor_ref",
+          "config": {},
+          "label": "Vendor Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "agreement_id",
+          "config": {},
+          "label": "Purchase Agreement",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "purchase",
+            "targetModelApiName": "purchase_agreement"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Deliver To Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "operation_type_id",
+          "config": {},
+          "label": "Receipt Operation Type",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "operation_type"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_term_id",
+          "config": {},
+          "label": "Payment Term",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "payment_term"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "order_date",
+          "config": {},
+          "label": "Order Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_planned",
+          "config": {},
+          "label": "Expected Arrival",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "RFQ Draft",
+                "value": "draft"
+              },
+              {
+                "color": "info",
+                "label": "RFQ Sent",
+                "value": "sent"
+              },
+              {
+                "color": "warning",
+                "label": "To Approve",
+                "value": "to_approve"
+              },
+              {
+                "color": "success",
+                "label": "Purchase Order",
+                "value": "purchase"
+              },
+              {
+                "color": "secondary",
+                "label": "Locked",
+                "value": "done"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancel"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "receipt_status",
+          "config": {
+            "defaultValue": "pending",
+            "options": [
+              {
+                "color": "default",
+                "label": "Pending",
+                "value": "pending"
+              },
+              {
+                "color": "warning",
+                "label": "Partially Received",
+                "value": "partial"
+              },
+              {
+                "color": "success",
+                "label": "Fully Received",
+                "value": "full"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Receipt Status",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "billing_status",
+          "config": {
+            "defaultValue": "nothing",
+            "options": [
+              {
+                "color": "default",
+                "label": "Nothing to Bill",
+                "value": "nothing"
+              },
+              {
+                "color": "warning",
+                "label": "Waiting Bills",
+                "value": "to_bill"
+              },
+              {
+                "color": "success",
+                "label": "Fully Billed",
+                "value": "billed"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Billing Status",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "three_way_match",
+          "config": {
+            "defaultValue": "pending",
+            "options": [
+              {
+                "color": "default",
+                "label": "Pending",
+                "value": "pending"
+              },
+              {
+                "color": "success",
+                "label": "Matched",
+                "value": "ok"
+              },
+              {
+                "color": "destructive",
+                "label": "Exception",
+                "value": "exception"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "3-Way Match",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "amount_untaxed",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Untaxed Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_tax",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Taxes",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_total",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(amount_untaxed + amount_tax, 2)",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "approval_threshold",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Approval Threshold",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "line_ids",
+          "config": {},
+          "label": "Order Lines",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "product_id",
+              "description",
+              "qty_ordered",
+              "qty_received",
+              "qty_billed",
+              "unit_price",
+              "discount_pct",
+              "tax_id",
+              "subtotal",
+              "line_total"
+            ],
+            "inverseFieldApiName": "order_id",
+            "onDelete": "cascade",
+            "sumColumns": [
+              "subtotal",
+              "line_total"
+            ],
+            "targetAppApiName": "purchase",
+            "targetModelApiName": "purchase_order_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "order_date"
+          ],
+          "isUnique": false,
+          "name": "ix_purchase_order_status_date"
+        }
+      ],
+      "label": "Purchase Orders",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "vendor_id",
+          "order_date",
+          "date_planned",
+          "status",
+          "receipt_status",
+          "billing_status",
+          "three_way_match",
+          "amount_total"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name} — {status}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "accent": "emerald",
+            "appApiName": "inventory",
+            "filterFieldApiName": "origin",
+            "icon": "package-check",
+            "label": "Receipts",
+            "modelApiName": "stock_picking",
+            "position": 1
+          },
+          {
+            "accent": "amber",
+            "appApiName": "accounting",
+            "filterFieldApiName": "partner_id",
+            "icon": "receipt",
+            "label": "Vendor Bills",
+            "modelApiName": "invoice",
+            "position": 2
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "purchase_order_line",
+      "fields": [
+        {
+          "apiName": "order_id",
+          "config": {},
+          "label": "Purchase Order",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "purchase",
+            "targetModelApiName": "purchase_order"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "description",
+          "config": {},
+          "label": "Description",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "tax_id",
+          "config": {},
+          "label": "Tax",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "tax"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty_ordered",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_received",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Received",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_billed",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Billed",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "discount_pct",
+          "config": {
+            "defaultValue": "0.00",
+            "precision": 6,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Discount (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(qty_ordered * unit_price * (1 - discount_pct / 100), 2)",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Subtotal",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_amount",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Tax Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "line_total",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(subtotal + tax_amount, 2)",
+            "precision": 16,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Line Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "date_planned",
+          "config": {},
+          "label": "Expected Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Purchase Order Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "order_id",
+          "product_id",
+          "description",
+          "qty_ordered",
+          "qty_received",
+          "qty_billed",
+          "unit_price",
+          "discount_pct",
+          "subtotal",
+          "tax_amount",
+          "line_total"
+        ],
+        "displayFieldApiName": "description",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "purchase_agreement",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "purchase_agreement_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Agreement Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "agreement_type",
+          "config": {
+            "defaultValue": "blanket_order",
+            "options": [
+              {
+                "color": "info",
+                "label": "Blanket Order",
+                "value": "blanket_order"
+              },
+              {
+                "color": "warning",
+                "label": "Call for Tender",
+                "value": "call_for_tender"
+              }
+            ],
+            "widget": "select"
+          },
+          "label": "Agreement Type",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "vendor_id",
+          "config": {},
+          "label": "Vendor",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "date_start",
+          "config": {},
+          "label": "Start Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_end",
+          "config": {},
+          "label": "End Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "info",
+                "label": "Ongoing",
+                "value": "ongoing"
+              },
+              {
+                "color": "success",
+                "label": "Closed",
+                "value": "closed"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "currency_code",
+          "config": {
+            "defaultValue": "EGP"
+          },
+          "label": "Currency",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Terms & Conditions",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "line_ids",
+          "config": {},
+          "label": "Agreement Lines",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "product_id",
+              "variant_id",
+              "uom_id",
+              "qty_target",
+              "qty_ordered",
+              "unit_price"
+            ],
+            "inverseFieldApiName": "agreement_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "purchase",
+            "targetModelApiName": "purchase_agreement_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "date_end"
+          ],
+          "isUnique": false,
+          "name": "ix_purchase_agreement_status"
+        }
+      ],
+      "label": "Purchase Agreements",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "agreement_type",
+          "vendor_id",
+          "date_start",
+          "date_end",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name} ({agreement_type})",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "accent": "primary",
+            "appApiName": "purchase",
+            "filterFieldApiName": "agreement_id",
+            "icon": "file-text",
+            "label": "RFQs / Orders",
+            "modelApiName": "purchase_order",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
+      "apiName": "purchase_agreement_line",
+      "fields": [
+        {
+          "apiName": "agreement_id",
+          "config": {},
+          "label": "Agreement",
+          "relation": {
+            "onDelete": "cascade",
+            "targetAppApiName": "purchase",
+            "targetModelApiName": "purchase_agreement"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "product_id",
+          "config": {},
+          "label": "Product",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "variant_id",
+          "config": {},
+          "label": "Product Variant",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "product_variant"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "uom_id",
+          "config": {},
+          "label": "Unit of Measure",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "products",
+            "targetModelApiName": "uom"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "qty_target",
+          "config": {
+            "defaultValue": "1.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Target Quantity",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "qty_ordered",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 12,
+            "scale": 4
+          },
+          "label": "Ordered Quantity",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "unit_price",
+          "config": {
+            "defaultValue": "0.0000",
+            "precision": 14,
+            "scale": 4
+          },
+          "label": "Unit Price",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Purchase Agreement Lines",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "agreement_id",
+          "product_id",
+          "variant_id",
+          "uom_id",
+          "qty_target",
+          "qty_ordered",
+          "unit_price"
+        ],
+        "displayFieldApiName": "product_id",
+        "softDelete": true
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "vendor_pricelist",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "vendor_pricelist",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "purchase_order",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "purchase_order",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "purchase_order_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "purchase_order_line",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "purchase_agreement",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "purchase_agreement",
+      "role": "viewer"
+    },
+    {
+      "canCreate": true,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": true,
+      "modelApiName": "purchase_agreement_line",
+      "role": "user"
+    },
+    {
+      "canCreate": false,
+      "canDelete": false,
+      "canRead": true,
+      "canUpdate": false,
+      "modelApiName": "purchase_agreement_line",
+      "role": "viewer"
+    }
+  ],
+  "printTemplates": [
+    {
+      "css": ".po-box { font-family: system-ui, sans-serif; max-width: 780px; margin: 0 auto; padding: 24px; color: #111827; }\n.header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1f2937; padding-bottom: 16px; margin-bottom: 24px; }\n.title { font-size: 22px; font-weight: 700; margin: 0; }\n.subtitle { font-size: 14px; color: #4b5563; margin-top: 4px; }\n.meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; font-size: 14px; }\n.totals { width: 320px; margin-inline-start: auto; border-collapse: collapse; }\n.totals td { padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }\n.totals tr.grand td { font-weight: 700; font-size: 16px; border-top: 2px solid #1f2937; border-bottom: none; }\n.notes { margin-top: 24px; font-size: 13px; color: #374151; }",
+      "direction": "auto",
+      "enabled": true,
+      "htmlTemplate": "<div class=\"po-box\">\n  <div class=\"header\">\n    <div>\n      <h1 class=\"title\">Purchase Order / RFQ</h1>\n      <div class=\"subtitle\">{{company.name}}</div>\n    </div>\n    <div>\n      <div><strong>{{record.name}}</strong></div>\n      <div>Status: {{record.status}}</div>\n      <div>Order Date: {{record.order_date}}</div>\n      {{#if record.date_planned}}<div>Expected Arrival: {{record.date_planned}}</div>{{/if}}\n    </div>\n  </div>\n  <div class=\"meta-grid\">\n    <div><strong>Vendor:</strong> {{record.vendor_id.name}}</div>\n    <div><strong>Vendor Ref:</strong> {{record.vendor_ref}}</div>\n    <div><strong>Currency:</strong> {{record.currency_code}}</div>\n    <div><strong>3-Way Match:</strong> {{record.three_way_match}}</div>\n  </div>\n  <table class=\"totals\">\n    <tr>\n      <td>Untaxed Amount</td>\n      <td>{{record.amount_untaxed}}</td>\n    </tr>\n    <tr>\n      <td>Taxes</td>\n      <td>{{record.amount_tax}}</td>\n    </tr>\n    <tr class=\"grand\">\n      <td>Total</td>\n      <td>{{record.amount_total}}</td>\n    </tr>\n  </table>\n  {{#if record.notes}}\n  <p class=\"notes\"><strong>Notes:</strong> {{record.notes}}</p>\n  {{/if}}\n</div>",
+      "label": "RFQ / Purchase Order",
+      "modelApiName": "purchase_order",
+      "name": "rfq_po_document",
+      "orientation": "portrait",
+      "paperSize": "A4"
+    }
+  ],
+  "rules": [],
+  "savedViews": [
+    {
+      "config": {
+        "sort": [
+          {
+            "direction": "desc",
+            "field": "order_date"
+          }
+        ],
+        "viewMode": "table"
+      },
+      "isDefault": true,
+      "label": "Purchase Orders",
+      "modelApiName": "purchase_order",
+      "name": "purchase_orders_list"
+    }
+  ],
+  "schedules": [],
+  "scripts": [
+    {
+      "enabled": true,
+      "label": "Purchase Pricing & 3-Way Match Library",
+      "modelApiName": null,
+      "name": "purchase_pricing_lib",
+      "sourceTs": "export interface LineAmountInput {\n  qty: string | number;\n  unit_price: string | number;\n  discount_pct?: string | number | null;\n  tax_amount_type?: \"percent\" | \"fixed\" | string | null;\n  tax_amount?: string | number | null;\n  tax_price_include?: boolean | null;\n}\n\nexport interface LineAmountResult {\n  subtotal: string;\n  tax_amount: string;\n  line_total: string;\n}\n\nexport interface VendorPricelistCandidate {\n  id?: string;\n  vendor_id?: string | null;\n  min_qty?: string | number | null;\n  price: string | number;\n  lead_time_days?: number | null;\n  sequence?: number | null;\n  date_start?: string | null;\n  date_end?: string | null;\n  is_active?: boolean | null;\n}\n\nexport interface ThreeWayMatchLine {\n  qty_ordered: string | number;\n  qty_received: string | number;\n  qty_billed: string | number;\n  control_policy?: \"ordered\" | \"received\" | string | null;\n}\n\nfunction parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) {\n    return { scaled: 0n, scale: 0 };\n  }\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\n\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) {\n    out *= 10n;\n  }\n  return out;\n}\n\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  if (den <= 0n) {\n    throw new Error(\"Division by zero\");\n  }\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\n\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\n\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nexport function computeLineAmounts(input: LineAmountInput): LineAmountResult {\n  const qty4 = toFixedScaled(input.qty, 4);\n  const price4 = toFixedScaled(input.unit_price, 4);\n  const disc2 = toFixedScaled(input.discount_pct ?? \"0\", 2);\n  // gross at scale 8 = qty4 * price4; net factor at scale 4 = 10000 - disc2\n  const gross8 = qty4 * price4;\n  const netFactor4 = 10000n - disc2;\n  const net2 = divRoundHalfUp(gross8 * netFactor4, 10000000000n);\n\n  const taxType = String(input.tax_amount_type ?? \"percent\");\n  const taxVal4 = toFixedScaled(input.tax_amount ?? \"0\", 4);\n  const priceInclude = Boolean(input.tax_price_include);\n\n  let subtotal2 = net2;\n  let tax2 = 0n;\n  let total2 = net2;\n\n  if (taxVal4 !== 0n) {\n    if (taxType === \"fixed\") {\n      tax2 = divRoundHalfUp(qty4 * taxVal4, 1000000n);\n      if (priceInclude) {\n        subtotal2 = net2 - tax2;\n        total2 = net2;\n      } else {\n        total2 = net2 + tax2;\n      }\n    } else {\n      // percent: taxVal4 is rate * 10^4 (e.g. 14% -> 140000)\n      if (priceInclude) {\n        const denom = 1000000n + taxVal4;\n        subtotal2 = divRoundHalfUp(net2 * 1000000n, denom);\n        tax2 = net2 - subtotal2;\n        total2 = net2;\n      } else {\n        tax2 = divRoundHalfUp(net2 * taxVal4, 1000000n);\n        total2 = net2 + tax2;\n      }\n    }\n  }\n\n  return {\n    subtotal: formatFixed(subtotal2, 2),\n    tax_amount: formatFixed(tax2, 2),\n    line_total: formatFixed(total2, 2),\n  };\n}\n\nexport function selectBestVendorPrice(\n  candidates: VendorPricelistCandidate[],\n  qty: string | number,\n  orderDate: string,\n  vendorId?: string | null,\n): VendorPricelistCandidate | null {\n  const qty4 = toFixedScaled(qty, 4);\n  const eligible = candidates.filter((c) => {\n    if (c.is_active === false) return false;\n    if (vendorId && c.vendor_id && c.vendor_id !== vendorId) return false;\n    const minQty4 = toFixedScaled(c.min_qty ?? \"0\", 4);\n    if (qty4 < minQty4) return false;\n    if (c.date_start && orderDate < c.date_start) return false;\n    if (c.date_end && orderDate > c.date_end) return false;\n    return true;\n  });\n  if (eligible.length === 0) return null;\n  eligible.sort((a, b) => {\n    const seqDiff = Number(a.sequence ?? 10) - Number(b.sequence ?? 10);\n    if (seqDiff !== 0) return seqDiff;\n    const priceA = toFixedScaled(a.price, 4);\n    const priceB = toFixedScaled(b.price, 4);\n    if (priceA < priceB) return -1;\n    if (priceA > priceB) return 1;\n    return 0;\n  });\n  return eligible[0] ?? null;\n}\n\nexport function evaluateThreeWayMatch(lines: ThreeWayMatchLine[]): \"pending\" | \"ok\" | \"exception\" {\n  if (lines.length === 0) return \"pending\";\n  let anyActivity = false;\n  let allMatched = true;\n  for (const line of lines) {\n    const ordered = toFixedScaled(line.qty_ordered, 4);\n    const received = toFixedScaled(line.qty_received, 4);\n    const billed = toFixedScaled(line.qty_billed, 4);\n    const policy = String(line.control_policy ?? \"received\");\n    if (received > 0n || billed > 0n) anyActivity = true;\n    if (policy === \"received\" && billed > received) return \"exception\";\n    if (billed > ordered) return \"exception\";\n    const expected = policy === \"ordered\" ? ordered : received;\n    if (received < ordered || billed !== expected) {\n      allMatched = false;\n    }\n  }\n  if (!anyActivity) return \"pending\";\n  return allMatched ? \"ok\" : \"pending\";\n}\n",
+      "trigger": "library",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Purchase Order Before Create",
+      "modelApiName": "purchase_order",
+      "name": "po_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.name || String(rec.name).trim() === \"\") {\n  patch.name = seq.next(\"purchase_order_seq\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Purchase Agreement Before Create",
+      "modelApiName": "purchase_agreement",
+      "name": "agreement_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.name || String(rec.name).trim() === \"\") {\n  patch.name = seq.next(\"purchase_agreement_seq\");\n}\nreturn patch;\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Confirm Purchase Order",
+      "modelApiName": "purchase_order",
+      "name": "confirm_purchase_order",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst po = ctx.record;\nconst poId = String(po.id ?? \"\");\nconst currentStatus = String(po.status ?? \"draft\");\nif (currentStatus === \"purchase\" || currentStatus === \"done\" || currentStatus === \"cancel\") {\n  abort(\"INVALID_STATE\", \"Purchase order cannot be confirmed in status: \" + currentStatus);\n}\n\nconst linesRes = db.query(\"purchase\", \"purchase_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: poId },\n  limit: 200,\n});\nconst lines = linesRes.data;\nif (lines.length === 0) {\n  abort(\"VALIDATION_ERROR\", \"Cannot confirm a purchase order with no lines.\");\n}\n\nlet totalUntaxed2 = 0n;\nlet totalTax2 = 0n;\n\nfor (const line of lines) {\n  const qty4 = toFixedScaled(String(line.qty_ordered ?? \"0\"), 4);\n  const price4 = toFixedScaled(String(line.unit_price ?? \"0\"), 4);\n  const disc2 = toFixedScaled(String(line.discount_pct ?? \"0\"), 2);\n  const gross8 = qty4 * price4;\n  const netFactor4 = 10000n - disc2;\n  const net2 = divRoundHalfUp(gross8 * netFactor4, 10000000000n);\n\n  let subtotal2 = net2;\n  let tax2 = 0n;\n  const taxId = line.tax_id ? String(line.tax_id) : \"\";\n  if (taxId) {\n    const taxRec = db.get(\"accounting\", \"tax\", taxId);\n    if (taxRec) {\n      const taxType = String(taxRec.amount_type ?? \"percent\");\n      const taxVal4 = toFixedScaled(String(taxRec.amount ?? \"0\"), 4);\n      const priceInclude = Boolean(taxRec.price_include);\n      if (taxVal4 !== 0n) {\n        if (taxType === \"fixed\") {\n          tax2 = divRoundHalfUp(qty4 * taxVal4, 1000000n);\n          if (priceInclude) subtotal2 = net2 - tax2;\n        } else if (priceInclude) {\n          subtotal2 = divRoundHalfUp(net2 * 1000000n, 1000000n + taxVal4);\n          tax2 = net2 - subtotal2;\n        } else {\n          tax2 = divRoundHalfUp(net2 * taxVal4, 1000000n);\n        }\n      }\n    }\n  }\n  const lineTotal2 = subtotal2 + tax2;\n  totalUntaxed2 += subtotal2;\n  totalTax2 += tax2;\n\n  db.update(\"purchase\", \"purchase_order_line\", String(line.id), {\n    subtotal: formatFixed(subtotal2, 2),\n    tax_amount: formatFixed(tax2, 2),\n    line_total: formatFixed(lineTotal2, 2),\n  });\n}\n\nconst amountTotal2 = totalUntaxed2 + totalTax2;\nconst threshold2 = toFixedScaled(String(po.approval_threshold ?? \"0\"), 2);\nconst inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nconst forceApprove = inputObj.forceApprove === true;\n\nif (threshold2 > 0n && amountTotal2 > threshold2 && currentStatus !== \"to_approve\" && !forceApprove) {\n  db.update(\"purchase\", \"purchase_order\", poId, {\n    amount_untaxed: formatFixed(totalUntaxed2, 2),\n    amount_tax: formatFixed(totalTax2, 2),\n    status: \"to_approve\",\n  });\n  notify.send({\n    role: \"admin\",\n    title: \"Purchase Order Approval Required\",\n    body: \"PO \" + String(po.name ?? poId) + \" total \" + formatFixed(amountTotal2, 2) + \" exceeds approval threshold.\",\n    variant: \"warning\",\n  });\n  ui.toast(\"Order routed for approval (exceeds threshold).\", \"info\");\n  ui.refresh();\n  return { status: \"to_approve\", amount_total: formatFixed(amountTotal2, 2) };\n}\n\ndb.update(\"purchase\", \"purchase_order\", poId, {\n  amount_untaxed: formatFixed(totalUntaxed2, 2),\n  amount_tax: formatFixed(totalTax2, 2),\n  status: \"purchase\",\n  receipt_status: \"pending\",\n  billing_status: \"to_bill\",\n  three_way_match: \"pending\",\n});\n\n// Resolve inventory operation type and locations for Incoming Receipt\nlet opTypeId = po.operation_type_id ? String(po.operation_type_id) : \"\";\nlet warehouseId = po.warehouse_id ? String(po.warehouse_id) : \"\";\nlet opTypeRec: Record<string, unknown> | null = opTypeId\n  ? (db.get(\"inventory\", \"operation_type\", opTypeId) as Record<string, unknown> | null)\n  : null;\n\nif (!opTypeRec) {\n  const opFilters = warehouseId\n    ? {\n        and: [\n          { field: \"code\", op: \"eq\", value: \"incoming\" },\n          { field: \"warehouse_id\", op: \"eq\", value: warehouseId },\n        ],\n      }\n    : { field: \"code\", op: \"eq\", value: \"incoming\" };\n  const opRes = db.query(\"inventory\", \"operation_type\", { filter: opFilters, limit: 1 });\n  opTypeRec = (opRes.data[0] as Record<string, unknown> | undefined) ?? null;\n  if (!opTypeRec && warehouseId) {\n    const fallbackOp = db.query(\"inventory\", \"operation_type\", {\n      filter: { field: \"code\", op: \"eq\", value: \"incoming\" },\n      limit: 1,\n    });\n    opTypeRec = (fallbackOp.data[0] as Record<string, unknown> | undefined) ?? null;\n  }\n}\n\nif (!opTypeRec) {\n  abort(\"VALIDATION_ERROR\", \"No incoming operation type found in Inventory app.\");\n}\nopTypeId = String(opTypeRec.id);\nif (!warehouseId && opTypeRec.warehouse_id) {\n  warehouseId = String(opTypeRec.warehouse_id);\n}\n\nlet srcLocationId = opTypeRec.default_src_location_id ? String(opTypeRec.default_src_location_id) : \"\";\nif (!srcLocationId) {\n  const vendorLocRes = db.query(\"inventory\", \"stock_location\", {\n    filter: { field: \"usage\", op: \"eq\", value: \"vendor\" },\n    limit: 1,\n  });\n  if (vendorLocRes.data[0]) srcLocationId = String(vendorLocRes.data[0].id);\n}\n\nlet dstLocationId = opTypeRec.default_dst_location_id ? String(opTypeRec.default_dst_location_id) : \"\";\nif (!dstLocationId && warehouseId) {\n  const wh = db.get(\"inventory\", \"warehouse\", warehouseId);\n  if (wh && wh.input_location_id) dstLocationId = String(wh.input_location_id);\n  else if (wh && wh.lot_stock_location_id) dstLocationId = String(wh.lot_stock_location_id);\n}\nif (!dstLocationId) {\n  const internalLocRes = db.query(\"inventory\", \"stock_location\", {\n    filter: { field: \"usage\", op: \"eq\", value: \"internal\" },\n    limit: 1,\n  });\n  if (internalLocRes.data[0]) dstLocationId = String(internalLocRes.data[0].id);\n}\n\nif (!srcLocationId || !dstLocationId) {\n  abort(\"VALIDATION_ERROR\", \"Vendor and internal stock locations are required to create a receipt.\");\n}\n\nconst scheduledDate = String(po.date_planned ?? po.order_date ?? new Date().toISOString().slice(0, 10));\nconst poOrigin = String(po.name ?? poId);\n\nconst pickingPayload: Record<string, unknown> = {\n  operation_type_id: opTypeId,\n  partner_id: String(po.vendor_id ?? \"\"),\n  src_location_id: srcLocationId,\n  dst_location_id: dstLocationId,\n  scheduled_date: scheduledDate,\n  origin: poOrigin,\n  status: \"ready\",\n  priority: \"normal\",\n};\nif (warehouseId) pickingPayload.warehouse_id = warehouseId;\n\nconst picking = db.create(\"inventory\", \"stock_picking\", pickingPayload);\nconst pickingId = String(picking.id);\n\nfor (const line of lines) {\n  const qtyOrderedStr = formatFixed(toFixedScaled(String(line.qty_ordered ?? \"0\"), 4), 4);\n  const qtyInt = Math.max(1, Math.round(Number(qtyOrderedStr)));\n  const movePayload: Record<string, unknown> = {\n    picking_id: pickingId,\n    move_type: \"receipt\",\n    quantity: qtyInt,\n    move_date: scheduledDate,\n    status: \"ready\",\n    reference: poOrigin,\n    catalog_product_id: String(line.product_id),\n    src_location_id: srcLocationId,\n    dst_location_id: dstLocationId,\n    qty_demand: qtyOrderedStr,\n    qty_done: \"0.0000\",\n    unit_cost: formatFixed(toFixedScaled(String(line.unit_price ?? \"0\"), 4), 4),\n  };\n  if (warehouseId) movePayload.warehouse_id = warehouseId;\n  if (line.variant_id) movePayload.variant_id = String(line.variant_id);\n  if (line.uom_id) movePayload.uom_id = String(line.uom_id);\n  db.create(\"inventory\", \"stock_move\", movePayload);\n}\n\nui.toast(\"Purchase order confirmed and incoming receipt created.\", \"success\");\nui.refresh();\nreturn {\n  status: \"purchase\",\n  picking_id: pickingId,\n  amount_untaxed: formatFixed(totalUntaxed2, 2),\n  amount_tax: formatFixed(totalTax2, 2),\n  amount_total: formatFixed(amountTotal2, 2),\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sync PO Receipts",
+      "modelApiName": "purchase_order",
+      "name": "sync_po_receipts",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst po = ctx.record;\nconst poId = String(po.id ?? \"\");\nconst poOrigin = String(po.name ?? poId);\n\nconst pickingsRes = db.query(\"inventory\", \"stock_picking\", {\n  filter: { field: \"origin\", op: \"eq\", value: poOrigin },\n  limit: 100,\n});\n\nconst receivedByKey = new Map<string, bigint>();\nfor (const picking of pickingsRes.data) {\n  const movesRes = db.query(\"inventory\", \"stock_move\", {\n    filter: {\n      and: [\n        { field: \"picking_id\", op: \"eq\", value: String(picking.id) },\n        { field: \"status\", op: \"eq\", value: \"done\" },\n      ],\n    },\n    limit: 200,\n  });\n  for (const move of movesRes.data) {\n    const prodId = String(move.catalog_product_id ?? \"\");\n    if (!prodId) continue;\n    const varId = move.variant_id ? String(move.variant_id) : \"\";\n    const key = prodId + \"::\" + varId;\n    const rawDone = move.qty_done !== undefined && move.qty_done !== null && String(move.qty_done) !== \"0.0000\"\n      ? String(move.qty_done)\n      : String(move.quantity ?? \"0\");\n    const done4 = toFixedScaled(rawDone, 4);\n    receivedByKey.set(key, (receivedByKey.get(key) ?? 0n) + done4);\n  }\n}\n\nconst linesRes = db.query(\"purchase\", \"purchase_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: poId },\n  limit: 200,\n});\nconst lines = linesRes.data;\n\nlet totalReceived4 = 0n;\nlet allFull = lines.length > 0;\nlet anyException = false;\nlet anyActivity = false;\nlet allMatched = lines.length > 0;\n\nfor (const line of lines) {\n  const prodId = String(line.product_id ?? \"\");\n  const varId = line.variant_id ? String(line.variant_id) : \"\";\n  const key = prodId + \"::\" + varId;\n  const fallbackKey = prodId + \"::\";\n  const rec4 = receivedByKey.get(key) ?? (varId ? 0n : (receivedByKey.get(fallbackKey) ?? 0n));\n  const ord4 = toFixedScaled(String(line.qty_ordered ?? \"0\"), 4);\n  const bill4 = toFixedScaled(String(line.qty_billed ?? \"0\"), 4);\n\n  totalReceived4 += rec4;\n  if (rec4 < ord4) allFull = false;\n  if (rec4 > 0n || bill4 > 0n) anyActivity = true;\n\n  const prod = prodId ? db.get(\"products\", \"product\", prodId) : null;\n  const policy = String((prod as Record<string, unknown> | null)?.purchase_control_policy ?? \"received\");\n  if (policy === \"received\" && bill4 > rec4) anyException = true;\n  if (bill4 > ord4) anyException = true;\n  const expected = policy === \"ordered\" ? ord4 : rec4;\n  if (rec4 < ord4 || bill4 !== expected) allMatched = false;\n\n  db.update(\"purchase\", \"purchase_order_line\", String(line.id), {\n    qty_received: formatFixed(rec4, 4),\n  });\n}\n\nconst receiptStatus = totalReceived4 === 0n ? \"pending\" : (allFull ? \"full\" : \"partial\");\nconst threeWayMatch = anyException ? \"exception\" : (!anyActivity ? \"pending\" : (allMatched ? \"ok\" : \"pending\"));\n\ndb.update(\"purchase\", \"purchase_order\", poId, {\n  receipt_status: receiptStatus,\n  three_way_match: threeWayMatch,\n});\n\nui.toast(\"Receipts synced (\" + receiptStatus + \").\", \"success\");\nui.refresh();\nreturn { receipt_status: receiptStatus, three_way_match: threeWayMatch };\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Create Vendor Bill",
+      "modelApiName": "purchase_order",
+      "name": "create_vendor_bill",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst po = ctx.record;\nconst poId = String(po.id ?? \"\");\nconst inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nconst forceException = inputObj.forceException === true;\n\nconst linesRes = db.query(\"purchase\", \"purchase_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: poId },\n  limit: 200,\n});\nconst lines = linesRes.data;\nif (lines.length === 0) {\n  abort(\"VALIDATION_ERROR\", \"Cannot create a vendor bill with no order lines.\");\n}\n\ninterface BillCandidate {\n  line: Record<string, unknown>;\n  qty4: bigint;\n  policy: string;\n  isException: boolean;\n}\nconst candidates: BillCandidate[] = [];\nfor (const line of lines) {\n  const prodId = String(line.product_id ?? \"\");\n  const prod = prodId ? (db.get(\"products\", \"product\", prodId) as Record<string, unknown> | null) : null;\n  const policy = String(prod?.purchase_control_policy ?? \"received\");\n  const ord4 = toFixedScaled(String(line.qty_ordered ?? \"0\"), 4);\n  const rec4 = toFixedScaled(String(line.qty_received ?? \"0\"), 4);\n  const bill4 = toFixedScaled(String(line.qty_billed ?? \"0\"), 4);\n  const cap4 = policy === \"ordered\" ? ord4 : rec4;\n  let billable4 = cap4 - bill4;\n  let isException = false;\n  if (billable4 <= 0n && forceException) {\n    billable4 = ord4 - bill4;\n    isException = billable4 > 0n;\n  }\n  if (billable4 > 0n) {\n    candidates.push({ line, qty4: billable4, policy, isException });\n  }\n}\n\nif (candidates.length === 0) {\n  abort(\"THREE_WAY_MATCH_BLOCKED\", \"No billable quantity available under product control policy (receive items first or pass forceException).\");\n}\n\n// Resolve required contacts.contact ID for accounting.invoice.customer_id\nlet contactId = \"\";\nconst vendorRec = po.vendor_id ? (db.get(\"contacts\", \"partner\", String(po.vendor_id)) as Record<string, unknown> | null) : null;\nif (vendorRec && vendorRec.email) {\n  const matchedContact = db.query(\"contacts\", \"contact\", {\n    filter: { field: \"email\", op: \"eq\", value: String(vendorRec.email) },\n    limit: 1,\n  });\n  if (matchedContact.data[0]) contactId = String(matchedContact.data[0].id);\n}\nif (!contactId) {\n  const anyContact = db.query(\"contacts\", \"contact\", { limit: 1 });\n  if (anyContact.data[0]) contactId = String(anyContact.data[0].id);\n}\nif (!contactId) {\n  abort(\"VALIDATION_ERROR\", \"At least one contact record is required in Contacts to create a vendor bill.\");\n}\n\nlet totalSubtotal2 = 0n;\nlet totalTax2 = 0n;\nconst preparedLines: Array<{\n  line: Record<string, unknown>;\n  qty4: bigint;\n  unitPrice2: bigint;\n  discountPct2: bigint;\n  subtotal2: bigint;\n}> = [];\n\nfor (const cand of candidates) {\n  const line = cand.line;\n  const price4 = toFixedScaled(String(line.unit_price ?? \"0\"), 4);\n  const disc2 = toFixedScaled(String(line.discount_pct ?? \"0\"), 2);\n  const net2 = divRoundHalfUp(cand.qty4 * price4 * (10000n - disc2), 10000000000n);\n  const unitPrice2 = divRoundHalfUp(price4, 100n);\n  totalSubtotal2 += net2;\n\n  const taxId = line.tax_id ? String(line.tax_id) : \"\";\n  if (taxId) {\n    const taxRec = db.get(\"accounting\", \"tax\", taxId) as Record<string, unknown> | null;\n    if (taxRec) {\n      const taxType = String(taxRec.amount_type ?? \"percent\");\n      const taxVal4 = toFixedScaled(String(taxRec.amount ?? \"0\"), 4);\n      if (taxType === \"fixed\") {\n        totalTax2 += divRoundHalfUp(cand.qty4 * taxVal4, 1000000n);\n      } else {\n        totalTax2 += divRoundHalfUp(net2 * taxVal4, 1000000n);\n      }\n    }\n  }\n  preparedLines.push({ line, qty4: cand.qty4, unitPrice2, discountPct2: disc2, subtotal2: net2 });\n}\n\nconst effectiveTaxRate2 = totalSubtotal2 > 0n ? divRoundHalfUp(totalTax2 * 10000n, totalSubtotal2) : 0n;\nconst today = new Date().toISOString().slice(0, 10);\nconst dueDate = String(po.date_planned ?? today);\n\nconst invoicePayload: Record<string, unknown> = {\n  customer_id: contactId,\n  partner_id: String(po.vendor_id ?? \"\"),\n  invoice_type: \"in_invoice\",\n  invoice_date: today,\n  due_date: dueDate,\n  status: \"draft\",\n  subtotal: formatFixed(totalSubtotal2, 2),\n  tax_rate: formatFixed(effectiveTaxRate2, 2),\n  amount_paid: \"0.00\",\n  notes: \"Vendor Bill for \" + String(po.name ?? poId),\n};\nif (po.payment_term_id) invoicePayload.payment_term_id = String(po.payment_term_id);\nif (po.fiscal_position_id) invoicePayload.fiscal_position_id = String(po.fiscal_position_id);\n\nconst bill = db.create(\"accounting\", \"invoice\", invoicePayload);\nconst billId = String(bill.id);\n\nfor (const pl of preparedLines) {\n  const linePayload: Record<string, unknown> = {\n    invoice_id: billId,\n    product_id: String(pl.line.product_id),\n    description: String(pl.line.description || po.name || \"Purchase Order Line\"),\n    quantity: formatFixed(pl.qty4, 4),\n    unit_price: formatFixed(pl.unitPrice2, 2),\n    discount_pct: formatFixed(pl.discountPct2, 2),\n    subtotal: formatFixed(pl.subtotal2, 2),\n  };\n  if (pl.line.tax_id) linePayload.tax_id = String(pl.line.tax_id);\n  db.create(\"accounting\", \"invoice_line\", linePayload);\n\n  const prevBilled4 = toFixedScaled(String(pl.line.qty_billed ?? \"0\"), 4);\n  db.update(\"purchase\", \"purchase_order_line\", String(pl.line.id), {\n    qty_billed: formatFixed(prevBilled4 + pl.qty4, 4),\n  });\n}\n\n// Recompute billing_status and three_way_match\nconst refreshedLines = db.query(\"purchase\", \"purchase_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: poId },\n  limit: 200,\n}).data;\n\nlet allBilled = refreshedLines.length > 0;\nlet anyException = candidates.some((c) => c.isException);\nlet allMatched = refreshedLines.length > 0;\n\nfor (const l of refreshedLines) {\n  const prodId = String(l.product_id ?? \"\");\n  const prod = prodId ? (db.get(\"products\", \"product\", prodId) as Record<string, unknown> | null) : null;\n  const policy = String(prod?.purchase_control_policy ?? \"received\");\n  const ord4 = toFixedScaled(String(l.qty_ordered ?? \"0\"), 4);\n  const rec4 = toFixedScaled(String(l.qty_received ?? \"0\"), 4);\n  const bill4 = toFixedScaled(String(l.qty_billed ?? \"0\"), 4);\n  if (bill4 < ord4) allBilled = false;\n  if (policy === \"received\" && bill4 > rec4) anyException = true;\n  if (bill4 > ord4) anyException = true;\n  const expected = policy === \"ordered\" ? ord4 : rec4;\n  if (rec4 < ord4 || bill4 !== expected) allMatched = false;\n}\n\nconst billingStatus = allBilled ? \"billed\" : \"to_bill\";\nconst threeWayMatch = anyException ? \"exception\" : (allMatched ? \"ok\" : \"pending\");\n\ndb.update(\"purchase\", \"purchase_order\", poId, {\n  billing_status: billingStatus,\n  three_way_match: threeWayMatch,\n});\n\nui.toast(\"Draft vendor bill created.\", \"success\");\nui.refresh();\nreturn {\n  invoice_id: billId,\n  billing_status: billingStatus,\n  three_way_match: threeWayMatch,\n  subtotal: formatFixed(totalSubtotal2, 2),\n};\n",
+      "trigger": "action",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Create RFQ from Agreement",
+      "modelApiName": "purchase_agreement",
+      "name": "create_rfq_from_agreement",
+      "sourceTs": "function parseScaled(value: string | number | undefined | null): { scaled: bigint; scale: number } {\n  const raw = String(value ?? \"0\").trim();\n  if (!raw || !/^-?\\d+(\\.\\d+)?$/.test(raw)) return { scaled: 0n, scale: 0 };\n  const negative = raw.startsWith(\"-\");\n  const abs = negative ? raw.slice(1) : raw;\n  const dotIdx = abs.indexOf(\".\");\n  if (dotIdx === -1) {\n    const v = BigInt(abs);\n    return { scaled: negative ? -v : v, scale: 0 };\n  }\n  const intPart = abs.slice(0, dotIdx);\n  const fracPart = abs.slice(dotIdx + 1);\n  const v = BigInt((intPart || \"0\") + fracPart);\n  return { scaled: negative ? -v : v, scale: fracPart.length };\n}\nfunction pow10(n: number): bigint {\n  let out = 1n;\n  for (let i = 0; i < n; i += 1) out *= 10n;\n  return out;\n}\nfunction divRoundHalfUp(num: bigint, den: bigint): bigint {\n  const negative = num < 0n;\n  const absNum = negative ? -num : num;\n  const q = (absNum + den / 2n) / den;\n  return negative ? -q : q;\n}\nfunction toFixedScaled(value: string | number | undefined | null, targetScale: number): bigint {\n  const p = parseScaled(value);\n  if (p.scale === targetScale) return p.scaled;\n  if (p.scale < targetScale) return p.scaled * pow10(targetScale - p.scale);\n  return divRoundHalfUp(p.scaled, pow10(p.scale - targetScale));\n}\nfunction formatFixed(val: bigint, scale: number): string {\n  const negative = val < 0n;\n  const abs = negative ? -val : val;\n  const factor = pow10(scale);\n  const intPart = abs / factor;\n  const fracPart = String(abs % factor).padStart(scale, \"0\");\n  return (negative ? \"-\" : \"\") + String(intPart) + (scale > 0 ? \".\" + fracPart : \"\");\n}\n\nconst agreement = ctx.record;\nconst agreementId = String(agreement.id ?? \"\");\nif (String(agreement.status ?? \"\") !== \"ongoing\") {\n  abort(\"INVALID_STATE\", \"Only ongoing purchase agreements can generate RFQs.\");\n}\n\nconst inputObj = ((ctx as unknown as { input?: Record<string, unknown> }).input ?? {});\nconst vendorId = String(inputObj.vendorId ?? agreement.vendor_id ?? \"\");\nif (!vendorId) {\n  abort(\"VALIDATION_ERROR\", \"A vendor is required to create an RFQ from this agreement.\");\n}\n\nconst agLines = db.query(\"purchase\", \"purchase_agreement_line\", {\n  filter: { field: \"agreement_id\", op: \"eq\", value: agreementId },\n  limit: 200,\n}).data;\nif (agLines.length === 0) {\n  abort(\"VALIDATION_ERROR\", \"Purchase agreement has no lines.\");\n}\n\nconst today = new Date().toISOString().slice(0, 10);\nconst po = db.create(\"purchase\", \"purchase_order\", {\n  vendor_id: vendorId,\n  agreement_id: agreementId,\n  order_date: today,\n  currency_code: String(agreement.currency_code ?? \"EGP\"),\n  status: \"draft\",\n  receipt_status: \"pending\",\n  billing_status: \"nothing\",\n  three_way_match: \"pending\",\n  notes: \"Generated from agreement \" + String(agreement.name ?? agreementId),\n});\nconst poId = String(po.id);\n\nlet createdLines = 0;\nfor (const agLine of agLines) {\n  const target4 = toFixedScaled(String(agLine.qty_target ?? \"0\"), 4);\n  const ordered4 = toFixedScaled(String(agLine.qty_ordered ?? \"0\"), 4);\n  const remaining4 = target4 - ordered4;\n  if (remaining4 <= 0n) continue;\n\n  const linePayload: Record<string, unknown> = {\n    order_id: poId,\n    product_id: String(agLine.product_id),\n    qty_ordered: formatFixed(remaining4, 4),\n    qty_received: \"0.0000\",\n    qty_billed: \"0.0000\",\n    unit_price: formatFixed(toFixedScaled(String(agLine.unit_price ?? \"0\"), 4), 4),\n    discount_pct: \"0.00\",\n  };\n  if (agLine.variant_id) linePayload.variant_id = String(agLine.variant_id);\n  if (agLine.uom_id) linePayload.uom_id = String(agLine.uom_id);\n  db.create(\"purchase\", \"purchase_order_line\", linePayload);\n\n  db.update(\"purchase\", \"purchase_agreement_line\", String(agLine.id), {\n    qty_ordered: formatFixed(ordered4 + remaining4, 4),\n  });\n  createdLines += 1;\n}\n\nui.toast(\"Draft RFQ created with \" + String(createdLines) + \" line(s).\", \"success\");\nui.refresh();\nreturn { purchase_order_id: poId, line_count: createdLines };\n",
+      "trigger": "action",
+      "watchFields": null
+    }
+  ],
+  "sequences": [
+    {
+      "enabled": true,
+      "label": "Purchase Order Sequence",
+      "name": "purchase_order_seq",
+      "padding": 4,
+      "prefix": "PO-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    },
+    {
+      "enabled": true,
+      "label": "Purchase Agreement Sequence",
+      "name": "purchase_agreement_seq",
+      "padding": 4,
+      "prefix": "PA-{YYYY}-",
+      "resetPeriod": "yearly",
+      "startValue": 1,
+      "step": 1,
+      "suffix": ""
+    }
+  ],
+  "wizards": [],
+  "workflows": [
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "done",
+        "cancel"
+      ],
+      "modelApiName": "purchase_order",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Send RFQ",
+          "name": "send_rfq",
+          "scriptName": null,
+          "toState": "sent",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft",
+            "sent"
+          ],
+          "guardExpr": null,
+          "label": "Request Approval",
+          "name": "submit_for_approval",
+          "scriptName": null,
+          "toState": "to_approve",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft",
+            "sent",
+            "to_approve"
+          ],
+          "guardExpr": null,
+          "label": "Confirm Order",
+          "name": "confirm_order",
+          "scriptName": "confirm_purchase_order",
+          "toState": "purchase",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "purchase"
+          ],
+          "guardExpr": null,
+          "label": "Lock",
+          "name": "lock_order",
+          "scriptName": null,
+          "toState": "done",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this purchase order?",
+          "confirmTitle": "Cancel Purchase Order",
+          "fromStates": [
+            "draft",
+            "sent",
+            "to_approve",
+            "purchase"
+          ],
+          "guardExpr": null,
+          "label": "Cancel",
+          "name": "cancel_order",
+          "scriptName": null,
+          "toState": "cancel",
+          "variant": "destructive"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "receipt_status",
+      "initialState": "pending",
+      "lockedStates": [
+        "full"
+      ],
+      "modelApiName": "purchase_order",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending"
+          ],
+          "guardExpr": null,
+          "label": "Partially Received",
+          "name": "mark_receipt_partial",
+          "scriptName": null,
+          "toState": "partial",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "pending",
+            "partial"
+          ],
+          "guardExpr": null,
+          "label": "Fully Received",
+          "name": "mark_receipt_full",
+          "scriptName": null,
+          "toState": "full",
+          "variant": "default"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "billing_status",
+      "initialState": "nothing",
+      "lockedStates": [
+        "billed"
+      ],
+      "modelApiName": "purchase_order",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "nothing"
+          ],
+          "guardExpr": null,
+          "label": "Waiting Bills",
+          "name": "mark_to_bill",
+          "scriptName": null,
+          "toState": "to_bill",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "nothing",
+            "to_bill"
+          ],
+          "guardExpr": null,
+          "label": "Fully Billed",
+          "name": "mark_billed",
+          "scriptName": null,
+          "toState": "billed",
+          "variant": "default"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fieldApiName": "status",
+      "initialState": "draft",
+      "lockedStates": [
+        "closed",
+        "cancelled"
+      ],
+      "modelApiName": "purchase_agreement",
+      "transitions": [
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "draft"
+          ],
+          "guardExpr": null,
+          "label": "Confirm",
+          "name": "confirm_agreement",
+          "scriptName": null,
+          "toState": "ongoing",
+          "variant": "default"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": null,
+          "confirmTitle": null,
+          "fromStates": [
+            "ongoing"
+          ],
+          "guardExpr": null,
+          "label": "Close",
+          "name": "close_agreement",
+          "scriptName": null,
+          "toState": "closed",
+          "variant": "secondary"
+        },
+        {
+          "allowedRoles": [],
+          "confirmMessage": "Are you sure you want to cancel this purchase agreement?",
+          "confirmTitle": "Cancel Agreement",
+          "fromStates": [
+            "draft",
+            "ongoing"
+          ],
+          "guardExpr": null,
+          "label": "Cancel",
+          "name": "cancel_agreement",
+          "scriptName": null,
+          "toState": "cancelled",
+          "variant": "destructive"
+        }
+      ]
+    }
+  ]
+}
