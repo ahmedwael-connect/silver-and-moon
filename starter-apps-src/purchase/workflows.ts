@@ -74,7 +74,7 @@ export const workflows = [
     modelApiName: "purchase_order",
     fieldApiName: "receipt_status",
     initialState: "pending",
-    lockedStates: ["full"],
+    lockedStates: [],
     transitions: [
       {
         name: "mark_receipt_partial",
@@ -107,7 +107,7 @@ export const workflows = [
     modelApiName: "purchase_order",
     fieldApiName: "billing_status",
     initialState: "nothing",
-    lockedStates: ["billed"],
+    lockedStates: [],
     transitions: [
       {
         name: "mark_to_bill",

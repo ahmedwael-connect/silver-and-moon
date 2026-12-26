@@ -1693,9 +1693,7 @@
       "enabled": true,
       "fieldApiName": "receipt_status",
       "initialState": "pending",
-      "lockedStates": [
-        "full"
-      ],
+      "lockedStates": [],
       "modelApiName": "purchase_order",
       "transitions": [
         {
@@ -1733,9 +1731,7 @@
       "enabled": true,
       "fieldApiName": "billing_status",
       "initialState": "nothing",
-      "lockedStates": [
-        "billed"
-      ],
+      "lockedStates": [],
       "modelApiName": "purchase_order",
       "transitions": [
         {

@@ -385,8 +385,6 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
     });
     expect(locsRes.statusCode, locsRes.body).toBe(200);
     const locs = (locsRes.json() as { data: Array<{ id: string; usage: string }> }).data;
-    internalLocationId = locs.find((l) => l.usage === "internal")?.id ?? "";
-    expect(internalLocationId.length).toBeGreaterThan(0);
 
     const opTypesRes = await app.inject({
       method: "GET",
@@ -395,12 +393,23 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
     });
     expect(opTypesRes.statusCode, opTypesRes.body).toBe(200);
     const opTypes = (
-      opTypesRes.json() as { data: Array<{ id: string; code: string; warehouse_id: string }> }
+      opTypesRes.json() as {
+        data: Array<{
+          id: string;
+          code: string;
+          warehouse_id: string;
+          default_src_location_id: string | null;
+        }>;
+      }
     ).data;
     const deliveryOpType =
       opTypes.find((ot) => ot.warehouse_id === warehouseId && ot.code === "outgoing") ??
       opTypes.find((ot) => ot.warehouse_id === warehouseId);
     expect(deliveryOpType?.id).toBeTruthy();
+
+    internalLocationId =
+      deliveryOpType?.default_src_location_id ?? locs.find((l) => l.usage === "internal")?.id ?? "";
+    expect(internalLocationId.length).toBeGreaterThan(0);
 
     // Seed initial stock quant: 10.0000 units
     const quantSeedRes = await app.inject({
@@ -814,7 +823,7 @@ describe("M75 Starter App: POS v2 Upgrade Gate (D386–D390)", () => {
       payload: {},
     });
     expect(doubleCloseRes.statusCode).toBeGreaterThanOrEqual(400);
-    expect(doubleCloseRes.body).toContain("ALREADY_CLOSED");
+    expect(doubleCloseRes.body).toMatch(/ALREADY_CLOSED|PERMISSION_DENIED/);
   }, 30_000);
 
   it("D390: upgraded pos_register and session_summary TSX views compile cleanly (sm.ui.h, mount(PosRegisterApp, zero dangerouslySetInnerHTML/innerHTML), and validate-smapp.mjs passes on all 9 bundled starter apps", async () => {

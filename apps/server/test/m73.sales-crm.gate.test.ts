@@ -599,6 +599,14 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
     expect(delivLineRes.statusCode, delivLineRes.body).toBe(201);
     const delivLineData = (delivLineRes.json() as { data: { id: string; updatedAt: string } }).data;
 
+    const delivConfirmRes = await app.inject({
+      method: "POST",
+      url: `/data/sales/sales_order/${delivSoId}/actions/confirm_sales_order`,
+      headers: dataHeaders(),
+      payload: {},
+    });
+    expect(delivConfirmRes.statusCode, delivConfirmRes.body).toBe(200);
+
     const unbillableRes = await app.inject({
       method: "POST",
       url: `/data/sales/sales_order/${delivSoId}/actions/create_customer_invoice`,
@@ -716,6 +724,14 @@ describe("M73 Starter Apps: Sales Pricelists, Invoicing & CRM Pipeline Gate (D37
       },
     });
     expect(ordLineRes.statusCode, ordLineRes.body).toBe(201);
+
+    const ordConfirmRes = await app.inject({
+      method: "POST",
+      url: `/data/sales/sales_order/${ordSoId}/actions/confirm_sales_order`,
+      headers: dataHeaders(),
+      payload: {},
+    });
+    expect(ordConfirmRes.statusCode, ordConfirmRes.body).toBe(200);
 
     const ordInvRes = await app.inject({
       method: "POST",
