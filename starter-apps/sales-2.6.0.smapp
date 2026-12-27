@@ -517,7 +517,6 @@
           "config": {
             "currencyCode": "EGP",
             "defaultValue": "0.00",
-            "formula": "round(quantity * unit_price * (1 - (discount_pct / 100)), 2)",
             "precision": 14,
             "scale": 2,
             "widget": "currency"

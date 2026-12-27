@@ -225,8 +225,8 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
 
     // 3. Contacts description & primary operational model ordering
     const contactsPkg = SmappPackageSchema.parse(await getStarterAppPackage("contacts"));
-    expect(contactsPkg.description).toContain("Official Contacts starter app");
-    expect(contactsPkg.description).not.toContain("Official CRM starter app");
+    expect(contactsPkg.manifest.description).toContain("Official Contacts starter app");
+    expect(contactsPkg.manifest.description).not.toContain("Official CRM starter app");
 
     const crmPkg = SmappPackageSchema.parse(await getStarterAppPackage("crm"));
     expect(crmPkg.models[0]?.apiName).toBe("crm_lead");

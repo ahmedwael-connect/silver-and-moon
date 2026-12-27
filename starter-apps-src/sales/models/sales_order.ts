@@ -142,7 +142,6 @@ export const salesOrderModel = defineModel("sales_order", {
         precision: 14,
         scale: 2,
         widget: "currency",
-        formula: "round(quantity * unit_price * (1 - (discount_pct / 100)), 2)",
       },
     }),
     tax_rate: field.raw("decimal", {
