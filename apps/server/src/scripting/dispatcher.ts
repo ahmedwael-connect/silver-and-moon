@@ -23,7 +23,7 @@ import {
 import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
 import { PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
-import { RecordService } from "../data/service.js";
+import { RecordService, stripReadonlySequenceFields } from "../data/service.js";
 import { applyFieldDefaults } from "../data/validate.js";
 import type { DbClient } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
@@ -738,7 +738,10 @@ export class ScriptDispatcher {
     const isTopLevel = params.trx === undefined;
 
     const runInTrx = async (trx: DbExecutor): Promise<DataRecord> => {
-      const payloadWithDefaults = applyFieldDefaults(runtime, cleanBody);
+      // Strip client-supplied read-only sequence values before before_create hooks
+      // run so hooks allocate a single sequence instead of triggering double allocation.
+      const sanitizedBody = stripReadonlySequenceFields(runtime, cleanBody);
+      const payloadWithDefaults = applyFieldDefaults(runtime, sanitizedBody);
       let currentBody = await evaluateModelRules({
         trx,
         runtime,
@@ -779,7 +782,10 @@ export class ScriptDispatcher {
         params.companyId,
         this.buildRelationActor(params, depth, budget),
         params.actor,
-        params.bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : undefined,
+        {
+          ...(params.bypassWorkflowStateGuard ? { bypassWorkflowStateGuard: true } : {}),
+          preserveSequenceFields: true,
+        },
       );
 
       if (draftLines) {

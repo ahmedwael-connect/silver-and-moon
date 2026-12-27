@@ -326,6 +326,29 @@ async function assertLedgerFiscalOpen(
 
 export type AutomationTriggerHook = (ctx: AutomationTriggerContext) => Promise<void>;
 
+export function stripReadonlySequenceFields(rt: ModelRuntime, body: unknown): unknown {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return body;
+  }
+  const readonlySeqNames = new Set(
+    rt.fields
+      .filter(
+        (f) =>
+          f.type === "text" &&
+          typeof f.config.sequenceId === "string" &&
+          f.config.sequenceId.length > 0 &&
+          isSequenceFieldReadonly(f),
+      )
+      .map((f) => f.apiName),
+  );
+  if (readonlySeqNames.size === 0) {
+    return body;
+  }
+  const entries = Object.entries(body as Record<string, unknown>);
+  const filtered = entries.filter(([key]) => !readonlySeqNames.has(key));
+  return filtered.length === entries.length ? body : Object.fromEntries(filtered);
+}
+
 export class RecordService {
   constructor(
     private readonly db: DbExecutor,
@@ -595,7 +618,7 @@ export class RecordService {
     companyId: string | null = null,
     relationActor?: RelationActorContext,
     user?: AuthUser,
-    options?: { bypassWorkflowStateGuard?: boolean },
+    options?: { bypassWorkflowStateGuard?: boolean; preserveSequenceFields?: boolean },
   ): Promise<DataRecord> {
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));
 
@@ -612,15 +635,23 @@ export class RecordService {
           );
         }
 
-        const bodyWithDefaults = applyFieldDefaults(rt, body);
+        const sanitizedBody = options?.preserveSequenceFields
+          ? body
+          : stripReadonlySequenceFields(rt, body);
+        const bodyWithDefaults = applyFieldDefaults(rt, sanitizedBody);
         const isObj =
           typeof bodyWithDefaults === "object" &&
           bodyWithDefaults !== null &&
           !Array.isArray(bodyWithDefaults);
         const bodyObj = isObj ? (bodyWithDefaults as Record<string, unknown>) : null;
 
-        if (user && typeof body === "object" && body !== null && !Array.isArray(body)) {
-          assertWriteFieldsAllowed(user, rt, body as Record<string, unknown>);
+        if (
+          user &&
+          typeof sanitizedBody === "object" &&
+          sanitizedBody !== null &&
+          !Array.isArray(sanitizedBody)
+        ) {
+          assertWriteFieldsAllowed(user, rt, sanitizedBody as Record<string, unknown>);
         }
 
         if (bodyObj) {
@@ -653,9 +684,6 @@ export class RecordService {
                 f.config.sequenceId.length === 0
               ) {
                 return false;
-              }
-              if (isSequenceFieldReadonly(f)) {
-                return true;
               }
               const val = bodyObj[f.apiName];
               return (
@@ -895,7 +923,7 @@ export class RecordService {
     relationActor?: RelationActorContext,
     user?: AuthUser,
     automationMeta?: { depth?: number; visited?: Set<string> },
-    options?: { bypassWorkflowStateGuard?: boolean },
+    options?: { bypassWorkflowStateGuard?: boolean; preserveSequenceFields?: boolean },
   ): Promise<DataRecord> {
     assertValidUuid(id);
     const runtime = preResolvedRuntime ?? (await this.resolveRuntime(appApiName, modelApiName));

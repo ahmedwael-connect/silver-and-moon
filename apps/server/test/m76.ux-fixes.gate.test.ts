@@ -232,7 +232,7 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
     // Check catalog serialization
     const catRes = await app.inject({
       method: "GET",
-      url: "/meta/catalog",
+      url: "/catalog",
       headers: adminHeaders(),
     });
     expect(catRes.statusCode).toBe(200);
@@ -262,12 +262,16 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
       },
     });
     expect(createRes.statusCode).toBe(201);
-    const created = createRes.json() as {
-      id: string;
-      doc_no_default: string;
-      doc_no_explicit: string;
-      note: string;
-    };
+    const created = (
+      createRes.json() as {
+        data: {
+          id: string;
+          doc_no_default: string;
+          doc_no_explicit: string;
+          note: string;
+        };
+      }
+    ).data;
     expect(created.doc_no_default).toMatch(/^INV-\d{4}$/);
     expect(created.doc_no_default).not.toBe("ss");
     expect(created.doc_no_explicit).toMatch(/^INV-\d{4}$/);
@@ -285,11 +289,15 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
       },
     });
     expect(patchRes.statusCode).toBe(200);
-    const updated = patchRes.json() as {
-      doc_no_default: string;
-      doc_no_explicit: string;
-      note: string;
-    };
+    const updated = (
+      patchRes.json() as {
+        data: {
+          doc_no_default: string;
+          doc_no_explicit: string;
+          note: string;
+        };
+      }
+    ).data;
     expect(updated.doc_no_default).toBe(created.doc_no_default);
     expect(updated.doc_no_explicit).toBe(created.doc_no_explicit);
     expect(updated.note).toBe("updated");
@@ -304,7 +312,7 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
       },
     });
     expect(patchOnlySeqRes.statusCode).toBe(200);
-    const afterOnlySeq = patchOnlySeqRes.json() as { doc_no_default: string };
+    const afterOnlySeq = (patchOnlySeqRes.json() as { data: { doc_no_default: string } }).data;
     expect(afterOnlySeq.doc_no_default).toBe(created.doc_no_default);
   });
 
@@ -352,7 +360,7 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
     // Catalog emits autoSequence: true and NOT readonly
     const catRes = await app.inject({
       method: "GET",
-      url: "/meta/catalog",
+      url: "/catalog",
       headers: adminHeaders(),
     });
     expect(catRes.statusCode).toBe(200);
@@ -372,7 +380,7 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
       payload: { ref_no: "MANUAL-001" },
     });
     expect(createManualRes.statusCode).toBe(201);
-    const createdManual = createManualRes.json() as { id: string; ref_no: string };
+    const createdManual = (createManualRes.json() as { data: { id: string; ref_no: string } }).data;
     expect(createdManual.ref_no).toBe("MANUAL-001");
 
     // Manual edit allowed on PATCH
@@ -383,7 +391,7 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
       payload: { ref_no: "MANUAL-002" },
     });
     expect(patchManualRes.statusCode).toBe(200);
-    const patchedManual = patchManualRes.json() as { ref_no: string };
+    const patchedManual = (patchManualRes.json() as { data: { ref_no: string } }).data;
     expect(patchedManual.ref_no).toBe("MANUAL-002");
 
     // Blank value on POST still auto-generates
@@ -394,7 +402,7 @@ describe("M76 v2.6.1 Live Platform UX & Integrity Fixes — Server Gate (D391–
       payload: {},
     });
     expect(createAutoRes.statusCode).toBe(201);
-    const createdAuto = createAutoRes.json() as { ref_no: string };
+    const createdAuto = (createAutoRes.json() as { data: { ref_no: string } }).data;
     expect(createdAuto.ref_no).toBe("REF-0001");
   });
 });

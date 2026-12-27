@@ -119,7 +119,7 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
 
     const companyRes = await app.inject({
       method: "POST",
-      url: "/companies",
+      url: "/admin/companies",
       headers: { cookie: adminCookie, origin: APP_ORIGIN },
       payload: { name: "M78 Test Co", code: "M78CO" },
     });

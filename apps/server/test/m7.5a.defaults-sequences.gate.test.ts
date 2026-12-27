@@ -583,7 +583,7 @@ describe("M7.5a Persistent Defaults, Blank-Required-Text & Race-Safe Sequences (
             type: "text",
             required: true,
             unique: true,
-            config: { sequenceId: seqId },
+            config: { sequenceId: seqId, sequenceReadonly: false },
           },
         ],
       },

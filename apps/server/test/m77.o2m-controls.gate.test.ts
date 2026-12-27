@@ -127,7 +127,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.drop();
+    await testDb.stop();
   });
 
   it("D395: O2M Wizard persists allowLinkExisting, allowCreateNew, allowReassign, and inverseRequired on auto-created inverse M2O fields", async () => {
@@ -262,7 +262,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       payload: { name: "Parent A" },
     });
     expect(parentARes.statusCode).toBe(201);
-    const parentAId = (parentARes.json() as IdResponse).id;
+    const parentAId = (parentARes.json() as { data: IdResponse }).data.id;
 
     const parentBRes = await app.inject({
       method: "POST",
@@ -271,7 +271,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       payload: { name: "Parent B" },
     });
     expect(parentBRes.statusCode).toBe(201);
-    const parentBId = (parentBRes.json() as IdResponse).id;
+    const parentBId = (parentBRes.json() as { data: IdResponse }).data.id;
 
     // Create an orphan child record (parent_id null because inverseRequired=false)
     const orphanRes = await app.inject({
@@ -281,7 +281,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       payload: { name: "Orphan 1" },
     });
     expect(orphanRes.statusCode).toBe(201);
-    const orphanId = (orphanRes.json() as IdResponse).id;
+    const orphanId = (orphanRes.json() as { data: IdResponse }).data.id;
 
     // Create another child already assigned to Parent B
     const assignedOrphanRes = await app.inject({
@@ -291,7 +291,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       payload: { name: "Assigned To B", parent_id: parentBId },
     });
     expect(assignedOrphanRes.statusCode).toBe(201);
-    const assignedOrphanId = (assignedOrphanRes.json() as IdResponse).id;
+    const assignedOrphanId = (assignedOrphanRes.json() as { data: IdResponse }).data.id;
 
     // Relation options on orphan_children (allowReassign=false): returns ONLY the orphan record
     const orphanOptsRes = await app.inject({
@@ -343,7 +343,9 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       headers: adminHeaders(),
     });
     expect(checkOrphanAfterUnlink.statusCode).toBe(200);
-    expect((checkOrphanAfterUnlink.json() as { parent_id: string | null }).parent_id).toBeNull();
+    expect(
+      (checkOrphanAfterUnlink.json() as { data: { parent_id: string | null } }).data.parent_id,
+    ).toBeNull();
 
     // Reassignable children (inverseRequired=true, allowReassign=true)
     const childARes = await app.inject({
@@ -353,7 +355,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       payload: { name: "Child Owned By A", parent_id: parentAId },
     });
     expect(childARes.statusCode).toBe(201);
-    const childAId = (childARes.json() as IdResponse).id;
+    const childAId = (childARes.json() as { data: IdResponse }).data.id;
 
     const childBRes = await app.inject({
       method: "POST",
@@ -362,7 +364,7 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       payload: { name: "Child Owned By B", parent_id: parentBId },
     });
     expect(childBRes.statusCode).toBe(201);
-    const childBId = (childBRes.json() as IdResponse).id;
+    const childBId = (childBRes.json() as { data: IdResponse }).data.id;
 
     // Relation options for Parent A returns Child Owned By B (and excludes Child Owned By A)
     const reassignOptsRes = await app.inject({
@@ -393,8 +395,8 @@ describe("M77 O2M Full Controls — Server Gate (D395–D396)", () => {
       headers: adminHeaders(),
     });
     expect(checkChildBAfterReassign.statusCode).toBe(200);
-    expect((checkChildBAfterReassign.json() as { parent_id: string | null }).parent_id).toBe(
-      parentAId,
-    );
+    expect(
+      (checkChildBAfterReassign.json() as { data: { parent_id: string | null } }).data.parent_id,
+    ).toBe(parentAId);
   });
 });
