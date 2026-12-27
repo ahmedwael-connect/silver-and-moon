@@ -26,20 +26,25 @@ const DEFAULT_PINNED_APP_COUNT = 4;
 const DENSITY_KEY = "erp:listDensity";
 const CHATTER_OPEN_KEY = "erp:chatterOpen";
 
-function recentRecordsKey(companyCode: string): string {
-  return `erp:recentRecords:${companyCode}`;
+function normalizeDbName(dbName?: string): string {
+  const trimmed = dbName?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : "default";
 }
 
-function pinnedViewsKey(companyCode: string): string {
-  return `erp:pinnedViews:${companyCode}`;
+function recentRecordsKey(companyCode: string, dbName?: string): string {
+  return `erp:${normalizeDbName(dbName)}:recentRecords:${companyCode}`;
 }
 
-function pinnedAppsKey(companyCode: string): string {
-  return `erp:pinnedApps:${companyCode}`;
+function pinnedViewsKey(companyCode: string, dbName?: string): string {
+  return `erp:${normalizeDbName(dbName)}:pinnedViews:${companyCode}`;
 }
 
-function recentAppsKey(companyCode: string): string {
-  return `erp:recentApps:${companyCode}`;
+function pinnedAppsKey(companyCode: string, dbName?: string): string {
+  return `erp:${normalizeDbName(dbName)}:pinnedApps:${companyCode}`;
+}
+
+function recentAppsKey(companyCode: string, dbName?: string): string {
+  return `erp:${normalizeDbName(dbName)}:recentApps:${companyCode}`;
 }
 
 function safeReadJson<T>(key: string, fallback: T): T {
@@ -60,9 +65,9 @@ function safeWriteJson(key: string, value: unknown): void {
   }
 }
 
-export function loadRecentRecords(companyCode: string): RecentRecordEntry[] {
+export function loadRecentRecords(companyCode: string, dbName = "default"): RecentRecordEntry[] {
   if (!companyCode || typeof window === "undefined") return [];
-  const parsed = safeReadJson<unknown>(recentRecordsKey(companyCode), []);
+  const parsed = safeReadJson<unknown>(recentRecordsKey(companyCode, dbName), []);
   if (!Array.isArray(parsed)) return [];
   return parsed
     .filter(
@@ -80,9 +85,10 @@ export function loadRecentRecords(companyCode: string): RecentRecordEntry[] {
 export function pushRecentRecord(
   companyCode: string,
   entry: Omit<RecentRecordEntry, "viewedAt">,
+  dbName = "default",
 ): RecentRecordEntry[] {
   if (!companyCode || typeof window === "undefined") return [];
-  const existing = loadRecentRecords(companyCode);
+  const existing = loadRecentRecords(companyCode, dbName);
   const filtered = existing.filter(
     (item) =>
       !(
@@ -95,13 +101,13 @@ export function pushRecentRecord(
     { ...entry, viewedAt: new Date().toISOString() },
     ...filtered,
   ].slice(0, MAX_RECENT_RECORDS);
-  safeWriteJson(recentRecordsKey(companyCode), next);
+  safeWriteJson(recentRecordsKey(companyCode, dbName), next);
   return next;
 }
 
-export function loadPinnedViews(companyCode: string): PinnedViewEntry[] {
+export function loadPinnedViews(companyCode: string, dbName = "default"): PinnedViewEntry[] {
   if (!companyCode || typeof window === "undefined") return [];
-  const parsed = safeReadJson<unknown>(pinnedViewsKey(companyCode), []);
+  const parsed = safeReadJson<unknown>(pinnedViewsKey(companyCode, dbName), []);
   if (!Array.isArray(parsed)) return [];
   return parsed
     .filter(
@@ -116,14 +122,18 @@ export function loadPinnedViews(companyCode: string): PinnedViewEntry[] {
     .slice(0, MAX_PINNED_VIEWS);
 }
 
-export function togglePinnedView(companyCode: string, entry: PinnedViewEntry): PinnedViewEntry[] {
+export function togglePinnedView(
+  companyCode: string,
+  entry: PinnedViewEntry,
+  dbName = "default",
+): PinnedViewEntry[] {
   if (!companyCode || typeof window === "undefined") return [];
-  const existing = loadPinnedViews(companyCode);
+  const existing = loadPinnedViews(companyCode, dbName);
   const exists = existing.some((item) => item.id === entry.id);
   const next = exists
     ? existing.filter((item) => item.id !== entry.id)
     : [entry, ...existing].slice(0, MAX_PINNED_VIEWS);
-  safeWriteJson(pinnedViewsKey(companyCode), next);
+  safeWriteJson(pinnedViewsKey(companyCode, dbName), next);
   return next;
 }
 
@@ -180,9 +190,12 @@ export interface PinnableAppRef {
   iconConfig?: { pinned?: boolean } | null;
 }
 
-export function loadPinnedAppOverrides(companyCode: string): Record<string, boolean> {
+export function loadPinnedAppOverrides(
+  companyCode: string,
+  dbName = "default",
+): Record<string, boolean> {
   if (!companyCode || typeof window === "undefined") return {};
-  const parsed = safeReadJson<unknown>(pinnedAppsKey(companyCode), {});
+  const parsed = safeReadJson<unknown>(pinnedAppsKey(companyCode, dbName), {});
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     return {};
   }
@@ -199,11 +212,12 @@ export function togglePinnedApp(
   companyCode: string,
   appApiName: string,
   nextPinned: boolean,
+  dbName = "default",
 ): Record<string, boolean> {
   if (!companyCode || !appApiName || typeof window === "undefined") return {};
-  const existing = loadPinnedAppOverrides(companyCode);
+  const existing = loadPinnedAppOverrides(companyCode, dbName);
   const next: Record<string, boolean> = { ...existing, [appApiName]: nextPinned };
-  safeWriteJson(pinnedAppsKey(companyCode), next);
+  safeWriteJson(pinnedAppsKey(companyCode, dbName), next);
   return next;
 }
 
@@ -234,21 +248,25 @@ export function resolvePinnedApps<T extends PinnableAppRef>(
   });
 }
 
-export function loadRecentApps(companyCode: string): string[] {
+export function loadRecentApps(companyCode: string, dbName = "default"): string[] {
   if (!companyCode || typeof window === "undefined") return [];
-  const parsed = safeReadJson<unknown>(recentAppsKey(companyCode), []);
+  const parsed = safeReadJson<unknown>(recentAppsKey(companyCode, dbName), []);
   if (!Array.isArray(parsed)) return [];
   return parsed.filter((item): item is string => typeof item === "string" && item.length > 0);
 }
 
-export function pushRecentApp(companyCode: string, appApiName: string): string[] {
+export function pushRecentApp(
+  companyCode: string,
+  appApiName: string,
+  dbName = "default",
+): string[] {
   if (!companyCode || !appApiName || typeof window === "undefined") return [];
-  const existing = loadRecentApps(companyCode);
+  const existing = loadRecentApps(companyCode, dbName);
   const next = [appApiName, ...existing.filter((name) => name !== appApiName)].slice(
     0,
     MAX_RECENT_APPS,
   );
-  safeWriteJson(recentAppsKey(companyCode), next);
+  safeWriteJson(recentAppsKey(companyCode, dbName), next);
   return next;
 }
 

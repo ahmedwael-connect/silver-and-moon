@@ -19,6 +19,7 @@ import {
   type CatalogWorkflow,
   type CatalogWorkflowTransition,
   DEFAULT_ACTIVITY_TYPES,
+  isSequenceFieldReadonly,
   type StatButtonOverride,
   type WorkflowTransition,
 } from "@erp/shared";
@@ -315,7 +316,8 @@ export class CatalogService {
       if (!canReadField(user, aclSubject)) {
         continue;
       }
-      const isReadonly = !canWriteField(user, aclSubject);
+      const seqReadonly = isSequenceFieldReadonly(f);
+      const isReadonly = !canWriteField(user, aclSubject) || seqReadonly;
       const idMap = fieldMetaByModel.get(f.model_id) ?? new Map();
       idMap.set(f.id, { apiName: f.api_name, type: f.type });
       fieldMetaByModel.set(f.model_id, idMap);

@@ -175,6 +175,7 @@ export interface BuildAppOptions {
   httpFetchTransport?: HttpFetchTransport;
   appsPaths?: string[];
   silvermoonConfigFile?: string;
+  includeBundledStarters?: boolean;
   databaseUrl?: string;
   dataDatabaseUrl?: string;
   dbManagerEnabled?: boolean;
@@ -960,6 +961,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   await registerGalleryRoutes(app, routableDb, galleryPreHandlers, runtimeCache, {
     appsPaths: envAppsPaths,
     ...(envConfigFile ? { configFile: envConfigFile } : {}),
+    ...(options.includeBundledStarters !== undefined
+      ? { includeBundledStarters: options.includeBundledStarters }
+      : {}),
   });
   app.addHook("onClose", async () => {
     await pdfRenderer.close();

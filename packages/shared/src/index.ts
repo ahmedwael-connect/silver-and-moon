@@ -22,6 +22,7 @@ export interface AuthUser {
   displayName?: string;
   companies?: UserCompanyMembershipDto[];
   canUseDevMode?: boolean;
+  database?: string;
 }
 
 export * from "./actions.js";

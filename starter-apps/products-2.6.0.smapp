@@ -767,8 +767,8 @@
           "label": "Variants",
           "relation": {
             "allowCreateNew": true,
-            "allowLinkExisting": false,
-            "allowReassign": false,
+            "allowLinkExisting": true,
+            "allowReassign": true,
             "columns": [
               "sku",
               "variant_name",
@@ -792,8 +792,8 @@
           "label": "Packagings",
           "relation": {
             "allowCreateNew": true,
-            "allowLinkExisting": false,
-            "allowReassign": false,
+            "allowLinkExisting": true,
+            "allowReassign": true,
             "columns": [
               "name",
               "qty",

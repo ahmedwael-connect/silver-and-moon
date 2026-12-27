@@ -673,16 +673,18 @@ export const FIELD_WIDGETS: Record<FieldType, FieldWidget> = {
       );
     }
 
+    const isAutoSeqReadonly = Boolean(field.autoSequence && field.readonly);
     return (
       <Input
         id={id}
         type="text"
         data-testid={`widget-${field.apiName}`}
         value={value}
-        placeholder={field.autoSequence ? t("form.autoSequencePlaceholder") : undefined}
+        placeholder={field.autoSequence && !value ? t("form.autoSequencePlaceholder") : undefined}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
-        disabled={disabled}
+        disabled={disabled || isAutoSeqReadonly}
+        readOnly={isAutoSeqReadonly || undefined}
         aria-invalid={hasError}
         aria-describedby={ariaDescribedBy}
         className={cn(

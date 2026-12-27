@@ -1581,6 +1581,9 @@
           "config": {},
           "label": "Rules",
           "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": true,
+            "allowReassign": true,
             "columns": [
               "name",
               "action",

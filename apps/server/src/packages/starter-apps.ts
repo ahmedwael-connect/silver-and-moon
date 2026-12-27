@@ -10,7 +10,7 @@ import {
 import type { DbClient } from "../db/client.js";
 import { PackageError } from "./errors.js";
 
-function resolveStarterAppsDir(): string {
+export function tryResolveStarterAppsDir(): string | null {
   const candidates: string[] = [];
   const cwd = process.cwd();
   candidates.push(path.resolve(cwd, "starter-apps"));
@@ -32,7 +32,15 @@ function resolveStarterAppsDir(): string {
     }
   }
 
-  throw new PackageError("PACKAGE_NOT_FOUND", "Starter apps directory could not be located");
+  return null;
+}
+
+function resolveStarterAppsDir(): string {
+  const dir = tryResolveStarterAppsDir();
+  if (!dir) {
+    throw new PackageError("PACKAGE_NOT_FOUND", "Starter apps directory could not be located");
+  }
+  return dir;
 }
 
 function loadBundledStarterPackages(): SmappPackage[] {

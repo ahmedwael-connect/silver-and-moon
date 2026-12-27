@@ -130,15 +130,18 @@ describe("M9b Starter Gallery Web Gate (V121-V124)", () => {
     expect(screen.getByText("Depends on: contacts, sales")).toBeInTheDocument();
   });
 
-  it("V122: StarterAppsCard blocks inventory & accounting when dependencies are missing and enables them once installed", () => {
+  it("V122: StarterAppsCard stays enabled with missing dependencies for auto-install and clears hint once installed", () => {
     const { rerender } = render(
       wrap(<StarterAppsCard starters={ALL_FOUR_UNINSTALLED} onSelectPackage={vi.fn()} />),
     );
 
     expect(screen.getByTestId("starter-install-contacts")).toBeEnabled();
-    expect(screen.getByTestId("starter-install-sales")).toBeDisabled();
-    expect(screen.getByTestId("starter-install-inventory")).toBeDisabled();
-    expect(screen.getByTestId("starter-install-accounting")).toBeDisabled();
+    expect(screen.getByTestId("starter-install-sales")).toBeEnabled();
+    expect(screen.getByTestId("starter-install-inventory")).toBeEnabled();
+    expect(screen.getByTestId("starter-install-accounting")).toBeEnabled();
+    expect(
+      screen.getAllByText(/Will automatically install dependencies:/).length,
+    ).toBeGreaterThanOrEqual(2);
 
     const withContactsAndSales: StarterAppSummary[] = ALL_FOUR_UNINSTALLED.map((s) =>
       s.apiName === "contacts" || s.apiName === "sales" ? { ...s, installedVersion: "1.0.0" } : s,
@@ -147,6 +150,7 @@ describe("M9b Starter Gallery Web Gate (V121-V124)", () => {
 
     expect(screen.getByTestId("starter-install-inventory")).toBeEnabled();
     expect(screen.getByTestId("starter-install-accounting")).toBeEnabled();
+    expect(screen.queryByText(/Will automatically install dependencies:/)).not.toBeInTheDocument();
   });
 
   it("V123: Clicking Plan & Install for inventory and accounting fetches each starter package and invokes onSelectPackage", async () => {

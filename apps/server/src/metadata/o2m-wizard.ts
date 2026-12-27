@@ -352,7 +352,7 @@ export async function executeOneToManyWizard(
           );
         }
 
-        const isRequired = input.autoInverse.required ?? false;
+        const isRequired = input.inverseRequired ?? input.autoInverse.required ?? true;
         if (isRequired && input.autoInverse.onDelete === "set_null") {
           throw new MetadataError(
             "INVALID_FIELD_CONFIG",
@@ -421,7 +421,7 @@ export async function executeOneToManyWizard(
         );
       }
 
-      const isRequired = input.inverseField.required ?? false;
+      const isRequired = input.inverseRequired ?? input.inverseField.required ?? true;
       if (isRequired && input.inverseField.onDelete === "set_null") {
         throw new MetadataError(
           "INVALID_FIELD_CONFIG",
@@ -477,15 +477,9 @@ export async function executeOneToManyWizard(
         : {}),
       ...(input.field.domain ? { domain: input.field.domain } : {}),
       ...(input.field.widget ? { widget: input.field.widget } : {}),
-      ...(input.field.allowLinkExisting !== undefined
-        ? { allowLinkExisting: input.field.allowLinkExisting }
-        : {}),
-      ...(input.field.allowCreateNew !== undefined
-        ? { allowCreateNew: input.field.allowCreateNew }
-        : {}),
-      ...(input.field.allowReassign !== undefined
-        ? { allowReassign: input.field.allowReassign }
-        : {}),
+      allowLinkExisting: input.allowLinkExisting ?? input.field.allowLinkExisting ?? true,
+      allowCreateNew: input.allowCreateNew ?? input.field.allowCreateNew ?? true,
+      allowReassign: input.allowReassign ?? input.field.allowReassign ?? false,
     };
 
     const parentDesired = modelToDesiredSpec(parentModel);

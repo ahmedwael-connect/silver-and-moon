@@ -11,6 +11,7 @@ import {
   isEmptyFieldValue,
   isFormulaField,
   isRecordImmutableByLedgerConfig,
+  isSequenceFieldReadonly,
   parseFieldAutoFillConfig,
   parseFieldRelatedConfig,
   validateIsoDatetime,
@@ -646,8 +647,15 @@ export class RecordService {
 
         const sequenceFields = bodyObj
           ? rt.fields.filter((f) => {
-              if (f.type !== "text" || typeof f.config.sequenceId !== "string") {
+              if (
+                f.type !== "text" ||
+                typeof f.config.sequenceId !== "string" ||
+                f.config.sequenceId.length === 0
+              ) {
                 return false;
+              }
+              if (isSequenceFieldReadonly(f)) {
+                return true;
               }
               const val = bodyObj[f.apiName];
               return (
@@ -1013,6 +1021,11 @@ export class RecordService {
           }
 
           const effectiveDbValues = new Map(validation.dbValues);
+          // Strip edits to tamper-proof read-only auto-sequence fields so existing DB values are preserved.
+          const readonlySeqFields = rt.fields.filter((f) => isSequenceFieldReadonly(f));
+          for (const f of readonlySeqFields) {
+            effectiveDbValues.delete(f);
+          }
           const beforeForLinks = serializeRow(existingRow, rt);
           const hasRelatedOrAutoFill = rt.fields.some(
             (f) =>
@@ -1020,9 +1033,14 @@ export class RecordService {
               parseFieldAutoFillConfig(f.config) !== null,
           );
           if (hasRelatedOrAutoFill) {
+            const readonlySeqNames = new Set(readonlySeqFields.map((f) => f.apiName));
             const patchCopy: Record<string, unknown> =
               typeof body === "object" && body !== null && !Array.isArray(body)
-                ? { ...(body as Record<string, unknown>) }
+                ? Object.fromEntries(
+                    Object.entries(body as Record<string, unknown>).filter(
+                      ([key]) => !readonlySeqNames.has(key),
+                    ),
+                  )
                 : {};
             const resolvedPatch = await this.applyRelatedAndAutoFill({
               rt,
@@ -1042,7 +1060,9 @@ export class RecordService {
                 );
               }
               for (const [field, val] of resolvedValidation.dbValues.entries()) {
-                effectiveDbValues.set(field, val);
+                if (!isSequenceFieldReadonly(field)) {
+                  effectiveDbValues.set(field, val);
+                }
               }
             }
           }

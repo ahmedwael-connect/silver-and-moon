@@ -91,6 +91,9 @@ export function OneToManyWizardDialog({
   const [domain, setDomain] = useState<FilterNode | null>(null);
   const [selectedColumns, setSelectedColumns] = useState<string[]>([]);
   const [selectedSumColumns, setSelectedSumColumns] = useState<string[]>([]);
+  const [allowLinkExisting, setAllowLinkExisting] = useState(true);
+  const [allowCreateNew, setAllowCreateNew] = useState(true);
+  const [allowReassign, setAllowReassign] = useState(false);
 
   // Mode A: existing model
   const [targetModelId, setTargetModelId] = useState("");
@@ -100,7 +103,7 @@ export function OneToManyWizardDialog({
   const [autoInverseApiName, setAutoInverseApiName] = useState("");
   const [autoInverseApiNameTouched, setAutoInverseApiNameTouched] = useState(false);
   const [autoInverseOnDelete, setAutoInverseOnDelete] = useState<OnDeleteAction>("cascade");
-  const [autoInverseRequired, setAutoInverseRequired] = useState(false);
+  const [autoInverseRequired, setAutoInverseRequired] = useState(true);
 
   // Mode B: new child model
   const [childLabel, setChildLabel] = useState("");
@@ -136,6 +139,9 @@ export function OneToManyWizardDialog({
       setDomain(null);
       setSelectedColumns([]);
       setSelectedSumColumns([]);
+      setAllowLinkExisting(true);
+      setAllowCreateNew(true);
+      setAllowReassign(false);
 
       setTargetModelId("");
       setInverseChoice("auto");
@@ -144,7 +150,7 @@ export function OneToManyWizardDialog({
       setAutoInverseApiName(`${parentSlug}_id`);
       setAutoInverseApiNameTouched(false);
       setAutoInverseOnDelete("cascade");
-      setAutoInverseRequired(false);
+      setAutoInverseRequired(true);
 
       setChildLabel("");
       setChildApiName("");
@@ -273,6 +279,9 @@ export function OneToManyWizardDialog({
       ...(selectedSumColumns.length > 0 ? { sumColumns: selectedSumColumns } : {}),
       ...(domain ? { domain } : {}),
       widget,
+      allowLinkExisting,
+      allowCreateNew,
+      allowReassign,
     };
 
     if (mode === "existing_model") {
@@ -396,6 +405,30 @@ export function OneToManyWizardDialog({
     }
     return null;
   }, [overviewApps, targetModelId]);
+
+  const showInverseRequired =
+    mode === "new_child_model" || (mode === "existing_model" && inverseChoice === "auto");
+  const inverseRequiredValue =
+    mode === "new_child_model" ? newInverseRequired : autoInverseRequired;
+  const selectedInverseField = inverseCandidates.find((f) => f.id === inverseFieldId);
+  const effectiveInverseRequired = showInverseRequired
+    ? inverseRequiredValue
+    : Boolean(selectedInverseField?.required);
+  const showLinkExistingHint = allowLinkExisting && effectiveInverseRequired && !allowReassign;
+
+  const handleInverseRequiredChange = (req: boolean): void => {
+    if (mode === "new_child_model") {
+      setNewInverseRequired(req);
+      if (req && newInverseOnDelete === "set_null") {
+        setNewInverseOnDelete("restrict");
+      }
+    } else {
+      setAutoInverseRequired(req);
+      if (req && autoInverseOnDelete === "set_null") {
+        setAutoInverseOnDelete("restrict");
+      }
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -613,22 +646,6 @@ export function OneToManyWizardDialog({
                           </option>
                         </select>
                       </div>
-                      <div className="flex items-end pb-2">
-                        <label className="flex items-center gap-2 text-xs">
-                          <input
-                            type="checkbox"
-                            checked={autoInverseRequired}
-                            onChange={(e) => {
-                              const req = e.target.checked;
-                              setAutoInverseRequired(req);
-                              if (req && autoInverseOnDelete === "set_null") {
-                                setAutoInverseOnDelete("restrict");
-                              }
-                            }}
-                          />
-                          <span>{t("builder.fieldEditor.requiredLabel")}</span>
-                        </label>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -742,22 +759,6 @@ export function OneToManyWizardDialog({
                       {t("builder.fieldEditor.relation.onDeleteSetNull")}
                     </option>
                   </select>
-                </div>
-                <div className="flex items-end pb-2">
-                  <label className="flex items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={newInverseRequired}
-                      onChange={(e) => {
-                        const req = e.target.checked;
-                        setNewInverseRequired(req);
-                        if (req && newInverseOnDelete === "set_null") {
-                          setNewInverseOnDelete("restrict");
-                        }
-                      }}
-                    />
-                    <span>{t("builder.fieldEditor.requiredLabel")}</span>
-                  </label>
                 </div>
               </div>
 
@@ -1090,6 +1091,67 @@ export function OneToManyWizardDialog({
                 onChange={setDomain}
                 testIdPrefix="o2m-wizard-domain"
               />
+            )}
+          </div>
+
+          {/* Relation behavior */}
+          <div
+            data-testid="o2m-wizard-behavior-section"
+            className="space-y-2.5 rounded-md border border-border bg-muted/20 p-3"
+          >
+            <Label className="text-xs font-semibold">{t("builder.o2mWizard.behaviorTitle")}</Label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  data-testid="o2m-wizard-allow-link-existing"
+                  checked={allowLinkExisting}
+                  onChange={(e) => setAllowLinkExisting(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-input"
+                />
+                <span>{t("builder.o2mWizard.allowLinkExisting")}</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  data-testid="o2m-wizard-allow-create-new"
+                  checked={allowCreateNew}
+                  onChange={(e) => setAllowCreateNew(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-input"
+                />
+                <span>{t("builder.o2mWizard.allowCreateNew")}</span>
+              </label>
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  data-testid="o2m-wizard-allow-reassign"
+                  checked={allowReassign}
+                  onChange={(e) => setAllowReassign(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-input"
+                />
+                <span>{t("builder.o2mWizard.allowReassign")}</span>
+              </label>
+              {showInverseRequired && (
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    data-testid="o2m-wizard-inverse-required"
+                    checked={inverseRequiredValue}
+                    onChange={(e) => handleInverseRequiredChange(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-input"
+                  />
+                  <span>{t("builder.o2mWizard.inverseRequired")}</span>
+                </label>
+              )}
+            </div>
+            {showLinkExistingHint && (
+              <p
+                role="note"
+                data-testid="o2m-wizard-link-existing-hint"
+                className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300"
+              >
+                {t("builder.o2mWizard.linkExistingHint")}
+              </p>
             )}
           </div>
 

@@ -114,9 +114,14 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
 
   const refreshUser = useCallback(async (): Promise<AuthMeUser | null> => {
     const me = await fetchMe({ skipUnauthorizedRedirect: true });
+    if (user?.database && me.database && me.database !== user.database) {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      clearCatalogEtagCache();
+    }
     setUser(me);
     return me;
-  }, []);
+  }, [queryClient, user?.database]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, isBooting, login, logout, refreshUser }),

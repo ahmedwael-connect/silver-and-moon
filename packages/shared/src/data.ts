@@ -346,6 +346,10 @@ export const OneToManyWizardExistingModelInputSchema = z
     inverseFieldId: z.string().min(1).optional(),
     autoInverse: OneToManyWizardAutoInverseSchema.optional(),
     field: OneToManyWizardFieldSchema,
+    allowLinkExisting: z.boolean().optional(),
+    allowCreateNew: z.boolean().optional(),
+    allowReassign: z.boolean().optional(),
+    inverseRequired: z.boolean().optional(),
   })
   .strict()
   .superRefine((val, ctx) => {
@@ -388,6 +392,10 @@ export const OneToManyWizardNewChildModelInputSchema = z
       })
       .strict(),
     field: OneToManyWizardFieldSchema,
+    allowLinkExisting: z.boolean().optional(),
+    allowCreateNew: z.boolean().optional(),
+    allowReassign: z.boolean().optional(),
+    inverseRequired: z.boolean().optional(),
   })
   .strict();
 export type OneToManyWizardNewChildModelInput = z.infer<

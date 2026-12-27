@@ -24,6 +24,8 @@ import {
   type GalleryStatusFilter,
   isPurgeConfirmValid,
 } from "@/features/builder/gallery/gallery-helpers";
+import type { InstallableAppItem } from "@/features/builder/packages/dependency-resolver";
+import { StarterInstallModal } from "@/features/builder/packages/StarterInstallModal";
 import { AppIconBadge } from "@/features/shell/AppIconBadge";
 import { resolveAppIconConfig } from "@/features/shell/circular-launcher-helpers";
 import {
@@ -73,6 +75,7 @@ export function BuilderGalleryPage(): ReactElement {
   const [purgeConfirmText, setPurgeConfirmText] = useState("");
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [chainTarget, setChainTarget] = useState<InstallableAppItem | null>(null);
 
   const galleryQuery = useQuery({
     queryKey: ["meta", "gallery"],
@@ -156,12 +159,49 @@ export function BuilderGalleryPage(): ReactElement {
     },
   });
 
+  const installableGalleryCatalog = useMemo<InstallableAppItem[]>(() => {
+    if (!galleryQuery.data) return [];
+    return galleryQuery.data.apps.map((app) => ({
+      apiName: app.apiName,
+      label: app.label,
+      version: app.availableVersion ?? app.installedVersion ?? null,
+      dependsOn: app.depends,
+      installed: app.status === "installed" || app.status === "upgrade_available",
+    }));
+  }, [galleryQuery.data]);
+
   const openInstallPlan = (app: GalleryAppCardDto): void => {
+    const installedSet = new Set(
+      installableGalleryCatalog.filter((c) => c.installed).map((c) => c.apiName),
+    );
+    const hasMissingDeps =
+      (app.status === "available" || app.status === "uninstalled") &&
+      app.depends.some((dep) => !installedSet.has(dep));
+
+    if (hasMissingDeps) {
+      const targetItem = installableGalleryCatalog.find((c) => c.apiName === app.apiName) ?? null;
+      if (targetItem) {
+        setActionError(null);
+        setChainTarget(targetItem);
+        return;
+      }
+    }
+
     setPlanTarget(app);
     setPlanResult(null);
     setPlanError(null);
     setConfirmDestructive(false);
     planMutation.mutate(app.apiName);
+  };
+
+  const handleGalleryInstallItem = async (
+    item: InstallableAppItem,
+    onPhase: (phase: "planning" | "installing") => void,
+  ): Promise<void> => {
+    onPhase("planning");
+    await planGalleryInstall(item.apiName, {});
+    onPhase("installing");
+    await installGalleryApp(item.apiName, { confirmDestructive: false });
   };
 
   const openUninstallDialog = (app: GalleryAppCardDto, initialMode: GalleryUninstallMode): void => {
@@ -656,6 +696,27 @@ export function BuilderGalleryPage(): ReactElement {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <StarterInstallModal
+        open={chainTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setChainTarget(null);
+          }
+        }}
+        target={chainTarget}
+        catalog={installableGalleryCatalog}
+        onInstallItem={handleGalleryInstallItem}
+        onComplete={async (installedApps) => {
+          if (installedApps.length > 0) {
+            setActionError(null);
+            setActionFeedback(
+              t("builder.gallery.installSuccess", { apps: installedApps.join(", ") }),
+            );
+          }
+          await invalidateAll();
+        }}
+      />
     </div>
   );
 }

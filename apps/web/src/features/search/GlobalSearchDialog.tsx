@@ -138,9 +138,10 @@ export function GlobalSearchDialog(): ReactElement {
     return list.slice(0, 8);
   }, [catalogQuery.data?.apps, company.code, liveQuery]);
 
+  const dbName = auth?.user?.database ?? "default";
   const recentItems = useMemo(() => {
     if (!open) return [];
-    const recs = loadRecentRecords(company.code);
+    const recs = loadRecentRecords(company.code, dbName);
     if (!liveQuery) return recs.slice(0, 5);
     return recs
       .filter(
@@ -149,7 +150,7 @@ export function GlobalSearchDialog(): ReactElement {
           r.modelLabel.toLowerCase().includes(liveQuery),
       )
       .slice(0, 5);
-  }, [company.code, liveQuery, open]);
+  }, [company.code, dbName, liveQuery, open]);
 
   const flatNavItems = useMemo<PaletteItem[]>(() => {
     const out: PaletteItem[] = [];

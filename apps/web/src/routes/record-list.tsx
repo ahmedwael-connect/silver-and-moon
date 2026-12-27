@@ -167,6 +167,7 @@ export function RecordListPage(): ReactElement {
       userId={user?.id ?? "anon"}
       userRoles={user?.roles ?? []}
       companyCode={company.code}
+      dbName={user?.database ?? "default"}
       companyId={company.id}
       appApiName={appApiName}
       appLabel={foundApp?.label ?? appApiName}
@@ -189,6 +190,7 @@ interface RecordListViewProps {
   userId: string;
   userRoles: readonly string[];
   companyCode: string;
+  dbName: string;
   companyId: string | null;
   appApiName: string;
   appLabel: string;
@@ -204,6 +206,7 @@ function RecordListView({
   userId,
   userRoles,
   companyCode,
+  dbName,
   companyId,
   appApiName,
   appLabel,
@@ -272,7 +275,7 @@ function RecordListView({
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
   const [density, setDensity] = useState<ListDensity>(() => loadListDensity());
-  const [pinnedViews, setPinnedViews] = useState(() => loadPinnedViews(companyCode));
+  const [pinnedViews, setPinnedViews] = useState(() => loadPinnedViews(companyCode, dbName));
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [focusedRowIndex, setFocusedRowIndex] = useState<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -981,14 +984,18 @@ function RecordListView({
   function handleTogglePinView(view: SavedViewDto): void {
     const params = savedViewConfigToUrlParams(view.config, model);
     const qs = params.toString();
-    const next = togglePinnedView(companyCode, {
-      id: view.id,
-      appApiName,
-      modelApiName: model.apiName,
-      modelLabel: model.label,
-      name: view.name,
-      search: qs ? `?${qs}` : "",
-    });
+    const next = togglePinnedView(
+      companyCode,
+      {
+        id: view.id,
+        appApiName,
+        modelApiName: model.apiName,
+        modelLabel: model.label,
+        name: view.name,
+        search: qs ? `?${qs}` : "",
+      },
+      dbName,
+    );
     setPinnedViews(next);
   }
 

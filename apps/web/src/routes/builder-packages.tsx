@@ -1,6 +1,5 @@
-import type { SmappPackage } from "@erp/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactElement, useRef, useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/components/state/ErrorState";
 import { PageLoading } from "@/components/state/PageLoading";
@@ -19,7 +18,6 @@ import { queryKeys } from "@/lib/query-keys";
 export function BuilderPackagesPage(): ReactElement {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const starterRequestSeqRef = useRef(0);
   const [selectedStarter, setSelectedStarter] = useState<SelectedStarterPackage | null>(null);
   const overviewQuery = useMetaOverview();
   const startersQuery = useQuery({
@@ -69,15 +67,6 @@ export function BuilderPackagesPage(): ReactElement {
     void queryClient.invalidateQueries({ queryKey: ["catalog"] });
   }
 
-  function handleSelectStarter(pkg: SmappPackage, fileName: string): void {
-    starterRequestSeqRef.current += 1;
-    setSelectedStarter({
-      package: pkg,
-      fileName,
-      requestId: starterRequestSeqRef.current,
-    });
-  }
-
   return (
     <div className="space-y-6">
       <div>
@@ -85,7 +74,7 @@ export function BuilderPackagesPage(): ReactElement {
         <p className="text-sm text-muted-foreground">{t("builder.packages.subtitle")}</p>
       </div>
 
-      <StarterAppsCard starters={startersQuery.data} onSelectPackage={handleSelectStarter} />
+      <StarterAppsCard starters={startersQuery.data} onInstalled={handleApplied} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <PackageExportCard apps={overviewQuery.data.apps} />

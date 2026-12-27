@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 import { PackageError } from "../packages/errors.js";
 import { assertPackageVersionCompatible, migrateSmappPackage } from "../packages/migrator.js";
+import { tryResolveStarterAppsDir } from "../packages/starter-apps.js";
 
 const SilvermoonConfigFileSchema = z.object({
   appsPaths: z.array(z.string().trim().min(1)).default([]),
@@ -22,6 +23,7 @@ const SilvermoonConfigFileSchema = z.object({
 export interface GalleryScannerOptions {
   appsPaths?: readonly string[];
   configFile?: string;
+  includeBundledStarters?: boolean;
 }
 
 export interface DiscoveredGalleryPackage {
@@ -70,6 +72,15 @@ export function resolveConfiguredAppsPaths(options?: GalleryScannerOptions): str
     } catch {
       // Malformed config file is handled gracefully by leaving its entries out;
       // callers can inspect scan errors if needed.
+    }
+  }
+
+  // Append bundled starter-apps directory after user-configured APPS_PATHS so
+  // user overrides win on apiName collision.
+  if (options?.includeBundledStarters !== false) {
+    const starterDir = tryResolveStarterAppsDir();
+    if (starterDir) {
+      rawPaths.push(starterDir);
     }
   }
 

@@ -15,6 +15,7 @@ export const AuthMeSchema = z.object({
   displayName: z.string().optional(),
   companies: z.array(UserCompanyMembershipSchema).optional(),
   canUseDevMode: z.boolean().optional(),
+  database: z.string().optional(),
 });
 
 export type AuthMeUser = z.infer<typeof AuthMeSchema>;

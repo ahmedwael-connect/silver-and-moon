@@ -117,15 +117,15 @@ describe("M9a Starter Gallery Web Gate (V117-V120)", () => {
     });
   });
 
-  it("V119: StarterAppsCard disables sales install button when contacts is not installed and enables Re-sync when installed", () => {
+  it("V119: StarterAppsCard stays enabled when contacts is missing with auto-install hint and enables Re-sync when installed", () => {
     const { rerender } = render(
       wrap(<StarterAppsCard starters={STARTERS_UNINSTALLED} onSelectPackage={vi.fn()} />),
     );
 
     expect(screen.getByTestId("starter-install-contacts")).toBeEnabled();
-    expect(screen.getByTestId("starter-install-sales")).toBeDisabled();
+    expect(screen.getByTestId("starter-install-sales")).toBeEnabled();
     expect(
-      screen.getByText("Install contacts first before installing this app."),
+      screen.getByText("Will automatically install dependencies: contacts"),
     ).toBeInTheDocument();
 
     const [contactsStarter, salesStarter] = STARTERS_UNINSTALLED;
@@ -140,6 +140,9 @@ describe("M9a Starter Gallery Web Gate (V117-V120)", () => {
 
     expect(screen.getByTestId("starter-install-contacts")).toHaveTextContent("Re-sync");
     expect(screen.getByTestId("starter-install-sales")).toBeEnabled();
+    expect(
+      screen.queryByText("Will automatically install dependencies: contacts"),
+    ).not.toBeInTheDocument();
   });
 
   it("V120: en.json and ar.json maintain 100% key and placeholder parity for M9a starter gallery keys", () => {

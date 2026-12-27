@@ -218,6 +218,7 @@ describe("M25 APPS_PATHS Discovery & Odoo-Style App Gallery — Server Gate (D16
       dataDb,
       appsPaths: [appsDirA],
       silvermoonConfigFile: configFile,
+      includeBundledStarters: false,
       devUsers: [
         { token: ADMIN_TOKEN, id: "m25-admin", roles: ["admin"] },
         { token: BUILDER_TOKEN, id: "m25-builder", roles: ["builder"] },

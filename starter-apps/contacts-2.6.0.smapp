@@ -736,7 +736,7 @@
           "label": "Contacts & Addresses",
           "relation": {
             "allowCreateNew": true,
-            "allowLinkExisting": false,
+            "allowLinkExisting": true,
             "allowReassign": true,
             "columns": [
               "name",
@@ -1050,8 +1050,8 @@
           "label": "Bank Accounts",
           "relation": {
             "allowCreateNew": true,
-            "allowLinkExisting": false,
-            "allowReassign": false,
+            "allowLinkExisting": true,
+            "allowReassign": true,
             "columns": [
               "bank_name",
               "iban",

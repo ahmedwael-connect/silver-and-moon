@@ -293,6 +293,7 @@ function RecordFormEditor({
   const { t } = useTranslation();
   const auth = useOptionalAuth();
   const isAdmin = auth?.user?.roles?.includes("admin") ?? false;
+  const dbName = auth?.user?.database ?? "default";
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -1178,22 +1179,27 @@ function RecordFormEditor({
     return getRecordDisplayLabel(loadedRecord, model);
   }, [isCreateMode, loadedRecord, model, t]);
 
-  // Track recently viewed record per company
+  // Track recently viewed record per company and database
   useEffect(() => {
     if (!isCreateMode && loadedRecord) {
-      pushRecentRecord(companyCode, {
-        recordId: loadedRecord.id,
-        appApiName,
-        appLabel,
-        modelApiName: model.apiName,
-        modelLabel: model.label,
-        displayName: recordDisplayName,
-      });
+      pushRecentRecord(
+        companyCode,
+        {
+          recordId: loadedRecord.id,
+          appApiName,
+          appLabel,
+          modelApiName: model.apiName,
+          modelLabel: model.label,
+          displayName: recordDisplayName,
+        },
+        dbName,
+      );
     }
   }, [
     isCreateMode,
     loadedRecord,
     companyCode,
+    dbName,
     appApiName,
     appLabel,
     model.apiName,

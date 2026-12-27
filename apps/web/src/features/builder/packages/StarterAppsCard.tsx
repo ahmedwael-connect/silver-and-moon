@@ -1,28 +1,61 @@
 import type { SmappPackage, StarterAppSummary } from "@erp/shared";
 import { CheckCircle2, Lock, PackagePlus, RefreshCw, Sparkles } from "lucide-react";
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getStarterAppPackage } from "@/lib/api/packages";
+import { applyAppPackage, getStarterAppPackage, planAppPackage } from "@/lib/api/packages";
 import { getErrorMessage } from "@/lib/errors";
+import { type InstallableAppItem, resolveInstallChain } from "./dependency-resolver";
+import { StarterInstallModal } from "./StarterInstallModal";
 
 export interface StarterAppsCardProps {
   starters: StarterAppSummary[];
-  onSelectPackage: (pkg: SmappPackage, fileName: string) => void;
+  onSelectPackage?: (pkg: SmappPackage, fileName: string) => void;
+  onInstalled?: () => void | Promise<void>;
 }
 
-export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardProps): ReactElement {
+export function StarterAppsCard({
+  starters,
+  onSelectPackage,
+  onInstalled,
+}: StarterAppsCardProps): ReactElement {
   const { t } = useTranslation();
   const [loadingApiName, setLoadingApiName] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modalTarget, setModalTarget] = useState<InstallableAppItem | null>(null);
+
+  const installableCatalog = useMemo<InstallableAppItem[]>(
+    () =>
+      starters.map((s) => ({
+        apiName: s.apiName,
+        label: s.label,
+        version: s.version,
+        dependsOn: s.dependencies.map((d) => d.appApiName),
+        installed: s.installedVersion !== null,
+      })),
+    [starters],
+  );
 
   const installedSet = new Set(
     starters.filter((s) => s.installedVersion !== null).map((s) => s.apiName),
   );
 
   async function handleSelect(item: StarterAppSummary): Promise<void> {
+    const missingDeps = item.dependencies
+      .map((d) => d.appApiName)
+      .filter((dep) => !installedSet.has(dep));
+    const targetItem = installableCatalog.find((c) => c.apiName === item.apiName) ?? null;
+
+    // Open the in-viewport modal whenever dependencies are missing or when no
+    // legacy inline package-selector callback is supplied (production flow).
+    if (missingDeps.length > 0 || !onSelectPackage) {
+      setErrorMsg(null);
+      setModalTarget(targetItem);
+      return;
+    }
+
     setLoadingApiName(item.apiName);
     setErrorMsg(null);
     try {
@@ -33,6 +66,17 @@ export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardPr
     } finally {
       setLoadingApiName(null);
     }
+  }
+
+  async function handleInstallItem(
+    item: InstallableAppItem,
+    onPhase: (phase: "planning" | "installing") => void,
+  ): Promise<void> {
+    onPhase("planning");
+    const pkg = await getStarterAppPackage(item.apiName);
+    await planAppPackage({ package: pkg });
+    onPhase("installing");
+    await applyAppPackage({ package: pkg });
   }
 
   return (
@@ -56,10 +100,11 @@ export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardPr
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {starters.map((item) => {
-              const missingDeps = item.dependencies
-                .map((d) => d.appApiName)
-                .filter((dep) => !installedSet.has(dep));
-              const isBlockedByDeps = missingDeps.length > 0 && item.installedVersion === null;
+              const chain = resolveInstallChain(item.apiName, installableCatalog);
+              const missingDeps = chain.steps
+                .filter((s) => !s.isTarget && !s.alreadyInstalled)
+                .map((s) => s.item.apiName);
+              const hasMissingDeps = missingDeps.length > 0 && item.installedVersion === null;
               const isInstalled = item.installedVersion !== null;
               const isLoading = loadingApiName === item.apiName;
 
@@ -116,9 +161,9 @@ export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardPr
                       ) : null}
                     </div>
 
-                    {isBlockedByDeps ? (
+                    {hasMissingDeps ? (
                       <p className="text-xs text-amber-700 dark:text-amber-400">
-                        {t("builder.packages.starters.missingDependencyHint", {
+                        {t("builder.packages.starters.autoInstallDepsHint", {
                           deps: missingDeps.join(", "),
                         })}
                       </p>
@@ -130,7 +175,7 @@ export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardPr
                       type="button"
                       size="sm"
                       variant={isInstalled ? "outline" : "default"}
-                      disabled={isBlockedByDeps || isLoading}
+                      disabled={isLoading}
                       onClick={() => void handleSelect(item)}
                       data-testid={`starter-install-${item.apiName}`}
                     >
@@ -152,6 +197,23 @@ export function StarterAppsCard({ starters, onSelectPackage }: StarterAppsCardPr
           </div>
         )}
       </CardContent>
+
+      <StarterInstallModal
+        open={modalTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setModalTarget(null);
+          }
+        }}
+        target={modalTarget}
+        catalog={installableCatalog}
+        onInstallItem={handleInstallItem}
+        onComplete={async () => {
+          if (onInstalled) {
+            await onInstalled();
+          }
+        }}
+      />
     </Card>
   );
 }

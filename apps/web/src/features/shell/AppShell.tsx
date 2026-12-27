@@ -53,11 +53,12 @@ export function AppShell(): ReactElement {
     ? catalogQuery.data?.apps.find((a) => a.apiName === activeAppApiName)
     : undefined;
 
+  const dbName = user?.database ?? "default";
   useEffect(() => {
     if (company.code && activeAppApiName) {
-      pushRecentApp(company.code, activeAppApiName);
+      pushRecentApp(company.code, activeAppApiName, dbName);
     }
-  }, [company.code, activeAppApiName]);
+  }, [company.code, activeAppApiName, dbName]);
 
   return (
     <div className="flex min-h-screen w-full max-w-full flex-col overflow-x-hidden bg-background text-foreground">

@@ -6,7 +6,7 @@ import { canUserUseDevMode } from "../auth/role-capabilities.js";
 import type { DbClient } from "../db/client.js";
 import { DbManagerError } from "../db/errors.js";
 import type { DbManagerService } from "../db/manager.js";
-import type { DbPoolRegistry } from "../db/pool-registry.js";
+import { type DbPoolRegistry, extractDbNameFromUrl } from "../db/pool-registry.js";
 import type { AuthEventLogger } from "../auth/events.js";
 import type { AuthLoginService } from "../auth/login.js";
 import { SESSION_COOKIE_NAME } from "../auth/provider.js";
@@ -137,10 +137,19 @@ export async function registerAuthRoutes(
       ? await deps.companyService.listDevUserCompanies(request.devCompanyCodes)
       : await deps.companyService.listUserCompanies(user.id);
     const canUseDevMode = await canUserUseDevMode(deps.db, user.roles);
+    const registryDbName = deps.poolRegistry?.getActiveDbName();
+    const database =
+      deps.poolRegistry?.hasBaseDatabaseUrl() && registryDbName
+        ? registryDbName
+        : registryDbName && registryDbName !== "default"
+          ? registryDbName
+          : ((process.env.DATABASE_URL ? extractDbNameFromUrl(process.env.DATABASE_URL) : null) ??
+            registryDbName);
     return {
       ...user,
       companies,
       canUseDevMode,
+      ...(database ? { database } : {}),
     };
   });
 

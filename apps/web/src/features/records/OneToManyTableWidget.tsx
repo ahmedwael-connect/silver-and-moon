@@ -442,7 +442,11 @@ export function OneToManyTableWidget({
                   colSpan={editableFields.length + (disabled ? 0 : 1)}
                   className="px-3 py-4 text-center text-xs text-muted-foreground"
                 >
-                  {t("records.relations.emptyLines")}
+                  {allowCreateNew && !disabled
+                    ? t("records.relations.emptyLines")
+                    : allowLinkExisting && !disabled
+                      ? t("records.relations.emptyLinesSelectOnly")
+                      : t("records.relations.emptyLinesReadOnly")}
                 </td>
               </tr>
             ) : (

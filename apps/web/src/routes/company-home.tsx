@@ -31,19 +31,22 @@ export function CompanyHomePage(): ReactElement {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { company } = useCompany();
+  const dbName = user?.database ?? "default";
   const catalogQuery = useCatalog(company.code, company.id);
   const isAdmin = user?.roles.includes("admin") ?? false;
 
   const [launchpadOpen, setLaunchpadOpen] = useState(false);
   const [pinOverrides, setPinOverrides] = useState<Record<string, boolean>>(() =>
-    loadPinnedAppOverrides(company.code),
+    loadPinnedAppOverrides(company.code, dbName),
   );
-  const [recentHistory, setRecentHistory] = useState<string[]>(() => loadRecentApps(company.code));
+  const [recentHistory, setRecentHistory] = useState<string[]>(() =>
+    loadRecentApps(company.code, dbName),
+  );
 
   useEffect(() => {
-    setPinOverrides(loadPinnedAppOverrides(company.code));
-    setRecentHistory(loadRecentApps(company.code));
-  }, [company.code]);
+    setPinOverrides(loadPinnedAppOverrides(company.code, dbName));
+    setRecentHistory(loadRecentApps(company.code, dbName));
+  }, [company.code, dbName]);
 
   const activitiesQuery = useQuery({
     queryKey: ["me", "activities", company.id],
@@ -64,22 +67,25 @@ export function CompanyHomePage(): ReactElement {
 
   const handleTogglePin = useCallback(
     (appApiName: string, nextPinned: boolean): void => {
-      const next = togglePinnedApp(company.code, appApiName, nextPinned);
+      const next = togglePinnedApp(company.code, appApiName, nextPinned, dbName);
       setPinOverrides(next);
     },
-    [company.code],
+    [company.code, dbName],
   );
 
   const handleOpenApp = useCallback(
     (appApiName: string): void => {
-      const next = pushRecentApp(company.code, appApiName);
+      const next = pushRecentApp(company.code, appApiName, dbName);
       setRecentHistory(next);
     },
-    [company.code],
+    [company.code, dbName],
   );
 
-  const recentRecords = useMemo(() => loadRecentRecords(company.code), [company.code]);
-  const pinnedViews = useMemo(() => loadPinnedViews(company.code), [company.code]);
+  const recentRecords = useMemo(
+    () => loadRecentRecords(company.code, dbName),
+    [company.code, dbName],
+  );
+  const pinnedViews = useMemo(() => loadPinnedViews(company.code, dbName), [company.code, dbName]);
   const todayStr = getTodayUtcDateString();
   const activities = activitiesQuery.data?.data ?? [];
 
