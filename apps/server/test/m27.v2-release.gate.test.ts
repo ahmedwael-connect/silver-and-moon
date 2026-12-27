@@ -55,7 +55,7 @@ function listFilesRecursive(dir: string, baseDir = dir): string[] {
 
 describe("M27 v2.0.0 Release, Versioned Docs & AI Skill Sync Gate", () => {
   it("D177: Root and all workspace package.json versions match PLATFORM_VERSION", () => {
-    expect(PLATFORM_VERSION).toBe("2.4.0");
+    expect(PLATFORM_VERSION).toBe("2.6.0");
 
     const pkgPaths = [
       "package.json",

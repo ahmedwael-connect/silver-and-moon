@@ -338,7 +338,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     expect(cloneViews.targetViewType).toBe("list");
   });
 
-  it("D349: Official pos-2.4.0.smapp installs after contacts + products + sales + accounting + inventory, extends sales.product, and registers TSX views", async () => {
+  it("D349: Official pos-2.6.0.smapp installs after contacts + products + sales + accounting + inventory, extends sales.product, and registers TSX views", async () => {
     const contactsPkg = getStarterAppPackage("contacts");
     const productsPkg = getStarterAppPackage("products");
     const salesPkg = getStarterAppPackage("sales");
@@ -346,7 +346,7 @@ describe("M67 Track A — Custom Views v2 & Official POS Starter App (D345–D34
     const inventoryPkg = getStarterAppPackage("inventory");
     const posPkg = getStarterAppPackage("pos");
 
-    expect(posPkg.manifest.version).toBe("2.4.0");
+    expect(posPkg.manifest.version).toBe("2.6.0");
     expect(posPkg.modelExtensions?.length).toBeGreaterThanOrEqual(1);
     expect(posPkg.customViews?.map((v) => v.apiName)).toEqual(["pos_register", "session_summary"]);
 

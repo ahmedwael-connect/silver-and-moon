@@ -76,7 +76,7 @@ describe("@silvermoon/sdk", () => {
     const app = defineApp({
       apiName: "demo_sales",
       label: "Demo Sales",
-      version: "2.4.0",
+      version: "2.6.0",
       exportedAt: "2026-12-25T00:00:00.000Z",
       icon: "ShoppingCart",
       color: "#2563eb",
@@ -204,7 +204,7 @@ describe("@silvermoon/sdk", () => {
     const app = defineApp({
       apiName: "roundtrip",
       label: "Roundtrip",
-      version: "2.4.0",
+      version: "2.6.0",
       sdkVersion: "2.0",
       exportedAt: "2026-12-25T00:00:00.000Z",
       models: [

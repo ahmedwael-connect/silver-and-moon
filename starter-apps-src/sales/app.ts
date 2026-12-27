@@ -16,9 +16,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "sales",
   label: "Sales",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official Sales starter app with products, auto-numbered sales orders, 14% VAT calculation, approval workflows, discount wizard, bilingual tax invoice print template, and executive dashboard.",
   author: "Silver & Moon",

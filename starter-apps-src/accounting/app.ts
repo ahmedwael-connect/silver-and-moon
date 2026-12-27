@@ -69,9 +69,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "accounting",
   label: "Accounting",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official double-entry Accounting starter app with hierarchical Chart of Accounts, Journals, Taxes, Fiscal Positions, Payment Terms, Invoice Lines, Bank Statements & Reconciliation, balanced journal entries, payment recording wizard, bilingual EN/AR tax invoice print template, and accounting overview dashboard.",
   author: "Silver & Moon",

@@ -6,7 +6,7 @@ import { runDiff } from "./commands/diff.js";
 import { runInit } from "./commands/init.js";
 import { runPull } from "./commands/pull.js";
 
-const HELP_TEXT = `Silver & Moon CLI (sm) v2.4.0
+const HELP_TEXT = `Silver & Moon CLI (sm) v2.6.0
 
 Usage:
   sm init <app-name> [--dir <parent>]

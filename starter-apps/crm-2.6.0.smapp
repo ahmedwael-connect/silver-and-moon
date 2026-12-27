@@ -163,9 +163,9 @@
       "pinned": true
     },
     "label": "CRM",
-    "minPlatformVersion": "2.4.0",
+    "minPlatformVersion": "2.6.0",
     "sdkVersion": "2.0",
-    "version": "2.4.0"
+    "version": "2.6.0"
   },
   "menus": [
     {

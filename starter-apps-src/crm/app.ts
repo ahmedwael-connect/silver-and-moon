@@ -14,9 +14,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "crm",
   label: "CRM",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official CRM starter app with pipeline stages, leads and opportunities, weighted revenue forecasting, lost reasons, tags, sources, quotation conversion, kanban pipeline board, and pipeline overview dashboard.",
   author: "Silver & Moon",

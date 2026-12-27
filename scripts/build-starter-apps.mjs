@@ -25,10 +25,10 @@ async function main() {
   for (const appName of entries) {
     const appDir = join(SRC_ROOT, appName);
     if (!existsSync(join(appDir, "app.ts"))) continue;
-    const outFile = join(OUT_ROOT, `${appName}-2.4.0.smapp`);
+    const outFile = join(OUT_ROOT, `${appName}-2.6.0.smapp`);
     const result = await runBuild({ appDir, outFile });
     console.log(
-      `Built ${result.pkg.manifest.apiName}@${result.pkg.manifest.version} -> starter-apps/${appName}-2.4.0.smapp (${result.bytes} bytes)`,
+      `Built ${result.pkg.manifest.apiName}@${result.pkg.manifest.version} -> starter-apps/${appName}-2.6.0.smapp (${result.bytes} bytes)`,
     );
   }
 }

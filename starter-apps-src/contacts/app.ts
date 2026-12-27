@@ -13,9 +13,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "contacts",
   label: "Contacts",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official CRM starter app for managing partners, contacts, company accounts, tags, bank accounts, and quick sales order creation.",
   author: "Silver & Moon",

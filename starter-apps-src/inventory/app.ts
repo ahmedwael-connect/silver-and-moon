@@ -69,9 +69,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "inventory",
   label: "Inventory",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official Inventory starter app with warehouses, hierarchical locations, operation types, routes & push/pull rules, transfers with backorders, lots/serials, on-hand quants, reordering rules, inventory adjustments, scrap orders, AVCO/FIFO/Standard valuation layers, and optional perpetual GL posting.",
   author: "Silver & Moon",

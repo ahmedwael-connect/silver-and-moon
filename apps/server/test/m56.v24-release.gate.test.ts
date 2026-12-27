@@ -20,10 +20,10 @@ const VALIDATOR_PATH = path.join(
 );
 
 const STARTER_FILES = [
-  "contacts-2.4.0.smapp",
-  "sales-2.4.0.smapp",
-  "inventory-2.4.0.smapp",
-  "accounting-2.4.0.smapp",
+  "contacts-2.6.0.smapp",
+  "sales-2.6.0.smapp",
+  "inventory-2.6.0.smapp",
+  "accounting-2.6.0.smapp",
 ] as const;
 
 function readStarterPackage(fileName: string): SmappPackage {
@@ -31,7 +31,7 @@ function readStarterPackage(fileName: string): SmappPackage {
   return SmappPackageSchema.parse(raw);
 }
 
-describe("M56 Silver & Moon v2.4.0 Release Gate (D269-D271)", () => {
+describe("M56 Silver & Moon v2.6.0 Release Gate (D269-D271)", () => {
   let pg: TestDatabaseHandle;
   let db: DbClient;
   let adminUserId: string;
@@ -62,15 +62,15 @@ describe("M56 Silver & Moon v2.4.0 Release Gate (D269-D271)", () => {
     await pg.stop();
   });
 
-  it("D269: All 4 starter-apps/*-2.4.0.smapp pass SmappPackageSchema with version 2.4.0, multi-track workflows, rollup formulas, defaultDashboardName, and customViews", () => {
+  it("D269: All 4 starter-apps/*-2.6.0.smapp pass SmappPackageSchema with version 2.6.0, multi-track workflows, rollup formulas, defaultDashboardName, and customViews", () => {
     for (const fileName of STARTER_FILES) {
       const pkg = readStarterPackage(fileName);
       expect(pkg.formatVersion).toBe(2);
-      expect(pkg.manifest.version).toBe("2.4.0");
-      expect(pkg.manifest.minPlatformVersion).toBe("2.4.0");
+      expect(pkg.manifest.version).toBe("2.6.0");
+      expect(pkg.manifest.minPlatformVersion).toBe("2.6.0");
     }
 
-    const salesPkg = readStarterPackage("sales-2.4.0.smapp");
+    const salesPkg = readStarterPackage("sales-2.6.0.smapp");
     expect(salesPkg.manifest.defaultDashboardName).toBe("sales_overview");
     expect(salesPkg.dashboards.some((d) => d.name === "sales_overview")).toBe(true);
 
@@ -112,13 +112,13 @@ describe("M56 Silver & Moon v2.4.0 Release Gate (D269-D271)", () => {
     expect(posView?.sourceTs).toContain("window.sm");
   });
 
-  it("D270: Install all 4 v2.4.0 starter apps cleanly into Postgres via applyAppPackage", async () => {
+  it("D270: Install all 4 v2.6.0 starter apps cleanly into Postgres via applyAppPackage", async () => {
     const installOrder = [
-      "contacts-2.4.0.smapp",
-      "products-2.4.0.smapp",
-      "sales-2.4.0.smapp",
-      "accounting-2.4.0.smapp",
-      "inventory-2.4.0.smapp",
+      "contacts-2.6.0.smapp",
+      "products-2.6.0.smapp",
+      "sales-2.6.0.smapp",
+      "accounting-2.6.0.smapp",
+      "inventory-2.6.0.smapp",
     ] as const;
 
     for (const fileName of installOrder) {
@@ -128,7 +128,7 @@ describe("M56 Silver & Moon v2.4.0 Release Gate (D269-D271)", () => {
         { package: pkg, confirmWarnings: true },
         { actorId: adminUserId },
       );
-      expect(res.install.packageVersion).toBe("2.4.0");
+      expect(res.install.packageVersion).toBe("2.6.0");
       expect(res.plan.blockers).toEqual([]);
     }
 
@@ -139,12 +139,12 @@ describe("M56 Silver & Moon v2.4.0 Release Gate (D269-D271)", () => {
       .execute();
     expect(installedApps).toHaveLength(4);
     for (const appRow of installedApps) {
-      expect(appRow.version).toBe("2.4.0");
+      expect(appRow.version).toBe("2.6.0");
     }
   }, 60_000);
 
-  it("D271: PLATFORM_VERSION === '2.4.0' and validate-smapp.mjs passes on all 4 *-2.4.0.smapp packages", async () => {
-    expect(PLATFORM_VERSION).toBe("2.4.0");
+  it("D271: PLATFORM_VERSION === '2.6.0' and validate-smapp.mjs passes on all 4 *-2.6.0.smapp packages", async () => {
+    expect(PLATFORM_VERSION).toBe("2.6.0");
     const fullPaths = STARTER_FILES.map((f) => path.join(STARTER_DIR, f));
     const { stdout } = await execFileAsync(process.execPath, [VALIDATOR_PATH, ...fullPaths]);
     for (const fileName of STARTER_FILES) {

@@ -3,6 +3,6 @@ import { PLATFORM_VERSION } from "@erp/shared";
 
 describe("@erp/server smoke", () => {
   it("reads shared PLATFORM_VERSION", () => {
-    expect(PLATFORM_VERSION).toBe("2.4.0");
+    expect(PLATFORM_VERSION).toBe("2.6.0");
   });
 });

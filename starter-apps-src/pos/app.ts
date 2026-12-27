@@ -17,9 +17,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "pos",
   label: "Point of Sale",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official Point of Sale starter app extending sales.product with barcode & POS availability, plus full-screen TSX POS Register, live session summary form widget, shift workflows, split payments, inventory delivery, accounting closing entries, and thermal receipt printing.",
   author: "Silver & Moon",

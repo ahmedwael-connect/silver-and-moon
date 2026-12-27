@@ -16,9 +16,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "purchase",
   label: "Purchase",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official Purchase starter app with vendor pricelists, RFQs and purchase orders, blanket orders & calls for tender, multi-track receipt/billing workflows, approval thresholds, automated incoming receipt generation, 3-way matching guard, vendor bill creation, RFQ/PO print template, and purchase overview dashboard.",
   author: "Silver & Moon",

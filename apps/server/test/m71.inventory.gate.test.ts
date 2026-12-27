@@ -848,19 +848,19 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
 
     const validatorScript = resolve(REPO_ROOT, "skills/silver-and-moon/scripts/validate-smapp.mjs");
     const smappFiles = [
-      "accounting-2.4.0.smapp",
-      "contacts-2.4.0.smapp",
-      "inventory-2.4.0.smapp",
-      "pos-2.4.0.smapp",
-      "products-2.4.0.smapp",
-      "sales-2.4.0.smapp",
+      "accounting-2.6.0.smapp",
+      "contacts-2.6.0.smapp",
+      "inventory-2.6.0.smapp",
+      "pos-2.6.0.smapp",
+      "products-2.6.0.smapp",
+      "sales-2.6.0.smapp",
     ].map((f) => resolve(REPO_ROOT, "starter-apps", f));
 
     const output = execFileSync(process.execPath, [validatorScript, ...smappFiles], {
       encoding: "utf8",
     });
     for (const name of ["accounting", "contacts", "inventory", "pos", "products", "sales"]) {
-      expect(output).toContain(`${name}@2.4.0`);
+      expect(output).toContain(`${name}@2.6.0`);
     }
     expect(output.match(/^OK /gm)?.length).toBe(6);
   }, 30_000);

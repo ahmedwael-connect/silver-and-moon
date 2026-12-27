@@ -37,9 +37,9 @@ export default defineApp({
   formatVersion: 2,
   apiName: "manufacturing",
   label: "Manufacturing",
-  version: "2.4.0",
+  version: "2.6.0",
   sdkVersion: "2.0",
-  minPlatformVersion: "2.4.0",
+  minPlatformVersion: "2.6.0",
   description:
     "Official Manufacturing (MRP) starter app with bills of materials, by-products, work centers, routing operations, manufacturing orders, work orders, component availability checks, stock move & valuation layer generation, BigInt costing & OEE library, and MRP overview dashboard.",
   author: "Silver & Moon",
