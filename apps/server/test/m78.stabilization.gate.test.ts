@@ -180,7 +180,7 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     const session = await createRecord("pos", "pos_session", {
       name: "POS/2026/001",
       cashier_name: "Ahmed",
-      status: "open",
+      status: "opening",
       opening_cash: "5000.00",
     });
 
@@ -240,9 +240,26 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
 
   it("D398: PO, SO, MO, and Product Variant recalculate header totals / unit_cost / effective_price on create & update", async () => {
     // 1. Product Variant effective_price = parent.list_price + price_extra
+    const uomCategory = await createRecord("products", "uom_category", {
+      name: "Units",
+    });
+    const uom = await createRecord("products", "uom", {
+      name: "Each",
+      category_id: uomCategory.id,
+      uom_type: "reference",
+      ratio: "1.000000",
+      rounding: "0.0100",
+    });
+    const productCategory = await createRecord("products", "product_category", {
+      name: "Furniture",
+      costing_method: "avco",
+      valuation_mode: "manual",
+    });
     const product = await createRecord("products", "product", {
       name: "Oak Desk",
       default_code: "DESK-OAK-1",
+      category_id: productCategory.id,
+      uom_id: uom.id,
       list_price: "1000.00",
       standard_cost: "600.00",
     });
@@ -308,11 +325,16 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
 
     // 3. Sales Order reactive header recalculation on line create/update
     const customer = await createRecord("contacts", "contact", {
-      name: "Nile Interiors",
+      full_name: "Nile Interiors",
+      email: "nile-interiors-m78@example.com",
     });
     const so = await createRecord("sales", "sales_order", {
+      title: "Oak Desk Order",
       customer_id: customer.id,
+      status: "draft",
       order_date: "2026-12-27",
+      quantity: 1,
+      unit_price: "0.00",
       tax_rate: "14.00",
     });
 
@@ -357,6 +379,7 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
   it("D399: POST /data/:app/:model/aggregate resolves display labels for many_to_one groupBy fields alongside raw UUID values", async () => {
     const vendor = await createRecord("contacts", "partner", {
       name: "Delta Hardware Ltd",
+      city: "Cairo",
       is_vendor: true,
     });
     await createRecord("purchase", "purchase_order", {
@@ -378,6 +401,6 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     const vendorRow = parsed.rows.find((r) => r.vendor_id === vendor.id);
     expect(vendorRow).toBeDefined();
     expect(Number(vendorRow?.order_count)).toBeGreaterThanOrEqual(1);
-    expect(parsed.groupLabels?.vendor_id?.[vendor.id]).toBe("Delta Hardware Ltd");
+    expect(parsed.groupLabels?.vendor_id?.[vendor.id]).toBe("Delta Hardware Ltd (Cairo)");
   });
 });
