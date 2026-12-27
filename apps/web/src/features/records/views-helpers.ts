@@ -95,14 +95,61 @@ export function getEligibleCalendarFields(model: ModelForViews): CatalogField[] 
   return [...dateFields, ...datetimeFields];
 }
 
+const PREFERRED_KANBAN_SUBTOTAL_NAMES: readonly string[] = [
+  "amount_total",
+  "total",
+  "expected_revenue",
+  "balance_due",
+  "grand_total",
+  "net_total",
+];
+
+const DEPRIORITIZED_KANBAN_SUBTOTAL_NAMES = new Set<string>([
+  "subtotal",
+  "unit_price",
+  "price",
+  "tax",
+  "discount",
+  "rate",
+  "quantity",
+  "qty",
+]);
+
+function getKanbanSubtotalRank(field: Pick<CatalogField, "apiName" | "type">): [number, number] {
+  const preferredIdx = PREFERRED_KANBAN_SUBTOTAL_NAMES.indexOf(field.apiName);
+  if (preferredIdx !== -1) {
+    return [0, preferredIdx];
+  }
+  const isDeprioritized = DEPRIORITIZED_KANBAN_SUBTOTAL_NAMES.has(field.apiName);
+  if (field.type === "decimal") {
+    return [isDeprioritized ? 2 : 1, 0];
+  }
+  return [isDeprioritized ? 4 : 3, 0];
+}
+
 /**
  * Returns active `decimal` and `number` fields eligible for Kanban column subtotals,
- * prioritizing `decimal` fields (e.g. currency amounts) before integer `number` fields.
+ * prioritizing semantic total fields (`amount_total`, `total`, `expected_revenue`,
+ * `balance_due`) over secondary amounts (`unit_price`, `subtotal`) and quantities.
  */
 export function getEligibleKanbanSubtotalFields(model: ModelForViews): CatalogField[] {
-  const decimalFields = sortByPositionThenApiName(model.fields.filter((f) => f.type === "decimal"));
-  const numberFields = sortByPositionThenApiName(model.fields.filter((f) => f.type === "number"));
-  return [...decimalFields, ...numberFields];
+  return model.fields
+    .filter((f) => f.type === "decimal" || f.type === "number")
+    .slice()
+    .sort((a, b) => {
+      const [rankA, subA] = getKanbanSubtotalRank(a);
+      const [rankB, subB] = getKanbanSubtotalRank(b);
+      if (rankA !== rankB) {
+        return rankA - rankB;
+      }
+      if (subA !== subB) {
+        return subA - subB;
+      }
+      if (a.position !== b.position) {
+        return a.position - b.position;
+      }
+      return a.apiName.localeCompare(b.apiName);
+    });
 }
 
 /**

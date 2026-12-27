@@ -290,7 +290,6 @@
           "op": "append_section",
           "section": {
             "fields": [
-              "purchase_ok",
               "purchase_control_policy",
               "purchase_tax_id",
               "purchase_description"
@@ -872,6 +871,65 @@
         ],
         "displayFieldApiName": "name",
         "displayTemplate": "{name} — {status}",
+        "formLayout": {
+          "headerFields": [
+            "name",
+            "vendor_id",
+            "status"
+          ],
+          "sections": [
+            {
+              "fields": [
+                "vendor_ref",
+                "agreement_id",
+                "order_date",
+                "date_planned",
+                "currency_code"
+              ],
+              "id": "order_details",
+              "title": "Order Details"
+            },
+            {
+              "fields": [
+                "receipt_status",
+                "billing_status",
+                "three_way_match",
+                "amount_untaxed",
+                "amount_tax",
+                "amount_total"
+              ],
+              "id": "status_totals",
+              "title": "Status & Totals"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "line_ids"
+              ],
+              "id": "order_lines",
+              "title": "Order Lines"
+            },
+            {
+              "fields": [
+                "warehouse_id",
+                "operation_type_id",
+                "payment_term_id",
+                "fiscal_position_id",
+                "approval_threshold"
+              ],
+              "id": "other_info",
+              "title": "Other Information"
+            },
+            {
+              "fields": [
+                "notes"
+              ],
+              "id": "notes",
+              "title": "Notes"
+            }
+          ]
+        },
         "softDelete": true,
         "statButtons": [
           {

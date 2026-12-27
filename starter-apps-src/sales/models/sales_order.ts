@@ -338,6 +338,64 @@ export const salesOrderModel = defineModel("sales_order", {
       "total",
     ],
     softDelete: true,
+    formLayout: {
+      headerFields: ["order_number", "title", "status", "priority"],
+      sections: [
+        {
+          id: "customer_order",
+          title: "Customer & Order",
+          fields: [
+            "customer_id",
+            "partner_id",
+            "account_id",
+            "order_date",
+            "validity_date",
+            "pricelist_id",
+            "sales_team_id",
+          ],
+        },
+        {
+          id: "pricing_summary",
+          title: "Pricing & Delivery",
+          fields: [
+            "product_id",
+            "quantity",
+            "unit_price",
+            "discount_pct",
+            "subtotal",
+            "tax_rate",
+            "tax_amount",
+            "total",
+            "delivery_status",
+          ],
+        },
+      ],
+      tabs: [
+        {
+          id: "order_lines",
+          title: "Order Lines",
+          fields: ["order_lines", "line_count", "lines_total"],
+        },
+        {
+          id: "other_info",
+          title: "Other Information",
+          fields: [
+            "invoice_status",
+            "invoicing_policy",
+            "po_attachment",
+            "warehouse_ref_id",
+            "payment_term_ref_id",
+            "fiscal_position_ref_id",
+            "crm_lead_ref_id",
+          ],
+        },
+        {
+          id: "notes",
+          title: "Notes",
+          fields: ["notes"],
+        },
+      ],
+    },
   },
   indexes: [
     {

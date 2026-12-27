@@ -124,20 +124,35 @@ interface CloseActionResult {
 }
 
 function toCents(value: string | number | undefined | null): number {
-  const raw = String(value ?? "0").trim();
+  const raw = String(value ?? "0").trim().replace(/,/g, "");
   if (!raw) return 0;
-  const match = /^(-?)(\\d+)(?:\\.(\\d{1,2}))?/.exec(raw);
+  const match = /^(-?)(\\d+)(?:\\.(\\d+))?$/.exec(raw);
   if (!match) return 0;
   const sign = match[1] === "-" ? -1 : 1;
   const whole = Number(match[2] ?? "0");
-  const frac = (match[3] ?? "").padEnd(2, "0");
-  return sign * (whole * 100 + Number(frac));
+  const rawFrac = match[3] ?? "";
+  if (rawFrac.length <= 2) {
+    const frac = rawFrac.padEnd(2, "0");
+    return sign * (whole * 100 + Number(frac));
+  }
+  const baseFrac = Number(rawFrac.slice(0, 2));
+  const roundDigit = Number(rawFrac.charAt(2));
+  const rounded = baseFrac + (roundDigit >= 5 ? 1 : 0);
+  return sign * (whole * 100 + rounded);
 }
 
 function formatCents(cents: number): string {
   const neg = cents < 0;
   const abs = Math.abs(Math.round(cents));
   const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, "0");
+  return (neg ? "-" : "") + whole + "." + frac;
+}
+
+function formatCurrency(cents: number): string {
+  const neg = cents < 0;
+  const abs = Math.abs(Math.round(cents));
+  const whole = String(Math.floor(abs / 100)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");
   const frac = String(abs % 100).padStart(2, "0");
   return (neg ? "-" : "") + whole + "." + frac;
 }
@@ -336,19 +351,19 @@ function SessionSummaryWidget() {
         </div>
         <div className="ss-card">
           <div className="ss-label">Opening Cash</div>
-          <div className="ss-val">{formatCents(openingCashCents)} EGP</div>
+          <div className="ss-val">{formatCurrency(openingCashCents)} EGP</div>
         </div>
         <div className="ss-card">
           <div className="ss-label">Cash Sales</div>
-          <div className="ss-val">{formatCents(cashSalesCents)} EGP</div>
+          <div className="ss-val">{formatCurrency(cashSalesCents)} EGP</div>
         </div>
         <div className="ss-card">
           <div className="ss-label">Card Sales</div>
-          <div className="ss-val">{formatCents(cardSalesCents)} EGP</div>
+          <div className="ss-val">{formatCurrency(cardSalesCents)} EGP</div>
         </div>
         <div className="ss-card">
           <div className="ss-label">Expected Cash</div>
-          <div className="ss-val">{formatCents(expectedCashCents)} EGP</div>
+          <div className="ss-val">{formatCurrency(expectedCashCents)} EGP</div>
         </div>
         <div className="ss-card">
           <div className="ss-label">Cash Difference</div>
@@ -362,7 +377,7 @@ function SessionSummaryWidget() {
                   : "")
             }
           >
-            {cashDifferenceCents > 0 ? "+" : ""}{formatCents(cashDifferenceCents)} EGP
+            {cashDifferenceCents > 0 ? "+" : ""}{formatCurrency(cashDifferenceCents)} EGP
           </div>
         </div>
       </div>

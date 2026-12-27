@@ -4,6 +4,7 @@ import { type ReactElement, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useCatalog } from "@/features/catalog/useCatalog";
 import { useCompany } from "@/features/companies/CompanyContext";
 import { DashboardWidgetCard } from "@/features/dashboards/DashboardWidgetCard";
 import { listRuntimeDashboards } from "@/lib/api/analytics";
@@ -12,6 +13,7 @@ import { queryKeys } from "@/lib/query-keys";
 export function CompanyDashboardsPage(): ReactElement {
   const { t } = useTranslation();
   const { company } = useCompany();
+  const catalogQuery = useCatalog(company.code, company.id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const dashboardsQuery = useQuery({
@@ -74,14 +76,20 @@ export function CompanyDashboardsPage(): ReactElement {
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {activeDashboard.widgets.map((widget) => (
-                <DashboardWidgetCard
-                  key={widget.id}
-                  widget={widget}
-                  companyId={company?.id ?? null}
-                  companyCode={company?.code ?? "default"}
-                />
-              ))}
+              {activeDashboard.widgets.map((widget) => {
+                const widgetModel = catalogQuery.data?.apps
+                  .find((a) => a.apiName === widget.appApiName)
+                  ?.models.find((m) => m.apiName === widget.modelApiName);
+                return (
+                  <DashboardWidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    companyId={company?.id ?? null}
+                    companyCode={company?.code ?? "default"}
+                    {...(widgetModel ? { model: widgetModel } : {})}
+                  />
+                );
+              })}
             </div>
           )}
         </div>

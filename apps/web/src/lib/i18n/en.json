@@ -3857,7 +3857,9 @@
     },
     "statButtons": {
       "ariaLabel": "Related record counters",
-      "countParen": "({{count}})"
+      "countParen": "({{count}})",
+      "more": "More (+{{count}})",
+      "moreAriaLabel": "Show {{count}} more related record counters"
     },
     "media": {
       "uploadImage": "Upload image",

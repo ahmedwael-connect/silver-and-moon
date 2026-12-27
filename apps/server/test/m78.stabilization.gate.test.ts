@@ -402,5 +402,103 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     expect(vendorRow).toBeDefined();
     expect(Number(vendorRow?.order_count)).toBeGreaterThanOrEqual(1);
     expect(parsed.groupLabels?.vendor_id?.[vendor.id]).toBe("Delta Hardware Ltd (Cairo)");
+
+    // Negative ACL check: a non-admin user with read on purchase_order but NO read on contacts.partner
+    // must NOT receive partner display labels in groupLabels.
+    const poModelRow = await db
+      .selectFrom("models")
+      .innerJoin("apps", "apps.id", "models.app_id")
+      .select("models.id")
+      .where("apps.api_name", "=", "purchase")
+      .where("models.api_name", "=", "purchase_order")
+      .executeTakeFirstOrThrow();
+
+    const partnerModelRow = await db
+      .selectFrom("models")
+      .innerJoin("apps", "apps.id", "models.app_id")
+      .select("models.id")
+      .where("apps.api_name", "=", "contacts")
+      .where("models.api_name", "=", "partner")
+      .executeTakeFirstOrThrow();
+
+    const limitedUserService = new UserService(db, 1024);
+    const limitedUser = await limitedUserService.createUser({
+      email: "po-reader-m78@example.com",
+      displayName: "PO Reader",
+      password: "Password123!",
+      roles: ["po_reader_only"],
+    });
+
+    const limitedMembership = await app.inject({
+      method: "PUT",
+      url: `/admin/users/${limitedUser.id}/companies`,
+      headers: { cookie: adminCookie, origin: APP_ORIGIN },
+      payload: {
+        companyIds: [companyId],
+        defaultCompanyId: companyId,
+      },
+    });
+    expect(limitedMembership.statusCode, limitedMembership.body).toBe(200);
+
+    const grantPoRead = await app.inject({
+      method: "PUT",
+      url: "/meta/permissions",
+      headers: { cookie: adminCookie, origin: APP_ORIGIN },
+      payload: {
+        role: "po_reader_only",
+        modelId: poModelRow.id,
+        canRead: true,
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
+      },
+    });
+    expect(grantPoRead.statusCode, grantPoRead.body).toBe(200);
+
+    const denyPartnerRead = await app.inject({
+      method: "PUT",
+      url: "/meta/permissions",
+      headers: { cookie: adminCookie, origin: APP_ORIGIN },
+      payload: {
+        role: "po_reader_only",
+        modelId: partnerModelRow.id,
+        canRead: false,
+        canCreate: false,
+        canUpdate: false,
+        canDelete: false,
+      },
+    });
+    expect(denyPartnerRead.statusCode, denyPartnerRead.body).toBe(200);
+
+    const limitedLogin = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload: { email: "po-reader-m78@example.com", password: "Password123!" },
+    });
+    expect(limitedLogin.statusCode).toBe(200);
+    const limitedSetCookie = limitedLogin.headers["set-cookie"];
+    const limitedFirstCookie = Array.isArray(limitedSetCookie)
+      ? limitedSetCookie[0]
+      : limitedSetCookie;
+    const limitedCookie = String(limitedFirstCookie).split(";")[0] ?? "";
+
+    const limitedAggRes = await app.inject({
+      method: "POST",
+      url: "/data/purchase/purchase_order/aggregate",
+      headers: {
+        cookie: limitedCookie,
+        origin: APP_ORIGIN,
+        "x-company-id": companyId,
+      },
+      payload: {
+        groupBy: [{ field: "vendor_id" }],
+        metrics: [{ fn: "count", alias: "order_count" }],
+      },
+    });
+    expect(limitedAggRes.statusCode, limitedAggRes.body).toBe(200);
+    const limitedParsed = AggregateResultSchema.parse(limitedAggRes.json());
+    expect(limitedParsed.rows.some((r) => r.vendor_id === vendor.id)).toBe(true);
+    expect(limitedParsed.groupLabels?.vendor_id?.[vendor.id]).toBeUndefined();
+    expect(JSON.stringify(limitedParsed.groupLabels ?? {})).not.toContain("Delta Hardware Ltd");
   });
 });

@@ -3857,7 +3857,9 @@
     },
     "statButtons": {
       "ariaLabel": "عدادات السجلات المرتبطة",
-      "countParen": "({{count}})"
+      "countParen": "({{count}})",
+      "more": "المزيد (+{{count}})",
+      "moreAriaLabel": "عرض {{count}} من عدادات السجلات المرتبطة الإضافية"
     },
     "media": {
       "uploadImage": "رفع صورة",

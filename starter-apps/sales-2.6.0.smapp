@@ -825,6 +825,75 @@
         ],
         "displayFieldApiName": "order_number",
         "displayTemplate": "{order_number} — {title}",
+        "formLayout": {
+          "headerFields": [
+            "order_number",
+            "title",
+            "status",
+            "priority"
+          ],
+          "sections": [
+            {
+              "fields": [
+                "customer_id",
+                "partner_id",
+                "account_id",
+                "order_date",
+                "validity_date",
+                "pricelist_id",
+                "sales_team_id"
+              ],
+              "id": "customer_order",
+              "title": "Customer & Order"
+            },
+            {
+              "fields": [
+                "product_id",
+                "quantity",
+                "unit_price",
+                "discount_pct",
+                "subtotal",
+                "tax_rate",
+                "tax_amount",
+                "total",
+                "delivery_status"
+              ],
+              "id": "pricing_summary",
+              "title": "Pricing & Delivery"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "order_lines",
+                "line_count",
+                "lines_total"
+              ],
+              "id": "order_lines",
+              "title": "Order Lines"
+            },
+            {
+              "fields": [
+                "invoice_status",
+                "invoicing_policy",
+                "po_attachment",
+                "warehouse_ref_id",
+                "payment_term_ref_id",
+                "fiscal_position_ref_id",
+                "crm_lead_ref_id"
+              ],
+              "id": "other_info",
+              "title": "Other Information"
+            },
+            {
+              "fields": [
+                "notes"
+              ],
+              "id": "notes",
+              "title": "Notes"
+            }
+          ]
+        },
         "softDelete": true
       }
     },

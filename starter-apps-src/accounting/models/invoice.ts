@@ -223,6 +223,46 @@ export const invoiceModel = defineModel("invoice", {
       "balance_due",
     ],
     softDelete: true,
+    formLayout: {
+      headerFields: ["invoice_number", "invoice_type", "status"],
+      sections: [
+        {
+          id: "invoice_details",
+          title: "Invoice Details",
+          fields: [
+            "customer_id",
+            "partner_id",
+            "account_id",
+            "sales_order_id",
+            "invoice_date",
+            "due_date",
+            "journal_id",
+          ],
+        },
+        {
+          id: "amounts_summary",
+          title: "Amounts & Balances",
+          fields: ["subtotal", "tax_rate", "tax_amount", "total", "amount_paid", "balance_due"],
+        },
+      ],
+      tabs: [
+        {
+          id: "invoice_lines",
+          title: "Invoice Lines",
+          fields: ["invoice_lines"],
+        },
+        {
+          id: "other_info",
+          title: "Other Information",
+          fields: ["payment_term_id", "fiscal_position_id", "receipt_pdf"],
+        },
+        {
+          id: "notes",
+          title: "Notes",
+          fields: ["notes"],
+        },
+      ],
+    },
     statButtons: [
       {
         appApiName: "accounting",

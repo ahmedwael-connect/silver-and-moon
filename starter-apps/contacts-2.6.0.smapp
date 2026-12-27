@@ -27,7 +27,7 @@
       "position": 0,
       "requiredPermission": "create",
       "scriptName": "seed_contact_defaults",
-      "variant": "default",
+      "variant": "secondary",
       "visibilityExpr": null
     }
   ],

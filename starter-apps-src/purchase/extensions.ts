@@ -38,12 +38,7 @@ export const productPurchaseExtension = extendModel("products.product", {
       section: {
         id: "product_purchase_settings",
         title: "Purchase",
-        fields: [
-          "purchase_ok",
-          "purchase_control_policy",
-          "purchase_tax_id",
-          "purchase_description",
-        ],
+        fields: ["purchase_control_policy", "purchase_tax_id", "purchase_description"],
       },
     },
   ],

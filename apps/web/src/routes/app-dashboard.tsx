@@ -123,14 +123,20 @@ export function AppDashboardPage(): ReactElement {
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {activeDashboard.widgets.map((widget) => (
-                <DashboardWidgetCard
-                  key={widget.id}
-                  widget={widget}
-                  companyId={company?.id ?? null}
-                  companyCode={company?.code ?? "default"}
-                />
-              ))}
+              {activeDashboard.widgets.map((widget) => {
+                const widgetModel = catalogQuery.data?.apps
+                  .find((a) => a.apiName === widget.appApiName)
+                  ?.models.find((m) => m.apiName === widget.modelApiName);
+                return (
+                  <DashboardWidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    companyId={company?.id ?? null}
+                    companyCode={company?.code ?? "default"}
+                    {...(widgetModel ? { model: widgetModel } : {})}
+                  />
+                );
+              })}
             </div>
           )}
         </div>

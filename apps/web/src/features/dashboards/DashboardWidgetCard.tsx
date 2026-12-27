@@ -1,4 +1,9 @@
-import type { AggregateQueryInput, AggregateResult, DashboardWidget } from "@erp/shared";
+import type {
+  AggregateQueryInput,
+  AggregateResult,
+  CatalogModel,
+  DashboardWidget,
+} from "@erp/shared";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, PieChart, Table2 } from "lucide-react";
 import { type ReactElement, useMemo, useState } from "react";
@@ -24,11 +29,33 @@ export function buildKpiDrillDownUrl(companyCode: string, widget: DashboardWidge
   return `${base}?domain=${encodeURIComponent(JSON.stringify(filter))}`;
 }
 
+export function resolveGroupByHeaderLabel(
+  groupBy: string,
+  model?: Pick<CatalogModel, "fields">,
+  explicitLabel?: string,
+): string {
+  if (explicitLabel && explicitLabel.trim().length > 0) {
+    return explicitLabel.trim();
+  }
+  const catalogField = model?.fields.find((f) => f.apiName === groupBy);
+  if (catalogField?.label && catalogField.label.trim().length > 0) {
+    return catalogField.label.trim();
+  }
+  const stripped = groupBy.endsWith("_id") ? groupBy.slice(0, -3) : groupBy;
+  return stripped
+    .split("_")
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 export interface DashboardWidgetCardProps {
   widget: DashboardWidget;
   companyId: string | null;
   companyCode?: string;
   initialData?: AggregateResult;
+  model?: Pick<CatalogModel, "fields">;
+  groupByLabel?: string;
 }
 
 export function DashboardWidgetCard({
@@ -36,6 +63,8 @@ export function DashboardWidgetCard({
   companyId,
   companyCode = "default",
   initialData,
+  model,
+  groupByLabel,
 }: DashboardWidgetCardProps): ReactElement {
   const { t } = useTranslation();
   const inRouter = useInRouterContext();
@@ -110,7 +139,11 @@ export function DashboardWidgetCard({
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-border text-start text-xs font-medium text-muted-foreground">
-              {widget.groupBy && <th className="py-2 pe-3 text-start">{widget.groupBy}</th>}
+              {widget.groupBy && (
+                <th className="py-2 pe-3 text-start">
+                  {resolveGroupByHeaderLabel(widget.groupBy, model, groupByLabel)}
+                </th>
+              )}
               {displayMetrics.map((m) => (
                 <th key={m.alias} className="py-2 pe-3 text-start">
                   {m.alias}

@@ -854,6 +854,65 @@
         ],
         "displayFieldApiName": "invoice_number",
         "displayTemplate": "{invoice_number} — {status}",
+        "formLayout": {
+          "headerFields": [
+            "invoice_number",
+            "invoice_type",
+            "status"
+          ],
+          "sections": [
+            {
+              "fields": [
+                "customer_id",
+                "partner_id",
+                "account_id",
+                "sales_order_id",
+                "invoice_date",
+                "due_date",
+                "journal_id"
+              ],
+              "id": "invoice_details",
+              "title": "Invoice Details"
+            },
+            {
+              "fields": [
+                "subtotal",
+                "tax_rate",
+                "tax_amount",
+                "total",
+                "amount_paid",
+                "balance_due"
+              ],
+              "id": "amounts_summary",
+              "title": "Amounts & Balances"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "invoice_lines"
+              ],
+              "id": "invoice_lines",
+              "title": "Invoice Lines"
+            },
+            {
+              "fields": [
+                "payment_term_id",
+                "fiscal_position_id",
+                "receipt_pdf"
+              ],
+              "id": "other_info",
+              "title": "Other Information"
+            },
+            {
+              "fields": [
+                "notes"
+              ],
+              "id": "notes",
+              "title": "Notes"
+            }
+          ]
+        },
         "softDelete": true,
         "statButtons": [
           {

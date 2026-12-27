@@ -186,6 +186,47 @@ export const crmLeadModel = defineModel("crm_lead", {
       "priority",
     ],
     softDelete: true,
+    formLayout: {
+      headerFields: ["lead_type", "name", "stage_key", "priority"],
+      sections: [
+        {
+          id: "opportunity_details",
+          title: "Opportunity Details",
+          fields: ["partner_id", "contact_id", "account_id", "contact_name", "email", "phone"],
+        },
+        {
+          id: "revenue_pipeline",
+          title: "Pipeline & Revenue",
+          fields: [
+            "stage_id",
+            "expected_revenue",
+            "probability",
+            "weighted_revenue",
+            "expected_closing",
+            "tag_ids",
+          ],
+        },
+      ],
+      tabs: [
+        {
+          id: "extra_info",
+          title: "Extra Info",
+          fields: [
+            "sales_team_id",
+            "salesperson_name",
+            "source_id",
+            "quotation_id",
+            "lost_reason_id",
+            "lost_notes",
+          ],
+        },
+        {
+          id: "internal_notes",
+          title: "Notes",
+          fields: ["description"],
+        },
+      ],
+    },
   },
   indexes: [
     {

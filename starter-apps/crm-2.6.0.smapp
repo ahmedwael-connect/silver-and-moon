@@ -595,6 +595,61 @@
           "priority"
         ],
         "displayFieldApiName": "name",
+        "formLayout": {
+          "headerFields": [
+            "lead_type",
+            "name",
+            "stage_key",
+            "priority"
+          ],
+          "sections": [
+            {
+              "fields": [
+                "partner_id",
+                "contact_id",
+                "account_id",
+                "contact_name",
+                "email",
+                "phone"
+              ],
+              "id": "opportunity_details",
+              "title": "Opportunity Details"
+            },
+            {
+              "fields": [
+                "stage_id",
+                "expected_revenue",
+                "probability",
+                "weighted_revenue",
+                "expected_closing",
+                "tag_ids"
+              ],
+              "id": "revenue_pipeline",
+              "title": "Pipeline & Revenue"
+            }
+          ],
+          "tabs": [
+            {
+              "fields": [
+                "sales_team_id",
+                "salesperson_name",
+                "source_id",
+                "quotation_id",
+                "lost_reason_id",
+                "lost_notes"
+              ],
+              "id": "extra_info",
+              "title": "Extra Info"
+            },
+            {
+              "fields": [
+                "description"
+              ],
+              "id": "internal_notes",
+              "title": "Notes"
+            }
+          ]
+        },
         "softDelete": true
       }
     },

@@ -122,7 +122,6 @@ export function ActionBar({
     for (const wf of workflows) {
       for (const tr of wf.transitions) {
         keys.add(tr.name.trim().toLowerCase());
-        keys.add(tr.label.trim().toLowerCase());
       }
     }
     return keys;
@@ -139,8 +138,7 @@ export function ActionBar({
       if (placement === "form") {
         if (
           workflowTransitionKeys.size > 0 &&
-          (workflowTransitionKeys.has(action.name.trim().toLowerCase()) ||
-            workflowTransitionKeys.has(action.label.trim().toLowerCase()))
+          workflowTransitionKeys.has(action.name.trim().toLowerCase())
         ) {
           return false;
         }

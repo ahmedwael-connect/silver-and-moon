@@ -22,7 +22,7 @@ export const actions = [
     name: "seed_contact_defaults",
     label: "Seed Defaults",
     placement: "list",
-    variant: "default",
+    variant: "secondary",
     requiredPermission: "create",
     allowedRoles: [],
     visibilityExpr: null,

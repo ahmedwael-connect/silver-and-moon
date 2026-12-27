@@ -364,12 +364,22 @@ export const CELL_RENDERERS: Record<FieldType, CellRenderer> = {
     const expandMap =
       typeof record._expand === "object" && record._expand !== null
         ? (record._expand as Record<string, unknown>)
-        : undefined;
+        : typeof record._expanded === "object" && record._expanded !== null
+          ? (record._expanded as Record<string, unknown>)
+          : undefined;
+    const expandedEntry = expandMap?.[field.apiName];
+    if (typeof expandedEntry === "string" && expandedEntry.trim().length > 0) {
+      return (
+        <span className="block max-w-[220px] truncate font-medium" title={expandedEntry}>
+          {expandedEntry}
+        </span>
+      );
+    }
     const expandedObj =
       typeof value === "object" && value !== null
         ? (value as Record<string, unknown>)
-        : typeof expandMap?.[field.apiName] === "object" && expandMap?.[field.apiName] !== null
-          ? (expandMap[field.apiName] as Record<string, unknown>)
+        : typeof expandedEntry === "object" && expandedEntry !== null
+          ? (expandedEntry as Record<string, unknown>)
           : undefined;
 
     if (expandedObj) {

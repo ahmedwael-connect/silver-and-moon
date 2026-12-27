@@ -71,6 +71,8 @@ export const posRegisterCss = `
 .pos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  align-content: start;
+  align-items: start;
   gap: 0.75rem;
   padding: 1rem;
   overflow-y: auto;

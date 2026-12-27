@@ -213,6 +213,51 @@ export const purchaseOrderModel = defineModel("purchase_order", {
       "amount_total",
     ],
     softDelete: true,
+    formLayout: {
+      headerFields: ["name", "vendor_id", "status"],
+      sections: [
+        {
+          id: "order_details",
+          title: "Order Details",
+          fields: ["vendor_ref", "agreement_id", "order_date", "date_planned", "currency_code"],
+        },
+        {
+          id: "status_totals",
+          title: "Status & Totals",
+          fields: [
+            "receipt_status",
+            "billing_status",
+            "three_way_match",
+            "amount_untaxed",
+            "amount_tax",
+            "amount_total",
+          ],
+        },
+      ],
+      tabs: [
+        {
+          id: "order_lines",
+          title: "Order Lines",
+          fields: ["line_ids"],
+        },
+        {
+          id: "other_info",
+          title: "Other Information",
+          fields: [
+            "warehouse_id",
+            "operation_type_id",
+            "payment_term_id",
+            "fiscal_position_id",
+            "approval_threshold",
+          ],
+        },
+        {
+          id: "notes",
+          title: "Notes",
+          fields: ["notes"],
+        },
+      ],
+    },
     statButtons: [
       {
         appApiName: "inventory",

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   Briefcase,
+  ChevronDown,
   ChevronRight,
   Clock,
   DollarSign,
@@ -17,9 +18,18 @@ import {
   Users,
 } from "lucide-react";
 import type { ComponentType, ReactElement } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { fetchRecordStats } from "@/lib/api/data";
+
+export const MAX_VISIBLE_STAT_BUTTONS = 6;
 
 const ICON_MAP: Record<string, ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
   users: Users,
@@ -111,6 +121,32 @@ export function formatStatMetricValue(stat: RecordStatItem): string {
   return String(stat.count);
 }
 
+function isConfiguredStatButton(stat: RecordStatItem): boolean {
+  return (
+    (stat.metric !== undefined && stat.metric !== "count") ||
+    (stat.accent !== undefined && stat.accent !== "default" && stat.accent !== "primary") ||
+    stat.domain != null ||
+    Boolean(stat.openSingleDirectly)
+  );
+}
+
+/**
+ * Prioritizes explicitly configured stat buttons and non-zero counts so the
+ * top slots in the button box surface the most actionable metrics first.
+ * Preserves relative order within the same priority tier.
+ */
+export function prioritizeStatButtons(stats: readonly RecordStatItem[]): RecordStatItem[] {
+  return stats
+    .map((stat, index) => {
+      const configured = isConfiguredStatButton(stat);
+      const nonZero = stat.count > 0 || (stat.metricValue != null && stat.metricValue !== 0);
+      const tier = configured && nonZero ? 0 : configured ? 1 : nonZero ? 2 : 3;
+      return { stat, index, tier };
+    })
+    .sort((a, b) => (a.tier !== b.tier ? a.tier - b.tier : a.index - b.index))
+    .map((entry) => entry.stat);
+}
+
 export function SmartStatButtonsBar({
   companyCode,
   companyId,
@@ -129,7 +165,15 @@ export function SmartStatButtonsBar({
   });
 
   const stats = statsQuery.data?.stats ?? [];
-  if (stats.length === 0) {
+  const { visibleStats, overflowStats } = useMemo(() => {
+    const prioritized = prioritizeStatButtons(stats);
+    return {
+      visibleStats: prioritized.slice(0, MAX_VISIBLE_STAT_BUTTONS),
+      overflowStats: prioritized.slice(MAX_VISIBLE_STAT_BUTTONS),
+    };
+  }, [stats]);
+
+  if (visibleStats.length === 0) {
     return null;
   }
 
@@ -138,13 +182,18 @@ export function SmartStatButtonsBar({
       ? "flex flex-wrap items-center justify-end gap-0 overflow-hidden rounded-lg border border-border bg-card shadow-xs"
       : "flex flex-wrap items-center justify-end gap-2 border-b border-border bg-muted/30 px-4 py-2.5";
 
+  const moreButtonClass =
+    variant === "header"
+      ? "inline-flex items-center gap-1.5 self-stretch border-s border-border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring"
+      : "inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring";
+
   return (
     <div
       data-testid="smart-stat-buttons-bar"
       aria-label={t("widgets.statButtons.ariaLabel")}
       className={containerClass}
     >
-      {stats.map((stat) => {
+      {visibleStats.map((stat) => {
         const Icon = (stat.icon ? ICON_MAP[stat.icon.toLowerCase()] : undefined) ?? Link2;
         const accent: StatButtonAccent = stat.accent ?? "primary";
         const hasRichMetric =
@@ -191,6 +240,59 @@ export function SmartStatButtonsBar({
           </Link>
         );
       })}
+
+      {overflowStats.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              data-testid="smart-buttons-more-btn"
+              aria-label={t("widgets.statButtons.moreAriaLabel", { count: overflowStats.length })}
+              className={moreButtonClass}
+            >
+              <span>{t("widgets.statButtons.more", { count: overflowStats.length })}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden={true} />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            data-testid="smart-buttons-more-menu"
+            className="min-w-[220px]"
+          >
+            {overflowStats.map((stat) => {
+              const Icon = (stat.icon ? ICON_MAP[stat.icon.toLowerCase()] : undefined) ?? Link2;
+              const accent: StatButtonAccent = stat.accent ?? "primary";
+              const primaryValue = formatStatMetricValue(stat);
+              return (
+                <DropdownMenuItem key={stat.key} asChild>
+                  <Link
+                    to={buildStatButtonHref(companyCode, recordId, stat)}
+                    data-testid={`stat-button-${stat.model}-${stat.filterField}`}
+                    className="flex w-full items-center justify-between gap-3"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded ${ACCENT_ICON_CLASS[accent]}`}
+                      >
+                        <Icon className="h-3.5 w-3.5" aria-hidden={true} />
+                      </span>
+                      <span className="truncate text-xs font-medium text-foreground">
+                        {stat.label}
+                      </span>
+                    </span>
+                    <span
+                      data-testid={`stat-button-count-${stat.model}-${stat.filterField}`}
+                      className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${ACCENT_VALUE_CLASS[accent]}`}
+                    >
+                      {primaryValue}
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }

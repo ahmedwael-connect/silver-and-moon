@@ -151,6 +151,19 @@ function extractDisplayLabel(
       return String(val);
     }
   }
+  const fallbackName = runtime.fields.find(
+    (f) =>
+      f.apiName === "name" &&
+      f.type === "text" &&
+      isPhysicalField(f) &&
+      (!user || canReadField(user, f)),
+  );
+  if (fallbackName) {
+    const val = row[fallbackName.physicalColumn];
+    if (val !== null && val !== undefined && String(val).trim().length > 0) {
+      return String(val);
+    }
+  }
   return String(row.id);
 }
 

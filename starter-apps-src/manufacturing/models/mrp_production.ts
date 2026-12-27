@@ -192,6 +192,52 @@ export const mrpProductionModel = defineModel("mrp_production", {
       "status",
     ],
     softDelete: true,
+    formLayout: {
+      headerFields: ["name", "product_id", "status", "priority"],
+      sections: [
+        {
+          id: "production_details",
+          title: "Production Details",
+          fields: [
+            "variant_id",
+            "bom_id",
+            "uom_id",
+            "qty_producing",
+            "qty_produced",
+            "component_availability",
+          ],
+        },
+        {
+          id: "schedule_locations",
+          title: "Schedule & Locations",
+          fields: [
+            "date_planned_start",
+            "date_finished",
+            "warehouse_id",
+            "src_location_id",
+            "dst_location_id",
+            "production_location_id",
+          ],
+        },
+      ],
+      tabs: [
+        {
+          id: "work_orders",
+          title: "Work Orders",
+          fields: ["workorder_ids"],
+        },
+        {
+          id: "costing",
+          title: "Costing & Miscellaneous",
+          fields: ["origin", "total_component_cost", "total_operation_cost", "unit_cost"],
+        },
+        {
+          id: "notes",
+          title: "Notes",
+          fields: ["notes"],
+        },
+      ],
+    },
   },
   indexes: [
     {

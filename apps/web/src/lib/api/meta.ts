@@ -29,11 +29,11 @@ import { apiRequest } from "./client";
 
 const VALID_STEP_CLASSES = new Set<string>(STEP_CLASSES);
 
-function normalizeStepClass(raw: string | undefined): StepClass {
+export function normalizeStepClass(raw: string | undefined): StepClass {
   if (raw && VALID_STEP_CLASSES.has(raw)) {
     return raw as StepClass;
   }
-  return "safe";
+  return "needs_confirmation";
 }
 
 const TolerantPlanStepSchema = z.object({

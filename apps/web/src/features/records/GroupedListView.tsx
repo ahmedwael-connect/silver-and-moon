@@ -234,10 +234,14 @@ export function GroupedListView({
       setLoadingKeys((prev) => new Set(prev).add(key));
       setErrorMsg(null);
       try {
+        const expand = model.fields
+          .filter((f) => f.type === "many_to_one" && f.relation?.targetReadable)
+          .map((f) => f.apiName);
         const res = await fetchRecordList({
           companyId,
           app: appApiName,
           model: model.apiName,
+          ...(expand.length > 0 ? { expand } : {}),
           filter: buildCombinedFilter(filter, conditions),
           limit: 50,
           offset: 0,

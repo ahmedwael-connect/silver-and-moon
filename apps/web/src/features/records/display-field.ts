@@ -121,6 +121,9 @@ export function getRecordDisplayLabel(
         return val;
       }
     }
+    if (typeof record.name === "string" && record.name.trim().length > 0) {
+      return record.name;
+    }
   } else {
     // If targetModel metadata isn't provided, check "name" first, then any string field
     if (typeof record.name === "string" && record.name.trim().length > 0) {

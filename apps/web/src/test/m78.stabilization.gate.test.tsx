@@ -122,8 +122,8 @@ describe("M78 Frontend Live-Audit Stabilization Gate", () => {
 
     const changes = await fetchModelChanges("mod_so");
     expect(changes).toHaveLength(2);
-    expect(changes[0]?.highestClass).toBe("safe");
-    expect(changes[0]?.steps[0]?.class).toBe("safe");
+    expect(changes[0]?.highestClass).toBe("needs_confirmation");
+    expect(changes[0]?.steps[0]?.class).toBe("needs_confirmation");
     expect(changes[1]?.steps[0]?.op).toBe("create_index");
     expect(changes[1]?.steps[0]?.sql).toEqual([]);
 
