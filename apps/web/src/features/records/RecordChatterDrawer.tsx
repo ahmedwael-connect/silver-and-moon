@@ -300,6 +300,7 @@ export function RecordChatterDrawer({
 
   const openActivityCount = timelineQuery.data?.openActivityCount ?? 0;
   const timelineItems = timelineQuery.data?.items ?? [];
+  const chatterBadgeCount = Math.max(timelineItems.length, openActivityCount);
   const activities: RecordActivityDto[] = activitiesQuery.data ?? [];
   const mentionableUsers = mentionableQuery.data ?? [];
 
@@ -314,7 +315,7 @@ export function RecordChatterDrawer({
         onClick={() => setOpenPersisted((v) => !v)}
         className={cn(
           "fixed end-0 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1.5 rounded-s-lg border border-e-0 border-border bg-card/95 px-2 py-3 shadow-md backdrop-blur transition-all hover:bg-accent",
-          open && "xl:hidden",
+          open && "lg:hidden",
           isPulsing && "ring-2 ring-primary animate-pulse",
         )}
       >
@@ -328,20 +329,20 @@ export function RecordChatterDrawer({
         />
         <MessageSquare className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Badge
-          variant={openActivityCount > 0 ? "default" : "secondary"}
+          variant={chatterBadgeCount > 0 ? "default" : "secondary"}
           data-testid="chatter-open-count"
           className="px-1.5 py-0 text-[11px]"
         >
-          {openActivityCount}
+          {chatterBadgeCount}
         </Badge>
       </button>
 
-      {/* Expanded side panel (docked side-by-side on xl:, overlay drawer on < xl) */}
+      {/* Expanded side panel (docked side-by-side on lg:, overlay drawer on < lg) */}
       {open && (
         <aside
           data-testid="chatter-drawer-panel"
           aria-label={t("chatter.drawerLabel")}
-          className="fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s border-border bg-card/98 shadow-2xl backdrop-blur xl:sticky xl:inset-y-auto xl:end-auto xl:top-4 xl:z-10 xl:h-[calc(100vh-7rem)] xl:w-96 xl:max-w-none xl:shrink-0 xl:rounded-xl xl:border xl:shadow-xs"
+          className="fixed inset-y-0 end-0 z-40 flex w-full max-w-md flex-col border-s border-border bg-card/98 shadow-2xl backdrop-blur lg:sticky lg:inset-y-auto lg:end-auto lg:top-4 lg:z-10 lg:h-[calc(100vh-7rem)] lg:w-80 xl:w-96 lg:max-w-none lg:shrink-0 lg:rounded-xl lg:border lg:shadow-xs"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-sm font-semibold">{t("chatter.title")}</h2>

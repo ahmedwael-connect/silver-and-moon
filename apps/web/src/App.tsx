@@ -4,8 +4,10 @@ import { RouterProvider } from "react-router-dom";
 import { Toaster } from "sonner";
 import { createAppRouter } from "./app/router.js";
 import { AppErrorBoundary } from "./components/state/AppErrorBoundary.js";
+import { useIsDarkTheme } from "./lib/theme.js";
 
 export function App(): ReactElement {
+  const isDark = useIsDarkTheme();
   const queryClient = useMemo(
     () =>
       new QueryClient({
@@ -23,7 +25,7 @@ export function App(): ReactElement {
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster position="bottom-right" />
+        <Toaster position="bottom-left" theme={isDark ? "dark" : "light"} richColors />
       </QueryClientProvider>
     </AppErrorBoundary>
   );

@@ -288,6 +288,17 @@ export function OneToManyTableWidget({
   }, [targetModel, relation]);
 
   const sumColumns = useMemo(() => new Set(relation?.sumColumns ?? []), [relation]);
+  const workflowStateFields = useMemo(() => {
+    const fields = new Set<string>();
+    if (targetModel?.workflows) {
+      for (const wf of targetModel.workflows) {
+        if (wf.fieldApiName) {
+          fields.add(wf.fieldApiName);
+        }
+      }
+    }
+    return fields;
+  }, [targetModel]);
   const rows = useMemo(() => parseRowsFromValue(value, editableFields), [value, editableFields]);
   const activeRows = useMemo(() => rows.filter((r) => !r.deleted && !r.unlinked), [rows]);
   const alreadySelectedIds = useMemo(
@@ -456,7 +467,10 @@ export function OneToManyTableWidget({
                     const cellVal = row.data[col.apiName];
                     const strVal = cellVal === null || cellVal === undefined ? "" : String(cellVal);
                     const cellTestId = `o2m-cell-${field.apiName}-${idx}-${col.apiName}`;
-                    const cellDisabled = disabled || isFormulaField(col);
+                    const isReadonlySequence = Boolean(col.autoSequence && col.readonly);
+                    const isWorkflowState = workflowStateFields.has(col.apiName);
+                    const cellDisabled =
+                      disabled || isFormulaField(col) || isReadonlySequence || isWorkflowState;
 
                     return (
                       <td key={col.apiName} className="px-2 py-1.5 align-middle">

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 export const THEME_STORAGE_KEY = "erp:theme";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -52,4 +54,28 @@ export function applyTheme(mode: ThemeMode): "light" | "dark" {
     document.documentElement.style.colorScheme = effective;
   }
   return effective;
+}
+
+export function useIsDarkTheme(): boolean {
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : false,
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof MutationObserver === "undefined") {
+      return undefined;
+    }
+    const sync = (): void => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  return isDark;
 }

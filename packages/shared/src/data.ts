@@ -266,6 +266,7 @@ export type RelationOptionsRequest = z.input<typeof RelationOptionsRequestSchema
 export const RelationOptionItemSchema = z.object({
   id: z.string(),
   label: z.string(),
+  subtitle: z.string().optional(),
   record: DataRecordSchema,
 });
 export type RelationOptionItem = z.infer<typeof RelationOptionItemSchema>;

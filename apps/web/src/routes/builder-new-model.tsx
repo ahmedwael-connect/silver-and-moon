@@ -467,7 +467,7 @@ export function CreateModelWizardPage(): ReactElement {
                   </div>
                 </label>
               ))}
-              <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-200">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{t("builder.wizard.scopeImmutableWarning")}</span>
               </p>

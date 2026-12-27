@@ -9,6 +9,62 @@ let initialized = false;
 let currentExtraLib: monaco.IDisposable | null = null;
 let currentCompletionProvider: monaco.IDisposable | null = null;
 
+const LUNARSCRIPT_GLOBALS_DTS = `
+declare const ctx: {
+  record: Record<string, unknown>;
+  previous?: Record<string, unknown> | null;
+  user: { id: string; email?: string; roles: string[] };
+  companyId?: string | null;
+  app?: string;
+  model?: string;
+  field?: string;
+  action?: string;
+  values?: Record<string, unknown>;
+};
+
+declare const db: {
+  find: (target: string, where?: Record<string, unknown>) => Promise<Record<string, unknown>[]>;
+  get: (target: string, id: string) => Promise<Record<string, unknown> | null>;
+  create: (target: string, data: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  update: (target: string, id: string, data: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  delete: (target: string, id: string) => Promise<void>;
+  count: (target: string, where?: Record<string, unknown>) => Promise<number>;
+};
+
+declare const ui: {
+  hide: (field: string) => typeof ui;
+  show: (field: string) => typeof ui;
+  readonly: (field: string, value?: boolean) => typeof ui;
+  require: (field: string, value?: boolean) => typeof ui;
+  setValue: (field: string, value: unknown) => typeof ui;
+  toast: (message: string, variant?: "info" | "success" | "warning" | "error") => typeof ui;
+};
+
+declare const env: {
+  [key: string]: unknown;
+};
+
+declare function abort(code: string, message: string): never;
+declare function abort(message: string): never;
+
+declare class Decimal {
+  constructor(value: string | number | Decimal);
+  plus(other: string | number | Decimal): Decimal;
+  minus(other: string | number | Decimal): Decimal;
+  times(other: string | number | Decimal): Decimal;
+  div(other: string | number | Decimal): Decimal;
+  toFixed(dp?: number): string;
+  toNumber(): number;
+  toString(): string;
+}
+
+declare const log: {
+  info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
+};
+`;
+
 export function ensureMonacoSetup(): typeof monaco {
   if (!initialized) {
     initialized = true;
@@ -41,6 +97,11 @@ export function ensureMonacoSetup(): typeof monaco {
       strict: true,
       noEmit: true,
     });
+
+    monaco.typescript.typescriptDefaults.addExtraLib(
+      LUNARSCRIPT_GLOBALS_DTS,
+      "ts:filename/lunarscript-globals.d.ts",
+    );
   }
   return monaco;
 }

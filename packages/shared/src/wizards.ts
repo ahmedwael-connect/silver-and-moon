@@ -46,6 +46,27 @@ function validateWizardFieldsList(fields: readonly WizardField[], ctx: z.Refinem
   }
 }
 
+export const WizardLaunchButtonInputSchema = z.object({
+  modelId: z.string().min(1),
+  label: z.string().trim().min(1).max(80),
+  placement: z.enum(["form", "list"]).default("form"),
+  variant: z.enum(["default", "secondary", "destructive"]).default("default"),
+});
+
+export type WizardLaunchButtonInput = z.infer<typeof WizardLaunchButtonInputSchema>;
+
+export const WizardLaunchActionSummarySchema = z.object({
+  actionId: z.string().min(1),
+  scriptId: z.string().min(1),
+  scriptName: z.string().min(1),
+  modelId: z.string().min(1),
+  label: z.string().min(1),
+  placement: z.enum(["form", "list"]),
+  variant: z.enum(["default", "secondary", "destructive"]),
+});
+
+export type WizardLaunchActionSummary = z.infer<typeof WizardLaunchActionSummarySchema>;
+
 export const WizardDtoSchema = z.object({
   id: z.string().min(1),
   appId: z.string().min(1),
@@ -63,6 +84,7 @@ export const WizardDtoSchema = z.object({
   updatedBy: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  launchAction: WizardLaunchActionSummarySchema.optional(),
 });
 
 export type WizardDto = z.infer<typeof WizardDtoSchema>;
@@ -88,6 +110,7 @@ export const CreateWizardInputSchema = z
     fields: z.array(WizardFieldSchema).max(50).default([]),
     allowedRoles: z.array(z.string().trim().min(1)).default([]),
     enabled: z.boolean().optional(),
+    launchButton: WizardLaunchButtonInputSchema.optional(),
   })
   .superRefine((data, ctx) => {
     validateWizardFieldsList(data.fields, ctx);

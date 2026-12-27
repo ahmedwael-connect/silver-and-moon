@@ -266,7 +266,7 @@ export function PlanReviewDialog({
               <div
                 role="alert"
                 data-testid="plan-stale-banner"
-                className="rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
+                className="rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-200"
               >
                 {staleBanner}
               </div>
@@ -289,7 +289,7 @@ export function PlanReviewDialog({
                 {vm.warnings.length > 0 && (
                   <div
                     data-testid="plan-warnings"
-                    className="space-y-1 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
+                    className="space-y-1 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-200"
                   >
                     <div className="font-medium">{t("builder.planReview.warningsHeading")}</div>
                     <ul className="list-disc ps-5">

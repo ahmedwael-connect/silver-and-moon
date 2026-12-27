@@ -120,7 +120,7 @@ export async function assertIdsSatisfyDomain(params: {
   }
 }
 
-function getDisplayFieldColumn(
+export function getDisplayFieldColumn(
   runtime: ModelRuntime,
   user?: AuthUser,
 ): { apiName: string; physicalColumn: string } | null {
@@ -139,7 +139,7 @@ function getDisplayFieldColumn(
   return null;
 }
 
-function extractDisplayLabel(
+export function extractDisplayLabel(
   row: Record<string, unknown>,
   runtime: ModelRuntime,
   user?: AuthUser,
@@ -165,6 +165,32 @@ function extractDisplayLabel(
     }
   }
   return String(row.id);
+}
+
+function extractDisplaySubtitle(
+  row: Record<string, unknown>,
+  runtime: ModelRuntime,
+  label: string,
+  user?: AuthUser,
+): string | undefined {
+  for (const candidateName of ["name", "title"] as const) {
+    const field = runtime.fields.find(
+      (f) =>
+        f.apiName === candidateName &&
+        f.type === "text" &&
+        isPhysicalField(f) &&
+        (!user || canReadField(user, f)),
+    );
+    if (!field) continue;
+    const raw = row[field.physicalColumn];
+    if (typeof raw === "string") {
+      const trimmed = raw.trim();
+      if (trimmed.length > 0 && trimmed !== label.trim()) {
+        return trimmed;
+      }
+    }
+  }
+  return undefined;
 }
 
 export async function applyRelationMutations(params: {
@@ -1076,9 +1102,12 @@ export async function queryRelationOptions(params: {
 
   const items = dataRes.rows.map((row) => {
     const serialized = serializeRow(row, targetRuntime);
+    const label = extractDisplayLabel(row, targetRuntime, user);
+    const subtitle = extractDisplaySubtitle(row, targetRuntime, label, user);
     return {
       id: String(row.id),
-      label: extractDisplayLabel(row, targetRuntime, user),
+      label,
+      ...(subtitle !== undefined ? { subtitle } : {}),
       record: user ? stripUnreadableRecord(user, targetRuntime, serialized) : serialized,
     };
   });

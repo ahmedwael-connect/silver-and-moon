@@ -245,6 +245,7 @@ function RecordFormLoader({
 
   return (
     <RecordFormEditor
+      key={`${appApiName}:${model.apiName}:${recordId ?? "new"}`}
       companyCode={companyCode}
       companyId={companyId}
       appApiName={appApiName}
@@ -335,6 +336,7 @@ function RecordFormEditor({
   });
   const [activeTabId, setActiveTabId] = useState<string>(() => resolvedLayout.tabs[0]?.id ?? "");
   const [loadedRecord, setLoadedRecord] = useState<DataRecord | null>(initialRecord);
+  const [isDeleted, setIsDeleted] = useState(false);
   const [sendEmailOpen, setSendEmailOpen] = useState(false);
   const [sharePortalOpen, setSharePortalOpen] = useState(false);
   const [reverseDialogOpen, setReverseDialogOpen] = useState(false);
@@ -358,7 +360,7 @@ function RecordFormEditor({
         },
         signal,
       ),
-    enabled: !isCreateMode && Boolean(loadedRecord?.id),
+    enabled: !isCreateMode && !isDeleted && Boolean(loadedRecord?.id),
   });
   const conversionRules = conversionsQuery.data ?? [];
   const reversalStatusQuery = useQuery({
@@ -373,7 +375,7 @@ function RecordFormEditor({
         },
         signal,
       ),
-    enabled: !isCreateMode && Boolean(loadedRecord?.id) && ledgerEnabled,
+    enabled: !isCreateMode && !isDeleted && Boolean(loadedRecord?.id) && ledgerEnabled,
   });
   const reversalStatus = reversalStatusQuery.data ?? null;
   const isLedgerImmutable = Boolean(reversalStatus?.isImmutable);
@@ -789,7 +791,10 @@ function RecordFormEditor({
     if (!latestFetchedRecord || !loadedRecord) {
       return;
     }
-    if (latestFetchedRecord.updatedAt === loadedRecord.updatedAt) {
+    if (
+      latestFetchedRecord.id === loadedRecord.id &&
+      latestFetchedRecord.updatedAt === loadedRecord.updatedAt
+    ) {
       return;
     }
     if (!isDirty) {
@@ -949,14 +954,50 @@ function RecordFormEditor({
         id: loadedRecord?.id ?? "",
         ifMatch: vars.ifMatch,
       }),
+    onMutate: async () => {
+      const targetId = loadedRecord?.id;
+      if (!targetId) return;
+      await Promise.all([
+        queryClient.cancelQueries({
+          queryKey: queryKeys.data.detail(companyCode, appApiName, model.apiName, targetId),
+        }),
+        queryClient.cancelQueries({
+          queryKey: ["data", companyCode, appApiName, model.apiName, targetId],
+        }),
+        queryClient.cancelQueries({
+          queryKey: queryKeys.data.chatter(companyCode, appApiName, model.apiName, targetId),
+        }),
+        queryClient.cancelQueries({
+          queryKey: queryKeys.data.activities(companyCode, appApiName, model.apiName, targetId),
+        }),
+      ]);
+    },
     onSuccess: () => {
+      const deletedId = loadedRecord?.id;
+      setIsDeleted(true);
       toast.success(model.softDelete ? t("records.archivedToast") : t("form.deletedToast"));
       allowNavigationRef.current = true;
       setFormDirty(false);
       setDeleteDialogOpen(false);
       setConflictKind(null);
+      if (deletedId) {
+        queryClient.removeQueries({
+          queryKey: queryKeys.data.detail(companyCode, appApiName, model.apiName, deletedId),
+        });
+        queryClient.removeQueries({
+          queryKey: ["data", companyCode, appApiName, model.apiName, deletedId],
+        });
+        queryClient.removeQueries({
+          queryKey: queryKeys.data.chatter(companyCode, appApiName, model.apiName, deletedId),
+        });
+        queryClient.removeQueries({
+          queryKey: queryKeys.data.activities(companyCode, appApiName, model.apiName, deletedId),
+        });
+      }
       void queryClient.invalidateQueries({
         queryKey: ["data", companyCode, appApiName, model.apiName],
+        predicate: (query) => !deletedId || !query.queryKey.includes(deletedId),
+        refetchType: "inactive",
       });
       navigate(listPath, { replace: true });
     },
@@ -1811,7 +1852,7 @@ function RecordFormEditor({
         </div>
       )}
 
-      <div className="xl:flex xl:items-start xl:gap-5">
+      <div className="lg:flex lg:items-start lg:gap-5">
         <div className="mx-auto w-full max-w-5xl min-w-0 flex-1 space-y-6">
           {!isCreateMode && initialRecord && (
             <div className="flex flex-wrap items-center justify-end">
@@ -2153,7 +2194,7 @@ function RecordFormEditor({
           )}
         </div>
 
-        {!isCreateMode && loadedRecord && (
+        {!isCreateMode && !isDeleted && loadedRecord && (
           <RecordChatterDrawer
             companyCode={companyCode}
             companyId={companyId}

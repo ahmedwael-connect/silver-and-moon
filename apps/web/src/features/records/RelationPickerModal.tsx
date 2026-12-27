@@ -99,7 +99,18 @@ export function RelationPickerModal({
     staleTime: 10_000,
   });
 
-  const items = optionsQuery.data?.items ?? [];
+  const allItems = optionsQuery.data?.items ?? [];
+  const normalizedFilter = searchInput.trim().toLowerCase();
+  const items =
+    normalizedFilter.length > 0 && searchInput.trim() !== debouncedSearch
+      ? allItems.filter((item) => {
+          const labelMatch = item.label.toLowerCase().includes(normalizedFilter);
+          const subtitleMatch =
+            typeof item.subtitle === "string" &&
+            item.subtitle.toLowerCase().includes(normalizedFilter);
+          return labelMatch || subtitleMatch;
+        })
+      : allItems;
   const total = optionsQuery.data?.total ?? 0;
   const hasMore = optionsQuery.data?.hasMore ?? false;
 
@@ -182,9 +193,17 @@ export function RelationPickerModal({
                       data-testid={`relation-picker-checkbox-${item.id}`}
                       className="h-4 w-4 rounded border-input"
                     />
-                    <span className="flex-1 truncate font-medium text-foreground">
-                      {item.label}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-medium text-foreground">{item.label}</div>
+                      {item.subtitle && (
+                        <div
+                          data-testid={`relation-picker-subtitle-${item.id}`}
+                          className="truncate text-xs text-muted-foreground"
+                        >
+                          {item.subtitle}
+                        </div>
+                      )}
+                    </div>
                     {alreadyLinked && (
                       <span className="text-xs text-muted-foreground">
                         {t("records.relations.alreadyLinked")}

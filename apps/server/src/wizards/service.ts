@@ -1,9 +1,16 @@
-import type { CreateWizardInput, UpdateWizardInput, WizardDto, WizardField } from "@erp/shared";
+import type {
+  CreateWizardInput,
+  UpdateWizardInput,
+  WizardDto,
+  WizardField,
+  WizardLaunchActionSummary,
+} from "@erp/shared";
 import type { DbClient } from "../db/client.js";
 import { MetadataError } from "../metadata/errors.js";
 import { validateFieldDefinition } from "../metadata/field-types.js";
 import { generateId } from "../metadata/ids.js";
 import { assertPackageItemUnlocked } from "../packages/locks.js";
+import { compileScriptSource } from "../scripting/compiler.js";
 import { WizardError } from "./errors.js";
 
 function mapPgCode(err: unknown): string | undefined {
@@ -207,30 +214,144 @@ export class WizardService {
 
     await this.validateActionScript(input.scriptId, input.appId);
     const validatedFields = await this.validateFields(input.fields);
+    const launchButton = input.launchButton;
+    let launchScriptName: string | null = null;
+    let launchSourceTs: string | null = null;
+    let launchCompiledJs: string | null = null;
+
+    if (launchButton) {
+      const targetModel = await this.db
+        .selectFrom("_sys_models")
+        .select(["id", "app_id", "status", "package_managed"])
+        .where("id", "=", launchButton.modelId)
+        .executeTakeFirst();
+
+      if (!targetModel || targetModel.status !== "active") {
+        throw new WizardError(
+          "INVALID_INPUT",
+          `Target model "${launchButton.modelId}" was not found`,
+          404,
+        );
+      }
+      if (targetModel.app_id !== input.appId) {
+        throw new WizardError(
+          "INVALID_INPUT",
+          `Target model "${launchButton.modelId}" does not belong to app "${input.appId}"`,
+          400,
+        );
+      }
+      assertPackageItemUnlocked(targetModel.package_managed, "model");
+
+      launchScriptName = `open_${input.name}`;
+      launchSourceTs = `ui.openWizard(${JSON.stringify(input.name)}, { title: ${JSON.stringify(input.title)}, initialValues: { record_id: ctx.record?.id } });\n`;
+      launchCompiledJs = await compileScriptSource(launchSourceTs, {
+        trigger: "action",
+        selfLibraryName: launchScriptName,
+      });
+    }
+
     const wizardId = generateId();
 
     try {
-      const inserted = await this.db
-        .insertInto("_sys_wizards")
-        .values({
-          id: wizardId,
-          app_id: input.appId,
-          script_id: input.scriptId,
-          name: input.name,
-          title: input.title,
-          description: input.description ?? null,
-          submit_label: input.submitLabel ?? null,
-          fields: JSON.stringify(validatedFields) as unknown as WizardField[],
-          allowed_roles: JSON.stringify(input.allowedRoles) as unknown as string[],
-          enabled: input.enabled ?? true,
-          revision: 1,
-          created_by: actorId,
-          updated_by: actorId,
-        })
-        .returningAll()
-        .executeTakeFirstOrThrow();
+      return await this.db.transaction().execute(async (trx) => {
+        const inserted = await trx
+          .insertInto("_sys_wizards")
+          .values({
+            id: wizardId,
+            app_id: input.appId,
+            script_id: input.scriptId,
+            name: input.name,
+            title: input.title,
+            description: input.description ?? null,
+            submit_label: input.submitLabel ?? null,
+            fields: JSON.stringify(validatedFields) as unknown as WizardField[],
+            allowed_roles: JSON.stringify(input.allowedRoles) as unknown as string[],
+            enabled: input.enabled ?? true,
+            revision: 1,
+            created_by: actorId,
+            updated_by: actorId,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
 
-      return toWizardDto(inserted);
+        const dto = toWizardDto(inserted);
+
+        if (launchButton && launchScriptName && launchSourceTs && launchCompiledJs) {
+          const launchScriptId = generateId();
+          const launchVersionId = generateId();
+          const launchActionId = generateId();
+
+          await trx
+            .insertInto("_sys_scripts")
+            .values({
+              id: launchScriptId,
+              app_id: input.appId,
+              model_id: launchButton.modelId,
+              name: launchScriptName,
+              label: launchButton.label,
+              trigger: "action",
+              watch_fields: null,
+              source_ts: launchSourceTs,
+              compiled_js: launchCompiledJs,
+              enabled: true,
+              revision: 1,
+              created_by: actorId,
+              updated_by: actorId,
+            })
+            .execute();
+
+          await trx
+            .insertInto("_sys_script_versions")
+            .values({
+              id: launchVersionId,
+              script_id: launchScriptId,
+              revision: 1,
+              source_ts: launchSourceTs,
+              compiled_js: launchCompiledJs,
+              created_by: actorId,
+            })
+            .execute();
+
+          await trx
+            .insertInto("_sys_actions")
+            .values({
+              id: launchActionId,
+              app_id: input.appId,
+              model_id: launchButton.modelId,
+              script_id: launchScriptId,
+              name: launchScriptName,
+              label: launchButton.label,
+              placement: launchButton.placement,
+              form_location: "bar",
+              variant: launchButton.variant,
+              required_permission: "read",
+              allowed_roles: JSON.stringify(input.allowedRoles) as unknown as string[],
+              visibility_expr: null,
+              confirm_title: null,
+              confirm_message: null,
+              position: 100,
+              enabled: true,
+              revision: 1,
+              created_by: actorId,
+              updated_by: actorId,
+            })
+            .execute();
+
+          const launchAction: WizardLaunchActionSummary = {
+            actionId: launchActionId,
+            scriptId: launchScriptId,
+            scriptName: launchScriptName,
+            modelId: launchButton.modelId,
+            label: launchButton.label,
+            placement: launchButton.placement,
+            variant: launchButton.variant,
+          };
+
+          return { ...dto, launchAction };
+        }
+
+        return dto;
+      });
     } catch (err) {
       if (mapPgCode(err) === "23505") {
         throw new WizardError(

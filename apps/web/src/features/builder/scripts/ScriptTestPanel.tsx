@@ -216,7 +216,14 @@ export function ScriptTestPanel({
 
   const diffEntries = useMemo(() => {
     if (!result) return [];
-    return computeRecordDiff(lastRunInput, result.result);
+    const rawResult = result.result;
+    if (typeof rawResult === "object" && rawResult !== null && !Array.isArray(rawResult)) {
+      return computeRecordDiff(lastRunInput, {
+        ...lastRunInput,
+        ...(rawResult as Record<string, unknown>),
+      });
+    }
+    return computeRecordDiff(lastRunInput, rawResult);
   }, [lastRunInput, result]);
 
   const filteredLogs = useMemo(() => {

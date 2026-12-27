@@ -127,7 +127,9 @@
     "permCreate": "Create",
     "permUpdate": "Update",
     "permDelete": "Delete",
-    "fieldsCount": "{{count}} active fields"
+    "fieldsCount": "{{count}} active fields",
+    "openNav": "Open navigation",
+    "closeNav": "Close navigation"
   },
   "pages": {
     "forbiddenTitle": "Access denied",
@@ -399,7 +401,7 @@
       "selectValuePlaceholder": "Select a value"
     },
     "quickSequence": {
-      "openButton": "+ Quick-Create Sequence",
+      "openButton": "Quick-Create Sequence",
       "title": "Quick-Create Sequence",
       "description": "Create an auto-numbering sequence and bind it to this text field.",
       "label": "Display label",
@@ -917,7 +919,11 @@
       "unsavedTitle": "Discard pending structure changes?",
       "unsavedBody": "You have unsaved model structure changes. Leaving now will discard them.",
       "reviewDialogTitle": "Review schema changes",
-      "companyScopeNotice": "This model is per-company. Schema changes and pre-flight checks include records across all companies."
+      "companyScopeNotice": "This model is per-company. Schema changes and pre-flight checks include records across all companies.",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "editField": "Edit {{name}}",
+      "removeField": "Remove {{name}}"
     },
     "remedies": {
       "backfillTitle": "Backfill value required",
@@ -1513,6 +1519,23 @@
       "deleteConfirm": "Delete wizard \"{{name}}\"? This cannot be undone.",
       "createdToast": "Wizard created.",
       "savedToast": "Wizard saved.",
+      "launchButton": {
+        "heading": "Launch Button on Model",
+        "optionalHint": "Optionally wire a button that opens this wizard directly on a model.",
+        "enableLabel": "Add a launch button on a model",
+        "modelLabel": "Target model",
+        "modelPlaceholder": "Select a model...",
+        "labelLabel": "Button label",
+        "labelPlaceholder": "e.g. Request Approval",
+        "placementLabel": "Placement",
+        "placementForm": "Form",
+        "placementList": "List",
+        "variantLabel": "Variant",
+        "variantPrimary": "Primary",
+        "variantSecondary": "Secondary",
+        "modelRequired": "Select a target model for the launch button.",
+        "labelRequired": "Enter a label for the launch button."
+      },
       "updatedToast": "Wizard updated.",
       "deletedToast": "Wizard deleted.",
       "fields": {

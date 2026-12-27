@@ -196,273 +196,281 @@ export function FieldEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="field-editor-dialog"
-        className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+        className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
       >
-        <DialogHeader>
+        <DialogHeader className="shrink-0 border-b border-border px-6 pt-6 pb-4">
           <DialogTitle>
             {isEditing ? t("builder.fieldEditor.editTitle") : t("builder.fieldEditor.addTitle")}
           </DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="field-editor-label">{t("builder.names.label")}</Label>
-            <Input
-              id="field-editor-label"
-              value={draft.label}
-              aria-invalid={Boolean(visibleErrors.label)}
-              aria-describedby={visibleErrors.label ? "field-editor-label-err" : undefined}
-              onChange={(e) => handleLabelChange(e.target.value)}
-            />
-            {visibleErrors.label && (
-              <p
-                id="field-editor-label-err"
-                role="alert"
-                data-testid="field-editor-label-err"
-                className="text-xs text-destructive"
-              >
-                {visibleErrors.label}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="field-editor-api-name">{t("builder.names.apiName")}</Label>
-            <Input
-              id="field-editor-api-name"
-              value={draft.apiName}
-              className="font-mono"
-              aria-invalid={Boolean(visibleErrors.apiName)}
-              aria-describedby={
-                visibleErrors.apiName ? "field-editor-api-name-err" : "field-editor-api-name-help"
-              }
-              onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  apiName: e.target.value,
-                  apiNameTouched: true,
-                }))
-              }
-            />
-            <p id="field-editor-api-name-help" className="text-xs text-muted-foreground">
-              {showArabicGuidance
-                ? t("builder.names.arabicGuidance")
-                : t("builder.names.apiNameHelp")}
-            </p>
-            {isExistingPersistedField &&
-              originalField &&
-              draft.apiName.trim() !== originalField.apiName && (
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="field-editor-label">{t("builder.names.label")}</Label>
+              <Input
+                id="field-editor-label"
+                value={draft.label}
+                aria-invalid={Boolean(visibleErrors.label)}
+                aria-describedby={visibleErrors.label ? "field-editor-label-err" : undefined}
+                onChange={(e) => handleLabelChange(e.target.value)}
+              />
+              {visibleErrors.label && (
                 <p
-                  role="status"
-                  data-testid="field-api-name-break-warning"
-                  className="rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-950"
+                  id="field-editor-label-err"
+                  role="alert"
+                  data-testid="field-editor-label-err"
+                  className="text-xs text-destructive"
                 >
-                  {t("builder.fieldEditor.apiNameBreakWarning")}
+                  {visibleErrors.label}
                 </p>
               )}
-            {visibleErrors.apiName && (
-              <p
-                id="field-editor-api-name-err"
-                role="alert"
-                data-testid="field-editor-api-name-err"
-                className="text-xs text-destructive"
-              >
-                {visibleErrors.apiName}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="field-editor-type">{t("builder.fieldEditor.typeLabel")}</Label>
-            <select
-              id="field-editor-type"
-              value={draft.type}
-              onChange={(e) => {
-                const nextType = e.target.value as FieldType;
-                const isVirtual = nextType === "one_to_many" || nextType === "many_to_many";
-                setDraft((prev) => ({
-                  ...prev,
-                  type: nextType,
-                  ...(isVirtual ? { required: false, unique: false } : {}),
-                }));
-              }}
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {FIELD_TYPES.map((ft) => {
-                const enabled = allowedTypes.has(ft);
-                const label =
-                  !enabled && isExistingPersistedField && originalField
-                    ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.conversionUnsupported", { from: t(`builder.fieldEditor.types.${originalField.type}`) })}`
-                    : !enabled && !currentModelId && ft === "one_to_many"
-                      ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.oneToManyRequiresSavedModel")}`
-                      : t(`builder.fieldEditor.types.${ft}`);
-                return (
-                  <option key={ft} value={ft} disabled={!enabled}>
-                    {label}
-                  </option>
-                );
-              })}
-            </select>
-            <p className="text-xs text-muted-foreground">
-              {isExistingPersistedField
-                ? t("builder.fieldEditor.typeConversionNote")
-                : t(`builder.fieldEditor.hints.${draft.type}`)}
-            </p>
-            {!isExistingPersistedField && !currentModelId && (
-              <p className="text-xs text-muted-foreground" data-testid="o2m-new-model-note">
-                {t("builder.fieldEditor.oneToManyNewModelNote")}
-              </p>
-            )}
-            {draft.type === "one_to_many" && onOpenO2mWizard && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
-                <span className="text-foreground">
-                  {t("builder.o2mWizard.fieldEditorHelperText")}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  data-testid="open-o2m-wizard-from-field-editor"
-                  onClick={() => {
-                    onOpenChange(false);
-                    onOpenO2mWizard();
-                  }}
-                  className="h-7 px-2.5 text-xs"
-                >
-                  {t("builder.o2mWizard.fieldEditorHelperCta")}
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-6">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                id="field-editor-required"
-                type="checkbox"
-                checked={draft.required}
-                disabled={draft.type === "one_to_many" || draft.type === "many_to_many"}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    required: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 rounded border-input"
-              />
-              <span>{t("builder.fieldEditor.requiredLabel")}</span>
-            </label>
-
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                id="field-editor-unique"
-                type="checkbox"
-                checked={draft.unique}
-                disabled={draft.type === "one_to_many" || draft.type === "many_to_many"}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    unique: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 rounded border-input"
-              />
-              <span>{t("builder.fieldEditor.uniqueLabel")}</span>
-            </label>
-          </div>
-
-          <ConfigEditor
-            field={draft}
-            modelScope={modelScope}
-            overviewApps={overviewApps}
-            currentModelId={currentModelId}
-            siblingFields={siblingFields}
-            errors={visibleErrors}
-            lockedSelectValues={lockedSelectValues}
-            onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-          />
-
-          {!hideDefaultsAndSequences && (
-            <FieldDefaultsEditor
-              field={draft}
-              sequences={mergedSequences}
-              hasAppContext={Boolean(appId)}
-              appId={appId}
-              onSequenceCreated={(seq) => {
-                setCreatedSequences((prev) =>
-                  prev.some((s) => s.id === seq.id) ? prev : [...prev, seq],
-                );
-              }}
-              error={visibleErrors.defaultValue}
-              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-            />
-          )}
-
-          {!hideDefaultsAndSequences && (
-            <FieldAppearanceEditor
-              field={draft}
-              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-            />
-          )}
-
-          {!hideDefaultsAndSequences && (
-            <FieldLogicEditor
-              field={draft}
-              siblingFields={siblingFields ?? []}
-              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-            />
-          )}
-
-          <div className="space-y-3 rounded-md border border-border p-3">
-            <div className="text-sm font-medium">{t("builder.fieldAcl.title")}</div>
-            <p className="text-xs text-muted-foreground">{t("builder.fieldAcl.hint")}</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <Label htmlFor="field-editor-readable-roles">
-                  {t("builder.fieldAcl.readableRolesLabel")}
-                </Label>
-                <Input
-                  id="field-editor-readable-roles"
-                  data-testid="field-editor-readable-roles"
-                  value={(draft.readableRoles ?? []).join(", ")}
-                  placeholder={t("builder.fieldAcl.rolesPlaceholder")}
-                  onChange={(e) => {
-                    const parsed = e.target.value
-                      .split(",")
-                      .map((r) => r.trim())
-                      .filter(Boolean);
-                    setDraft((prev) => ({
-                      ...prev,
-                      readableRoles: parsed.length > 0 ? parsed : null,
-                    }));
-                  }}
-                />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="field-editor-writable-roles">
-                  {t("builder.fieldAcl.writableRolesLabel")}
-                </Label>
-                <Input
-                  id="field-editor-writable-roles"
-                  data-testid="field-editor-writable-roles"
-                  value={(draft.writableRoles ?? []).join(", ")}
-                  placeholder={t("builder.fieldAcl.rolesPlaceholder")}
-                  onChange={(e) => {
-                    const parsed = e.target.value
-                      .split(",")
-                      .map((r) => r.trim())
-                      .filter(Boolean);
-                    setDraft((prev) => ({
-                      ...prev,
-                      writableRoles: parsed.length > 0 ? parsed : null,
-                    }));
-                  }}
-                />
-              </div>
             </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="field-editor-api-name">{t("builder.names.apiName")}</Label>
+              <Input
+                id="field-editor-api-name"
+                value={draft.apiName}
+                className="font-mono"
+                aria-invalid={Boolean(visibleErrors.apiName)}
+                aria-describedby={
+                  visibleErrors.apiName ? "field-editor-api-name-err" : "field-editor-api-name-help"
+                }
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    apiName: e.target.value,
+                    apiNameTouched: true,
+                  }))
+                }
+              />
+              <p id="field-editor-api-name-help" className="text-xs text-muted-foreground">
+                {showArabicGuidance
+                  ? t("builder.names.arabicGuidance")
+                  : t("builder.names.apiNameHelp")}
+              </p>
+              {isExistingPersistedField &&
+                originalField &&
+                draft.apiName.trim() !== originalField.apiName && (
+                  <p
+                    role="status"
+                    data-testid="field-api-name-break-warning"
+                    className="rounded-md border border-amber-500/50 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-950 dark:bg-amber-950/60 dark:text-amber-200"
+                  >
+                    {t("builder.fieldEditor.apiNameBreakWarning")}
+                  </p>
+                )}
+              {visibleErrors.apiName && (
+                <p
+                  id="field-editor-api-name-err"
+                  role="alert"
+                  data-testid="field-editor-api-name-err"
+                  className="text-xs text-destructive"
+                >
+                  {visibleErrors.apiName}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="field-editor-type">{t("builder.fieldEditor.typeLabel")}</Label>
+              <select
+                id="field-editor-type"
+                value={draft.type}
+                onChange={(e) => {
+                  const nextType = e.target.value as FieldType;
+                  const isVirtual = nextType === "one_to_many" || nextType === "many_to_many";
+                  setDraft((prev) => ({
+                    ...prev,
+                    type: nextType,
+                    ...(isVirtual ? { required: false, unique: false } : {}),
+                  }));
+                }}
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {FIELD_TYPES.filter(
+                  (ft) => !(hideDefaultsAndSequences && ft === "one_to_many"),
+                ).map((ft) => {
+                  const enabled = allowedTypes.has(ft);
+                  const label =
+                    !enabled && isExistingPersistedField && originalField
+                      ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.conversionUnsupported", { from: t(`builder.fieldEditor.types.${originalField.type}`) })}`
+                      : !enabled && !currentModelId && ft === "one_to_many"
+                        ? `${t(`builder.fieldEditor.types.${ft}`)} — ${t("builder.fieldEditor.oneToManyRequiresSavedModel")}`
+                        : t(`builder.fieldEditor.types.${ft}`);
+                  return (
+                    <option key={ft} value={ft} disabled={!enabled}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
+              <p className="text-xs text-muted-foreground">
+                {isExistingPersistedField
+                  ? t("builder.fieldEditor.typeConversionNote")
+                  : t(`builder.fieldEditor.hints.${draft.type}`)}
+              </p>
+              {!isExistingPersistedField && !currentModelId && (
+                <p className="text-xs text-muted-foreground" data-testid="o2m-new-model-note">
+                  {t("builder.fieldEditor.oneToManyNewModelNote")}
+                </p>
+              )}
+              {draft.type === "one_to_many" && onOpenO2mWizard && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs">
+                  <span className="text-foreground">
+                    {t("builder.o2mWizard.fieldEditorHelperText")}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="open-o2m-wizard-from-field-editor"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onOpenO2mWizard();
+                    }}
+                    className="h-7 px-2.5 text-xs"
+                  >
+                    {t("builder.o2mWizard.fieldEditorHelperCta")}
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-6">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  id="field-editor-required"
+                  type="checkbox"
+                  checked={draft.required}
+                  disabled={draft.type === "one_to_many" || draft.type === "many_to_many"}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      required: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-input"
+                />
+                <span>{t("builder.fieldEditor.requiredLabel")}</span>
+              </label>
+
+              {!hideDefaultsAndSequences && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    id="field-editor-unique"
+                    type="checkbox"
+                    checked={draft.unique}
+                    disabled={draft.type === "one_to_many" || draft.type === "many_to_many"}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        unique: e.target.checked,
+                      }))
+                    }
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  <span>{t("builder.fieldEditor.uniqueLabel")}</span>
+                </label>
+              )}
+            </div>
+
+            <ConfigEditor
+              field={draft}
+              modelScope={modelScope}
+              overviewApps={overviewApps}
+              currentModelId={currentModelId}
+              siblingFields={siblingFields}
+              errors={visibleErrors}
+              lockedSelectValues={lockedSelectValues}
+              onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+            />
+
+            {!hideDefaultsAndSequences && (
+              <FieldDefaultsEditor
+                field={draft}
+                sequences={mergedSequences}
+                hasAppContext={Boolean(appId)}
+                appId={appId}
+                onSequenceCreated={(seq) => {
+                  setCreatedSequences((prev) =>
+                    prev.some((s) => s.id === seq.id) ? prev : [...prev, seq],
+                  );
+                }}
+                error={visibleErrors.defaultValue}
+                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+              />
+            )}
+
+            {!hideDefaultsAndSequences && (
+              <FieldAppearanceEditor
+                field={draft}
+                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+              />
+            )}
+
+            {!hideDefaultsAndSequences && (
+              <FieldLogicEditor
+                field={draft}
+                siblingFields={siblingFields ?? []}
+                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+              />
+            )}
+
+            {!hideDefaultsAndSequences && (
+              <div className="space-y-3 rounded-md border border-border p-3">
+                <div className="text-sm font-medium">{t("builder.fieldAcl.title")}</div>
+                <p className="text-xs text-muted-foreground">{t("builder.fieldAcl.hint")}</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="field-editor-readable-roles">
+                      {t("builder.fieldAcl.readableRolesLabel")}
+                    </Label>
+                    <Input
+                      id="field-editor-readable-roles"
+                      data-testid="field-editor-readable-roles"
+                      value={(draft.readableRoles ?? []).join(", ")}
+                      placeholder={t("builder.fieldAcl.rolesPlaceholder")}
+                      onChange={(e) => {
+                        const parsed = e.target.value
+                          .split(",")
+                          .map((r) => r.trim())
+                          .filter(Boolean);
+                        setDraft((prev) => ({
+                          ...prev,
+                          readableRoles: parsed.length > 0 ? parsed : null,
+                        }));
+                      }}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="field-editor-writable-roles">
+                      {t("builder.fieldAcl.writableRolesLabel")}
+                    </Label>
+                    <Input
+                      id="field-editor-writable-roles"
+                      data-testid="field-editor-writable-roles"
+                      value={(draft.writableRoles ?? []).join(", ")}
+                      placeholder={t("builder.fieldAcl.rolesPlaceholder")}
+                      onChange={(e) => {
+                        const parsed = e.target.value
+                          .split(",")
+                          .map((r) => r.trim())
+                          .filter(Boolean);
+                        setDraft((prev) => ({
+                          ...prev,
+                          writableRoles: parsed.length > 0 ? parsed : null,
+                        }));
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
-          <DialogFooter className="gap-2 sm:justify-end">
+          <DialogFooter className="shrink-0 gap-2 border-t border-border bg-background px-6 py-4 sm:justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>

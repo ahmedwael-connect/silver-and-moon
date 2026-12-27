@@ -127,7 +127,9 @@
     "permCreate": "إنشاء",
     "permUpdate": "تعديل",
     "permDelete": "حذف",
-    "fieldsCount": "{{count}} حقول نشطة"
+    "fieldsCount": "{{count}} حقول نشطة",
+    "openNav": "فتح القائمة",
+    "closeNav": "إغلاق القائمة"
   },
   "pages": {
     "forbiddenTitle": "تم رفض الوصول",
@@ -399,7 +401,7 @@
       "selectValuePlaceholder": "اختر قيمة"
     },
     "quickSequence": {
-      "openButton": "+ إنشاء تسلسل سريع",
+      "openButton": "إنشاء تسلسل سريع",
       "title": "إنشاء تسلسل سريع",
       "description": "أنشئ تسلسل ترقيم تلقائي واربطه بهذا الحقل النصي.",
       "label": "اسم العرض",
@@ -917,7 +919,11 @@
       "unsavedTitle": "تجاهل تغييرات البنية المعلقة؟",
       "unsavedBody": "لديك تغييرات بنية غير محفوظة. المغادرة الآن ستؤدي إلى تجاهلها.",
       "reviewDialogTitle": "مراجعة تغييرات المخطط",
-      "companyScopeNotice": "هذا النموذج خاص بكل شركة. تشمل تغييرات البنية والفحص المسبق السجلات عبر جميع الشركات."
+      "companyScopeNotice": "هذا النموذج خاص بكل شركة. تشمل تغييرات البنية والفحص المسبق السجلات عبر جميع الشركات.",
+      "moveUp": "نقل {{name}} لأعلى",
+      "moveDown": "نقل {{name}} لأسفل",
+      "editField": "تعديل {{name}}",
+      "removeField": "إزالة {{name}}"
     },
     "remedies": {
       "backfillTitle": "قيمة التعبئة الافتراضية مطلوبة",
@@ -1513,6 +1519,23 @@
       "deleteConfirm": "هل تريد حذف المعالج \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
       "createdToast": "تم إنشاء المعالج.",
       "savedToast": "تم حفظ المعالج.",
+      "launchButton": {
+        "heading": "زر التشغيل على النموذج",
+        "optionalHint": "يمكنك اختيارياً إضافة زر يفتح هذا المعالج مباشرة على نموذج.",
+        "enableLabel": "إضافة زر تشغيل على نموذج",
+        "modelLabel": "النموذج الهدف",
+        "modelPlaceholder": "اختر نموذجاً...",
+        "labelLabel": "نص الزر",
+        "labelPlaceholder": "مثال: طلب موافقة",
+        "placementLabel": "الموضع",
+        "placementForm": "النموذج",
+        "placementList": "القائمة",
+        "variantLabel": "النمط",
+        "variantPrimary": "أساسي",
+        "variantSecondary": "ثانوي",
+        "modelRequired": "اختر نموذجاً هدفاً لزر التشغيل.",
+        "labelRequired": "أدخل نصاً لزر التشغيل."
+      },
       "updatedToast": "تم تحديث المعالج.",
       "deletedToast": "تم حذف المعالج.",
       "fields": {

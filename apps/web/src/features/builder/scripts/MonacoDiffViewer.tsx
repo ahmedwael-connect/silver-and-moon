@@ -1,5 +1,6 @@
-import { DiffEditor } from "@monaco-editor/react";
-import type { ReactElement } from "react";
+import { DiffEditor, type DiffOnMount } from "@monaco-editor/react";
+import { type ReactElement, useEffect, useRef } from "react";
+import { useIsDarkTheme } from "@/lib/theme";
 import { ensureMonacoSetup } from "./monaco-setup";
 
 ensureMonacoSetup();
@@ -15,6 +16,27 @@ export default function MonacoDiffViewer({
   modified,
   height = "340px",
 }: MonacoDiffViewerProps): ReactElement {
+  const isDark = useIsDarkTheme();
+  const diffEditorRef = useRef<Parameters<DiffOnMount>[0] | null>(null);
+
+  const handleMount: DiffOnMount = (editor) => {
+    diffEditorRef.current = editor;
+  };
+
+  useEffect(() => {
+    return () => {
+      const editor = diffEditorRef.current;
+      diffEditorRef.current = null;
+      if (editor) {
+        try {
+          editor.setModel(null);
+        } catch {
+          // Guard against Monaco disposing the model before the DiffEditor widget resets.
+        }
+      }
+    };
+  }, []);
+
   return (
     <div
       dir="ltr"
@@ -24,8 +46,12 @@ export default function MonacoDiffViewer({
       <DiffEditor
         height={height}
         language="typescript"
+        theme={isDark ? "vs-dark" : "vs"}
         original={original}
         modified={modified}
+        keepCurrentOriginalModel
+        keepCurrentModifiedModel
+        onMount={handleMount}
         options={{
           readOnly: true,
           renderSideBySide: true,

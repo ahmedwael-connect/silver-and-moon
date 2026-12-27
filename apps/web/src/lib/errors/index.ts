@@ -79,6 +79,9 @@ export function getErrorMessage(t: TFunction, error: unknown): string {
     if (key) {
       return t(key);
     }
+    if (error.status >= 400 && error.status < 500 && error.message.trim().length > 0) {
+      return error.message;
+    }
     return t("errors.UNKNOWN");
   }
   if (error instanceof TimeoutError) {

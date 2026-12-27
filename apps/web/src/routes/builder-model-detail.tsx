@@ -682,8 +682,8 @@ export function BuilderModelDetailPage(): ReactElement {
           role="status"
           className={
             verifyReport.clean
-              ? "flex items-start gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900"
-              : "space-y-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
+              ? "flex items-start gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200"
+              : "space-y-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-200"
           }
         >
           {verifyReport.clean ? (
@@ -823,7 +823,7 @@ export function BuilderModelDetailPage(): ReactElement {
                       <div
                         role="alert"
                         data-testid="model-conflict-banner"
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-200"
                       >
                         <div className="space-y-0.5">
                           <div className="font-semibold">{t("builder.rebase.conflictTitle")}</div>
@@ -1514,7 +1514,13 @@ export function BuilderModelDetailPage(): ReactElement {
         overviewApps={overviewQuery.data?.apps ?? []}
         onCompleted={() => {
           toast.success(t("builder.o2mWizard.successToast"));
-          void detailQuery.refetch();
+          setStaleConflictDetected(false);
+          setRebaseReport(null);
+          void detailQuery.refetch().then((refreshed) => {
+            if (refreshed.data && editMode) {
+              setEditingBase(refreshed.data);
+            }
+          });
           void changesQuery.refetch();
         }}
       />

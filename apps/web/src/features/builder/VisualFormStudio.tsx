@@ -743,17 +743,17 @@ export function VisualFormStudio({
                             !disabled && "cursor-grab active:cursor-grabbing",
                           )}
                         >
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-col gap-1.5">
                             <div className="flex min-w-0 items-center gap-1.5">
                               <GripVertical
                                 className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
                                 aria-hidden="true"
                               />
-                              <span className="truncate text-xs font-medium">
+                              <span className="truncate text-xs font-medium text-foreground">
                                 {field?.label ?? fid}
                               </span>
                             </div>
-                            <div className="flex shrink-0 items-center gap-0.5">
+                            <div className="flex flex-wrap items-center justify-end gap-0.5">
                               <Button
                                 type="button"
                                 variant="outline"
@@ -1059,17 +1059,17 @@ export function VisualFormStudio({
                                 !disabled && "cursor-grab active:cursor-grabbing",
                               )}
                             >
-                              <div className="flex items-start justify-between gap-2">
+                              <div className="flex flex-col gap-1.5">
                                 <div className="flex min-w-0 items-center gap-1.5">
                                   <GripVertical
                                     className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
                                     aria-hidden="true"
                                   />
-                                  <span className="truncate text-xs font-medium">
+                                  <span className="truncate text-xs font-medium text-foreground">
                                     {field?.label ?? fid}
                                   </span>
                                 </div>
-                                <div className="flex shrink-0 items-center gap-0.5">
+                                <div className="flex flex-wrap items-center justify-end gap-0.5">
                                   <Button
                                     type="button"
                                     variant="outline"

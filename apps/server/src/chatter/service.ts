@@ -17,12 +17,17 @@ import {
   type ScriptLogItem,
   UpdateActivityTypeInputSchema,
 } from "@erp/shared";
-import { type Kysely, type Selectable, sql } from "kysely";
+import { CompiledQuery, type Kysely, type Selectable, sql } from "kysely";
 import { recordCompatNotices } from "../compat/service.js";
 import { DataError } from "../data/errors.js";
+import { canReadField, stripUnreadableHistoryChanges } from "../data/field-acl.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
-import type { ModelRuntime, ModelRuntimeCache } from "../data/runtime.js";
+import { compileRecordRuleCondition } from "../data/record-rules.js";
+import { extractDisplayLabel, getDisplayFieldColumn } from "../data/relations.js";
+import { type ModelRuntime, type ModelRuntimeCache } from "../data/runtime.js";
+import { applyCompanyScope } from "../data/scope.js";
+import { tableRefSql } from "../data/service.js";
 import type { Database, DbClient, SysActivityTypesTable } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import { generateId } from "../metadata/ids.js";
@@ -44,6 +49,148 @@ import { ChatterError } from "./errors.js";
 type DbExecutor = Kysely<Database>;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function stableRowSignature(item: unknown): string {
+  if (!isPlainObject(item)) {
+    return JSON.stringify(item);
+  }
+  const filtered: Record<string, unknown> = {};
+  for (const key of Object.keys(item).sort()) {
+    if (key === "_labels") continue;
+    filtered[key] = item[key];
+  }
+  return JSON.stringify(filtered);
+}
+
+function formatChangeCounts(added: number, updated: number, removed: number): string | null {
+  const parts: string[] = [];
+  if (added > 0) parts.push(`${added} added`);
+  if (updated > 0) parts.push(`${updated} updated`);
+  if (removed > 0) parts.push(`${removed} removed`);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
+function formatO2mDiffSummary(
+  oldVal: unknown,
+  newVal: unknown,
+): { old: string | null; new: string | null } | null {
+  const oldNullish = oldVal === null || oldVal === undefined;
+  const newNullish = newVal === null || newVal === undefined;
+
+  if (oldNullish && newNullish) {
+    return null;
+  }
+
+  // Case 1: Mutation descriptor object ({ create, update, delete, link, unlink })
+  if (isPlainObject(newVal)) {
+    const added =
+      (Array.isArray(newVal.create) ? newVal.create.length : 0) +
+      (Array.isArray(newVal.link) ? newVal.link.length : 0);
+    const updated = Array.isArray(newVal.update) ? newVal.update.length : 0;
+    const removed =
+      (Array.isArray(newVal.delete) ? newVal.delete.length : 0) +
+      (Array.isArray(newVal.unlink) ? newVal.unlink.length : 0);
+    const hasMutationKeys =
+      "create" in newVal ||
+      "update" in newVal ||
+      "delete" in newVal ||
+      "link" in newVal ||
+      "unlink" in newVal;
+    if (hasMutationKeys) {
+      const summary = formatChangeCounts(added, updated, removed);
+      return summary ? { old: null, new: summary } : null;
+    }
+    if (isPlainObject(oldVal) && stableRowSignature(oldVal) === stableRowSignature(newVal)) {
+      return null;
+    }
+    return { old: null, new: "Updated" };
+  }
+
+  // Case 2: Hydrated child record arrays
+  if (Array.isArray(oldVal) || Array.isArray(newVal)) {
+    const oldArr = Array.isArray(oldVal) ? oldVal : [];
+    const newArr = Array.isArray(newVal) ? newVal : [];
+
+    if (oldArr.length === 0 && newArr.length === 0) {
+      return null;
+    }
+    if (oldNullish && newArr.length > 0) {
+      return { old: null, new: `${newArr.length} added` };
+    }
+    if (newNullish && oldArr.length > 0) {
+      return {
+        old: `${oldArr.length} ${oldArr.length === 1 ? "item" : "items"}`,
+        new: `${oldArr.length} removed`,
+      };
+    }
+
+    const oldById = new Map<string, string>();
+    const newById = new Map<string, string>();
+    let allKeyedById = true;
+
+    for (const item of oldArr) {
+      if (isPlainObject(item) && typeof item.id === "string") {
+        oldById.set(item.id, stableRowSignature(item));
+      } else {
+        allKeyedById = false;
+        break;
+      }
+    }
+    if (allKeyedById) {
+      for (const item of newArr) {
+        if (isPlainObject(item) && typeof item.id === "string") {
+          newById.set(item.id, stableRowSignature(item));
+        } else {
+          allKeyedById = false;
+          break;
+        }
+      }
+    }
+
+    if (allKeyedById) {
+      let added = 0;
+      let updated = 0;
+      let removed = 0;
+      for (const [id, sig] of newById) {
+        const prevSig = oldById.get(id);
+        if (prevSig === undefined) {
+          added += 1;
+        } else if (prevSig !== sig) {
+          updated += 1;
+        }
+      }
+      for (const id of oldById.keys()) {
+        if (!newById.has(id)) {
+          removed += 1;
+        }
+      }
+      const summary = formatChangeCounts(added, updated, removed);
+      if (!summary) {
+        return null;
+      }
+      return {
+        old: `${oldArr.length} ${oldArr.length === 1 ? "item" : "items"}`,
+        new: summary,
+      };
+    }
+
+    const oldSig = JSON.stringify(oldArr.map(stableRowSignature));
+    const newSig = JSON.stringify(newArr.map(stableRowSignature));
+    if (oldSig === newSig) {
+      return null;
+    }
+    return { old: null, new: "Updated" };
+  }
+
+  if (Object.is(oldVal, newVal)) {
+    return null;
+  }
+  return { old: null, new: "Updated" };
+}
 
 function mapPgCode(err: unknown): string | undefined {
   if (typeof err === "object" && err !== null && "code" in err) {
@@ -424,6 +571,94 @@ export class ChatterService {
     return runtime;
   }
 
+  private async resolveHistoryM2oLabels(
+    runtime: ModelRuntime,
+    historyRows: ReadonlyArray<{ changes: unknown }>,
+    actor: AuthUser,
+    companyId: string | null,
+  ): Promise<Map<string, Map<string, string>>> {
+    const result = new Map<string, Map<string, string>>();
+    const m2oFields = runtime.fields.filter(
+      (f) => f.type === "many_to_one" && f.relation !== undefined && canReadField(actor, f),
+    );
+    if (m2oFields.length === 0 || historyRows.length === 0) {
+      return result;
+    }
+
+    const permissions = new PermissionService(this.db);
+
+    for (const field of m2oFields) {
+      if (!field.relation) continue;
+
+      const ids = new Set<string>();
+      for (const h of historyRows) {
+        if (!isPlainObject(h.changes)) continue;
+        const entry = h.changes[field.apiName];
+        if (!isPlainObject(entry)) continue;
+        if (typeof entry.old === "string" && UUID_RE.test(entry.old)) {
+          ids.add(entry.old);
+        }
+        if (typeof entry.new === "string" && UUID_RE.test(entry.new)) {
+          ids.add(entry.new);
+        }
+      }
+      if (ids.size === 0) continue;
+
+      try {
+        await permissions.assertPermission(actor, field.relation.targetModelId, "read");
+      } catch {
+        continue;
+      }
+
+      const targetRt = await this.cache.getById(this.db, field.relation.targetModelId);
+      if (!targetRt) continue;
+      if (targetRt.scope === "company" && !companyId) continue;
+
+      const df = getDisplayFieldColumn(targetRt, actor);
+      const selectExpr = df ? `"id", "${df.physicalColumn}"` : '"id"';
+      let condSql = '"id" = ANY($1::uuid[])';
+      const condParams: unknown[] = [Array.from(ids)];
+
+      const ruleCond = await compileRecordRuleCondition(
+        this.db,
+        targetRt,
+        actor,
+        "read",
+        companyId,
+        condParams.length,
+      );
+      if (ruleCond) {
+        condSql += ` AND (${ruleCond.sql})`;
+        condParams.push(...ruleCond.params);
+      }
+
+      const scoped = applyCompanyScope(targetRt, companyId, {
+        sql: condSql,
+        params: condParams,
+      });
+
+      const res = await this.db.executeQuery<Record<string, unknown>>(
+        CompiledQuery.raw(
+          `SELECT ${selectExpr} FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`,
+          scoped.params,
+        ),
+      );
+
+      const labelMap = new Map<string, string>();
+      for (const row of res.rows) {
+        const idVal = row.id;
+        if (typeof idVal === "string") {
+          labelMap.set(idVal, extractDisplayLabel(row, targetRt, actor));
+        }
+      }
+      if (labelMap.size > 0) {
+        result.set(field.apiName, labelMap);
+      }
+    }
+
+    return result;
+  }
+
   private async resolveUserDisplayNames(
     userIds: Array<string | null>,
     dbExec: DbExecutor = this.db,
@@ -541,6 +776,7 @@ export class ChatterService {
       ...messages.map((m) => m.author_id),
       ...history.map((h) => h.actor_id),
     ]);
+    const m2oLabelMaps = await this.resolveHistoryM2oLabels(runtime, history, actor, companyId);
 
     const items: ChatterTimelineItem[] = [
       ...messages.map((m): ChatterTimelineItem => {
@@ -563,10 +799,44 @@ export class ChatterService {
         };
       }),
       ...history.map((h): ChatterTimelineItem => {
-        const changedFields =
-          h.changes && typeof h.changes === "object"
-            ? (h.changes as Record<string, { old: unknown; new: unknown }>)
-            : null;
+        const rawChanges = isPlainObject(h.changes)
+          ? stripUnreadableHistoryChanges(
+              actor,
+              runtime,
+              h.changes as Record<string, { old: unknown; new: unknown }>,
+            )
+          : null;
+
+        let changedFields: Record<string, { old: unknown; new: unknown }> | null = null;
+        if (rawChanges) {
+          const formatted: Record<string, { old: unknown; new: unknown }> = {};
+          for (const [fieldName, diff] of Object.entries(rawChanges)) {
+            const field = runtime.fieldsByApiName.get(fieldName);
+            if (field?.type === "one_to_many") {
+              const summary = formatO2mDiffSummary(diff.old, diff.new);
+              if (summary !== null) {
+                formatted[fieldName] = summary;
+              }
+              continue;
+            }
+            if (field?.type === "many_to_one") {
+              const labelMap = m2oLabelMaps.get(fieldName);
+              const oldFormatted =
+                typeof diff.old === "string" && labelMap?.has(diff.old)
+                  ? labelMap.get(diff.old)
+                  : diff.old;
+              const newFormatted =
+                typeof diff.new === "string" && labelMap?.has(diff.new)
+                  ? labelMap.get(diff.new)
+                  : diff.new;
+              formatted[fieldName] = { old: oldFormatted, new: newFormatted };
+              continue;
+            }
+            formatted[fieldName] = diff;
+          }
+          changedFields = Object.keys(formatted).length > 0 ? formatted : null;
+        }
+
         return {
           kind: "audit",
           id: h.id,

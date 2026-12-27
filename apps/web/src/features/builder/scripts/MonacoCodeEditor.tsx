@@ -1,6 +1,7 @@
 import type { ModelWithFieldsDto } from "@erp/shared";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import { type ReactElement, useEffect, useRef } from "react";
+import { useIsDarkTheme } from "@/lib/theme";
 import {
   ensureMonacoSetup,
   registerLunarScriptCompletions,
@@ -36,6 +37,7 @@ export default function MonacoCodeEditor({
   onSaveShortcut,
   onEditorReady,
 }: MonacoCodeEditorProps): ReactElement {
+  const isDark = useIsDarkTheme();
   const onSaveRef = useRef(onSaveShortcut);
   onSaveRef.current = onSaveShortcut;
   const onEditorReadyRef = useRef(onEditorReady);
@@ -95,6 +97,7 @@ export default function MonacoCodeEditor({
         height={height}
         language={language}
         defaultLanguage={language}
+        theme={isDark ? "vs-dark" : "vs"}
         value={value}
         onChange={(next) => onChange(next ?? "")}
         onMount={handleMount}
