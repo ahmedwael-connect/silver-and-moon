@@ -34,7 +34,7 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     const rawPkg = await getStarterAppPackage(apiName);
     expect(rawPkg, `Starter app ${apiName} package must exist`).not.toBeNull();
     const pkg = SmappPackageSchema.parse(rawPkg);
-    await applyAppPackage(db, pkg, userId, { mode: "install" });
+    await applyAppPackage(db, { package: pkg, applyPermissions: true }, { actorId: userId });
   }
 
   async function createRecord(
