@@ -74,9 +74,19 @@ export function StarterAppsCard({
   ): Promise<void> {
     onPhase("planning");
     const pkg = await getStarterAppPackage(item.apiName);
-    await planAppPackage({ package: pkg });
+    const plan = await planAppPackage({ package: pkg });
+    if (plan.blockers.length > 0) {
+      throw new Error(plan.blockers[0]?.message ?? t("builder.packages.starters.blockedError"));
+    }
+    const hasDestructive = plan.modelPlans.some((mp) => mp.highestClass === "destructive");
+    if (hasDestructive) {
+      throw new Error(t("builder.packages.starters.destructiveError"));
+    }
     onPhase("installing");
-    await applyAppPackage({ package: pkg });
+    await applyAppPackage({
+      package: pkg,
+      ...(plan.warnings.length > 0 ? { confirmWarnings: true } : {}),
+    });
   }
 
   return (

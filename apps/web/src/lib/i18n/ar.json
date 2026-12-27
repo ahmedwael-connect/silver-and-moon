@@ -1698,7 +1698,9 @@
         "missingDependencyHint": "ثبّت {{deps}} أولاً قبل تثبيت هذا التطبيق.",
         "autoInstallDepsHint": "سيتم تثبيت الاعتماديات تلقائيًا: {{deps}}",
         "planInstallAction": "معاينة وتثبيت",
-        "resyncAction": "إعادة المزامنة"
+        "resyncAction": "إعادة المزامنة",
+        "blockedError": "تعذر التثبيت بسبب مشكلات مانعة في الحزمة.",
+        "destructiveError": "تم إيقاف التثبيت التلقائي لأن الخطة تتضمن تغييرات هيكلية مدمرة. استخدم الاستيراد اليدوي للحزمة للمراجعة."
       },
       "installModal": {
         "title": "تثبيت {{app}}",

@@ -1698,7 +1698,9 @@
         "missingDependencyHint": "Install {{deps}} first before installing this app.",
         "autoInstallDepsHint": "Will automatically install dependencies: {{deps}}",
         "planInstallAction": "Plan & Install",
-        "resyncAction": "Re-sync"
+        "resyncAction": "Re-sync",
+        "blockedError": "Installation is blocked by unresolved package issues.",
+        "destructiveError": "Automatic starter install paused because the plan includes destructive schema changes. Use manual package import to review."
       },
       "installModal": {
         "title": "Install {{app}}",
