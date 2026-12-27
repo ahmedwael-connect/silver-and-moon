@@ -72,59 +72,31 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     await expect(page.getByTestId("starter-app-contacts")).toBeVisible();
     await expect(page.getByTestId("starter-app-sales")).toBeVisible();
 
-    // Install or re-sync Contacts first
-    await page.getByTestId("starter-install-contacts").click();
-    const applyBtn = page.getByTestId("package-apply-btn");
-    await expect(applyBtn).toBeVisible({ timeout: 20_000 });
-    const confirmCheckbox = page
-      .locator("label", { hasText: /acknowledge the warnings/i })
-      .locator("input[type='checkbox']");
-    if (await confirmCheckbox.isVisible()) {
-      await confirmCheckbox.check();
-    }
-    await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
-    await applyBtn.click();
-    await expect(applyBtn).toBeHidden({ timeout: 20_000 });
-    await expect(page.getByTestId("starter-app-contacts")).toContainText(
-      new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
-      {
-        timeout: 20_000,
-      },
-    );
+    // Install or re-sync Contacts, Products, and Sales via StarterInstallModal
+    for (const apiName of ["contacts", "products", "sales"] as const) {
+      const installBtn = page.getByTestId(`starter-install-${apiName}`);
+      await expect(installBtn).toBeEnabled({ timeout: 20_000 });
+      await installBtn.click();
 
-    // Install or re-sync Products before Sales (Sales depends on Contacts & Products)
-    await expect(page.getByTestId("starter-install-products")).toBeEnabled();
-    await page.getByTestId("starter-install-products").click();
-    await expect(applyBtn).toBeVisible({ timeout: 20_000 });
-    if (await confirmCheckbox.isVisible()) {
-      await confirmCheckbox.check();
-    }
-    await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
-    await applyBtn.click();
-    await expect(applyBtn).toBeHidden({ timeout: 20_000 });
-    await expect(page.getByTestId("starter-app-products")).toContainText(
-      new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
-      {
-        timeout: 20_000,
-      },
-    );
+      const modal = page.getByTestId("starter-install-modal");
+      await expect(modal).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId(`install-step-${apiName}`)).toBeVisible({ timeout: 10_000 });
 
-    // Install or re-sync Sales
-    await expect(page.getByTestId("starter-install-sales")).toBeEnabled();
-    await page.getByTestId("starter-install-sales").click();
-    await expect(applyBtn).toBeVisible({ timeout: 20_000 });
-    if (await confirmCheckbox.isVisible()) {
-      await confirmCheckbox.check();
+      const confirmBtn = page.getByTestId("starter-install-confirm-btn");
+      await expect(confirmBtn).toBeEnabled({ timeout: 20_000 });
+      await confirmBtn.click();
+
+      await expect(page.getByTestId("starter-install-success")).toBeVisible({ timeout: 60_000 });
+      await page.getByTestId("starter-install-close-btn").click();
+      await expect(modal).toBeHidden({ timeout: 10_000 });
+
+      await expect(page.getByTestId(`starter-app-${apiName}`)).toContainText(
+        new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
+        {
+          timeout: 20_000,
+        },
+      );
     }
-    await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
-    await applyBtn.click();
-    await expect(applyBtn).toBeHidden({ timeout: 20_000 });
-    await expect(page.getByTestId("starter-app-sales")).toContainText(
-      new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
-      {
-        timeout: 20_000,
-      },
-    );
   });
 
   test("M88: CRM -> Sales Order -> live field_change VAT -> Workflow -> Apply Discount Wizard -> Kanban & Calendar", async ({

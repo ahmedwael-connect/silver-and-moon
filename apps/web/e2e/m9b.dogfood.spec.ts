@@ -30,20 +30,15 @@ async function installStarterFromGallery(page: Page, apiName: string): Promise<v
   await expect(installBtn).toBeEnabled({ timeout: 20_000 });
   await installBtn.click();
 
-  await expect(page.getByRole("heading", { name: new RegExp(`\\(${apiName}\\)`) })).toBeVisible({
-    timeout: 20_000,
-  });
-  const applyBtn = page.getByTestId("package-apply-btn");
-  await expect(applyBtn).toBeVisible({ timeout: 20_000 });
-  const confirmCheckbox = page
-    .locator("label", { hasText: /acknowledge the warnings/i })
-    .locator("input[type='checkbox']");
-  if ((await confirmCheckbox.count()) > 0 && (await confirmCheckbox.isVisible())) {
-    await confirmCheckbox.check();
-  }
-  await expect(applyBtn).toBeEnabled({ timeout: 20_000 });
-  await applyBtn.click();
-  await expect(applyBtn).toBeHidden({ timeout: 20_000 });
+  const modal = page.getByTestId("starter-install-modal");
+  await expect(modal).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId(`install-step-${apiName}`)).toBeVisible({ timeout: 10_000 });
+  const confirmBtn = page.getByTestId("starter-install-confirm-btn");
+  await expect(confirmBtn).toBeEnabled({ timeout: 20_000 });
+  await confirmBtn.click();
+  await expect(page.getByTestId("starter-install-success")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("starter-install-close-btn").click();
+  await expect(modal).toBeHidden({ timeout: 10_000 });
   await expect(page.getByTestId(`starter-app-${apiName}`)).toContainText(
     new RegExp(`Installed v${PLATFORM_VERSION.replace(/\./g, "\\.")}`),
     {

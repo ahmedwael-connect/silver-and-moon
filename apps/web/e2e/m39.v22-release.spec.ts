@@ -42,7 +42,7 @@ test.describe("M39 v2.2.0 Release E2E Gate (M173-M174)", () => {
     page,
     request,
   }) => {
-    for (const apiName of ["contacts", "sales"]) {
+    for (const apiName of ["contacts", "products", "sales"]) {
       const pkgRes = await request.get(`${API_BASE}/meta/packages/starter-apps/${apiName}`, {
         headers: DEV_HEADERS,
       });

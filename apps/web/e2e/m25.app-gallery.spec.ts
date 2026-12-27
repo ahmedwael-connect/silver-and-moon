@@ -76,12 +76,14 @@ test.describe("M25 APPS_PATHS Discovery & Odoo-Style App Gallery E2E Gate (M133â
     await expect(page.getByTestId("gallery-card-sales")).toBeVisible();
 
     await page.getByTestId("gallery-install-btn-sales").click();
-    await expect(page.getByTestId("gallery-plan-dialog")).toBeVisible();
-    await expect(page.getByTestId("gallery-plan-dialog")).toContainText("contacts");
-    await expect(page.getByTestId("gallery-plan-dialog")).toContainText("sales");
+    await expect(page.getByTestId("starter-install-modal")).toBeVisible();
+    await expect(page.getByTestId("install-step-contacts")).toBeVisible();
+    await expect(page.getByTestId("install-step-sales")).toBeVisible();
 
-    await page.getByTestId("gallery-confirm-install-btn").click();
-    await expect(page.getByTestId("gallery-plan-dialog")).toBeHidden({ timeout: 20_000 });
+    await page.getByTestId("starter-install-confirm-btn").click();
+    await expect(page.getByTestId("starter-install-success")).toBeVisible({ timeout: 60_000 });
+    await page.getByTestId("starter-install-close-btn").click();
+    await expect(page.getByTestId("starter-install-modal")).toBeHidden({ timeout: 10_000 });
 
     await page.getByTestId("gallery-search-input").fill("");
     await expect(page.getByTestId("gallery-status-contacts")).toHaveText("Installed");
