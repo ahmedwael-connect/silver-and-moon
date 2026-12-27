@@ -128,6 +128,17 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     companyId = compBody.data?.id ?? compBody.id ?? "";
     expect(companyId).toBeTruthy();
 
+    const membershipRes = await app.inject({
+      method: "PUT",
+      url: `/admin/users/${admin.id}/companies`,
+      headers: { cookie: adminCookie, origin: APP_ORIGIN },
+      payload: {
+        companyIds: [companyId],
+        defaultCompanyId: companyId,
+      },
+    });
+    expect(membershipRes.statusCode, membershipRes.body).toBe(200);
+
     // Install starter apps in dependency order
     await installStarterApp("contacts", admin.id);
     await installStarterApp("products", admin.id);
@@ -153,7 +164,7 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     const shopFloorSource = shopFloorView?.sourceTs ?? "";
     expect(shopFloorSource).toMatch(/const\s*\{[^}]*\bmount\b[^}]*\}\s*=\s*sm\.ui;/);
     const compiledShopFloor = await compileCustomViewTs(shopFloorSource);
-    expect(compiledShopFloor.compiledJs).toContain("mount(ShopFloorApp, root)");
+    expect(compiledShopFloor).toContain("mount(ShopFloorApp, root)");
 
     // 2. POS Session Summary aggregate queries match AggregateQueryInputSchema and return HTTP 200
     const posPkg = SmappPackageSchema.parse(await getStarterAppPackage("pos"));
@@ -164,7 +175,7 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     expect(summarySource).toContain('groupBy: [{ field: "payment_type" }]');
     expect(summarySource).toContain('groupBy: [{ field: "payment_method" }]');
     const compiledSummary = await compileCustomViewTs(summarySource);
-    expect(compiledSummary.compiledJs).toContain("amount_sum");
+    expect(compiledSummary).toContain("amount_sum");
 
     const session = await createRecord("pos", "pos_session", {
       name: "POS/2026/001",
