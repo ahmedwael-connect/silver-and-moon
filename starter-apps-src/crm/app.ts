@@ -38,7 +38,7 @@ export default defineApp({
       modelApiNames: ["sales_order", "sales_team"],
     },
   ],
-  models: [crmStageModel, crmTagModel, crmLostReasonModel, crmSourceModel, crmLeadModel],
+  models: [crmLeadModel, crmStageModel, crmTagModel, crmLostReasonModel, crmSourceModel],
   extensions: [],
   workflows,
   scripts,

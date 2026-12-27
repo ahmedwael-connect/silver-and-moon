@@ -102,6 +102,7 @@ export default defineApp({
     },
   ],
   models: [
+    stockPickingModel,
     warehouseModel,
     stockLevelModel,
     stockMoveModel,
@@ -109,7 +110,6 @@ export default defineApp({
     operationTypeModel,
     stockRouteModel,
     stockRuleModel,
-    stockPickingModel,
     stockLotModel,
     stockQuantModel,
     reorderingRuleModel,

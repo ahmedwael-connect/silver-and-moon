@@ -288,6 +288,7 @@
       "company": "Company"
     },
     "selectPlaceholder": "Select...",
+    "relationPlaceholder": "Select a record...",
     "booleanEmpty": "—",
     "unreadableRelation": "Unreadable reference ({{id}})",
     "saveAndNew": "Save & New",
@@ -422,7 +423,7 @@
       "invalidStartValue": "Start value must be 0 or greater."
     },
     "o2mWizard": {
-      "addButton": "+ Add One-to-Many",
+      "addButton": "Add One-to-Many",
       "title": "One-to-Many Relation Wizard",
       "description": "Link child records to {{model}} atomically in one step.",
       "tabExisting": "Use existing model",

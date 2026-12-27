@@ -514,6 +514,250 @@
   ],
   "models": [
     {
+      "apiName": "stock_picking",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {
+            "sequenceName": "stock_picking_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Reference",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "operation_type_id",
+          "config": {},
+          "label": "Operation Type",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "operation_type"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "warehouse_id",
+          "config": {},
+          "label": "Warehouse",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "warehouse"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Contact",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "src_location_id",
+          "config": {},
+          "label": "Source Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "dst_location_id",
+          "config": {},
+          "label": "Destination Location",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_location"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "scheduled_date",
+          "config": {},
+          "label": "Scheduled Date",
+          "required": false,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "date_done",
+          "config": {},
+          "label": "Effective Date",
+          "required": false,
+          "type": "datetime",
+          "unique": false
+        },
+        {
+          "apiName": "origin",
+          "config": {},
+          "label": "Source Document",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "backorder_id",
+          "config": {},
+          "label": "Backorder Of",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_picking"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "defaultValue": "draft",
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "warning",
+                "label": "Waiting",
+                "value": "waiting"
+              },
+              {
+                "color": "info",
+                "label": "Ready",
+                "value": "ready"
+              },
+              {
+                "color": "success",
+                "label": "Done",
+                "value": "done"
+              },
+              {
+                "color": "destructive",
+                "label": "Cancelled",
+                "value": "cancelled"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "priority",
+          "config": {
+            "defaultValue": "normal",
+            "options": [
+              {
+                "color": "default",
+                "label": "Normal",
+                "value": "normal"
+              },
+              {
+                "color": "warning",
+                "label": "Urgent",
+                "value": "urgent"
+              }
+            ],
+            "widget": "pills"
+          },
+          "label": "Priority",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "note",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "move_ids",
+          "config": {},
+          "label": "Operations",
+          "relation": {
+            "columns": [
+              "catalog_product_id",
+              "qty_demand",
+              "qty_done",
+              "lot_id",
+              "status"
+            ],
+            "inverseFieldApiName": "picking_id",
+            "onDelete": "cascade",
+            "targetAppApiName": "inventory",
+            "targetModelApiName": "stock_move"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "scheduled_date"
+          ],
+          "isUnique": false,
+          "name": "ix_stock_picking_status_sched"
+        }
+      ],
+      "label": "Transfers",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "operation_type_id",
+          "partner_id",
+          "src_location_id",
+          "dst_location_id",
+          "scheduled_date",
+          "status"
+        ],
+        "displayFieldApiName": "name",
+        "displayTemplate": "{name}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "inventory",
+            "filterFieldApiName": "picking_id",
+            "icon": "arrow-left-right",
+            "label": "Moves",
+            "modelApiName": "stock_move",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
       "apiName": "warehouse",
       "fields": [
         {
@@ -1801,250 +2045,6 @@
         ],
         "displayFieldApiName": "name",
         "softDelete": true
-      }
-    },
-    {
-      "apiName": "stock_picking",
-      "fields": [
-        {
-          "apiName": "name",
-          "config": {
-            "sequenceName": "stock_picking_seq",
-            "sequenceReadonly": true
-          },
-          "label": "Reference",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "operation_type_id",
-          "config": {},
-          "label": "Operation Type",
-          "relation": {
-            "onDelete": "restrict",
-            "targetAppApiName": "inventory",
-            "targetModelApiName": "operation_type"
-          },
-          "required": true,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "warehouse_id",
-          "config": {},
-          "label": "Warehouse",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "inventory",
-            "targetModelApiName": "warehouse"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "partner_id",
-          "config": {},
-          "label": "Contact",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "contacts",
-            "targetModelApiName": "partner"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "src_location_id",
-          "config": {},
-          "label": "Source Location",
-          "relation": {
-            "onDelete": "restrict",
-            "targetAppApiName": "inventory",
-            "targetModelApiName": "stock_location"
-          },
-          "required": true,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "dst_location_id",
-          "config": {},
-          "label": "Destination Location",
-          "relation": {
-            "onDelete": "restrict",
-            "targetAppApiName": "inventory",
-            "targetModelApiName": "stock_location"
-          },
-          "required": true,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "scheduled_date",
-          "config": {},
-          "label": "Scheduled Date",
-          "required": false,
-          "type": "date",
-          "unique": false
-        },
-        {
-          "apiName": "date_done",
-          "config": {},
-          "label": "Effective Date",
-          "required": false,
-          "type": "datetime",
-          "unique": false
-        },
-        {
-          "apiName": "origin",
-          "config": {},
-          "label": "Source Document",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "backorder_id",
-          "config": {},
-          "label": "Backorder Of",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "inventory",
-            "targetModelApiName": "stock_picking"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "status",
-          "config": {
-            "defaultValue": "draft",
-            "options": [
-              {
-                "color": "default",
-                "label": "Draft",
-                "value": "draft"
-              },
-              {
-                "color": "warning",
-                "label": "Waiting",
-                "value": "waiting"
-              },
-              {
-                "color": "info",
-                "label": "Ready",
-                "value": "ready"
-              },
-              {
-                "color": "success",
-                "label": "Done",
-                "value": "done"
-              },
-              {
-                "color": "destructive",
-                "label": "Cancelled",
-                "value": "cancelled"
-              }
-            ],
-            "widget": "badge"
-          },
-          "label": "Status",
-          "required": true,
-          "type": "select",
-          "unique": false
-        },
-        {
-          "apiName": "priority",
-          "config": {
-            "defaultValue": "normal",
-            "options": [
-              {
-                "color": "default",
-                "label": "Normal",
-                "value": "normal"
-              },
-              {
-                "color": "warning",
-                "label": "Urgent",
-                "value": "urgent"
-              }
-            ],
-            "widget": "pills"
-          },
-          "label": "Priority",
-          "required": false,
-          "type": "select",
-          "unique": false
-        },
-        {
-          "apiName": "note",
-          "config": {},
-          "label": "Notes",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "move_ids",
-          "config": {},
-          "label": "Operations",
-          "relation": {
-            "columns": [
-              "catalog_product_id",
-              "qty_demand",
-              "qty_done",
-              "lot_id",
-              "status"
-            ],
-            "inverseFieldApiName": "picking_id",
-            "onDelete": "cascade",
-            "targetAppApiName": "inventory",
-            "targetModelApiName": "stock_move"
-          },
-          "required": false,
-          "type": "one_to_many",
-          "unique": false
-        }
-      ],
-      "indexes": [
-        {
-          "fieldApiNames": [
-            "status",
-            "scheduled_date"
-          ],
-          "isUnique": false,
-          "name": "ix_stock_picking_status_sched"
-        }
-      ],
-      "label": "Transfers",
-      "scope": "company",
-      "settings": {
-        "defaultColumnApiNames": [
-          "name",
-          "operation_type_id",
-          "partner_id",
-          "src_location_id",
-          "dst_location_id",
-          "scheduled_date",
-          "status"
-        ],
-        "displayFieldApiName": "name",
-        "displayTemplate": "{name}",
-        "softDelete": true,
-        "statButtons": [
-          {
-            "appApiName": "inventory",
-            "filterFieldApiName": "picking_id",
-            "icon": "arrow-left-right",
-            "label": "Moves",
-            "modelApiName": "stock_move",
-            "position": 1
-          }
-        ]
       }
     },
     {

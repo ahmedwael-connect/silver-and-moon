@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { runAggregate } from "@/lib/api/analytics";
 import { queryKeys } from "@/lib/query-keys";
-import { computeBarChartItems, computeDonutSlices, formatAggregateMetric } from "./chart-helpers";
+import {
+  computeBarChartItems,
+  computeDonutSlices,
+  formatAggregateMetric,
+  resolveAggregateGroupLabel,
+} from "./chart-helpers";
 
 export function buildKpiDrillDownUrl(companyCode: string, widget: DashboardWidget): string {
   const base = `/c/${encodeURIComponent(companyCode)}/apps/${encodeURIComponent(widget.appApiName)}/${encodeURIComponent(widget.modelApiName)}`;
@@ -74,6 +79,22 @@ export function DashboardWidgetCard({
 
   const result = query.data;
   const rows = result?.rows ?? [];
+  const groupLabels = useMemo<Readonly<Record<string, string>> | undefined>(() => {
+    if (!result || typeof result !== "object" || !("groupLabels" in result)) {
+      return undefined;
+    }
+    const raw = (result as { groupLabels?: unknown }).groupLabels;
+    if (!raw || typeof raw !== "object") {
+      return undefined;
+    }
+    if (widget.groupBy && widget.groupBy in raw) {
+      const nested = (raw as Record<string, unknown>)[widget.groupBy];
+      if (nested && typeof nested === "object") {
+        return nested as Record<string, string>;
+      }
+    }
+    return raw as Record<string, string>;
+  }, [result, widget.groupBy]);
   const isChart = widget.type === "bar" || widget.type === "donut";
   const displayMetrics =
     widget.type === "table" && widget.metrics && widget.metrics.length > 0
@@ -102,7 +123,7 @@ export function DashboardWidgetCard({
               <tr key={idx}>
                 {widget.groupBy && (
                   <td className="py-2 pe-3 font-medium">
-                    {formatAggregateMetric(row[widget.groupBy])}
+                    {resolveAggregateGroupLabel(row, widget.groupBy, groupLabels)}
                   </td>
                 )}
                 {displayMetrics.map((m) => (
@@ -178,7 +199,7 @@ export function DashboardWidgetCard({
     }
 
     if (widget.type === "bar") {
-      const items = computeBarChartItems(rows, widget.groupBy, widget.metric.alias);
+      const items = computeBarChartItems(rows, widget.groupBy, widget.metric.alias, groupLabels);
       const rowHeight = 28;
       const svgHeight = Math.max(80, items.length * rowHeight + 12);
       return (
@@ -218,7 +239,7 @@ export function DashboardWidgetCard({
     }
 
     // Donut chart
-    const slices = computeDonutSlices(rows, widget.groupBy, widget.metric.alias);
+    const slices = computeDonutSlices(rows, widget.groupBy, widget.metric.alias, groupLabels);
     if (slices.length === 0) {
       return <p className="text-sm text-muted-foreground">{t("dashboards.widget.noData")}</p>;
     }

@@ -4,7 +4,6 @@ import {
   type ApplyModelChangeInput,
   ApplyModelChangeResultSchema,
   type ChangeLogEntryDto,
-  ChangeLogEntryDtoSchema,
   type CreateAppInput,
   type CreateModelInput,
   type DesiredModelSpec,
@@ -20,11 +19,82 @@ import {
   type Plan,
   PlanSchema,
   type RenameAppInput,
+  STEP_CLASSES,
+  type StepClass,
   type UpdateAppInput,
   type UpdateModelSettingsInput,
 } from "@erp/shared";
 import { z } from "zod";
 import { apiRequest } from "./client";
+
+const VALID_STEP_CLASSES = new Set<string>(STEP_CLASSES);
+
+function normalizeStepClass(raw: string | undefined): StepClass {
+  if (raw && VALID_STEP_CLASSES.has(raw)) {
+    return raw as StepClass;
+  }
+  return "safe";
+}
+
+const TolerantPlanStepSchema = z.object({
+  id: z.string().optional(),
+  op: z.string(),
+  targetFieldId: z.string().optional(),
+  class: z.string().optional(),
+  description: z.string().optional(),
+  sql: z.array(z.string()).optional(),
+  preflight: z
+    .object({
+      check: z.string(),
+      passed: z.boolean(),
+      affectedRows: z.number(),
+      sampleRecordIds: z.array(z.string()),
+    })
+    .optional(),
+  blockedReason: z.string().optional(),
+  blockedCode: z.string().optional(),
+});
+
+const TolerantChangeLogEntrySchema = z
+  .object({
+    id: z.string(),
+    appId: z.string().nullable().optional(),
+    modelId: z.string().nullable().optional(),
+    revisionFrom: z.number().optional(),
+    revisionTo: z.number().optional(),
+    planHash: z.string().optional(),
+    highestClass: z.string().optional(),
+    steps: z.array(TolerantPlanStepSchema).optional(),
+    summary: z.string().optional(),
+    appliedBy: z.string().nullable().optional(),
+    appliedByName: z.string().nullable().optional(),
+    appliedAt: z.string(),
+  })
+  .transform((entry): ChangeLogEntryDto => ({
+    id: entry.id,
+    appId: entry.appId ?? null,
+    modelId: entry.modelId ?? null,
+    revisionFrom: entry.revisionFrom ?? 0,
+    revisionTo: entry.revisionTo ?? 0,
+    planHash: entry.planHash ?? "",
+    highestClass: normalizeStepClass(entry.highestClass),
+    steps: (entry.steps ?? []).map((step, idx) => ({
+      id: step.id ?? `step_${idx + 1}`,
+      op: step.op,
+      ...(step.targetFieldId !== undefined ? { targetFieldId: step.targetFieldId } : {}),
+      class: normalizeStepClass(step.class),
+      description: step.description ?? step.op,
+      sql: step.sql ?? [],
+      ...(step.preflight !== undefined ? { preflight: step.preflight } : {}),
+      ...(step.blockedReason !== undefined ? { blockedReason: step.blockedReason } : {}),
+    })),
+    summary: entry.summary ?? entry.planHash ?? "",
+    appliedBy: entry.appliedBy ?? null,
+    ...(entry.appliedByName !== undefined ? { appliedByName: entry.appliedByName } : {}),
+    appliedAt: entry.appliedAt,
+  }));
+
+const ModelChangesResponseSchema = z.array(TolerantChangeLogEntrySchema);
 
 export type ApplyModelChangeResult = z.infer<typeof ApplyModelChangeResultSchema>;
 
@@ -95,7 +165,7 @@ export async function fetchModelChanges(
   signal?: AbortSignal,
 ): Promise<ChangeLogEntryDto[]> {
   return apiRequest<ChangeLogEntryDto[]>(`/meta/models/${encodeURIComponent(modelId)}/changes`, {
-    schema: z.array(ChangeLogEntryDtoSchema),
+    schema: ModelChangesResponseSchema,
     ...(signal ? { signal } : {}),
   });
 }

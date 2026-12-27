@@ -1478,6 +1478,7 @@ function RecordFormEditor({
               recordId={loadedRecord.id}
               formValues={watchedValues}
               catalogApps={catalogApps}
+              workflows={allWorkflows}
               disabled={isSaving}
               onRefresh={async () => {
                 const fresh = await refetchRecord();

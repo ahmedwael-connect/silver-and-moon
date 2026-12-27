@@ -166,6 +166,50 @@ return { variantId: created.id };
     enabled: true,
   }),
   script({
+    name: "variant_before_create",
+    label: "Product Variant Before Create",
+    trigger: "before_create",
+    modelApiName: "product_variant",
+    watchFields: null,
+    sourceTs: `const rec = ctx.record;
+const extra = new Decimal(String(rec.price_extra ?? "0.00"));
+let base = new Decimal("0.00");
+if (rec.product_id) {
+  const parent = db.get("products", "product", String(rec.product_id));
+  if (parent && parent.list_price !== null && parent.list_price !== undefined) {
+    base = new Decimal(String(parent.list_price));
+  }
+}
+return {
+  effective_price: base.add(extra).round(2, "HALF_UP").toFixed(2),
+};
+`,
+    enabled: true,
+  }),
+  script({
+    name: "variant_before_update",
+    label: "Product Variant Before Update",
+    trigger: "before_update",
+    modelApiName: "product_variant",
+    watchFields: null,
+    sourceTs: `const rec = ctx.record;
+const prev = ctx.previous ?? {};
+const extra = new Decimal(String(rec.price_extra ?? prev.price_extra ?? "0.00"));
+const productId = rec.product_id !== undefined ? rec.product_id : prev.product_id;
+let base = new Decimal("0.00");
+if (productId) {
+  const parent = db.get("products", "product", String(productId));
+  if (parent && parent.list_price !== null && parent.list_price !== undefined) {
+    base = new Decimal(String(parent.list_price));
+  }
+}
+return {
+  effective_price: base.add(extra).round(2, "HALF_UP").toFixed(2),
+};
+`,
+    enabled: true,
+  }),
+  script({
     name: "generate_variants",
     label: "Generate Variants",
     trigger: "action",

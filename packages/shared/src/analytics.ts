@@ -92,6 +92,7 @@ export type AggregateRow = z.infer<typeof AggregateRowSchema>;
 export const AggregateResultSchema = z.object({
   rows: z.array(AggregateRowSchema),
   totalGroups: z.number().int().min(0),
+  groupLabels: z.record(z.string(), z.record(z.string(), z.string())).optional(),
 });
 export type AggregateResult = z.infer<typeof AggregateResultSchema>;
 

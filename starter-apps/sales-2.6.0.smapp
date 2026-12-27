@@ -1619,8 +1619,53 @@
       "label": "Sales Order Before Update",
       "modelApiName": "sales_order",
       "name": "sales_order_before_update",
-      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst qty = new Decimal(String(rec.quantity ?? prev.quantity ?? 1));\nconst price = new Decimal(String(rec.unit_price ?? prev.unit_price ?? \"0.00\"));\nconst disc = new Decimal(String(rec.discount_pct ?? prev.discount_pct ?? \"0.00\"));\nconst rate = new Decimal(String(rec.tax_rate ?? prev.tax_rate ?? \"14.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\nreturn {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  total: total.toFixed(2),\n};\n",
+      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst rate = new Decimal(String(rec.tax_rate ?? prev.tax_rate ?? \"14.00\"));\nconst orderId = rec.id ? String(rec.id) : \"\";\nlet subtotal: Decimal;\nif (orderId) {\n  const lines = db.query(\"sales\", \"sales_order_line\", {\n    filter: { field: \"order_id\", op: \"eq\", value: orderId },\n    limit: 200,\n  }).data;\n  if (lines.length > 0) {\n    subtotal = new Decimal(\"0.00\");\n    for (const line of lines) {\n      subtotal = subtotal.add(new Decimal(String(line.line_total ?? \"0.00\")));\n    }\n    subtotal = subtotal.round(2, \"HALF_UP\");\n  } else {\n    const qty = new Decimal(String(rec.quantity ?? prev.quantity ?? 1));\n    const price = new Decimal(String(rec.unit_price ?? prev.unit_price ?? \"0.00\"));\n    const disc = new Decimal(String(rec.discount_pct ?? prev.discount_pct ?? \"0.00\"));\n    const gross = qty.mul(price);\n    const factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\n    subtotal = gross.mul(factor).round(2, \"HALF_UP\");\n  }\n} else {\n  const qty = new Decimal(String(rec.quantity ?? prev.quantity ?? 1));\n  const price = new Decimal(String(rec.unit_price ?? prev.unit_price ?? \"0.00\"));\n  const disc = new Decimal(String(rec.discount_pct ?? prev.discount_pct ?? \"0.00\"));\n  const gross = qty.mul(price);\n  const factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\n  subtotal = gross.mul(factor).round(2, \"HALF_UP\");\n}\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\nreturn {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  total: total.toFixed(2),\n};\n",
       "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Line Before Create",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst qty = new Decimal(String(rec.quantity ?? \"1\"));\nconst price = new Decimal(String(rec.unit_price ?? \"0.00\"));\nconst disc = new Decimal(String(rec.discount_pct ?? \"0.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nreturn {\n  line_total: gross.mul(factor).round(2, \"HALF_UP\").toFixed(2),\n};\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Sales Order Line Before Update",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_before_update",
+      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst qty = new Decimal(String(rec.quantity ?? prev.quantity ?? \"1\"));\nconst price = new Decimal(String(rec.unit_price ?? prev.unit_price ?? \"0.00\"));\nconst disc = new Decimal(String(rec.discount_pct ?? prev.discount_pct ?? \"0.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nreturn {\n  line_total: gross.mul(factor).round(2, \"HALF_UP\").toFixed(2),\n};\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Recalculate SO Totals After Line Create",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_after_create",
+      "sourceTs": "const rec = ctx.record;\nconst orderId = rec && rec.order_id ? String(rec.order_id) : \"\";\nif (!orderId) return {};\nconst order = db.get(\"sales\", \"sales_order\", orderId);\nif (!order) return {};\nconst lines = db.query(\"sales\", \"sales_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: orderId },\n  limit: 200,\n}).data;\nlet subtotal = new Decimal(\"0.00\");\nfor (const line of lines) {\n  subtotal = subtotal.add(new Decimal(String(line.line_total ?? \"0.00\")));\n}\nsubtotal = subtotal.round(2, \"HALF_UP\");\nconst rate = new Decimal(String(order.tax_rate ?? \"14.00\"));\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\ndb.update(\"sales\", \"sales_order\", orderId, {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  total: total.toFixed(2),\n});\nreturn {};\n",
+      "trigger": "after_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Recalculate SO Totals After Line Update",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_after_update",
+      "sourceTs": "const orderIds: string[] = [];\nconst rec = ctx.record;\nconst prev = ctx.previous;\nconst currId = rec && rec.order_id ? String(rec.order_id) : \"\";\nconst prevId = prev && prev.order_id ? String(prev.order_id) : \"\";\nif (currId) orderIds.push(currId);\nif (prevId && prevId !== currId) orderIds.push(prevId);\nfor (const orderId of orderIds) {\n  const order = db.get(\"sales\", \"sales_order\", orderId);\n  if (!order) continue;\n  const lines = db.query(\"sales\", \"sales_order_line\", {\n    filter: { field: \"order_id\", op: \"eq\", value: orderId },\n    limit: 200,\n  }).data;\n  let subtotal = new Decimal(\"0.00\");\n  for (const line of lines) {\n    subtotal = subtotal.add(new Decimal(String(line.line_total ?? \"0.00\")));\n  }\n  subtotal = subtotal.round(2, \"HALF_UP\");\n  const rate = new Decimal(String(order.tax_rate ?? \"14.00\"));\n  const taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\n  const total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\n  db.update(\"sales\", \"sales_order\", orderId, {\n    subtotal: subtotal.toFixed(2),\n    tax_amount: taxAmount.toFixed(2),\n    total: total.toFixed(2),\n  });\n}\nreturn {};\n",
+      "trigger": "after_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Recalculate SO Totals After Line Delete",
+      "modelApiName": "sales_order_line",
+      "name": "sales_order_line_after_delete",
+      "sourceTs": "const prev = ctx.previous ?? ctx.record;\nconst orderId = prev && prev.order_id ? String(prev.order_id) : \"\";\nif (!orderId) return {};\nconst order = db.get(\"sales\", \"sales_order\", orderId);\nif (!order) return {};\nconst lines = db.query(\"sales\", \"sales_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: orderId },\n  limit: 200,\n}).data;\nlet subtotal = new Decimal(\"0.00\");\nfor (const line of lines) {\n  subtotal = subtotal.add(new Decimal(String(line.line_total ?? \"0.00\")));\n}\nsubtotal = subtotal.round(2, \"HALF_UP\");\nconst rate = new Decimal(String(order.tax_rate ?? \"14.00\"));\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\ndb.update(\"sales\", \"sales_order\", orderId, {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  total: total.toFixed(2),\n});\nreturn {};\n",
+      "trigger": "after_delete",
       "watchFields": null
     },
     {

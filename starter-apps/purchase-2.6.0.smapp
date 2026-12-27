@@ -1531,6 +1531,51 @@
     },
     {
       "enabled": true,
+      "label": "Purchase Order Line Before Create",
+      "modelApiName": "purchase_order_line",
+      "name": "po_line_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst qty = new Decimal(String(rec.qty_ordered ?? \"1.0000\"));\nconst price = new Decimal(String(rec.unit_price ?? \"0.0000\"));\nconst disc = new Decimal(String(rec.discount_pct ?? \"0.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst net = gross.mul(factor).round(2, \"HALF_UP\");\n\nlet subtotal = net;\nlet taxAmount = new Decimal(\"0.00\");\nlet lineTotal = net;\n\nif (rec.tax_id) {\n  const taxRec = db.get(\"accounting\", \"tax\", String(rec.tax_id));\n  if (taxRec) {\n    const taxType = String(taxRec.amount_type ?? \"percent\");\n    const taxVal = new Decimal(String(taxRec.amount ?? \"0\"));\n    const priceInclude = Boolean(taxRec.price_include);\n    if (!taxVal.eq(\"0\")) {\n      if (taxType === \"fixed\") {\n        taxAmount = qty.mul(taxVal).round(2, \"HALF_UP\");\n        if (priceInclude) {\n          subtotal = net.sub(taxAmount).round(2, \"HALF_UP\");\n          lineTotal = net;\n        } else {\n          lineTotal = net.add(taxAmount).round(2, \"HALF_UP\");\n        }\n      } else {\n        if (priceInclude) {\n          const denom = new Decimal(\"1\").add(taxVal.div(\"100\", 6, \"HALF_UP\"));\n          subtotal = net.div(denom, 6, \"HALF_UP\").round(2, \"HALF_UP\");\n          taxAmount = net.sub(subtotal).round(2, \"HALF_UP\");\n          lineTotal = net;\n        } else {\n          taxAmount = net.mul(taxVal).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\n          lineTotal = net.add(taxAmount).round(2, \"HALF_UP\");\n        }\n      }\n    }\n  }\n}\n\nreturn {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  line_total: lineTotal.toFixed(2),\n};\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Purchase Order Line Before Update",
+      "modelApiName": "purchase_order_line",
+      "name": "po_line_before_update",
+      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst qty = new Decimal(String(rec.qty_ordered ?? prev.qty_ordered ?? \"1.0000\"));\nconst price = new Decimal(String(rec.unit_price ?? prev.unit_price ?? \"0.0000\"));\nconst disc = new Decimal(String(rec.discount_pct ?? prev.discount_pct ?? \"0.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst net = gross.mul(factor).round(2, \"HALF_UP\");\n\nlet subtotal = net;\nlet taxAmount = new Decimal(\"0.00\");\nlet lineTotal = net;\n\nconst taxId = rec.tax_id !== undefined ? rec.tax_id : prev.tax_id;\nif (taxId) {\n  const taxRec = db.get(\"accounting\", \"tax\", String(taxId));\n  if (taxRec) {\n    const taxType = String(taxRec.amount_type ?? \"percent\");\n    const taxVal = new Decimal(String(taxRec.amount ?? \"0\"));\n    const priceInclude = Boolean(taxRec.price_include);\n    if (!taxVal.eq(\"0\")) {\n      if (taxType === \"fixed\") {\n        taxAmount = qty.mul(taxVal).round(2, \"HALF_UP\");\n        if (priceInclude) {\n          subtotal = net.sub(taxAmount).round(2, \"HALF_UP\");\n          lineTotal = net;\n        } else {\n          lineTotal = net.add(taxAmount).round(2, \"HALF_UP\");\n        }\n      } else {\n        if (priceInclude) {\n          const denom = new Decimal(\"1\").add(taxVal.div(\"100\", 6, \"HALF_UP\"));\n          subtotal = net.div(denom, 6, \"HALF_UP\").round(2, \"HALF_UP\");\n          taxAmount = net.sub(subtotal).round(2, \"HALF_UP\");\n          lineTotal = net;\n        } else {\n          taxAmount = net.mul(taxVal).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\n          lineTotal = net.add(taxAmount).round(2, \"HALF_UP\");\n        }\n      }\n    }\n  }\n}\n\nreturn {\n  subtotal: subtotal.toFixed(2),\n  tax_amount: taxAmount.toFixed(2),\n  line_total: lineTotal.toFixed(2),\n};\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Recalculate PO Totals After Line Create",
+      "modelApiName": "purchase_order_line",
+      "name": "po_line_after_create",
+      "sourceTs": "const rec = ctx.record;\nconst orderId = rec && rec.order_id ? String(rec.order_id) : \"\";\nif (!orderId) return {};\nconst lines = db.query(\"purchase\", \"purchase_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: orderId },\n  limit: 200,\n}).data;\nlet untaxed = new Decimal(\"0.00\");\nlet tax = new Decimal(\"0.00\");\nfor (const line of lines) {\n  untaxed = untaxed.add(new Decimal(String(line.subtotal ?? \"0.00\")));\n  tax = tax.add(new Decimal(String(line.tax_amount ?? \"0.00\")));\n}\nconst total = untaxed.add(tax).round(2, \"HALF_UP\");\ndb.update(\"purchase\", \"purchase_order\", orderId, {\n  amount_untaxed: untaxed.round(2, \"HALF_UP\").toFixed(2),\n  amount_tax: tax.round(2, \"HALF_UP\").toFixed(2),\n  amount_total: total.toFixed(2),\n});\nreturn {};\n",
+      "trigger": "after_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Recalculate PO Totals After Line Update",
+      "modelApiName": "purchase_order_line",
+      "name": "po_line_after_update",
+      "sourceTs": "const orderIds: string[] = [];\nconst rec = ctx.record;\nconst prev = ctx.previous;\nconst currId = rec && rec.order_id ? String(rec.order_id) : \"\";\nconst prevId = prev && prev.order_id ? String(prev.order_id) : \"\";\nif (currId) orderIds.push(currId);\nif (prevId && prevId !== currId) orderIds.push(prevId);\nfor (const orderId of orderIds) {\n  const lines = db.query(\"purchase\", \"purchase_order_line\", {\n    filter: { field: \"order_id\", op: \"eq\", value: orderId },\n    limit: 200,\n  }).data;\n  let untaxed = new Decimal(\"0.00\");\n  let tax = new Decimal(\"0.00\");\n  for (const line of lines) {\n    untaxed = untaxed.add(new Decimal(String(line.subtotal ?? \"0.00\")));\n    tax = tax.add(new Decimal(String(line.tax_amount ?? \"0.00\")));\n  }\n  const total = untaxed.add(tax).round(2, \"HALF_UP\");\n  db.update(\"purchase\", \"purchase_order\", orderId, {\n    amount_untaxed: untaxed.round(2, \"HALF_UP\").toFixed(2),\n    amount_tax: tax.round(2, \"HALF_UP\").toFixed(2),\n    amount_total: total.toFixed(2),\n  });\n}\nreturn {};\n",
+      "trigger": "after_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Recalculate PO Totals After Line Delete",
+      "modelApiName": "purchase_order_line",
+      "name": "po_line_after_delete",
+      "sourceTs": "const prev = ctx.previous ?? ctx.record;\nconst orderId = prev && prev.order_id ? String(prev.order_id) : \"\";\nif (!orderId) return {};\nconst lines = db.query(\"purchase\", \"purchase_order_line\", {\n  filter: { field: \"order_id\", op: \"eq\", value: orderId },\n  limit: 200,\n}).data;\nlet untaxed = new Decimal(\"0.00\");\nlet tax = new Decimal(\"0.00\");\nfor (const line of lines) {\n  untaxed = untaxed.add(new Decimal(String(line.subtotal ?? \"0.00\")));\n  tax = tax.add(new Decimal(String(line.tax_amount ?? \"0.00\")));\n}\nconst total = untaxed.add(tax).round(2, \"HALF_UP\");\ndb.update(\"purchase\", \"purchase_order\", orderId, {\n  amount_untaxed: untaxed.round(2, \"HALF_UP\").toFixed(2),\n  amount_tax: tax.round(2, \"HALF_UP\").toFixed(2),\n  amount_total: total.toFixed(2),\n});\nreturn {};\n",
+      "trigger": "after_delete",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
       "label": "Purchase Agreement Before Create",
       "modelApiName": "purchase_agreement",
       "name": "agreement_before_create",

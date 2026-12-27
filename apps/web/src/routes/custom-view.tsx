@@ -58,12 +58,16 @@ export function CustomViewPage(): ReactElement {
         data-testid="custom-view-fullscreen"
         className="fixed inset-0 z-50 flex h-screen w-screen flex-col bg-background"
       >
-        <div className="fixed end-4 top-4 z-50">
+        <header
+          data-testid="custom-view-fullscreen-header"
+          className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-2"
+        >
+          <span className="truncate text-sm font-medium text-foreground">{view.label}</span>
           <Button
             asChild
             variant="secondary"
             size="sm"
-            className="gap-1.5 shadow-md"
+            className="shrink-0 gap-1.5"
             data-testid="custom-view-exit-fullscreen"
           >
             <Link to={`/c/${company.code}/apps/${encodeURIComponent(view.appApiName)}`}>
@@ -71,8 +75,8 @@ export function CustomViewPage(): ReactElement {
               <span>{t("customViews.exitFullScreen")}</span>
             </Link>
           </Button>
-        </div>
-        <CustomViewHost view={view} className="flex h-full w-full flex-1 flex-col" />
+        </header>
+        <CustomViewHost view={view} className="flex min-h-0 w-full flex-1 flex-col" />
       </div>
     );
   }

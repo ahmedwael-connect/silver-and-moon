@@ -246,316 +246,6 @@
   ],
   "models": [
     {
-      "apiName": "crm_stage",
-      "fields": [
-        {
-          "apiName": "name",
-          "config": {},
-          "label": "Stage Name",
-          "required": true,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "sequence",
-          "config": {
-            "defaultValue": 10
-          },
-          "label": "Sequence",
-          "required": false,
-          "type": "number",
-          "unique": false
-        },
-        {
-          "apiName": "probability",
-          "config": {
-            "defaultValue": "10.00",
-            "precision": 5,
-            "scale": 2,
-            "widget": "percentage"
-          },
-          "label": "Default Probability (%)",
-          "required": false,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "is_won",
-          "config": {
-            "defaultValue": false,
-            "widget": "switch"
-          },
-          "label": "Won Stage",
-          "required": false,
-          "type": "boolean",
-          "unique": false
-        },
-        {
-          "apiName": "fold",
-          "config": {
-            "defaultValue": false,
-            "widget": "switch"
-          },
-          "label": "Folded in Kanban",
-          "required": false,
-          "type": "boolean",
-          "unique": false
-        },
-        {
-          "apiName": "sales_team_id",
-          "config": {},
-          "label": "Sales Team",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "sales",
-            "targetModelApiName": "sales_team"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "is_active",
-          "config": {
-            "defaultValue": true,
-            "widget": "switch"
-          },
-          "label": "Active",
-          "required": false,
-          "type": "boolean",
-          "unique": false
-        }
-      ],
-      "indexes": [
-        {
-          "fieldApiNames": [
-            "sequence",
-            "is_active"
-          ],
-          "isUnique": false,
-          "name": "ix_crm_stage_sequence"
-        }
-      ],
-      "label": "Pipeline Stages",
-      "scope": "company",
-      "settings": {
-        "defaultColumnApiNames": [
-          "name",
-          "sequence",
-          "probability",
-          "is_won",
-          "fold",
-          "is_active"
-        ],
-        "displayFieldApiName": "name",
-        "softDelete": true
-      }
-    },
-    {
-      "apiName": "crm_tag",
-      "fields": [
-        {
-          "apiName": "name",
-          "config": {},
-          "label": "Tag Name",
-          "required": true,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "color",
-          "config": {
-            "defaultValue": "default",
-            "options": [
-              {
-                "color": "default",
-                "label": "Default",
-                "value": "default"
-              },
-              {
-                "color": "success",
-                "label": "Success",
-                "value": "success"
-              },
-              {
-                "color": "warning",
-                "label": "Warning",
-                "value": "warning"
-              },
-              {
-                "color": "info",
-                "label": "Info",
-                "value": "info"
-              },
-              {
-                "color": "destructive",
-                "label": "Destructive",
-                "value": "destructive"
-              },
-              {
-                "color": "secondary",
-                "label": "Secondary",
-                "value": "secondary"
-              }
-            ],
-            "widget": "badge"
-          },
-          "label": "Color",
-          "required": false,
-          "type": "select",
-          "unique": false
-        }
-      ],
-      "indexes": [],
-      "label": "CRM Tags",
-      "scope": "company",
-      "settings": {
-        "defaultColumnApiNames": [
-          "name",
-          "color"
-        ],
-        "displayFieldApiName": "name",
-        "softDelete": true
-      }
-    },
-    {
-      "apiName": "crm_lost_reason",
-      "fields": [
-        {
-          "apiName": "name",
-          "config": {},
-          "label": "Reason",
-          "required": true,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "code",
-          "config": {},
-          "label": "Code",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "is_active",
-          "config": {
-            "defaultValue": true,
-            "widget": "switch"
-          },
-          "label": "Active",
-          "required": false,
-          "type": "boolean",
-          "unique": false
-        }
-      ],
-      "indexes": [],
-      "label": "Lost Reasons",
-      "scope": "company",
-      "settings": {
-        "defaultColumnApiNames": [
-          "name",
-          "code",
-          "is_active"
-        ],
-        "displayFieldApiName": "name",
-        "softDelete": true
-      }
-    },
-    {
-      "apiName": "crm_source",
-      "fields": [
-        {
-          "apiName": "name",
-          "config": {},
-          "label": "Source Name",
-          "required": true,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "channel",
-          "config": {
-            "defaultValue": "website",
-            "options": [
-              {
-                "color": "info",
-                "label": "Website",
-                "value": "website"
-              },
-              {
-                "color": "default",
-                "label": "Email",
-                "value": "email"
-              },
-              {
-                "color": "success",
-                "label": "Referral",
-                "value": "referral"
-              },
-              {
-                "color": "warning",
-                "label": "Social",
-                "value": "social"
-              },
-              {
-                "color": "secondary",
-                "label": "Event",
-                "value": "event"
-              },
-              {
-                "color": "destructive",
-                "label": "Outbound",
-                "value": "outbound"
-              },
-              {
-                "color": "secondary",
-                "label": "Other",
-                "value": "other"
-              }
-            ],
-            "widget": "badge"
-          },
-          "label": "Channel",
-          "required": false,
-          "type": "select",
-          "unique": false
-        },
-        {
-          "apiName": "campaign_name",
-          "config": {},
-          "label": "Campaign Name",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "is_active",
-          "config": {
-            "defaultValue": true,
-            "widget": "switch"
-          },
-          "label": "Active",
-          "required": false,
-          "type": "boolean",
-          "unique": false
-        }
-      ],
-      "indexes": [],
-      "label": "Lead Sources",
-      "scope": "company",
-      "settings": {
-        "defaultColumnApiNames": [
-          "name",
-          "channel",
-          "campaign_name",
-          "is_active"
-        ],
-        "displayFieldApiName": "name",
-        "softDelete": true
-      }
-    },
-    {
       "apiName": "crm_lead",
       "fields": [
         {
@@ -903,6 +593,316 @@
           "weighted_revenue",
           "expected_closing",
           "priority"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_stage",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Stage Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "sequence",
+          "config": {
+            "defaultValue": 10
+          },
+          "label": "Sequence",
+          "required": false,
+          "type": "number",
+          "unique": false
+        },
+        {
+          "apiName": "probability",
+          "config": {
+            "defaultValue": "10.00",
+            "precision": 5,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Default Probability (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "is_won",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Won Stage",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "fold",
+          "config": {
+            "defaultValue": false,
+            "widget": "switch"
+          },
+          "label": "Folded in Kanban",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        },
+        {
+          "apiName": "sales_team_id",
+          "config": {},
+          "label": "Sales Team",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_team"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "sequence",
+            "is_active"
+          ],
+          "isUnique": false,
+          "name": "ix_crm_stage_sequence"
+        }
+      ],
+      "label": "Pipeline Stages",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "sequence",
+          "probability",
+          "is_won",
+          "fold",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_tag",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Tag Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "color",
+          "config": {
+            "defaultValue": "default",
+            "options": [
+              {
+                "color": "default",
+                "label": "Default",
+                "value": "default"
+              },
+              {
+                "color": "success",
+                "label": "Success",
+                "value": "success"
+              },
+              {
+                "color": "warning",
+                "label": "Warning",
+                "value": "warning"
+              },
+              {
+                "color": "info",
+                "label": "Info",
+                "value": "info"
+              },
+              {
+                "color": "destructive",
+                "label": "Destructive",
+                "value": "destructive"
+              },
+              {
+                "color": "secondary",
+                "label": "Secondary",
+                "value": "secondary"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Color",
+          "required": false,
+          "type": "select",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "CRM Tags",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "color"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_lost_reason",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Reason",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "code",
+          "config": {},
+          "label": "Code",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Lost Reasons",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "code",
+          "is_active"
+        ],
+        "displayFieldApiName": "name",
+        "softDelete": true
+      }
+    },
+    {
+      "apiName": "crm_source",
+      "fields": [
+        {
+          "apiName": "name",
+          "config": {},
+          "label": "Source Name",
+          "required": true,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "channel",
+          "config": {
+            "defaultValue": "website",
+            "options": [
+              {
+                "color": "info",
+                "label": "Website",
+                "value": "website"
+              },
+              {
+                "color": "default",
+                "label": "Email",
+                "value": "email"
+              },
+              {
+                "color": "success",
+                "label": "Referral",
+                "value": "referral"
+              },
+              {
+                "color": "warning",
+                "label": "Social",
+                "value": "social"
+              },
+              {
+                "color": "secondary",
+                "label": "Event",
+                "value": "event"
+              },
+              {
+                "color": "destructive",
+                "label": "Outbound",
+                "value": "outbound"
+              },
+              {
+                "color": "secondary",
+                "label": "Other",
+                "value": "other"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Channel",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "campaign_name",
+          "config": {},
+          "label": "Campaign Name",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "is_active",
+          "config": {
+            "defaultValue": true,
+            "widget": "switch"
+          },
+          "label": "Active",
+          "required": false,
+          "type": "boolean",
+          "unique": false
+        }
+      ],
+      "indexes": [],
+      "label": "Lead Sources",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "name",
+          "channel",
+          "campaign_name",
+          "is_active"
         ],
         "displayFieldApiName": "name",
         "softDelete": true

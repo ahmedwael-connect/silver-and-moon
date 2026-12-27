@@ -288,6 +288,7 @@
       "company": "الشركة"
     },
     "selectPlaceholder": "اختر...",
+    "relationPlaceholder": "اختر سجلاً...",
     "booleanEmpty": "—",
     "unreadableRelation": "مرجع غير قابل للقراءة ({{id}})",
     "saveAndNew": "حفظ وإنشاء جديد",
@@ -422,7 +423,7 @@
       "invalidStartValue": "يجب أن تكون قيمة البداية 0 أو أكثر."
     },
     "o2mWizard": {
-      "addButton": "+ إضافة علاقة واحد إلى متعدد",
+      "addButton": "إضافة علاقة واحد إلى متعدد",
       "title": "معالج علاقة واحد إلى متعدد",
       "description": "اربط السجلات الفرعية بـ {{model}} بشكل ذري في خطوة واحدة.",
       "tabExisting": "استخدام نموذج موجود",

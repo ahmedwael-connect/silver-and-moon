@@ -427,9 +427,37 @@ export class AggregateService {
       totalGroups = countRes.rows[0]?.total ?? rows.length;
     }
 
+    // Resolve human-readable display labels for any many_to_one groupBy dimensions.
+    let groupLabels: Record<string, Record<string, string>> | undefined;
+    const m2oGroupFields = input.groupBy
+      .map((g) => rt.fieldsByApiName.get(g.field))
+      .filter((f): f is RuntimeField => Boolean(f && f.type === "many_to_one"));
+
+    if (m2oGroupFields.length > 0 && rows.length > 0) {
+      const resolvedMap: Record<string, Record<string, string>> = {};
+      for (const field of m2oGroupFields) {
+        const keys = new Set<string>();
+        for (const row of rows) {
+          const val = row[field.apiName];
+          if (typeof val === "string" && val.length > 0) {
+            keys.add(val);
+          }
+        }
+        if (keys.size === 0) continue;
+        const labels = await this.resolveDimensionLabels(field, Array.from(keys), companyId, user);
+        if (labels.size > 0) {
+          resolvedMap[field.apiName] = Object.fromEntries(labels.entries());
+        }
+      }
+      if (Object.keys(resolvedMap).length > 0) {
+        groupLabels = resolvedMap;
+      }
+    }
+
     return {
       rows,
       totalGroups,
+      ...(groupLabels ? { groupLabels } : {}),
     };
   }
 

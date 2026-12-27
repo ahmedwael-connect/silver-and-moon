@@ -1,4 +1,10 @@
-import type { ActionExecuteInput, CatalogAction, CatalogModel, CatalogWizard } from "@erp/shared";
+import type {
+  ActionExecuteInput,
+  CatalogAction,
+  CatalogModel,
+  CatalogWorkflow,
+  CatalogWizard,
+} from "@erp/shared";
 import { type ReactElement, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -33,6 +39,7 @@ export interface ActionBarProps {
     wizards?: CatalogWizard[];
   }>;
   disabled?: boolean;
+  workflows?: readonly CatalogWorkflow[];
   onRefresh?: () => void | Promise<void>;
   onHighlightField?: (field: string, message?: string) => void;
 }
@@ -75,6 +82,7 @@ export function ActionBar({
   wizards,
   catalogApps = [],
   disabled = false,
+  workflows,
   onRefresh,
   onHighlightField,
 }: ActionBarProps): ReactElement | null {
@@ -106,6 +114,20 @@ export function ActionBar({
     });
   };
 
+  const workflowTransitionKeys = useMemo(() => {
+    const keys = new Set<string>();
+    if (!workflows || workflows.length === 0) {
+      return keys;
+    }
+    for (const wf of workflows) {
+      for (const tr of wf.transitions) {
+        keys.add(tr.name.trim().toLowerCase());
+        keys.add(tr.label.trim().toLowerCase());
+      }
+    }
+    return keys;
+  }, [workflows]);
+
   const visibleActions = useMemo(() => {
     if (!actions || actions.length === 0) {
       return [];
@@ -115,6 +137,13 @@ export function ActionBar({
         return false;
       }
       if (placement === "form") {
+        if (
+          workflowTransitionKeys.size > 0 &&
+          (workflowTransitionKeys.has(action.name.trim().toLowerCase()) ||
+            workflowTransitionKeys.has(action.label.trim().toLowerCase()))
+        ) {
+          return false;
+        }
         const loc = action.formLocation ?? "bar";
         if (loc !== "bar" && loc !== "both") {
           return false;
@@ -125,7 +154,7 @@ export function ActionBar({
       }
       return true;
     });
-  }, [actions, placement, formValues]);
+  }, [actions, placement, formValues, workflowTransitionKeys]);
 
   if (visibleActions.length === 0) {
     return null;

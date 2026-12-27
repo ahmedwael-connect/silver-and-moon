@@ -184,6 +184,18 @@ export function resolveAppIconConfig(
   };
 }
 
+export const APP_PRIMARY_MODEL_MAP: Readonly<Record<string, string>> = {
+  crm: "crm_lead",
+  accounting: "invoice",
+  inventory: "stock_picking",
+  manufacturing: "mrp_production",
+  purchase: "purchase_order",
+  sales: "sales_order",
+  products: "product",
+  contacts: "partner",
+  pos: "pos_session",
+};
+
 export interface AppLandingTarget {
   apiName: string;
   defaultDashboardId?: string | null;
@@ -192,19 +204,31 @@ export interface AppLandingTarget {
 
 /**
  * Computes the canonical landing route when opening an app from the Lunar OS
- * desktop, dock, launchpad, or circular launcher.
- * Routes to the app's main dashboard when configured, otherwise falls back to
- * the first accessible model, or the company home screen.
+ * desktop, dock, launchpad, circular launcher, or `/c/:companyCode/apps/:app`.
+ * Routes to the app's main dashboard when configured, otherwise picks the
+ * app's primary operational model when present, falling back to the first
+ * accessible model or the company home screen.
  */
-export function getAppLandingPath(companyCode: string, app: AppLandingTarget): string {
+export function resolveAppLandingPath(companyCode: string, app: AppLandingTarget): string {
   const safeCompany = encodeURIComponent(companyCode);
   const safeApp = encodeURIComponent(app.apiName);
   if (app.defaultDashboardId) {
     return `/c/${safeCompany}/apps/${safeApp}/dashboard`;
+  }
+  const preferredModelApiName = APP_PRIMARY_MODEL_MAP[app.apiName];
+  if (preferredModelApiName) {
+    const preferredModel = app.models.find((m) => m.apiName === preferredModelApiName);
+    if (preferredModel) {
+      return `/c/${safeCompany}/apps/${safeApp}/${encodeURIComponent(preferredModel.apiName)}`;
+    }
   }
   const firstModel = app.models[0];
   if (firstModel) {
     return `/c/${safeCompany}/apps/${safeApp}/${encodeURIComponent(firstModel.apiName)}`;
   }
   return `/c/${safeCompany}`;
+}
+
+export function getAppLandingPath(companyCode: string, app: AppLandingTarget): string {
+  return resolveAppLandingPath(companyCode, app);
 }

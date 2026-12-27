@@ -513,6 +513,361 @@
   ],
   "models": [
     {
+      "apiName": "invoice",
+      "fields": [
+        {
+          "apiName": "invoice_number",
+          "config": {
+            "sequenceName": "invoice_seq",
+            "sequenceReadonly": true
+          },
+          "label": "Invoice Number",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "customer_id",
+          "config": {},
+          "label": "Customer",
+          "relation": {
+            "onDelete": "restrict",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "contact"
+          },
+          "required": true,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "account_id",
+          "config": {},
+          "label": "Account",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "company_account"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "sales_order_id",
+          "config": {},
+          "label": "Sales Order",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "sales",
+            "targetModelApiName": "sales_order"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_date",
+          "config": {},
+          "label": "Invoice Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "due_date",
+          "config": {},
+          "label": "Due Date",
+          "required": true,
+          "type": "date",
+          "unique": false
+        },
+        {
+          "apiName": "status",
+          "config": {
+            "options": [
+              {
+                "color": "default",
+                "label": "Draft",
+                "value": "draft"
+              },
+              {
+                "color": "info",
+                "label": "Posted",
+                "value": "posted"
+              },
+              {
+                "color": "success",
+                "label": "Paid",
+                "value": "paid"
+              },
+              {
+                "color": "success",
+                "label": "Void",
+                "value": "void"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Status",
+          "required": true,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "subtotal",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Subtotal",
+          "required": true,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_rate",
+          "config": {
+            "defaultValue": "14.00",
+            "precision": 5,
+            "scale": 2,
+            "widget": "percentage"
+          },
+          "label": "Tax Rate (%)",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "tax_amount",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(subtotal * (tax_rate / 100), 2)",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Tax Amount",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "total",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(subtotal + tax_amount, 2)",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Total",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "amount_paid",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Amount Paid",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "balance_due",
+          "config": {
+            "currencyCode": "EGP",
+            "defaultValue": "0.00",
+            "formula": "round(total - amount_paid, 2)",
+            "precision": 14,
+            "scale": 2,
+            "widget": "currency"
+          },
+          "label": "Balance Due",
+          "required": false,
+          "type": "decimal",
+          "unique": false
+        },
+        {
+          "apiName": "notes",
+          "config": {},
+          "label": "Notes",
+          "required": false,
+          "type": "text",
+          "unique": false
+        },
+        {
+          "apiName": "receipt_pdf",
+          "config": {},
+          "label": "Signed Receipt",
+          "required": false,
+          "type": "file",
+          "unique": false
+        },
+        {
+          "apiName": "partner_id",
+          "config": {},
+          "label": "Partner",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "contacts",
+            "targetModelApiName": "partner"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_type",
+          "config": {
+            "defaultValue": "out_invoice",
+            "options": [
+              {
+                "color": "success",
+                "label": "Customer Invoice",
+                "value": "out_invoice"
+              },
+              {
+                "color": "warning",
+                "label": "Customer Credit Note",
+                "value": "out_refund"
+              },
+              {
+                "color": "info",
+                "label": "Vendor Bill",
+                "value": "in_invoice"
+              },
+              {
+                "color": "destructive",
+                "label": "Vendor Credit Note",
+                "value": "in_refund"
+              }
+            ],
+            "widget": "badge"
+          },
+          "label": "Invoice Type",
+          "required": false,
+          "type": "select",
+          "unique": false
+        },
+        {
+          "apiName": "journal_id",
+          "config": {},
+          "label": "Journal",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "journal"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "payment_term_id",
+          "config": {},
+          "label": "Payment Term",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "payment_term"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "fiscal_position_id",
+          "config": {},
+          "label": "Fiscal Position",
+          "relation": {
+            "onDelete": "set_null",
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "fiscal_position"
+          },
+          "required": false,
+          "type": "many_to_one",
+          "unique": false
+        },
+        {
+          "apiName": "invoice_lines",
+          "config": {},
+          "label": "Invoice Lines",
+          "relation": {
+            "allowCreateNew": true,
+            "allowLinkExisting": false,
+            "allowReassign": false,
+            "columns": [
+              "product_id",
+              "description",
+              "quantity",
+              "unit_price",
+              "discount_pct",
+              "tax_id",
+              "subtotal"
+            ],
+            "inverseFieldApiName": "invoice_id",
+            "onDelete": "cascade",
+            "sumColumns": [
+              "subtotal"
+            ],
+            "targetAppApiName": "accounting",
+            "targetModelApiName": "invoice_line"
+          },
+          "required": false,
+          "type": "one_to_many",
+          "unique": false
+        }
+      ],
+      "indexes": [
+        {
+          "fieldApiNames": [
+            "status",
+            "invoice_date"
+          ],
+          "isUnique": false,
+          "name": "ix_invoice_status_date"
+        }
+      ],
+      "label": "Invoices",
+      "scope": "company",
+      "settings": {
+        "defaultColumnApiNames": [
+          "invoice_number",
+          "customer_id",
+          "invoice_date",
+          "due_date",
+          "status",
+          "total",
+          "balance_due"
+        ],
+        "displayFieldApiName": "invoice_number",
+        "displayTemplate": "{invoice_number} — {status}",
+        "softDelete": true,
+        "statButtons": [
+          {
+            "appApiName": "accounting",
+            "filterFieldApiName": "invoice_id",
+            "icon": "credit-card",
+            "label": "Payments",
+            "modelApiName": "payment",
+            "position": 1
+          }
+        ]
+      }
+    },
+    {
       "apiName": "gl_account",
       "fields": [
         {
@@ -1000,361 +1355,6 @@
         ],
         "displayFieldApiName": "description",
         "softDelete": true
-      }
-    },
-    {
-      "apiName": "invoice",
-      "fields": [
-        {
-          "apiName": "invoice_number",
-          "config": {
-            "sequenceName": "invoice_seq",
-            "sequenceReadonly": true
-          },
-          "label": "Invoice Number",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "customer_id",
-          "config": {},
-          "label": "Customer",
-          "relation": {
-            "onDelete": "restrict",
-            "targetAppApiName": "contacts",
-            "targetModelApiName": "contact"
-          },
-          "required": true,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "account_id",
-          "config": {},
-          "label": "Account",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "contacts",
-            "targetModelApiName": "company_account"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "sales_order_id",
-          "config": {},
-          "label": "Sales Order",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "sales",
-            "targetModelApiName": "sales_order"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "invoice_date",
-          "config": {},
-          "label": "Invoice Date",
-          "required": true,
-          "type": "date",
-          "unique": false
-        },
-        {
-          "apiName": "due_date",
-          "config": {},
-          "label": "Due Date",
-          "required": true,
-          "type": "date",
-          "unique": false
-        },
-        {
-          "apiName": "status",
-          "config": {
-            "options": [
-              {
-                "color": "default",
-                "label": "Draft",
-                "value": "draft"
-              },
-              {
-                "color": "info",
-                "label": "Posted",
-                "value": "posted"
-              },
-              {
-                "color": "success",
-                "label": "Paid",
-                "value": "paid"
-              },
-              {
-                "color": "success",
-                "label": "Void",
-                "value": "void"
-              }
-            ],
-            "widget": "badge"
-          },
-          "label": "Status",
-          "required": true,
-          "type": "select",
-          "unique": false
-        },
-        {
-          "apiName": "subtotal",
-          "config": {
-            "currencyCode": "EGP",
-            "defaultValue": "0.00",
-            "precision": 14,
-            "scale": 2,
-            "widget": "currency"
-          },
-          "label": "Subtotal",
-          "required": true,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "tax_rate",
-          "config": {
-            "defaultValue": "14.00",
-            "precision": 5,
-            "scale": 2,
-            "widget": "percentage"
-          },
-          "label": "Tax Rate (%)",
-          "required": false,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "tax_amount",
-          "config": {
-            "currencyCode": "EGP",
-            "defaultValue": "0.00",
-            "formula": "round(subtotal * (tax_rate / 100), 2)",
-            "precision": 14,
-            "scale": 2,
-            "widget": "currency"
-          },
-          "label": "Tax Amount",
-          "required": false,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "total",
-          "config": {
-            "currencyCode": "EGP",
-            "defaultValue": "0.00",
-            "formula": "round(subtotal + tax_amount, 2)",
-            "precision": 14,
-            "scale": 2,
-            "widget": "currency"
-          },
-          "label": "Total",
-          "required": false,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "amount_paid",
-          "config": {
-            "currencyCode": "EGP",
-            "defaultValue": "0.00",
-            "precision": 14,
-            "scale": 2,
-            "widget": "currency"
-          },
-          "label": "Amount Paid",
-          "required": false,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "balance_due",
-          "config": {
-            "currencyCode": "EGP",
-            "defaultValue": "0.00",
-            "formula": "round(total - amount_paid, 2)",
-            "precision": 14,
-            "scale": 2,
-            "widget": "currency"
-          },
-          "label": "Balance Due",
-          "required": false,
-          "type": "decimal",
-          "unique": false
-        },
-        {
-          "apiName": "notes",
-          "config": {},
-          "label": "Notes",
-          "required": false,
-          "type": "text",
-          "unique": false
-        },
-        {
-          "apiName": "receipt_pdf",
-          "config": {},
-          "label": "Signed Receipt",
-          "required": false,
-          "type": "file",
-          "unique": false
-        },
-        {
-          "apiName": "partner_id",
-          "config": {},
-          "label": "Partner",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "contacts",
-            "targetModelApiName": "partner"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "invoice_type",
-          "config": {
-            "defaultValue": "out_invoice",
-            "options": [
-              {
-                "color": "success",
-                "label": "Customer Invoice",
-                "value": "out_invoice"
-              },
-              {
-                "color": "warning",
-                "label": "Customer Credit Note",
-                "value": "out_refund"
-              },
-              {
-                "color": "info",
-                "label": "Vendor Bill",
-                "value": "in_invoice"
-              },
-              {
-                "color": "destructive",
-                "label": "Vendor Credit Note",
-                "value": "in_refund"
-              }
-            ],
-            "widget": "badge"
-          },
-          "label": "Invoice Type",
-          "required": false,
-          "type": "select",
-          "unique": false
-        },
-        {
-          "apiName": "journal_id",
-          "config": {},
-          "label": "Journal",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "accounting",
-            "targetModelApiName": "journal"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "payment_term_id",
-          "config": {},
-          "label": "Payment Term",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "accounting",
-            "targetModelApiName": "payment_term"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "fiscal_position_id",
-          "config": {},
-          "label": "Fiscal Position",
-          "relation": {
-            "onDelete": "set_null",
-            "targetAppApiName": "accounting",
-            "targetModelApiName": "fiscal_position"
-          },
-          "required": false,
-          "type": "many_to_one",
-          "unique": false
-        },
-        {
-          "apiName": "invoice_lines",
-          "config": {},
-          "label": "Invoice Lines",
-          "relation": {
-            "allowCreateNew": true,
-            "allowLinkExisting": false,
-            "allowReassign": false,
-            "columns": [
-              "product_id",
-              "description",
-              "quantity",
-              "unit_price",
-              "discount_pct",
-              "tax_id",
-              "subtotal"
-            ],
-            "inverseFieldApiName": "invoice_id",
-            "onDelete": "cascade",
-            "sumColumns": [
-              "subtotal"
-            ],
-            "targetAppApiName": "accounting",
-            "targetModelApiName": "invoice_line"
-          },
-          "required": false,
-          "type": "one_to_many",
-          "unique": false
-        }
-      ],
-      "indexes": [
-        {
-          "fieldApiNames": [
-            "status",
-            "invoice_date"
-          ],
-          "isUnique": false,
-          "name": "ix_invoice_status_date"
-        }
-      ],
-      "label": "Invoices",
-      "scope": "company",
-      "settings": {
-        "defaultColumnApiNames": [
-          "invoice_number",
-          "customer_id",
-          "invoice_date",
-          "due_date",
-          "status",
-          "total",
-          "balance_due"
-        ],
-        "displayFieldApiName": "invoice_number",
-        "displayTemplate": "{invoice_number} — {status}",
-        "softDelete": true,
-        "statButtons": [
-          {
-            "appApiName": "accounting",
-            "filterFieldApiName": "invoice_id",
-            "icon": "credit-card",
-            "label": "Payments",
-            "modelApiName": "payment",
-            "position": 1
-          }
-        ]
       }
     },
     {

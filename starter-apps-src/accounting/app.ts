@@ -98,10 +98,10 @@ export default defineApp({
     },
   ],
   models: [
+    invoiceModel,
     glAccountModel,
     journalEntryModel,
     journalLineModel,
-    invoiceModel,
     paymentModel,
     journalModel,
     taxGroupModel,

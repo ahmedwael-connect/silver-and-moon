@@ -143,7 +143,36 @@ const patch: Record<string, unknown> = {};
 if (!rec.name || String(rec.name).trim() === "") {
   patch.name = seq.next("mrp_production_seq");
 }
+const comp = new Decimal(String(rec.total_component_cost ?? "0.00"));
+const op = new Decimal(String(rec.total_operation_cost ?? "0.00"));
+const produced = new Decimal(String(rec.qty_produced ?? "0.0000"));
+const producing = new Decimal(String(rec.qty_producing ?? "0.0000"));
+const denom = produced.gt("0") ? produced : producing;
+patch.unit_cost = denom.gt("0")
+  ? comp.add(op).div(denom, 6, "HALF_UP").round(4, "HALF_UP").toFixed(4)
+  : "0.0000";
 return patch;
+`,
+    enabled: true,
+  }),
+  script({
+    name: "mo_before_update",
+    label: "Manufacturing Order Before Update",
+    trigger: "before_update",
+    modelApiName: "mrp_production",
+    watchFields: null,
+    sourceTs: `const rec = ctx.record;
+const prev = ctx.previous ?? {};
+const comp = new Decimal(String(rec.total_component_cost ?? prev.total_component_cost ?? "0.00"));
+const op = new Decimal(String(rec.total_operation_cost ?? prev.total_operation_cost ?? "0.00"));
+const produced = new Decimal(String(rec.qty_produced ?? prev.qty_produced ?? "0.0000"));
+const producing = new Decimal(String(rec.qty_producing ?? prev.qty_producing ?? "0.0000"));
+const denom = produced.gt("0") ? produced : producing;
+return {
+  unit_cost: denom.gt("0")
+    ? comp.add(op).div(denom, 6, "HALF_UP").round(4, "HALF_UP").toFixed(4)
+    : "0.0000",
+};
 `,
     enabled: true,
   }),

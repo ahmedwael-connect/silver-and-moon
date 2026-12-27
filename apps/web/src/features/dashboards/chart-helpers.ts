@@ -39,14 +39,54 @@ export function formatAggregateMetric(value: AggregateCellValue | undefined): st
     return value ? "true" : "false";
   }
   if (typeof value === "number") {
-    return Number.isFinite(value)
-      ? value.toLocaleString("en-US", { maximumFractionDigits: 4 })
-      : "—";
+    if (!Number.isFinite(value)) {
+      return "—";
+    }
+    const hasFraction = !Number.isInteger(value);
+    return value.toLocaleString("en-US", {
+      ...(hasFraction ? { minimumFractionDigits: 2 } : {}),
+      maximumFractionDigits: 2,
+    });
   }
   if (/^-?\d+(\.\d+)?$/.test(value)) {
-    return formatDecimalString(value);
+    const trimmed = value.trim();
+    const dotIndex = trimmed.indexOf(".");
+    if (dotIndex >= 0) {
+      const num = Number(trimmed);
+      if (Number.isFinite(num)) {
+        return num.toLocaleString("en-US", {
+          minimumFractionDigits: Math.min(2, trimmed.length - dotIndex - 1),
+          maximumFractionDigits: 2,
+        });
+      }
+    }
+    return formatDecimalString(trimmed);
   }
   return value;
+}
+
+export function resolveAggregateGroupLabel(
+  row: AggregateRow,
+  groupField: string | undefined,
+  groupLabels?: Readonly<Record<string, string>>,
+): string {
+  if (!groupField) {
+    return "(empty)";
+  }
+  const directLabel = row.label ?? row.groupLabel ?? row[`${groupField}_label`];
+  if (typeof directLabel === "string" && directLabel.trim().length > 0) {
+    return directLabel;
+  }
+  const rawCell = row[groupField];
+  if (rawCell === null || rawCell === undefined || rawCell === "") {
+    return "(empty)";
+  }
+  const rawKey = String(rawCell);
+  const mapped = groupLabels?.[rawKey];
+  if (typeof mapped === "string" && mapped.trim().length > 0) {
+    return mapped;
+  }
+  return rawKey;
 }
 
 function toChartNumber(value: AggregateCellValue | undefined): number {
@@ -64,6 +104,7 @@ export function computeBarChartItems(
   rows: ReadonlyArray<AggregateRow>,
   groupField: string | undefined,
   metricAlias: string,
+  groupLabels?: Readonly<Record<string, string>>,
 ): BarChartItem[] {
   const values = rows.map((row) => toChartNumber(row[metricAlias]));
   const maxVal = Math.max(0, ...values);
@@ -71,11 +112,7 @@ export function computeBarChartItems(
   return rows.map((row, idx) => {
     const rawCell = row[metricAlias];
     const rawValue = values[idx] ?? 0;
-    const labelCell = groupField ? row[groupField] : undefined;
-    const label =
-      labelCell === null || labelCell === undefined || labelCell === ""
-        ? "(empty)"
-        : String(labelCell);
+    const label = resolveAggregateGroupLabel(row, groupField, groupLabels);
 
     return {
       label,
@@ -128,6 +165,7 @@ export function computeDonutSlices(
   rows: ReadonlyArray<AggregateRow>,
   groupField: string | undefined,
   metricAlias: string,
+  groupLabels?: Readonly<Record<string, string>>,
 ): DonutSlice[] {
   const values = rows.map((row) => toChartNumber(row[metricAlias]));
   const total = values.reduce((acc, v) => acc + v, 0);
@@ -150,11 +188,7 @@ export function computeDonutSlices(
     const endAngle = currentAngle + sweep;
     currentAngle = endAngle;
 
-    const labelCell = groupField ? row[groupField] : undefined;
-    const label =
-      labelCell === null || labelCell === undefined || labelCell === ""
-        ? "(empty)"
-        : String(labelCell);
+    const label = resolveAggregateGroupLabel(row, groupField, groupLabels);
 
     slices.push({
       label,

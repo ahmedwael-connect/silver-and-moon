@@ -37,7 +37,7 @@
     "apiName": "contacts",
     "author": "Silver & Moon",
     "dependencies": [],
-    "description": "Official CRM starter app for managing partners, contacts, company accounts, tags, bank accounts, and quick sales order creation.",
+    "description": "Official Contacts starter app for managing partners, contacts, company accounts, tags, bank accounts, and quick sales order creation.",
     "exportedAt": "2026-12-24T00:00:00.000Z",
     "iconConfig": {
       "bgColor": "#6366f1",

@@ -1,4 +1,9 @@
-import { type CatalogField, type CatalogModel, formatDisplayTemplate } from "@erp/shared";
+import {
+  type CatalogField,
+  type CatalogModel,
+  extractSelectOptions,
+  formatDisplayTemplate,
+} from "@erp/shared";
 import { shortenId } from "./format";
 
 export type DisplayFieldCandidate = Pick<
@@ -87,7 +92,26 @@ export function getRecordDisplayLabel(
         expandedRelations,
       );
       if (formatted) {
-        return formatted;
+        let humanized = formatted;
+        for (const field of targetModel.fields) {
+          if (field.type !== "select") {
+            continue;
+          }
+          const rawVal = record[field.apiName];
+          if (typeof rawVal !== "string" || rawVal.length === 0) {
+            continue;
+          }
+          const matchedOption = extractSelectOptions(field.config).find(
+            (opt) => opt.value === rawVal,
+          );
+          if (matchedOption && matchedOption.label !== rawVal) {
+            humanized = humanized.replace(
+              new RegExp(`\\b${rawVal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"),
+              matchedOption.label,
+            );
+          }
+        }
+        return humanized;
       }
     }
     const displayField = getDisplayField(targetModel);

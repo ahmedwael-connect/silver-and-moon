@@ -1344,6 +1344,24 @@
     },
     {
       "enabled": true,
+      "label": "Product Variant Before Create",
+      "modelApiName": "product_variant",
+      "name": "variant_before_create",
+      "sourceTs": "const rec = ctx.record;\nconst extra = new Decimal(String(rec.price_extra ?? \"0.00\"));\nlet base = new Decimal(\"0.00\");\nif (rec.product_id) {\n  const parent = db.get(\"products\", \"product\", String(rec.product_id));\n  if (parent && parent.list_price !== null && parent.list_price !== undefined) {\n    base = new Decimal(String(parent.list_price));\n  }\n}\nreturn {\n  effective_price: base.add(extra).round(2, \"HALF_UP\").toFixed(2),\n};\n",
+      "trigger": "before_create",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
+      "label": "Product Variant Before Update",
+      "modelApiName": "product_variant",
+      "name": "variant_before_update",
+      "sourceTs": "const rec = ctx.record;\nconst prev = ctx.previous ?? {};\nconst extra = new Decimal(String(rec.price_extra ?? prev.price_extra ?? \"0.00\"));\nconst productId = rec.product_id !== undefined ? rec.product_id : prev.product_id;\nlet base = new Decimal(\"0.00\");\nif (productId) {\n  const parent = db.get(\"products\", \"product\", String(productId));\n  if (parent && parent.list_price !== null && parent.list_price !== undefined) {\n    base = new Decimal(String(parent.list_price));\n  }\n}\nreturn {\n  effective_price: base.add(extra).round(2, \"HALF_UP\").toFixed(2),\n};\n",
+      "trigger": "before_update",
+      "watchFields": null
+    },
+    {
+      "enabled": true,
       "label": "Generate Variants",
       "modelApiName": "product",
       "name": "generate_variants",

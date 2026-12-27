@@ -451,6 +451,8 @@ export const shopFloorCss = `
 export const shopFloorHtml = `<div id="shop-floor-root"></div>`;
 
 export const shopFloorTsx = `
+const { h, Fragment, mount, useState, useEffect, useMemo } = sm.ui;
+
 type QualityChoice = "pass" | "fail";
 
 interface RelationValue {

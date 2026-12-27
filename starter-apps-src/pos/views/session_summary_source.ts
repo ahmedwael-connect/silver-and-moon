@@ -148,6 +148,14 @@ function readRecordId(): string | null {
   return id || null;
 }
 
+function unwrapRecord(raw: unknown): SessionRecord | null {
+  if (!raw || typeof raw !== "object") return null;
+  if ("data" in raw && (raw as { data?: unknown }).data && typeof (raw as { data?: unknown }).data === "object") {
+    return (raw as { data: SessionRecord }).data;
+  }
+  return raw as SessionRecord;
+}
+
 const { h, mount, useState, useEffect, useMemo } = sm.ui;
 
 function SessionSummaryWidget() {
@@ -177,7 +185,7 @@ function SessionSummaryWidget() {
       let loadedClosingCents: number | null = null;
       if (currentId) {
         try {
-          const rec = (await sm.data.get("pos_session", currentId)) as SessionRecord | null;
+          const rec = unwrapRecord(await sm.data.get("pos_session", currentId));
           if (active && rec) {
             setStatus(String(rec.status ?? "open"));
             loadedOpeningCents = toCents(rec.opening_cash);
@@ -197,10 +205,10 @@ function SessionSummaryWidget() {
       try {
         const payRes = await sm.aggregate.query("pos_payment", {
           ...(currentId ? { filter: { field: "session_id", op: "eq", value: currentId } } : {}),
-          groupBy: ["payment_type"],
+          groupBy: [{ field: "payment_type" }],
           metrics: [
-            { field: "amount", op: "sum", as: "amount_sum" },
-            { field: "id", op: "count", as: "payment_count" },
+            { fn: "sum", field: "amount", alias: "amount_sum" },
+            { fn: "count", alias: "payment_count" },
           ],
         });
         const payRows = Array.isArray(payRes?.rows) ? (payRes.rows as AggregateBucket[]) : [];
@@ -221,11 +229,18 @@ function SessionSummaryWidget() {
       if (!loadedFromPayments) {
         try {
           const orderRes = await sm.aggregate.query("pos_order", {
-            filter: { field: "status", op: "eq", value: "paid" },
-            groupBy: ["payment_method"],
+            filter: currentId
+              ? {
+                  and: [
+                    { field: "session_id", op: "eq", value: currentId },
+                    { field: "status", op: "eq", value: "paid" },
+                  ],
+                }
+              : { field: "status", op: "eq", value: "paid" },
+            groupBy: [{ field: "payment_method" }],
             metrics: [
-              { field: "total", op: "sum", as: "total_sum" },
-              { field: "id", op: "count", as: "order_count" },
+              { fn: "sum", field: "total", alias: "total_sum" },
+              { fn: "count", alias: "order_count" },
             ],
           });
           const orderRows = Array.isArray(orderRes?.rows)
@@ -290,7 +305,7 @@ function SessionSummaryWidget() {
 
       if (!postedJeId) {
         try {
-          const refreshed = (await sm.data.get("pos_session", sessionId)) as SessionRecord | null;
+          const refreshed = unwrapRecord(await sm.data.get("pos_session", sessionId));
           if (refreshed?.journal_entry_id) {
             postedJeId = String(refreshed.journal_entry_id).trim();
           }

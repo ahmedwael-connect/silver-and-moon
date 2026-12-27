@@ -28,6 +28,7 @@ import { CompanyDashboardsPage } from "@/routes/company-dashboards";
 import { CompanyHomePage } from "@/routes/company-home";
 import { AccountSecurityPage } from "@/routes/account-security";
 import { AppDashboardPage } from "@/routes/app-dashboard";
+import { AppLandingRedirect } from "@/routes/app-landing";
 import { AppSettingsPage } from "@/routes/app-settings";
 import { CustomViewPage } from "@/routes/custom-view";
 import { DbManagerPage } from "@/routes/db-manager";
@@ -94,6 +95,7 @@ export const appRoutes: RouteObject[] = [
                 children: [
                   { index: true, element: <CompanyHomePage /> },
                   { path: "dashboards", element: <CompanyDashboardsPage /> },
+                  { path: "apps/:app", element: <AppLandingRedirect /> },
                   { path: "apps/:app/dashboard", element: <AppDashboardPage /> },
                   { path: "apps/:app/views/:viewName", element: <CustomViewPage /> },
                   { path: "apps/:app/settings", element: <AppSettingsPage /> },
