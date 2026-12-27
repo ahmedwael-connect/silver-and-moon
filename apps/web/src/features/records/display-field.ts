@@ -121,7 +121,18 @@ export function getRecordDisplayLabel(
         return val;
       }
     }
-    if (typeof record.name === "string" && record.name.trim().length > 0) {
+    const hasExplicitDisplayField =
+      typeof targetModel.displayField === "string" &&
+      targetModel.displayField.length > 0 &&
+      targetModel.fields.some((f) => f.apiName === targetModel.displayField && f.type === "text");
+    const hasDisplayTemplate =
+      typeof targetModel.displayTemplate === "string" &&
+      targetModel.displayTemplate.trim().length > 0;
+    if (
+      (!hasExplicitDisplayField || hasDisplayTemplate) &&
+      typeof record.name === "string" &&
+      record.name.trim().length > 0
+    ) {
       return record.name;
     }
   } else {

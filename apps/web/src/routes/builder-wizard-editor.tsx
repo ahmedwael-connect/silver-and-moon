@@ -514,6 +514,7 @@ export function BuilderWizardEditorPage(): ReactElement {
         existingApiNames={existingApiNamesForDialog}
         overviewApps={overviewApps}
         hideDefaultsAndSequences
+        wizardMode
         onSave={(draft) => {
           const nextField = draftFieldToWizardField(draft);
           setFields((prev) => {

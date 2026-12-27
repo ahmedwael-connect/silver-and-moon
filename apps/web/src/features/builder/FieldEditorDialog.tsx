@@ -54,6 +54,7 @@ export interface FieldEditorDialogProps {
   appId?: string;
   currentModelId?: string;
   hideDefaultsAndSequences?: boolean;
+  wizardMode?: boolean;
   onOpenO2mWizard?: () => void;
   onSave: (field: DraftField) => void;
 }
@@ -72,6 +73,7 @@ export function FieldEditorDialog({
   appId,
   currentModelId,
   hideDefaultsAndSequences = false,
+  wizardMode = false,
   onOpenO2mWizard,
   onSave,
 }: FieldEditorDialogProps): ReactElement {
@@ -289,9 +291,7 @@ export function FieldEditorDialog({
                 }}
                 className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {FIELD_TYPES.filter(
-                  (ft) => !(hideDefaultsAndSequences && ft === "one_to_many"),
-                ).map((ft) => {
+                {FIELD_TYPES.filter((ft) => !(wizardMode && ft === "one_to_many")).map((ft) => {
                   const enabled = allowedTypes.has(ft);
                   const label =
                     !enabled && isExistingPersistedField && originalField
@@ -356,7 +356,7 @@ export function FieldEditorDialog({
                 <span>{t("builder.fieldEditor.requiredLabel")}</span>
               </label>
 
-              {!hideDefaultsAndSequences && (
+              {!wizardMode && (
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     id="field-editor-unique"
@@ -418,7 +418,7 @@ export function FieldEditorDialog({
               />
             )}
 
-            {!hideDefaultsAndSequences && (
+            {!wizardMode && (
               <div className="space-y-3 rounded-md border border-border p-3">
                 <div className="text-sm font-medium">{t("builder.fieldAcl.title")}</div>
                 <p className="text-xs text-muted-foreground">{t("builder.fieldAcl.hint")}</p>
