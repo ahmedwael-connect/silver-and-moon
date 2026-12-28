@@ -406,19 +406,19 @@ describe("M78 Live-Audit Stabilization Sweep — Server Gate (D397–D399)", () 
     // Negative ACL check: a non-admin user with read on purchase_order but NO read on contacts.partner
     // must NOT receive partner display labels in groupLabels.
     const poModelRow = await db
-      .selectFrom("models")
-      .innerJoin("apps", "apps.id", "models.app_id")
-      .select("models.id")
-      .where("apps.api_name", "=", "purchase")
-      .where("models.api_name", "=", "purchase_order")
+      .selectFrom("_sys_models")
+      .innerJoin("_sys_apps", "_sys_apps.id", "_sys_models.app_id")
+      .select("_sys_models.id")
+      .where("_sys_apps.api_name", "=", "purchase")
+      .where("_sys_models.api_name", "=", "purchase_order")
       .executeTakeFirstOrThrow();
 
     const partnerModelRow = await db
-      .selectFrom("models")
-      .innerJoin("apps", "apps.id", "models.app_id")
-      .select("models.id")
-      .where("apps.api_name", "=", "contacts")
-      .where("models.api_name", "=", "partner")
+      .selectFrom("_sys_models")
+      .innerJoin("_sys_apps", "_sys_apps.id", "_sys_models.app_id")
+      .select("_sys_models.id")
+      .where("_sys_apps.api_name", "=", "contacts")
+      .where("_sys_models.api_name", "=", "partner")
       .executeTakeFirstOrThrow();
 
     const limitedUserService = new UserService(db, 1024);

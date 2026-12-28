@@ -229,7 +229,7 @@ describe("M79 Odoo-Grade Form/List UX Polish & Hardening â€” Server Gate (D400â€
     const opType = await createRecord("inventory", "operation_type", {
       name: "Receipts",
       code: "incoming",
-      sequence_code: "IN",
+      sequence_prefix: "IN",
       default_src_location_id: srcLoc.id,
       default_dst_location_id: dstLoc.id,
     });

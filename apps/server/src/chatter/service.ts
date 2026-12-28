@@ -17,17 +17,14 @@ import {
   type ScriptLogItem,
   UpdateActivityTypeInputSchema,
 } from "@erp/shared";
-import { CompiledQuery, type Kysely, type Selectable, sql } from "kysely";
+import { type Kysely, type Selectable, sql } from "kysely";
 import { recordCompatNotices } from "../compat/service.js";
 import { DataError } from "../data/errors.js";
-import { canReadField, stripUnreadableHistoryChanges } from "../data/field-acl.js";
+import { stripUnreadableHistoryChanges } from "../data/field-acl.js";
 import { type DataAction, PermissionService } from "../data/permissions.js";
 import { QueryService } from "../data/query.js";
-import { compileRecordRuleCondition } from "../data/record-rules.js";
-import { extractDisplayLabel, getDisplayFieldColumn } from "../data/relations.js";
+import { resolveHistoryM2oLabels } from "../data/relations.js";
 import { type ModelRuntime, type ModelRuntimeCache } from "../data/runtime.js";
-import { applyCompanyScope } from "../data/scope.js";
-import { tableRefSql } from "../data/service.js";
 import type { Database, DbClient, SysActivityTypesTable } from "../db/client.js";
 import { withCompanyDbContext } from "../db/rls.js";
 import { generateId } from "../metadata/ids.js";
@@ -577,86 +574,23 @@ export class ChatterService {
     actor: AuthUser,
     companyId: string | null,
   ): Promise<Map<string, Map<string, string>>> {
-    const result = new Map<string, Map<string, string>>();
-    const m2oFields = runtime.fields.filter(
-      (f) => f.type === "many_to_one" && f.relation !== undefined && canReadField(actor, f),
-    );
-    if (m2oFields.length === 0 || historyRows.length === 0) {
-      return result;
-    }
-
     const permissions = new PermissionService(this.db);
-
-    for (const field of m2oFields) {
-      if (!field.relation) continue;
-
-      const ids = new Set<string>();
-      for (const h of historyRows) {
-        if (!isPlainObject(h.changes)) continue;
-        const entry = h.changes[field.apiName];
-        if (!isPlainObject(entry)) continue;
-        if (typeof entry.old === "string" && UUID_RE.test(entry.old)) {
-          ids.add(entry.old);
+    return resolveHistoryM2oLabels({
+      db: this.db,
+      cache: this.cache,
+      runtime,
+      historyRows,
+      actor,
+      companyId,
+      canAccessModel: async (targetModelId) => {
+        try {
+          await permissions.assertPermission(actor, targetModelId, "read");
+          return true;
+        } catch {
+          return false;
         }
-        if (typeof entry.new === "string" && UUID_RE.test(entry.new)) {
-          ids.add(entry.new);
-        }
-      }
-      if (ids.size === 0) continue;
-
-      try {
-        await permissions.assertPermission(actor, field.relation.targetModelId, "read");
-      } catch {
-        continue;
-      }
-
-      const targetRt = await this.cache.getById(this.db, field.relation.targetModelId);
-      if (!targetRt) continue;
-      if (targetRt.scope === "company" && !companyId) continue;
-
-      const df = getDisplayFieldColumn(targetRt, actor);
-      const selectExpr = df ? `"id", "${df.physicalColumn}"` : '"id"';
-      let condSql = '"id" = ANY($1::uuid[])';
-      const condParams: unknown[] = [Array.from(ids)];
-
-      const ruleCond = await compileRecordRuleCondition(
-        this.db,
-        targetRt,
-        actor,
-        "read",
-        companyId,
-        condParams.length,
-      );
-      if (ruleCond) {
-        condSql += ` AND (${ruleCond.sql})`;
-        condParams.push(...ruleCond.params);
-      }
-
-      const scoped = applyCompanyScope(targetRt, companyId, {
-        sql: condSql,
-        params: condParams,
-      });
-
-      const res = await this.db.executeQuery<Record<string, unknown>>(
-        CompiledQuery.raw(
-          `SELECT ${selectExpr} FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`,
-          scoped.params,
-        ),
-      );
-
-      const labelMap = new Map<string, string>();
-      for (const row of res.rows) {
-        const idVal = row.id;
-        if (typeof idVal === "string") {
-          labelMap.set(idVal, extractDisplayLabel(row, targetRt, actor));
-        }
-      }
-      if (labelMap.size > 0) {
-        result.set(field.apiName, labelMap);
-      }
-    }
-
-    return result;
+      },
+    });
   }
 
   private async resolveUserDisplayNames(

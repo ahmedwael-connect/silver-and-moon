@@ -128,16 +128,15 @@ describe("M80 Builder & Runtime Trust — Server Gate (D402–D404)", () => {
 
     // Explicitly set employee displayFieldId to `code` so primary label is code (e.g. EMP-2026-0001)
     const patchEmpRes = await app.inject({
-      method: "PATCH",
-      url: `/meta/models/${employeeModelId}`,
+      method: "PUT",
+      url: `/meta/models/${employeeModelId}/settings`,
       headers: adminHeaders(),
       payload: {
-        settings: {
-          displayFieldId: empCodeFieldId,
-        },
+        baseRevision: empModel.revision,
+        displayFieldId: empCodeFieldId,
       },
     });
-    expect(patchEmpRes.statusCode).toBe(200);
+    expect(patchEmpRes.statusCode, patchEmpRes.body).toBe(200);
 
     // 3. Task model referencing employee (for relation-options) + child O2M on employee
     const createTaskRes = await app.inject({
@@ -180,27 +179,25 @@ describe("M80 Builder & Runtime Trust — Server Gate (D402–D404)", () => {
     // Add O2M `tasks` on employee pointing to task.employee_id
     const addO2mRes = await app.inject({
       method: "POST",
-      url: `/meta/models/${employeeModelId}/fields`,
+      url: `/meta/models/${employeeModelId}/one-to-many-wizard`,
       headers: adminHeaders(),
       payload: {
-        apiName: "tasks",
-        label: "Tasks",
-        type: "one_to_many",
-        required: false,
-        unique: false,
-        config: {
-          targetModelId: taskModelId,
-          inverseFieldId,
+        mode: "existing_model",
+        targetModelId: taskModelId,
+        inverseFieldId,
+        field: {
+          apiName: "tasks",
+          label: "Tasks",
         },
       },
     });
-    expect(addO2mRes.statusCode).toBe(201);
+    expect(addO2mRes.statusCode, addO2mRes.body).toBe(201);
   });
 
   afterAll(async () => {
     await app.close();
     await db.destroy();
-    await testDb.drop();
+    await testDb.stop();
   });
 
   it("D402: Chatter audit entries resolve many_to_one UUIDs to display names and never emit [object Object] for O2M", async () => {

@@ -1247,3 +1247,97 @@ export async function hydrateOrmIncludes(params: {
     }
   }
 }
+
+const HISTORY_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export async function resolveHistoryM2oLabels(params: {
+  db: DbExecutor;
+  cache: ModelRuntimeCache;
+  runtime: ModelRuntime;
+  historyRows: ReadonlyArray<{ changes: unknown }>;
+  actor: AuthUser;
+  companyId: string | null;
+  canAccessModel: (modelId: string) => Promise<boolean>;
+}): Promise<Map<string, Map<string, string>>> {
+  const { db, cache, runtime, historyRows, actor, companyId, canAccessModel } = params;
+  const result = new Map<string, Map<string, string>>();
+  const m2oFields = runtime.fields.filter(
+    (f) => f.type === "many_to_one" && f.relation !== undefined && canReadField(actor, f),
+  );
+  if (m2oFields.length === 0 || historyRows.length === 0) {
+    return result;
+  }
+
+  for (const field of m2oFields) {
+    if (!field.relation) continue;
+
+    const ids = new Set<string>();
+    for (const h of historyRows) {
+      if (!isPlainRecord(h.changes)) continue;
+      const entry = h.changes[field.apiName];
+      if (!isPlainRecord(entry)) continue;
+      if (typeof entry.old === "string" && HISTORY_UUID_RE.test(entry.old)) {
+        ids.add(entry.old);
+      }
+      if (typeof entry.new === "string" && HISTORY_UUID_RE.test(entry.new)) {
+        ids.add(entry.new);
+      }
+    }
+    if (ids.size === 0) continue;
+
+    if (!(await canAccessModel(field.relation.targetModelId))) {
+      continue;
+    }
+
+    const targetRt = await cache.getById(db, field.relation.targetModelId);
+    if (!targetRt) continue;
+    if (targetRt.scope === "company" && !companyId) continue;
+
+    const df = getDisplayFieldColumn(targetRt, actor);
+    const selectExpr = df ? `"id", "${df.physicalColumn}"` : '"id"';
+    let condSql = '"id" = ANY($1::uuid[])';
+    const condParams: unknown[] = [Array.from(ids)];
+
+    const ruleCond = await compileRecordRuleCondition(
+      db,
+      targetRt,
+      actor,
+      "read",
+      companyId,
+      condParams.length,
+    );
+    if (ruleCond) {
+      condSql += ` AND (${ruleCond.sql})`;
+      condParams.push(...ruleCond.params);
+    }
+
+    const scoped = applyCompanyScope(targetRt, companyId, {
+      sql: condSql,
+      params: condParams,
+    });
+
+    const res = await db.executeQuery<Record<string, unknown>>(
+      CompiledQuery.raw(
+        `SELECT ${selectExpr} FROM ${tableRefSql(targetRt)} WHERE ${scoped.sql}`,
+        scoped.params,
+      ),
+    );
+
+    const labelMap = new Map<string, string>();
+    for (const row of res.rows) {
+      const idVal = row.id;
+      if (typeof idVal === "string") {
+        labelMap.set(idVal, extractDisplayLabel(row, targetRt, actor));
+      }
+    }
+    if (labelMap.size > 0) {
+      result.set(field.apiName, labelMap);
+    }
+  }
+
+  return result;
+}
