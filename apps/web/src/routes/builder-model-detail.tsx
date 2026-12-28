@@ -1,5 +1,6 @@
 import {
   API_NAME_PATTERN,
+  type CatalogResponse,
   type DesiredModelSpec,
   type DriftDiscrepancy,
   type FieldDto,
@@ -345,6 +346,21 @@ export function BuilderModelDetailPage(): ReactElement {
   }
   const companies = user?.companies ?? [];
   const defaultCompany = companies.find((c) => c.isDefault) ?? companies[0];
+
+  const extensionSourceByFieldApi = new Map<string, string>();
+  if (defaultCompany) {
+    const cachedCatalog = queryClient.getQueryData<CatalogResponse>(
+      queryKeys.catalog.byCompany(defaultCompany.code),
+    );
+    const catalogModel = cachedCatalog?.apps
+      .find((a) => a.apiName === appApiName)
+      ?.models.find((m) => m.apiName === model.apiName);
+    for (const cf of catalogModel?.fields ?? []) {
+      if (cf.extensionSourceApp) {
+        extensionSourceByFieldApi.set(cf.apiName, cf.extensionSourceApp);
+      }
+    }
+  }
 
   const handleVerify = async (): Promise<void> => {
     setVerifying(true);
@@ -1053,6 +1069,17 @@ export function BuilderModelDetailPage(): ReactElement {
                                     <Badge variant="outline" className="text-xs">
                                       <Lock className="me-1 h-3 w-3" aria-hidden="true" />
                                       {t("builder.packages.vendorManagedBadge")}
+                                    </Badge>
+                                  )}
+                                  {extensionSourceByFieldApi.has(entry.field.apiName) && (
+                                    <Badge
+                                      variant="outline"
+                                      data-testid={`field-ext-source-${entry.field.apiName}`}
+                                      className="font-mono text-[11px] text-muted-foreground"
+                                    >
+                                      {t("builder.modelExtensions.fromSourceApp", {
+                                        app: extensionSourceByFieldApi.get(entry.field.apiName),
+                                      })}
                                     </Badge>
                                   )}
                                   {entry.isNew && (

@@ -276,6 +276,25 @@ export class CatalogService {
     }
 
     const appById = new Map(apps.map((a) => [a.id, a]));
+    const activeModelIds = activeModels.map((m) => m.id);
+    const extensionSourceAppByFieldId = new Map<string, string>();
+    if (activeModelIds.length > 0) {
+      const extRows = await this.db
+        .selectFrom("_sys_model_extensions")
+        .select(["extending_app_id", "owned_field_ids"])
+        .where("target_model_id", "in", activeModelIds)
+        .execute();
+      for (const ext of extRows) {
+        const sourceAppApiName = appById.get(ext.extending_app_id)?.api_name;
+        if (!sourceAppApiName || !Array.isArray(ext.owned_field_ids)) continue;
+        for (const fid of ext.owned_field_ids) {
+          if (typeof fid === "string" && fid.length > 0) {
+            extensionSourceAppByFieldId.set(fid, sourceAppApiName);
+          }
+        }
+      }
+    }
+
     const activeModelInfoById = new Map<string, { appApiName: string; modelApiName: string }>();
     for (const m of activeModels) {
       const parentApp = appById.get(m.app_id);
@@ -347,6 +366,9 @@ export class CatalogService {
         ...(f.readable_roles ? { readableRoles: f.readable_roles } : {}),
         ...(f.writable_roles ? { writableRoles: f.writable_roles } : {}),
         ...(isReadonly ? { readonly: true } : {}),
+        ...(extensionSourceAppByFieldId.has(f.id)
+          ? { extensionSourceApp: extensionSourceAppByFieldId.get(f.id) }
+          : {}),
         ...(f.target_model_id !== null && targetInfo !== undefined
           ? {
               relation: {
@@ -443,6 +465,9 @@ export class CatalogService {
         formLayout = {
           ...(rawLayout.headerFieldIds !== undefined
             ? { headerFields: mapIds(rawLayout.headerFieldIds) }
+            : {}),
+          ...(rawLayout.hiddenFieldIds !== undefined
+            ? { hiddenFields: mapIds(rawLayout.hiddenFieldIds) }
             : {}),
           ...(rawLayout.sections !== undefined
             ? {

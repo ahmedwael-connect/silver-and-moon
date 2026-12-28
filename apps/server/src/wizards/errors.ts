@@ -4,6 +4,7 @@ export type WizardErrorCode = Extract<
   ErrorCode,
   | "WIZARD_NOT_FOUND"
   | "WIZARD_NAME_TAKEN"
+  | "WIZARD_SCRIPT_NAME_TAKEN"
   | "APP_NOT_FOUND"
   | "SCRIPT_NOT_FOUND"
   | "INVALID_FIELD_CONFIG"

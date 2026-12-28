@@ -85,6 +85,7 @@ export const queryKeys = {
     packagesLicenses: () => ["meta", "packages", "licenses"] as const,
     starterApps: () => ["meta", "packages", "starter-apps"] as const,
     compatibility: (appId: string) => ["meta", "compatibility", appId] as const,
+    appExtensions: (appId: string) => ["meta", "app-extensions", appId] as const,
   },
   admin: {
     users: (params?: Record<string, unknown>) => ["admin", "users", params ?? {}] as const,

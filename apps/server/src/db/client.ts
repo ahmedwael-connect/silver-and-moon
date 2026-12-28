@@ -933,6 +933,19 @@ export interface SysPortalLinksTable {
   created_at: Generated<Date>;
 }
 
+export interface SysModelExtensionsTable {
+  id: string;
+  extending_app_id: string;
+  target_model_id: string;
+  owned_field_ids: Generated<unknown>;
+  form_layout_patches: Generated<unknown>;
+  stat_buttons: Generated<unknown>;
+  owned_script_ids: Generated<unknown>;
+  owned_action_ids: Generated<unknown>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface Database {
   _sys_meta: SysMetaTable;
   _sys_apps: SysAppsTable;
@@ -994,6 +1007,7 @@ export interface Database {
   _sys_automations: SysAutomationsTable;
   _sys_automation_runs: SysAutomationRunsTable;
   _sys_portal_links: SysPortalLinksTable;
+  _sys_model_extensions: SysModelExtensionsTable;
 }
 
 export type DbClient = Kysely<Database>;

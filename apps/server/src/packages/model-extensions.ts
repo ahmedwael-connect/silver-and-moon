@@ -91,7 +91,7 @@ function layoutContainsFieldId(layout: FormLayout, fieldId: string): boolean {
   return false;
 }
 
-function applyFormLayoutPatchesIdempotent(
+export function applyFormLayoutPatchesIdempotent(
   existingLayout: FormLayout | undefined,
   patches: readonly SmappFormLayoutPatch[],
   fieldApiToId: ReadonlyMap<string, string>,
@@ -99,6 +99,9 @@ function applyFormLayoutPatchesIdempotent(
   const layout: FormLayout = {
     ...(existingLayout?.headerFieldIds
       ? { headerFieldIds: [...existingLayout.headerFieldIds] }
+      : {}),
+    ...(existingLayout?.hiddenFieldIds
+      ? { hiddenFieldIds: [...existingLayout.hiddenFieldIds] }
       : {}),
     ...(existingLayout?.sections
       ? { sections: existingLayout.sections.map((s) => ({ ...s, fieldIds: [...s.fieldIds] })) }
@@ -158,6 +161,11 @@ function applyFormLayoutPatchesIdempotent(
           fieldIds: t.fieldIds.filter((id) => id !== fieldId),
         }));
       }
+      const hidden = layout.hiddenFieldIds ? [...layout.hiddenFieldIds] : [];
+      if (!hidden.includes(fieldId)) {
+        hidden.push(fieldId);
+      }
+      layout.hiddenFieldIds = hidden;
       continue;
     }
 
@@ -241,11 +249,88 @@ function mergeViewDecorationsIdempotent(
   return base;
 }
 
-function statButtonKey(btn: StatButtonOverride): string {
+export function statButtonKey(btn: StatButtonOverride): string {
   return `${btn.appApiName}.${btn.modelApiName}.${btn.filterFieldApiName}`;
 }
 
-function mergeStatButtonsIdempotent(
+export function removeStatButtonsByKeys(
+  existing: readonly StatButtonOverride[] | undefined,
+  keysToRemove: ReadonlySet<string>,
+): StatButtonOverride[] | undefined {
+  if (!existing) return undefined;
+  return existing.filter((btn) => !keysToRemove.has(statButtonKey(btn)));
+}
+
+export function revertFormLayoutPatches(
+  existingLayout: FormLayout | undefined,
+  patches: readonly SmappFormLayoutPatch[],
+  fieldApiToId: ReadonlyMap<string, string>,
+  ownedFieldIds: ReadonlySet<string> = new Set(),
+): FormLayout | undefined {
+  if (!existingLayout) return undefined;
+
+  const addedSectionIds = new Set<string>();
+  const addedTabIds = new Set<string>();
+  const unhideFieldIds = new Set<string>();
+  const insertedFieldIds = new Set<string>();
+
+  for (const patch of patches) {
+    if (patch.op === "append_section" && patch.section) {
+      addedSectionIds.add(patch.section.id);
+    } else if (patch.op === "add_tab" && patch.tab) {
+      addedTabIds.add(patch.tab.id);
+    } else if (patch.op === "hide_field" && patch.field) {
+      const fid = fieldApiToId.get(patch.field);
+      if (fid) unhideFieldIds.add(fid);
+    } else if ((patch.op === "insert_after" || patch.op === "insert_before") && patch.field) {
+      const fid = fieldApiToId.get(patch.field);
+      if (fid) insertedFieldIds.add(fid);
+    }
+  }
+
+  const removeSet = new Set<string>([...insertedFieldIds, ...ownedFieldIds]);
+  const next: FormLayout = {};
+
+  if (existingLayout.headerFieldIds) {
+    next.headerFieldIds = existingLayout.headerFieldIds.filter((id) => !removeSet.has(id));
+  }
+  if (existingLayout.hiddenFieldIds) {
+    next.hiddenFieldIds = existingLayout.hiddenFieldIds.filter(
+      (id) => !unhideFieldIds.has(id) && !ownedFieldIds.has(id),
+    );
+  }
+  if (existingLayout.sections) {
+    next.sections = existingLayout.sections
+      .filter((s) => !addedSectionIds.has(s.id))
+      .map((s) => ({
+        ...s,
+        fieldIds: s.fieldIds.filter((id) => !removeSet.has(id)),
+      }));
+  }
+  if (existingLayout.tabs) {
+    next.tabs = existingLayout.tabs
+      .filter((t) => !addedTabIds.has(t.id))
+      .map((t) => ({
+        ...t,
+        fieldIds: t.fieldIds.filter((id) => !removeSet.has(id)),
+      }));
+  }
+  if (existingLayout.fieldSpans) {
+    const keptSpans: Record<string, 1 | 2> = {};
+    for (const [fid, span] of Object.entries(existingLayout.fieldSpans)) {
+      if (!ownedFieldIds.has(fid)) {
+        keptSpans[fid] = span;
+      }
+    }
+    if (Object.keys(keptSpans).length > 0) {
+      next.fieldSpans = keptSpans;
+    }
+  }
+
+  return next;
+}
+
+export function mergeStatButtonsIdempotent(
   existing: readonly StatButtonOverride[] | undefined,
   incoming: readonly StatButtonOverride[],
 ): StatButtonOverride[] {
@@ -307,6 +392,7 @@ export async function applyModelExtensionsInTrx(
     }
 
     // 1. Additive fields via M2 schema planner/executor
+    const newlyAddedFieldApiNames = new Set<string>();
     if (ext.fields && ext.fields.length > 0) {
       const currentModel = await getModelWithFields(trx, targetModelId);
       if (currentModel) {
@@ -314,6 +400,9 @@ export async function applyModelExtensionsInTrx(
         const newFields = ext.fields.filter((f) => !existingByApi.has(f.apiName));
 
         if (newFields.length > 0) {
+          for (const nf of newFields) {
+            newlyAddedFieldApiNames.add(nf.apiName);
+          }
           const desiredFields: DesiredFieldSpec[] = currentModel.fields.map((ef) => ({
             id: ef.id,
             apiName: ef.apiName,
@@ -518,6 +607,7 @@ export async function applyModelExtensionsInTrx(
     }
 
     // 3. Extension actions (upserted by (model_id, name))
+    const ownedActionIds = new Set<string>();
     for (const a of ext.actions ?? []) {
       let scriptId =
         extScriptNameToId.get(a.scriptName) ?? ctx.localScriptNameToId.get(a.scriptName);
@@ -607,11 +697,13 @@ export async function applyModelExtensionsInTrx(
             .where("id", "=", existingAction.id)
             .execute();
         }
+        ownedActionIds.add(existingAction.id);
       } else {
+        const actionId = makeExtensionRecordId(ctx.extendingAppApiName);
         await trx
           .insertInto("_sys_actions")
           .values({
-            id: makeExtensionRecordId(ctx.extendingAppApiName),
+            id: actionId,
             app_id: targetAppId,
             model_id: targetModelId,
             script_id: scriptId,
@@ -633,6 +725,7 @@ export async function applyModelExtensionsInTrx(
             updated_by: ctx.actorId,
           })
           .execute();
+        ownedActionIds.add(actionId);
       }
     }
 
@@ -642,39 +735,112 @@ export async function applyModelExtensionsInTrx(
       (ext.viewDecorations && ext.viewDecorations.length > 0) ||
       (ext.statButtons && ext.statButtons.length > 0);
 
-    if (hasSettingsPatches) {
-      const updatedModel = await getModelWithFields(trx, targetModelId);
-      if (updatedModel) {
-        const fieldApiToId = new Map(updatedModel.fields.map((f) => [f.apiName, f.id]));
-        const nextSettings: ModelSettings = { ...updatedModel.settings };
+    const updatedModel = await getModelWithFields(trx, targetModelId);
+    if (hasSettingsPatches && updatedModel) {
+      const fieldApiToId = new Map(updatedModel.fields.map((f) => [f.apiName, f.id]));
+      const nextSettings: ModelSettings = { ...updatedModel.settings };
 
-        if (ext.formLayoutPatches && ext.formLayoutPatches.length > 0) {
-          nextSettings.formLayout = applyFormLayoutPatchesIdempotent(
-            nextSettings.formLayout,
-            ext.formLayoutPatches,
-            fieldApiToId,
-          );
-        }
-        if (ext.viewDecorations && ext.viewDecorations.length > 0) {
-          nextSettings.viewConfig = mergeViewDecorationsIdempotent(
-            nextSettings.viewConfig,
-            ext.viewDecorations,
-          );
-        }
-        if (ext.statButtons && ext.statButtons.length > 0) {
-          nextSettings.statButtons = mergeStatButtonsIdempotent(
-            nextSettings.statButtons,
-            ext.statButtons,
-          );
-        }
+      if (ext.formLayoutPatches && ext.formLayoutPatches.length > 0) {
+        nextSettings.formLayout = applyFormLayoutPatchesIdempotent(
+          nextSettings.formLayout,
+          ext.formLayoutPatches,
+          fieldApiToId,
+        );
+      }
+      if (ext.viewDecorations && ext.viewDecorations.length > 0) {
+        nextSettings.viewConfig = mergeViewDecorationsIdempotent(
+          nextSettings.viewConfig,
+          ext.viewDecorations,
+        );
+      }
+      if (ext.statButtons && ext.statButtons.length > 0) {
+        nextSettings.statButtons = mergeStatButtonsIdempotent(
+          nextSettings.statButtons,
+          ext.statButtons,
+        );
+      }
 
-        if (canonicalizeSmappJson(nextSettings) !== canonicalizeSmappJson(updatedModel.settings)) {
-          await trx
-            .updateTable("_sys_models")
-            .set({ settings: sql`${JSON.stringify(nextSettings)}::jsonb` })
-            .where("id", "=", targetModelId)
-            .execute();
+      if (canonicalizeSmappJson(nextSettings) !== canonicalizeSmappJson(updatedModel.settings)) {
+        await trx
+          .updateTable("_sys_models")
+          .set({ settings: sql`${JSON.stringify(nextSettings)}::jsonb` })
+          .where("id", "=", targetModelId)
+          .execute();
+      }
+    }
+
+    // 5. Sync _sys_model_extensions row so SDK-installed extensions appear in Builder UI
+    const extendingApp = appByApiName.get(ctx.extendingAppApiName);
+    if (extendingApp) {
+      const existingExtRow = await trx
+        .selectFrom("_sys_model_extensions")
+        .select(["id", "owned_field_ids", "owned_script_ids", "owned_action_ids"])
+        .where("extending_app_id", "=", extendingApp.id)
+        .where("target_model_id", "=", targetModelId)
+        .executeTakeFirst();
+
+      const mergedFieldIds = new Set<string>();
+      if (existingExtRow && Array.isArray(existingExtRow.owned_field_ids)) {
+        for (const fid of existingExtRow.owned_field_ids) {
+          if (typeof fid === "string") mergedFieldIds.add(fid);
         }
+      }
+      if (updatedModel && ext.fields && ext.fields.length > 0) {
+        const fieldByApi = new Map(updatedModel.fields.map((f) => [f.apiName, f]));
+        for (const f of ext.fields) {
+          const targetField = fieldByApi.get(f.apiName);
+          if (!targetField) continue;
+          // Never claim ownership of an existing vendor/base package_managed field.
+          if (newlyAddedFieldApiNames.has(f.apiName) || !targetField.packageManaged) {
+            mergedFieldIds.add(targetField.id);
+          }
+        }
+      }
+
+      const mergedScriptIds = new Set<string>(extScriptNameToId.values());
+      if (existingExtRow && Array.isArray(existingExtRow.owned_script_ids)) {
+        for (const sid of existingExtRow.owned_script_ids) {
+          if (typeof sid === "string") mergedScriptIds.add(sid);
+        }
+      }
+
+      const mergedActionIds = new Set<string>(ownedActionIds);
+      if (existingExtRow && Array.isArray(existingExtRow.owned_action_ids)) {
+        for (const aid of existingExtRow.owned_action_ids) {
+          if (typeof aid === "string") mergedActionIds.add(aid);
+        }
+      }
+
+      const nextPatches = ext.formLayoutPatches ?? [];
+      const nextStatButtons = ext.statButtons ?? [];
+
+      if (existingExtRow) {
+        await trx
+          .updateTable("_sys_model_extensions")
+          .set({
+            owned_field_ids: sql`${JSON.stringify(Array.from(mergedFieldIds))}::jsonb`,
+            form_layout_patches: sql`${JSON.stringify(nextPatches)}::jsonb`,
+            stat_buttons: sql`${JSON.stringify(nextStatButtons)}::jsonb`,
+            owned_script_ids: sql`${JSON.stringify(Array.from(mergedScriptIds))}::jsonb`,
+            owned_action_ids: sql`${JSON.stringify(Array.from(mergedActionIds))}::jsonb`,
+            updated_at: new Date(),
+          })
+          .where("id", "=", existingExtRow.id)
+          .execute();
+      } else {
+        await trx
+          .insertInto("_sys_model_extensions")
+          .values({
+            id: generateId(),
+            extending_app_id: extendingApp.id,
+            target_model_id: targetModelId,
+            owned_field_ids: sql`${JSON.stringify(Array.from(mergedFieldIds))}::jsonb`,
+            form_layout_patches: sql`${JSON.stringify(nextPatches)}::jsonb`,
+            stat_buttons: sql`${JSON.stringify(nextStatButtons)}::jsonb`,
+            owned_script_ids: sql`${JSON.stringify(Array.from(mergedScriptIds))}::jsonb`,
+            owned_action_ids: sql`${JSON.stringify(Array.from(mergedActionIds))}::jsonb`,
+          })
+          .execute();
       }
     }
   }

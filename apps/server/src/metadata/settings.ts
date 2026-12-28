@@ -140,6 +140,7 @@ export function computeCleanedSettings(
     };
 
     const nextHeader = pruneList(existingFormLayout.headerFieldIds);
+    const nextHidden = pruneList(existingFormLayout.hiddenFieldIds);
     const nextSections = existingFormLayout.sections?.map((sec) => ({
       ...sec,
       fieldIds: pruneList(sec.fieldIds) ?? [],
@@ -148,11 +149,25 @@ export function computeCleanedSettings(
       ...tab,
       fieldIds: pruneList(tab.fieldIds) ?? [],
     }));
+    let nextFieldSpans: Record<string, 1 | 2> | undefined;
+    if (existingFormLayout.fieldSpans) {
+      const keptSpans: Record<string, 1 | 2> = {};
+      for (const [fid, span] of Object.entries(existingFormLayout.fieldSpans)) {
+        if (!archivedFieldIds.has(fid)) {
+          keptSpans[fid] = span;
+        }
+      }
+      if (Object.keys(keptSpans).length > 0) {
+        nextFieldSpans = keptSpans;
+      }
+    }
 
     nextFormLayout = {
       ...(nextHeader !== undefined ? { headerFieldIds: nextHeader } : {}),
+      ...(nextHidden !== undefined ? { hiddenFieldIds: nextHidden } : {}),
       ...(nextSections !== undefined ? { sections: nextSections } : {}),
       ...(nextTabs !== undefined ? { tabs: nextTabs } : {}),
+      ...(nextFieldSpans !== undefined ? { fieldSpans: nextFieldSpans } : {}),
     };
   }
 
@@ -509,6 +524,7 @@ function parseRawSettingsRequest(rawBody: unknown): ParsedSettingsRequest {
           }
         };
         collectIds(parsedLayout.data.headerFieldIds);
+        collectIds(parsedLayout.data.hiddenFieldIds);
         for (const sec of parsedLayout.data.sections ?? []) {
           collectIds(sec.fieldIds);
         }
@@ -687,6 +703,7 @@ export async function updateModelSettings(
     if (parsed.formLayout !== null) {
       const layoutFieldIds: string[] = [
         ...(parsed.formLayout.headerFieldIds ?? []),
+        ...(parsed.formLayout.hiddenFieldIds ?? []),
         ...(parsed.formLayout.sections ?? []).flatMap((s) => s.fieldIds),
         ...(parsed.formLayout.tabs ?? []).flatMap((t) => t.fieldIds),
       ];

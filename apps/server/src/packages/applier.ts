@@ -705,6 +705,9 @@ export async function applyAppPackage(
             ...(rawLayout.headerFields !== undefined
               ? { headerFieldIds: mapApis(rawLayout.headerFields) }
               : {}),
+            ...(rawLayout.hiddenFields !== undefined
+              ? { hiddenFieldIds: mapApis(rawLayout.hiddenFields) }
+              : {}),
             ...(rawLayout.sections !== undefined
               ? {
                   sections: rawLayout.sections.map((s) => ({

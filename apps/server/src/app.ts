@@ -40,6 +40,7 @@ import { ChatterError } from "./chatter/errors.js";
 import { registerChatterRoutes } from "./routes/chatter.js";
 import { MenuError } from "./menus/errors.js";
 import { registerMenuRoutes } from "./routes/menus.js";
+import { registerModelExtensionRoutes } from "./routes/model-extensions.js";
 import { AppSettingError } from "./settings/errors.js";
 import { registerAppSettingsRoutes } from "./routes/app-settings.js";
 import { DataError } from "./data/errors.js";
@@ -874,6 +875,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   );
 
   await registerMenuRoutes(app, routableDb, adminPreHandlers);
+  await registerModelExtensionRoutes(app, routableDb, adminPreHandlers, runtimeCache);
   await registerAppSettingsRoutes(app, routableDb, authedCsrfPreHandlers, adminPreHandlers);
 
   await registerDataRoutes(app, routableDb, authedCsrfPreHandlers, {

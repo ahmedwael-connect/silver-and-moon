@@ -164,6 +164,7 @@ export type SmappFormLayoutTab = z.infer<typeof SmappFormLayoutTabSchema>;
 
 export const SmappFormLayoutSchema = z.object({
   headerFields: z.array(ApiNameSchema).max(20).optional(),
+  hiddenFields: z.array(ApiNameSchema).max(100).optional(),
   sections: z.array(SmappFormLayoutSectionSchema).max(30).optional(),
   tabs: z.array(SmappFormLayoutTabSchema).max(20).optional(),
 });

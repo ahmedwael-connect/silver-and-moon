@@ -19,7 +19,7 @@ import { formatOptionLabel } from "./automation-helpers";
 import { clearCatalogEtagCache } from "@/lib/api/catalog";
 import { listScripts } from "@/lib/api/scripts";
 import { createWizard } from "@/lib/api/wizards";
-import { ApiError } from "@/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 
 export interface CreateWizardDialogProps {
@@ -168,7 +168,7 @@ export function CreateWizardDialog({
       onCreated(created);
       onOpenChange(false);
     } catch (err) {
-      setErrorMessage(err instanceof ApiError ? err.message : t("common.unexpectedError"));
+      setErrorMessage(getErrorMessage(t, err));
     } finally {
       setSubmitting(false);
     }

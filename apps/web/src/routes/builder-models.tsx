@@ -28,6 +28,7 @@ import { AppDashboardsCard } from "@/features/builder/AppDashboardsCard";
 import { AppErDiagram } from "@/features/builder/AppErDiagram";
 import { AppIntegrationsCard } from "@/features/builder/AppIntegrationsCard";
 import { AppMenuTreeEditor } from "@/features/builder/AppMenuTreeEditor";
+import { AppModelExtensionsCard } from "@/features/builder/AppModelExtensionsCard";
 import { AppCustomViewsCard } from "@/features/builder/custom-views/AppCustomViewsCard";
 import { SettingsSchemaCard } from "@/features/builder/SettingsSchemaCard";
 import { mapBuilderError } from "@/features/builder/builder-errors";
@@ -314,6 +315,13 @@ export function BuilderModelsPage(): ReactElement {
       <SettingsSchemaCard appId={currentApp.id} />
 
       <AppIntegrationsCard appId={currentApp.id} />
+
+      <AppModelExtensionsCard
+        appId={currentApp.id}
+        appApiName={currentApp.apiName}
+        isLocked={Boolean(currentApp.isLocked)}
+        overviewApps={overviewQuery.data?.apps ?? []}
+      />
 
       <AppCompatibilityCard appId={currentApp.id} />
 

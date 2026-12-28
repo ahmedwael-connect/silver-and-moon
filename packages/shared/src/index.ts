@@ -54,6 +54,7 @@ export * from "./integrations.js";
 export * from "./jobs.js";
 export * from "./ledger.js";
 export * from "./metadata.js";
+export * from "./model-extensions.js";
 export * from "./notifications.js";
 export * from "./packages.js";
 export * from "./portal-links.js";

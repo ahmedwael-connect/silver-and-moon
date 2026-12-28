@@ -53,6 +53,7 @@ export const CatalogFieldSchema = z.object({
   readableRoles: z.array(z.string()).nullable().optional(),
   writableRoles: z.array(z.string()).nullable().optional(),
   readonly: z.boolean().optional(),
+  extensionSourceApp: z.string().optional(),
   relation: CatalogRelationSchema.optional(),
 });
 export type CatalogField = z.infer<typeof CatalogFieldSchema>;
@@ -74,6 +75,7 @@ export type CatalogFormLayoutTab = z.infer<typeof CatalogFormLayoutTabSchema>;
 
 export const CatalogFormLayoutSchema = z.object({
   headerFields: z.array(z.string()).optional(),
+  hiddenFields: z.array(z.string()).optional(),
   sections: z.array(CatalogFormLayoutSectionSchema).optional(),
   tabs: z.array(CatalogFormLayoutTabSchema).optional(),
   fieldSpans: z.record(z.string().min(1), z.union([z.literal(1), z.literal(2)])).optional(),

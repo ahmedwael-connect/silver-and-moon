@@ -27,11 +27,18 @@ function serializeLayout(
   sections: ReadonlyArray<FormLayoutSection>,
   tabs: ReadonlyArray<FormLayoutTab>,
   fieldSpans: Readonly<Record<string, 1 | 2>>,
+  hiddenFieldIds: readonly string[],
 ): string {
   const sortedSpans = Object.fromEntries(
     Object.entries(fieldSpans).sort(([a], [b]) => a.localeCompare(b)),
   );
-  return JSON.stringify({ headerFieldIds, sections, tabs, fieldSpans: sortedSpans });
+  return JSON.stringify({
+    headerFieldIds,
+    sections,
+    tabs,
+    fieldSpans: sortedSpans,
+    hiddenFieldIds,
+  });
 }
 
 export function FormLayoutBuilderCard({
@@ -54,6 +61,10 @@ export function FormLayoutBuilderCard({
   const savedHeader = model.settings?.formLayout?.headerFieldIds ?? [];
   const savedSections = model.settings?.formLayout?.sections ?? [];
   const savedTabs = model.settings?.formLayout?.tabs ?? [];
+  const savedHiddenFieldIds = useMemo<string[]>(
+    () => model.settings?.formLayout?.hiddenFieldIds ?? [],
+    [model.settings?.formLayout?.hiddenFieldIds],
+  );
   const savedFieldSpans = useMemo<Record<string, 1 | 2>>(
     () => model.settings?.formLayout?.fieldSpans ?? {},
     [model.settings?.formLayout?.fieldSpans],
@@ -62,6 +73,7 @@ export function FormLayoutBuilderCard({
   const [headerFieldIds, setHeaderFieldIds] = useState<string[]>(() => [...savedHeader]);
   const [sections, setSections] = useState<FormLayoutSection[]>(() => [...savedSections]);
   const [tabs, setTabs] = useState<FormLayoutTab[]>(() => [...savedTabs]);
+  const [hiddenFieldIds, setHiddenFieldIds] = useState<string[]>(() => [...savedHiddenFieldIds]);
   const [fieldSpans, setFieldSpans] = useState<Record<string, 1 | 2>>(() => ({
     ...savedFieldSpans,
   }));
@@ -71,11 +83,12 @@ export function FormLayoutBuilderCard({
     setHeaderFieldIds(layout?.headerFieldIds ?? []);
     setSections(layout?.sections ?? []);
     setTabs(layout?.tabs ?? []);
+    setHiddenFieldIds(layout?.hiddenFieldIds ?? []);
     setFieldSpans(layout?.fieldSpans ? { ...layout.fieldSpans } : {});
   }, [model.id, model.revision, model.settings?.formLayout]);
 
   const placedIds = useMemo(() => {
-    const set = new Set<string>(headerFieldIds);
+    const set = new Set<string>([...headerFieldIds, ...hiddenFieldIds]);
     for (const sec of sections) {
       for (const fid of sec.fieldIds) set.add(fid);
     }
@@ -83,7 +96,7 @@ export function FormLayoutBuilderCard({
       for (const fid of tab.fieldIds) set.add(fid);
     }
     return set;
-  }, [headerFieldIds, sections, tabs]);
+  }, [headerFieldIds, hiddenFieldIds, sections, tabs]);
 
   const unplacedFields = useMemo(
     () => activeFields.filter((f) => !placedIds.has(f.id)),
@@ -92,17 +105,19 @@ export function FormLayoutBuilderCard({
 
   const isDirty = useMemo(
     () =>
-      serializeLayout(headerFieldIds, sections, tabs, fieldSpans) !==
-      serializeLayout(savedHeader, savedSections, savedTabs, savedFieldSpans),
+      serializeLayout(headerFieldIds, sections, tabs, fieldSpans, hiddenFieldIds) !==
+      serializeLayout(savedHeader, savedSections, savedTabs, savedFieldSpans, savedHiddenFieldIds),
     [
       headerFieldIds,
       sections,
       tabs,
       fieldSpans,
+      hiddenFieldIds,
       savedHeader,
       savedSections,
       savedTabs,
       savedFieldSpans,
+      savedHiddenFieldIds,
     ],
   );
 
@@ -131,13 +146,16 @@ export function FormLayoutBuilderCard({
 
   function handleSave(): void {
     const hasSpans = Object.keys(fieldSpans).length > 0;
-    const hasAny = headerFieldIds.length > 0 || sections.length > 0 || tabs.length > 0 || hasSpans;
+    const hasHidden = hiddenFieldIds.length > 0;
+    const hasAny =
+      headerFieldIds.length > 0 || sections.length > 0 || tabs.length > 0 || hasSpans || hasHidden;
     const payload: FormLayout | null = hasAny
       ? {
           ...(headerFieldIds.length > 0 ? { headerFieldIds } : {}),
           ...(sections.length > 0 ? { sections } : {}),
           ...(tabs.length > 0 ? { tabs } : {}),
           ...(hasSpans ? { fieldSpans } : {}),
+          ...(hasHidden ? { hiddenFieldIds } : {}),
         }
       : null;
     saveMutation.mutate(payload);
@@ -147,6 +165,7 @@ export function FormLayoutBuilderCard({
     setHeaderFieldIds([...savedHeader]);
     setSections([...savedSections]);
     setTabs([...savedTabs]);
+    setHiddenFieldIds([...savedHiddenFieldIds]);
     setFieldSpans({ ...savedFieldSpans });
   }
 
@@ -174,11 +193,13 @@ export function FormLayoutBuilderCard({
           sections={sections}
           tabs={tabs}
           fieldSpans={fieldSpans}
+          hiddenFieldIds={hiddenFieldIds}
           disabled={disabled}
           onChangeHeader={setHeaderFieldIds}
           onChangeSections={setSections}
           onChangeTabs={setTabs}
           onChangeFieldSpans={setFieldSpans}
+          onChangeHiddenFieldIds={setHiddenFieldIds}
         />
 
         {/* Live Preview Summary */}

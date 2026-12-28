@@ -26,6 +26,7 @@ export interface ResolvedFormLayout {
   sections: ResolvedFormSection[];
   tabs: ResolvedFormTab[];
   otherFields: CatalogField[];
+  hiddenFields: CatalogField[];
 }
 
 export interface FieldStyleClasses {
@@ -107,6 +108,8 @@ export function getFieldStyleClasses(field: CatalogField): FieldStyleClasses {
 export function resolveFormLayout(model: CatalogModel): ResolvedFormLayout {
   const orderedFields = [...model.fields].sort((a, b) => a.position - b.position);
   const layout = model.formLayout;
+  const hiddenSet = new Set(layout?.hiddenFields ?? []);
+  const hiddenFields = orderedFields.filter((f) => hiddenSet.has(f.apiName));
   const hasAny =
     layout !== null &&
     layout !== undefined &&
@@ -120,12 +123,13 @@ export function resolveFormLayout(model: CatalogModel): ResolvedFormLayout {
       headerFields: [],
       sections: [],
       tabs: [],
-      otherFields: orderedFields,
+      otherFields: orderedFields.filter((f) => !hiddenSet.has(f.apiName)),
+      hiddenFields,
     };
   }
 
   const byApi = new Map(orderedFields.map((f) => [f.apiName, f]));
-  const placed = new Set<string>();
+  const placed = new Set<string>(hiddenSet);
 
   const resolveList = (apis: readonly string[] | undefined): CatalogField[] => {
     const out: CatalogField[] = [];
@@ -160,5 +164,6 @@ export function resolveFormLayout(model: CatalogModel): ResolvedFormLayout {
     sections,
     tabs,
     otherFields,
+    hiddenFields,
   };
 }

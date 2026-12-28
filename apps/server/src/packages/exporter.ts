@@ -26,8 +26,11 @@ import {
   type SmappIndex,
   type SmappMenuNode,
   type SmappModel,
+  type SmappModelExtension,
   type SmappModelSettings,
+  type SmappFormLayoutPatch,
   type SmappPackage,
+  type StatButtonOverride,
   SmappPackageSchema,
   type SmappPermission,
   type SmappPrintTemplate,
@@ -364,6 +367,9 @@ export async function exportAppPackage(
       settings.formLayout = {
         ...(rawLayout.headerFieldIds !== undefined
           ? { headerFields: mapIds(rawLayout.headerFieldIds) }
+          : {}),
+        ...(rawLayout.hiddenFieldIds !== undefined
+          ? { hiddenFields: mapIds(rawLayout.hiddenFieldIds) }
           : {}),
         ...(rawLayout.sections !== undefined
           ? {
@@ -1074,6 +1080,258 @@ export async function exportAppPackage(
     });
   }
 
+  const recordDependency = (depApp: string, depModel: string): void => {
+    if (depApp === app.api_name) return;
+    let set = dependencyMap.get(depApp);
+    if (!set) {
+      set = new Set<string>();
+      dependencyMap.set(depApp, set);
+    }
+    set.add(depModel);
+  };
+
+  const extRows = await db
+    .selectFrom("_sys_model_extensions")
+    .select([
+      "id",
+      "target_model_id",
+      "owned_field_ids",
+      "form_layout_patches",
+      "stat_buttons",
+      "owned_script_ids",
+      "owned_action_ids",
+    ])
+    .where("extending_app_id", "=", app.id)
+    .orderBy("created_at", "asc")
+    .execute();
+
+  const modelExtensions: SmappModelExtension[] = [];
+  for (const extRow of extRows) {
+    const targetModelRow = await db
+      .selectFrom("_sys_models")
+      .innerJoin("_sys_apps", "_sys_apps.id", "_sys_models.app_id")
+      .select([
+        "_sys_models.id as model_id",
+        "_sys_models.api_name as model_api_name",
+        "_sys_apps.api_name as app_api_name",
+      ])
+      .where("_sys_models.id", "=", extRow.target_model_id)
+      .executeTakeFirst();
+    if (!targetModelRow) continue;
+
+    recordDependency(targetModelRow.app_api_name, targetModelRow.model_api_name);
+
+    const ownedFieldIds = Array.isArray(extRow.owned_field_ids)
+      ? extRow.owned_field_ids.filter((id): id is string => typeof id === "string")
+      : [];
+    const ownedScriptIds = Array.isArray(extRow.owned_script_ids)
+      ? extRow.owned_script_ids.filter((id): id is string => typeof id === "string")
+      : [];
+    const ownedActionIds = Array.isArray(extRow.owned_action_ids)
+      ? extRow.owned_action_ids.filter((id): id is string => typeof id === "string")
+      : [];
+
+    const extFields: SmappField[] = [];
+    if (ownedFieldIds.length > 0) {
+      const fRows = await db
+        .selectFrom("_sys_fields")
+        .leftJoin("_sys_relations", "_sys_relations.field_id", "_sys_fields.id")
+        .select([
+          "_sys_fields.id",
+          "_sys_fields.api_name",
+          "_sys_fields.label",
+          "_sys_fields.type",
+          "_sys_fields.required",
+          "_sys_fields.is_unique",
+          "_sys_fields.config",
+          "_sys_fields.readable_roles",
+          "_sys_fields.writable_roles",
+          "_sys_relations.target_model_id",
+          "_sys_relations.on_delete",
+          "_sys_relations.kind as relation_kind",
+          "_sys_relations.inverse_field_id",
+        ])
+        .where("_sys_fields.id", "in", ownedFieldIds)
+        .where("_sys_fields.status", "=", "active")
+        .orderBy("_sys_fields.position", "asc")
+        .execute();
+
+      for (const f of fRows) {
+        let relation: SmappField["relation"];
+        if (f.target_model_id) {
+          const tModel = await db
+            .selectFrom("_sys_models")
+            .innerJoin("_sys_apps", "_sys_apps.id", "_sys_models.app_id")
+            .select([
+              "_sys_models.api_name as model_api_name",
+              "_sys_apps.api_name as app_api_name",
+            ])
+            .where("_sys_models.id", "=", f.target_model_id)
+            .executeTakeFirst();
+          if (tModel) {
+            recordDependency(tModel.app_api_name, tModel.model_api_name);
+            let inverseFieldApiName: string | undefined;
+            if (f.inverse_field_id) {
+              const inv = await db
+                .selectFrom("_sys_fields")
+                .select("api_name")
+                .where("id", "=", f.inverse_field_id)
+                .executeTakeFirst();
+              inverseFieldApiName = inv?.api_name;
+            }
+            const cfg = (f.config ?? {}) as Record<string, unknown>;
+            relation = {
+              targetAppApiName: tModel.app_api_name,
+              targetModelApiName: tModel.model_api_name,
+              onDelete: f.on_delete ?? "set_null",
+              ...(f.relation_kind ? { kind: f.relation_kind } : {}),
+              ...(inverseFieldApiName ? { inverseFieldApiName } : {}),
+              ...(Array.isArray(cfg.columns)
+                ? { columns: cfg.columns.filter((c): c is string => typeof c === "string") }
+                : {}),
+              ...(Array.isArray(cfg.sumColumns)
+                ? { sumColumns: cfg.sumColumns.filter((c): c is string => typeof c === "string") }
+                : {}),
+            };
+          }
+        }
+        const rawConfig = (f.config ?? {}) as Record<string, unknown>;
+        const cleanedConfig: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(rawConfig)) {
+          if (
+            k === "targetAppId" ||
+            k === "targetModelId" ||
+            k === "inverseFieldId" ||
+            k === "onDelete" ||
+            k === "columns" ||
+            k === "sumColumns" ||
+            k === "domain" ||
+            k === "allowLinkExisting" ||
+            k === "allowCreateNew" ||
+            k === "allowReassign"
+          ) {
+            continue;
+          }
+          cleanedConfig[k] = v;
+        }
+        extFields.push({
+          apiName: f.api_name,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+          unique: f.is_unique,
+          config: cleanedConfig,
+          ...(f.readable_roles ? { readableRoles: f.readable_roles } : {}),
+          ...(f.writable_roles ? { writableRoles: f.writable_roles } : {}),
+          ...(relation ? { relation } : {}),
+        });
+      }
+    }
+
+    const extScripts: SmappScript[] = [];
+    const extScriptIdToName = new Map<string, string>();
+    if (ownedScriptIds.length > 0) {
+      const sRows = await db
+        .selectFrom("_sys_scripts")
+        .select([
+          "id",
+          "name",
+          "label",
+          "trigger",
+          "watch_fields",
+          "sealed",
+          "source_ts",
+          "compiled_js",
+          "sdk_version",
+          "enabled",
+        ])
+        .where("id", "in", ownedScriptIds)
+        .execute();
+      for (const s of sRows) {
+        extScriptIdToName.set(s.id, s.name);
+        extScripts.push({
+          name: s.name,
+          label: s.label,
+          trigger: s.trigger,
+          modelApiName: targetModelRow.model_api_name,
+          ...(Array.isArray(s.watch_fields) ? { watchFields: s.watch_fields } : {}),
+          ...(s.sealed ? { sealed: true, compiledJs: s.compiled_js } : { sourceTs: s.source_ts }),
+          ...(s.sdk_version ? { sdkVersion: s.sdk_version } : {}),
+          enabled: s.enabled,
+        });
+      }
+    }
+
+    const extActions: SmappAction[] = [];
+    if (ownedActionIds.length > 0) {
+      const aRows = await db
+        .selectFrom("_sys_actions")
+        .select([
+          "id",
+          "script_id",
+          "name",
+          "label",
+          "placement",
+          "form_location",
+          "variant",
+          "required_permission",
+          "allowed_roles",
+          "visibility_expr",
+          "confirm_title",
+          "confirm_message",
+          "position",
+          "enabled",
+        ])
+        .where("id", "in", ownedActionIds)
+        .execute();
+      for (const a of aRows) {
+        let scriptName = extScriptIdToName.get(a.script_id);
+        if (!scriptName) {
+          const s = await db
+            .selectFrom("_sys_scripts")
+            .select("name")
+            .where("id", "=", a.script_id)
+            .executeTakeFirst();
+          scriptName = s?.name;
+        }
+        if (!scriptName) continue;
+        extActions.push({
+          modelApiName: targetModelRow.model_api_name,
+          scriptName,
+          name: a.name,
+          label: a.label,
+          placement: a.placement,
+          formLocation: a.form_location,
+          variant: a.variant,
+          requiredPermission: a.required_permission,
+          allowedRoles: Array.isArray(a.allowed_roles) ? a.allowed_roles : [],
+          ...(a.visibility_expr !== null ? { visibilityExpr: a.visibility_expr } : {}),
+          ...(a.confirm_title !== null ? { confirmTitle: a.confirm_title } : {}),
+          ...(a.confirm_message !== null ? { confirmMessage: a.confirm_message } : {}),
+          position: a.position,
+          enabled: a.enabled,
+        });
+      }
+    }
+
+    const patches = Array.isArray(extRow.form_layout_patches)
+      ? (extRow.form_layout_patches as SmappFormLayoutPatch[])
+      : [];
+    const statButtons = Array.isArray(extRow.stat_buttons)
+      ? (extRow.stat_buttons as StatButtonOverride[])
+      : [];
+
+    modelExtensions.push({
+      targetAppApiName: targetModelRow.app_api_name,
+      targetModelApiName: targetModelRow.model_api_name,
+      ...(extFields.length > 0 ? { fields: extFields } : {}),
+      ...(extScripts.length > 0 ? { scripts: extScripts } : {}),
+      ...(extActions.length > 0 ? { actions: extActions } : {}),
+      ...(patches.length > 0 ? { formLayoutPatches: patches } : {}),
+      ...(statButtons.length > 0 ? { statButtons } : {}),
+    });
+  }
+
   const dependencies: SmappDependency[] = Array.from(dependencyMap.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([appApiName, modelSet]) => ({
@@ -1099,6 +1357,7 @@ export async function exportAppPackage(
       dependencies,
     },
     models,
+    ...(modelExtensions.length > 0 ? { modelExtensions } : {}),
     sequences,
     workflows,
     rules,

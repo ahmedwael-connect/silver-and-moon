@@ -354,6 +354,16 @@ export class WizardService {
       });
     } catch (err) {
       if (mapPgCode(err) === "23505") {
+        const pgErr = err as { constraint?: unknown; detail?: unknown };
+        const constraint = typeof pgErr.constraint === "string" ? pgErr.constraint : "";
+        const detail = typeof pgErr.detail === "string" ? pgErr.detail : "";
+        if (constraint.includes("scripts") || detail.includes(`open_${input.name}`)) {
+          throw new WizardError(
+            "WIZARD_SCRIPT_NAME_TAKEN",
+            `Launch script "open_${input.name}" already exists in this app`,
+            409,
+          );
+        }
         throw new WizardError(
           "WIZARD_NAME_TAKEN",
           `Wizard "${input.name}" already exists in this app`,

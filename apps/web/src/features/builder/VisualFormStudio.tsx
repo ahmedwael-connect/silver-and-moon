@@ -6,10 +6,14 @@ import {
   WIDGETS_BY_FIELD_TYPE,
 } from "@erp/shared";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Calendar,
+  ChevronDown,
   Columns2,
+  Eye,
+  EyeOff,
   GripVertical,
   Image as ImageIcon,
   Link2,
@@ -52,11 +56,25 @@ export interface VisualFormStudioProps {
   sections: ReadonlyArray<FormLayoutSection>;
   tabs: ReadonlyArray<FormLayoutTab>;
   fieldSpans: Readonly<Record<string, 1 | 2>>;
+  hiddenFieldIds?: readonly string[];
   disabled: boolean;
   onChangeHeader: (next: string[]) => void;
   onChangeSections: (next: FormLayoutSection[]) => void;
   onChangeTabs: (next: FormLayoutTab[]) => void;
   onChangeFieldSpans: (next: Record<string, 1 | 2>) => void;
+  onChangeHiddenFieldIds?: (next: string[]) => void;
+}
+
+function isRequiredWithoutDefault(field: FieldDto): boolean {
+  if (!field.required) return false;
+  const hasDefault =
+    field.config.defaultValue !== undefined &&
+    field.config.defaultValue !== null &&
+    field.config.defaultValue !== "";
+  const hasSequence =
+    (typeof field.config.sequenceId === "string" && field.config.sequenceId.length > 0) ||
+    Boolean(field.config.autoSequence);
+  return !hasDefault && !hasSequence;
 }
 
 function moveItem<T>(items: readonly T[], index: number, delta: -1 | 1): T[] {
@@ -206,15 +224,18 @@ export function VisualFormStudio({
   sections,
   tabs,
   fieldSpans,
+  hiddenFieldIds = [],
   disabled,
   onChangeHeader,
   onChangeSections,
   onChangeTabs,
   onChangeFieldSpans,
+  onChangeHiddenFieldIds,
 }: VisualFormStudioProps): ReactElement {
   const { t } = useTranslation();
 
   const [search, setSearch] = useState("");
+  const [hiddenExpanded, setHiddenExpanded] = useState(true);
   const [headerPickId, setHeaderPickId] = useState("");
   const [newSectionTitle, setNewSectionTitle] = useState("");
   const [sectionPickIds, setSectionPickIds] = useState<Record<string, string>>({});
@@ -241,6 +262,12 @@ export function VisualFormStudio({
         f.type.toLowerCase().includes(q),
     );
   }, [unplacedFields, search]);
+
+  const hiddenFields = useMemo(
+    () =>
+      hiddenFieldIds.map((id) => fieldsById.get(id)).filter((f): f is FieldDto => f !== undefined),
+    [hiddenFieldIds, fieldsById],
+  );
 
   const effectiveActiveTabId = useMemo(() => {
     if (activeTabId && tabs.some((tab) => tab.id === activeTabId)) {
@@ -428,23 +455,129 @@ export function VisualFormStudio({
                       </div>
                     </div>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={disabled}
-                    data-testid={`studio-palette-add-${field.apiName}`}
-                    aria-label={t("builder.formStudio.quickAddAria", { label: field.label })}
-                    onClick={() => placeFieldInZone(field.id, effectiveTargetZone, "palette")}
-                    className="h-7 w-7 shrink-0 p-0"
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {onChangeHiddenFieldIds && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={disabled}
+                        data-testid={`studio-palette-hide-${field.apiName}`}
+                        aria-label={t("builder.formStudio.hideFieldAria", { label: field.label })}
+                        title={t("builder.formStudio.hideField")}
+                        onClick={() => {
+                          if (!hiddenFieldIds.includes(field.id)) {
+                            onChangeHiddenFieldIds([...hiddenFieldIds, field.id]);
+                          }
+                        }}
+                        className="h-7 w-7 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                      >
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={disabled}
+                      data-testid={`studio-palette-add-${field.apiName}`}
+                      aria-label={t("builder.formStudio.quickAddAria", { label: field.label })}
+                      onClick={() => placeFieldInZone(field.id, effectiveTargetZone, "palette")}
+                      className="h-7 w-7 shrink-0 p-0"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
               );
             })
           )}
         </div>
+
+        {onChangeHiddenFieldIds && (
+          <div data-testid="studio-hidden-fields-section" className="border-t border-border pt-2.5">
+            <button
+              type="button"
+              onClick={() => setHiddenExpanded((prev) => !prev)}
+              aria-expanded={hiddenExpanded}
+              data-testid="studio-hidden-fields-toggle"
+              className="flex w-full items-center justify-between gap-2 rounded px-1 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            >
+              <span className="flex items-center gap-1.5">
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 transition-transform",
+                    !hiddenExpanded && "-rotate-90",
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{t("builder.formStudio.hiddenFieldsTitle")}</span>
+              </span>
+              <Badge variant="secondary" className="tabular-nums">
+                {hiddenFields.length}
+              </Badge>
+            </button>
+
+            {hiddenExpanded && (
+              <div className="mt-2 space-y-1.5">
+                {hiddenFields.length === 0 ? (
+                  <p className="rounded border border-dashed border-border p-2.5 text-center text-[11px] text-muted-foreground">
+                    {t("builder.formStudio.hiddenFieldsEmpty")}
+                  </p>
+                ) : (
+                  hiddenFields.map((field) => {
+                    const warnRequired = isRequiredWithoutDefault(field);
+                    return (
+                      <div
+                        key={field.id}
+                        data-testid={`studio-hidden-field-${field.apiName}`}
+                        className="rounded-md border border-border/80 bg-background/80 px-2.5 py-2 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-muted-foreground">
+                              {field.label}
+                            </div>
+                            <code className="block truncate font-mono text-[10px] text-muted-foreground">
+                              {field.apiName}
+                            </code>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={disabled}
+                            data-testid={`studio-hidden-unhide-${field.apiName}`}
+                            aria-label={t("builder.formStudio.unhideFieldAria", {
+                              label: field.label,
+                            })}
+                            title={t("builder.formStudio.unhideField")}
+                            onClick={() =>
+                              onChangeHiddenFieldIds(hiddenFieldIds.filter((id) => id !== field.id))
+                            }
+                            className="h-7 w-7 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                        {warnRequired && (
+                          <div
+                            role="status"
+                            data-testid={`studio-hidden-required-warning-${field.apiName}`}
+                            className="mt-1.5 flex items-start gap-1.5 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 dark:border-amber-400/40 dark:bg-amber-950/60 dark:text-amber-200"
+                          >
+                            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>{t("builder.formStudio.hiddenRequiredWarning")}</span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </aside>
 
       {/* Center Live Lunar Form Sheet Canvas */}

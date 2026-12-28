@@ -86,6 +86,7 @@ export const ERROR_CODES = [
   // Wizards & Field Change (M6b)
   "WIZARD_NOT_FOUND",
   "WIZARD_NAME_TAKEN",
+  "WIZARD_SCRIPT_NAME_TAKEN",
   "SCRIPT_READ_ONLY",
   // Sequences (M7.5a)
   "SEQUENCE_NOT_FOUND",

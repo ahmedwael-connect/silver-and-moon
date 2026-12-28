@@ -41,6 +41,10 @@ export const productPurchaseExtension = extendModel("products.product", {
         fields: ["purchase_control_policy", "purchase_tax_id", "purchase_description"],
       },
     },
+    {
+      op: "hide_field",
+      field: "purchase_ok",
+    },
   ],
   statButtons: [
     {

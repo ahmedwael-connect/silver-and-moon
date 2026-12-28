@@ -740,7 +740,17 @@ async function attachChildRelationLabels(
     if (ids.length === 0) continue;
 
     const df = getDisplayFieldColumn(targetRt, user);
-    const selectExpr = df ? `"id", "${df.physicalColumn}"` : '"id"';
+    const nameField = targetRt.fields.find(
+      (f) =>
+        f.apiName === "name" &&
+        f.type === "text" &&
+        isPhysicalField(f) &&
+        (!user || canReadField(user, f)),
+    );
+    const selectCols = new Set<string>(['"id"']);
+    if (df) selectCols.add(`"${df.physicalColumn}"`);
+    if (nameField) selectCols.add(`"${nameField.physicalColumn}"`);
+    const selectExpr = Array.from(selectCols).join(", ");
     let condSql = '"id" = ANY($1::uuid[])';
     const condParams: unknown[] = [ids];
     if (user) {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { fetchRecordList } from "@/lib/api/data";
 import { dryRunScript } from "@/lib/api/scripts";
-import { ApiError } from "@/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 import {
   buildSampleRecordFromModel,
   computeRecordDiff,
@@ -204,11 +204,7 @@ export function ScriptTestPanel({
         return [entry, ...prev].slice(0, MAX_RUN_HISTORY);
       });
     } catch (err) {
-      if (err instanceof ApiError) {
-        setApiError(`${err.code}: ${err.message}`);
-      } else {
-        setApiError(t("errors.UNKNOWN"));
-      }
+      setApiError(getErrorMessage(t, err));
     } finally {
       setRunning(false);
     }
