@@ -9,6 +9,7 @@ import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createDb, type DbClient } from "../src/db/client.js";
+import { physicalSchemaName, physicalTableName } from "../src/metadata/ids.js";
 import { applyAppPackage } from "../src/packages/applier.js";
 import { exportAppPackage } from "../src/packages/exporter.js";
 import { applyFormLayoutPatchesIdempotent } from "../src/packages/model-extensions.js";
@@ -221,7 +222,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Verify field is NOT package_managed (customer-owned additive column)
     const extFieldRow = await db
       .selectFrom("_sys_fields")
-      .select(["id", "package_managed", "physical_column"])
+      .select(["id", "package_managed"])
       .where("model_id", "=", targetModelId)
       .where("api_name", "=", "x_sku")
       .executeTakeFirstOrThrow();
@@ -250,7 +251,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Verify catalog marks extensionSourceApp
     const catalogRes = await app.inject({
       method: "GET",
-      url: "/data/catalog",
+      url: "/catalog",
       headers: adminHeaders(),
     });
     expect(catalogRes.statusCode).toBe(200);
@@ -310,14 +311,9 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     expect(createRecRes.statusCode).toBe(201);
     const recId = (createRecRes.json() as { data: { id: string } }).data.id;
 
-    const modelMeta = await db
-      .selectFrom("_sys_models")
-      .select(["physical_schema", "physical_table"])
-      .where("id", "=", targetModelId)
-      .executeTakeFirstOrThrow();
     const skuFieldRow = await db
       .selectFrom("_sys_fields")
-      .select(["id", "physical_column"])
+      .select(["id"])
       .where("model_id", "=", targetModelId)
       .where("api_name", "=", "x_sku")
       .executeTakeFirstOrThrow();
@@ -364,9 +360,17 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
       .executeTakeFirstOrThrow();
     expect(archivedField.status).toBe("archived");
 
+    const archiveRow = await db
+      .selectFrom("_sys_archives")
+      .select("physical_name")
+      .where("kind", "=", "field")
+      .where("field_id", "=", skuFieldRow.id)
+      .executeTakeFirstOrThrow();
+    expect(archiveRow.physical_name).toMatch(/^z_/);
+
     const rawCheck = await sql<{ val: string }>`
-      SELECT ${sql.ref(skuFieldRow.physical_column)} AS val
-      FROM ${sql.table(`${modelMeta.physical_schema}.${modelMeta.physical_table}`)}
+      SELECT ${sql.ref(archiveRow.physical_name)} AS val
+      FROM ${sql.table(`${physicalSchemaName(baseAppId)}.${physicalTableName(targetModelId)}`)}
       WHERE id = ${recId}::uuid
     `.execute(db);
     expect(rawCheck.rows[0]?.val).toBe("SKU-999");
@@ -486,7 +490,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Check catalog maps hiddenFieldIds -> hiddenFields
     const catRes = await app.inject({
       method: "GET",
-      url: "/data/catalog",
+      url: "/catalog",
       headers: adminHeaders(),
     });
     expect(catRes.statusCode).toBe(200);
@@ -690,7 +694,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
 
     const getOrder = await app.inject({
       method: "GET",
-      url: `/data/${baseAppApiName}/order_hdr/${orderId}?expand=lines`,
+      url: `/data/${baseAppApiName}/order_hdr/${orderId}`,
       headers: adminHeaders(),
     });
     expect(getOrder.statusCode).toBe(200);

@@ -420,7 +420,7 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
         relationField: "lines",
         showRowIndex: true,
         columns: [
-          { label: "Product", fieldApiName: "product_id_label", align: "start", format: "plain" },
+          { label: "Product", fieldApiName: "product_id.name", align: "start", format: "plain" },
           { label: "Description", fieldApiName: "description", align: "start", format: "plain" },
           { label: "Qty", fieldApiName: "qty", align: "end", format: "number" },
           {
