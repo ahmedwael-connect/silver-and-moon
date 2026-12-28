@@ -237,7 +237,7 @@ describe("M79 Odoo-Grade Form/List UX Polish & Hardening â€” Server Gate (D400â€
       operation_type_id: opType.id,
       src_location_id: srcLoc.id,
       dst_location_id: dstLoc.id,
-      status: "ready",
+      status: "draft",
     });
 
     const listRes = await app.inject({
