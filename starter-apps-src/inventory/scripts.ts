@@ -635,6 +635,52 @@ const fmtScaled = (scaled: bigint, scale: number): string => {
   return (negative ? "-" : "") + (abs / factor).toString() + "." + (abs % factor).toString().padStart(scale, "0");
 };
 
+const findQuant = (
+  productId: string,
+  locationId: string,
+  variantId: string | null,
+  lotId: string | null,
+): Record<string, unknown> | null => {
+  const res = db.query("inventory", "stock_quant", {
+    filter: {
+      and: [
+        { field: "product_id", op: "eq", value: productId },
+        { field: "location_id", op: "eq", value: locationId },
+      ],
+    },
+    limit: 50,
+  });
+  let exactMatch: Record<string, unknown> | null = null;
+  for (let i = 0; i < res.data.length; i += 1) {
+    const q = res.data[i];
+    const qVar = q.variant_id ? String(q.variant_id) : null;
+    const qLot = q.lot_id ? String(q.lot_id) : null;
+    if (qVar === variantId && qLot === lotId) {
+      exactMatch = q;
+      break;
+    }
+  }
+  if (exactMatch && (variantId !== null || lotId !== null || parseScaled(exactMatch.quantity, QTY_SCALE) > 0n)) {
+    return exactMatch;
+  }
+  if (variantId === null && lotId === null && res.data.length > 0) {
+    let best: Record<string, unknown> | null = null;
+    let bestQty = 0n;
+    for (let i = 0; i < res.data.length; i += 1) {
+      const q = res.data[i];
+      const qtyScaled = parseScaled(q.quantity, QTY_SCALE);
+      if (qtyScaled > 0n && qtyScaled > bestQty) {
+        best = q;
+        bestQty = qtyScaled;
+      }
+    }
+    if (best) {
+      return best;
+    }
+  }
+  return exactMatch;
+};
+
 const valDen = pow10(QTY_SCALE + COST_SCALE - VALUE_SCALE);
 
 const rec = ctx.record;
@@ -657,8 +703,13 @@ const postGl = input.postGl === true;
 const journalId = input.journalId ? String(input.journalId) : null;
 const debitAccountId = input.debitAccountId ? String(input.debitAccountId) : null;
 const creditAccountId = input.creditAccountId ? String(input.creditAccountId) : null;
+const rawDecision = input.backorderDecision ? String(input.backorderDecision).trim() : "";
+const backorderDecision =
+  rawDecision === "create_backorder" || rawDecision === "no_backorder" ? rawDecision : null;
 
-const opType = rec.operation_type_id ? db.get("inventory", "operation_type", String(rec.operation_type_id)) : null;
+const opType = rec.operation_type_id
+  ? db.get("inventory", "operation_type", String(rec.operation_type_id))
+  : null;
 const backorderPolicy = opType ? String(opType.backorder_policy ?? "ask") : "ask";
 
 const movesRes = db.query("inventory", "stock_move", {
@@ -670,44 +721,15 @@ if (moves.length === 0) {
   abort("VALIDATION_ERROR", "Transfer has no stock moves to validate");
 }
 
-const findQuant = (
-  productId: string,
-  locationId: string,
-  variantId: string | null,
-  lotId: string | null,
-): Record<string, unknown> | null => {
-  const clauses: Array<{ field: string; op: string; value: unknown }> = [
-    { field: "product_id", op: "eq", value: productId },
-    { field: "location_id", op: "eq", value: locationId },
-  ];
-  const res = db.query("inventory", "stock_quant", {
-    filter: { and: clauses },
-    limit: 50,
-  });
-  for (let i = 0; i < res.data.length; i += 1) {
-    const q = res.data[i];
-    const qVar = q.variant_id ? String(q.variant_id) : null;
-    const qLot = q.lot_id ? String(q.lot_id) : null;
-    if (qVar === variantId && qLot === lotId) {
-      return q;
-    }
-  }
-  return null;
-};
-
-const today = new Date().toISOString().slice(0, 10);
-const nowIso = new Date().toISOString();
+const movePlans: Array<{
+  move: Record<string, unknown>;
+  demandScaled: bigint;
+  doneScaled: bigint;
+}> = [];
 const backorderMoves: Array<{ move: Record<string, unknown>; remainingScaled: bigint }> = [];
-const valuationLayerIds: string[] = [];
-const journalEntryIds: string[] = [];
 
 for (let i = 0; i < moves.length; i += 1) {
   const move = moves[i];
-  const prodId = move.catalog_product_id ? String(move.catalog_product_id) : "";
-  const variantId = move.variant_id ? String(move.variant_id) : null;
-  const lotId = move.lot_id ? String(move.lot_id) : null;
-  const srcLocId = String(move.src_location_id ?? rec.src_location_id ?? "");
-  const dstLocId = String(move.dst_location_id ?? rec.dst_location_id ?? "");
   const demandScaled = parseScaled(move.qty_demand ?? move.quantity ?? "0", QTY_SCALE);
   let doneScaled = parseScaled(move.qty_done ?? "0", QTY_SCALE);
   if (doneScaled <= 0n && autoFillDone) {
@@ -716,9 +738,46 @@ for (let i = 0; i < moves.length; i += 1) {
   if (doneScaled <= 0n) {
     continue;
   }
+  movePlans.push({ move, demandScaled, doneScaled });
   if (demandScaled > doneScaled) {
     backorderMoves.push({ move, remainingScaled: demandScaled - doneScaled });
   }
+}
+
+if (backorderMoves.length > 0 && backorderPolicy === "ask" && !backorderDecision) {
+  ui.openWizard("validate_picking_backorder_wizard", {
+    decision: "create_backorder",
+  });
+  return {
+    pickingId,
+    wizardRequired: true,
+    wizard: "validate_picking_backorder_wizard",
+    backorderId: null,
+    valuationLayerIds: [],
+    journalEntryIds: [],
+  };
+}
+
+const shouldCreateBackorder =
+  backorderMoves.length > 0 &&
+  backorderPolicy !== "never" &&
+  backorderDecision !== "no_backorder";
+
+const today = new Date().toISOString().slice(0, 10);
+const nowIso = new Date().toISOString();
+const valuationLayerIds: string[] = [];
+const journalEntryIds: string[] = [];
+const validatedOutgoingMoves: Array<{ move: Record<string, unknown>; doneScaled: bigint }> = [];
+
+for (let i = 0; i < movePlans.length; i += 1) {
+  const plan = movePlans[i];
+  const move = plan.move;
+  const doneScaled = plan.doneScaled;
+  const prodId = move.catalog_product_id ? String(move.catalog_product_id) : "";
+  const variantId = move.variant_id ? String(move.variant_id) : null;
+  const lotId = move.lot_id ? String(move.lot_id) : null;
+  const srcLocId = String(move.src_location_id ?? rec.src_location_id ?? "");
+  const dstLocId = String(move.dst_location_id ?? rec.dst_location_id ?? "");
 
   const srcLoc = srcLocId ? db.get("inventory", "stock_location", srcLocId) : null;
   const dstLoc = dstLocId ? db.get("inventory", "stock_location", dstLocId) : null;
@@ -727,11 +786,21 @@ for (let i = 0; i < moves.length; i += 1) {
 
   const prod = prodId ? db.get("products", "product", prodId) : null;
   const valuationMethod = prod && prod.valuation_method ? String(prod.valuation_method) : "avco";
-  const moveUnitCostScaled = parseScaled(move.unit_cost ?? (prod ? prod.cost_price : "0") ?? "0", COST_SCALE);
+  const prodCostScaled =
+    prod && prod.standard_cost !== null && prod.standard_cost !== undefined
+      ? parseScaled(prod.standard_cost, COST_SCALE)
+      : 0n;
+  const moveUnitCostScaled = parseScaled(
+    move.unit_cost ?? (prod ? prod.standard_cost : "0") ?? "0",
+    COST_SCALE,
+  );
 
+  let srcQ: Record<string, unknown> | null = null;
+  let srcQCostScaled = 0n;
   if (prodId && srcIsInternal && srcLocId) {
-    const srcQ = findQuant(prodId, srcLocId, variantId, lotId);
+    srcQ = findQuant(prodId, srcLocId, variantId, lotId);
     if (srcQ) {
+      srcQCostScaled = parseScaled(srcQ.unit_cost, COST_SCALE);
       const curQ = parseScaled(srcQ.quantity, QTY_SCALE);
       db.update("inventory", "stock_quant", String(srcQ.id), {
         quantity: fmtScaled(curQ - doneScaled, QTY_SCALE),
@@ -744,12 +813,23 @@ for (let i = 0; i < moves.length; i += 1) {
         lot_id: lotId,
         quantity: fmtScaled(-doneScaled, QTY_SCALE),
         reserved_quantity: "0.0000",
-        unit_cost: fmtScaled(moveUnitCostScaled, COST_SCALE),
+        unit_cost: fmtScaled(prodCostScaled > 0n ? prodCostScaled : moveUnitCostScaled, COST_SCALE),
       });
     }
   }
 
   let effectiveCostScaled = moveUnitCostScaled;
+  if (srcIsInternal && !dstIsInternal) {
+    if (srcQ && srcQCostScaled > 0n) {
+      effectiveCostScaled = srcQCostScaled;
+    } else if (prodCostScaled > 0n) {
+      effectiveCostScaled = prodCostScaled;
+    } else {
+      effectiveCostScaled = moveUnitCostScaled;
+    }
+    validatedOutgoingMoves.push({ move, doneScaled });
+  }
+
   let layerQtyScaled = 0n;
   let layerRemQtyScaled = 0n;
   let layerValScaled = 0n;
@@ -764,7 +844,9 @@ for (let i = 0; i < moves.length; i += 1) {
         const safeCurQ = curQ > 0n ? curQ : 0n;
         const totalQ = safeCurQ + doneScaled;
         effectiveCostScaled =
-          totalQ > 0n ? divRoundHalfUp(safeCurQ * curCost + doneScaled * moveUnitCostScaled, totalQ) : moveUnitCostScaled;
+          totalQ > 0n
+            ? divRoundHalfUp(safeCurQ * curCost + doneScaled * moveUnitCostScaled, totalQ)
+            : moveUnitCostScaled;
       } else if (valuationMethod === "standard") {
         effectiveCostScaled = curCost > 0n ? curCost : moveUnitCostScaled;
       }
@@ -794,6 +876,7 @@ for (let i = 0; i < moves.length; i += 1) {
     } else {
       layerQtyScaled = -doneScaled;
       layerRemQtyScaled = 0n;
+      const outgoingFallbackCostScaled = effectiveCostScaled;
       if (valuationMethod === "fifo") {
         const svlRes = db.query("inventory", "stock_valuation_layer", {
           filter: { field: "product_id", op: "eq", value: prodId },
@@ -801,7 +884,9 @@ for (let i = 0; i < moves.length; i += 1) {
         });
         const candidates = svlRes.data
           .filter((l) => parseScaled(l.remaining_qty, QTY_SCALE) > 0n)
-          .sort((a, b) => String(a.valuation_date ?? "").localeCompare(String(b.valuation_date ?? "")));
+          .sort((a, b) =>
+            String(a.valuation_date ?? "").localeCompare(String(b.valuation_date ?? "")),
+          );
         let left = doneScaled;
         let totalAt8 = 0n;
         for (let k = 0; k < candidates.length && left > 0n; k += 1) {
@@ -818,10 +903,11 @@ for (let i = 0; i < moves.length; i += 1) {
           left -= take;
         }
         if (left > 0n) {
-          totalAt8 += left * moveUnitCostScaled;
+          totalAt8 += left * outgoingFallbackCostScaled;
         }
         layerValScaled = -divRoundHalfUp(totalAt8, valDen);
-        effectiveCostScaled = doneScaled > 0n ? divRoundHalfUp(totalAt8, doneScaled) : moveUnitCostScaled;
+        effectiveCostScaled =
+          doneScaled > 0n ? divRoundHalfUp(totalAt8, doneScaled) : outgoingFallbackCostScaled;
       } else {
         layerValScaled = -divRoundHalfUp(doneScaled * effectiveCostScaled, valDen);
       }
@@ -883,7 +969,7 @@ for (let i = 0; i < moves.length; i += 1) {
 }
 
 let backorderId: string | null = null;
-if (backorderMoves.length > 0 && backorderPolicy !== "never") {
+if (shouldCreateBackorder) {
   const bo = db.create("inventory", "stock_picking", {
     operation_type_id: rec.operation_type_id,
     warehouse_id: rec.warehouse_id ?? null,
@@ -921,6 +1007,7 @@ if (backorderMoves.length > 0 && backorderPolicy !== "never") {
       move_date: today,
       status: "ready",
       reference: String(rec.name ?? pickingId),
+      notes: m.notes ?? null,
     });
   }
 }
@@ -930,12 +1017,495 @@ db.update("inventory", "stock_picking", pickingId, {
   date_done: nowIso,
 });
 
+const originStr = rec.origin ? String(rec.origin).trim() : "";
+if (validatedOutgoingMoves.length > 0 && originStr !== "") {
+  try {
+    const soRes = db.query("sales", "sales_order", {
+      filter: { field: "order_number", op: "eq", value: originStr },
+      limit: 1,
+    });
+    const so = soRes.data[0] ?? null;
+    if (so && so.id) {
+      const orderId = String(so.id);
+      const soLinesRes = db.query("sales", "sales_order_line", {
+        filter: { field: "order_id", op: "eq", value: orderId },
+        limit: 200,
+      });
+      const soLines = soLinesRes.data;
+      if (soLines.length > 0) {
+        const deliveredByLineId: Record<string, bigint> = {};
+        const orderedByLineId: Record<string, bigint> = {};
+        const modifiedLineIds: Record<string, boolean> = {};
+        for (let i = 0; i < soLines.length; i += 1) {
+          const line = soLines[i];
+          const lid = String(line.id);
+          deliveredByLineId[lid] = parseScaled(line.qty_delivered ?? "0", QTY_SCALE);
+          orderedByLineId[lid] = parseScaled(line.quantity ?? "0", QTY_SCALE);
+        }
+
+        for (let i = 0; i < validatedOutgoingMoves.length; i += 1) {
+          const item = validatedOutgoingMoves[i];
+          const move = item.move;
+          const moveNotes = move.notes ? String(move.notes) : "";
+          const tagMatch = /so_line:([^\\s,;]+)/.exec(moveNotes);
+          let targetLineId: string | null = null;
+          if (tagMatch && tagMatch[1] && deliveredByLineId[tagMatch[1]] !== undefined) {
+            targetLineId = tagMatch[1];
+          } else {
+            const prodId = move.catalog_product_id ? String(move.catalog_product_id) : "";
+            if (prodId) {
+              let firstMatchingLineId: string | null = null;
+              for (let j = 0; j < soLines.length; j += 1) {
+                const line = soLines[j];
+                const lineProdId = line.catalog_product_id ? String(line.catalog_product_id) : "";
+                if (lineProdId !== prodId) {
+                  continue;
+                }
+                const lid = String(line.id);
+                if (!firstMatchingLineId) {
+                  firstMatchingLineId = lid;
+                }
+                if (deliveredByLineId[lid] < orderedByLineId[lid]) {
+                  targetLineId = lid;
+                  break;
+                }
+              }
+              if (!targetLineId) {
+                targetLineId = firstMatchingLineId;
+              }
+            }
+          }
+          if (targetLineId) {
+            deliveredByLineId[targetLineId] =
+              (deliveredByLineId[targetLineId] ?? 0n) + item.doneScaled;
+            modifiedLineIds[targetLineId] = true;
+          }
+        }
+
+        const modifiedKeys = Object.keys(modifiedLineIds);
+        for (let i = 0; i < modifiedKeys.length; i += 1) {
+          const lid = modifiedKeys[i];
+          db.update("sales", "sales_order_line", lid, {
+            qty_delivered: fmtScaled(deliveredByLineId[lid] ?? 0n, QTY_SCALE),
+          });
+        }
+
+        let allDelivered = true;
+        let anyDelivered = false;
+        for (let i = 0; i < soLines.length; i += 1) {
+          const lid = String(soLines[i].id);
+          const deliv = deliveredByLineId[lid] ?? 0n;
+          const ord = orderedByLineId[lid] ?? 0n;
+          if (deliv > 0n) {
+            anyDelivered = true;
+          }
+          if (deliv < ord) {
+            allDelivered = false;
+          }
+        }
+        const nextDeliveryStatus = allDelivered
+          ? "delivered"
+          : anyDelivered
+            ? "shipped"
+            : "pending";
+        db.update("sales", "sales_order", orderId, {
+          delivery_status: nextDeliveryStatus,
+        });
+      }
+    }
+  } catch (_salesErr) {
+    // Sales app may not be installed or accessible
+  }
+}
+
 ui.toast(
   backorderId ? "Transfer validated. Backorder created." : "Transfer validated.",
   "success",
 );
 ui.refresh();
 return { pickingId, backorderId, valuationLayerIds, journalEntryIds };
+`,
+    enabled: true,
+  }),
+  script({
+    name: "submit_validate_picking_backorder_wizard",
+    label: "Submit Validate Picking Backorder Wizard",
+    trigger: "action",
+    modelApiName: null,
+    watchFields: null,
+    sourceTs: `const recordId = (ctx as unknown as { recordId?: string }).recordId;
+if (!recordId) {
+  abort("VALIDATION_ERROR", "Transfer ID is required");
+}
+const wiz = (ctx as unknown as { wizard?: Record<string, unknown> }).wizard ?? {};
+const decision = String(wiz.decision ?? "create_backorder").trim();
+if (decision !== "create_backorder" && decision !== "no_backorder") {
+  abort("VALIDATION_ERROR", "Invalid backorder decision");
+}
+const picking = db.get("inventory", "stock_picking", String(recordId));
+if (!picking) {
+  abort("NOT_FOUND", "Transfer not found");
+}
+const QTY_SCALE = 4;
+const COST_SCALE = 4;
+const VALUE_SCALE = 2;
+const pow10 = (n: number): bigint => {
+  let out = 1n;
+  for (let i = 0; i < n; i += 1) out *= 10n;
+  return out;
+};
+const divRoundHalfUp = (num: bigint, den: bigint): bigint => {
+  const negative = num < 0n;
+  const absNum = negative ? -num : num;
+  const q = (absNum + den / 2n) / den;
+  return negative ? -q : q;
+};
+const parseScaled = (val: unknown, targetScale: number): bigint => {
+  const raw = String(val ?? "0").trim();
+  if (!/^-?\\d+(\\.\\d+)?$/.test(raw)) return 0n;
+  const negative = raw.startsWith("-");
+  const abs = negative ? raw.slice(1) : raw;
+  const dotIdx = abs.indexOf(".");
+  let scaled = 0n;
+  let scale = 0;
+  if (dotIdx === -1) {
+    scaled = BigInt(abs);
+  } else {
+    scaled = BigInt((abs.slice(0, dotIdx) || "0") + abs.slice(dotIdx + 1));
+    scale = abs.length - dotIdx - 1;
+  }
+  if (negative) scaled = -scaled;
+  if (scale === targetScale) return scaled;
+  if (scale < targetScale) return scaled * pow10(targetScale - scale);
+  return divRoundHalfUp(scaled, pow10(scale - targetScale));
+};
+const fmtScaled = (scaled: bigint, scale: number): string => {
+  const negative = scaled < 0n;
+  const abs = negative ? -scaled : scaled;
+  const factor = pow10(scale);
+  return (negative ? "-" : "") + (abs / factor).toString() + "." + (abs % factor).toString().padStart(scale, "0");
+};
+const findQuant = (
+  productId: string,
+  locationId: string,
+  variantId: string | null,
+  lotId: string | null,
+): Record<string, unknown> | null => {
+  const res = db.query("inventory", "stock_quant", {
+    filter: {
+      and: [
+        { field: "product_id", op: "eq", value: productId },
+        { field: "location_id", op: "eq", value: locationId },
+      ],
+    },
+    limit: 50,
+  });
+  let exactMatch: Record<string, unknown> | null = null;
+  for (let i = 0; i < res.data.length; i += 1) {
+    const q = res.data[i];
+    const qVar = q.variant_id ? String(q.variant_id) : null;
+    const qLot = q.lot_id ? String(q.lot_id) : null;
+    if (qVar === variantId && qLot === lotId) {
+      exactMatch = q;
+      break;
+    }
+  }
+  if (exactMatch && (variantId !== null || lotId !== null || parseScaled(exactMatch.quantity, QTY_SCALE) > 0n)) {
+    return exactMatch;
+  }
+  if (variantId === null && lotId === null && res.data.length > 0) {
+    let best: Record<string, unknown> | null = null;
+    let bestQty = 0n;
+    for (let i = 0; i < res.data.length; i += 1) {
+      const q = res.data[i];
+      const qtyScaled = parseScaled(q.quantity, QTY_SCALE);
+      if (qtyScaled > 0n && qtyScaled > bestQty) {
+        best = q;
+        bestQty = qtyScaled;
+      }
+    }
+    if (best) return best;
+  }
+  return exactMatch;
+};
+
+const rec = picking;
+const pickingId = String(rec.id ?? "");
+const status = String(rec.status ?? "draft");
+if (status === "done" || status === "cancelled") {
+  abort("ALREADY_DONE", "Transfer is already " + status);
+}
+const valDen = pow10(QTY_SCALE + COST_SCALE - VALUE_SCALE);
+const moves = db.query("inventory", "stock_move", {
+  filter: { field: "picking_id", op: "eq", value: pickingId },
+  limit: 200,
+}).data;
+if (moves.length === 0) {
+  abort("VALIDATION_ERROR", "Transfer has no stock moves to validate");
+}
+const today = new Date().toISOString().slice(0, 10);
+const nowIso = new Date().toISOString();
+const backorderMoves: Array<{ move: Record<string, unknown>; remainingScaled: bigint }> = [];
+const valuationLayerIds: string[] = [];
+const validatedOutgoingMoves: Array<{ move: Record<string, unknown>; doneScaled: bigint }> = [];
+
+for (let i = 0; i < moves.length; i += 1) {
+  const move = moves[i];
+  const demandScaled = parseScaled(move.qty_demand ?? move.quantity ?? "0", QTY_SCALE);
+  let doneScaled = parseScaled(move.qty_done ?? "0", QTY_SCALE);
+  if (doneScaled <= 0n) doneScaled = demandScaled;
+  if (doneScaled <= 0n) continue;
+  if (demandScaled > doneScaled) {
+    backorderMoves.push({ move, remainingScaled: demandScaled - doneScaled });
+  }
+  const prodId = move.catalog_product_id ? String(move.catalog_product_id) : "";
+  const variantId = move.variant_id ? String(move.variant_id) : null;
+  const lotId = move.lot_id ? String(move.lot_id) : null;
+  const srcLocId = String(move.src_location_id ?? rec.src_location_id ?? "");
+  const dstLocId = String(move.dst_location_id ?? rec.dst_location_id ?? "");
+  const srcLoc = srcLocId ? db.get("inventory", "stock_location", srcLocId) : null;
+  const dstLoc = dstLocId ? db.get("inventory", "stock_location", dstLocId) : null;
+  const srcIsInternal = srcLoc ? String(srcLoc.usage ?? "") === "internal" : false;
+  const dstIsInternal = dstLoc ? String(dstLoc.usage ?? "") === "internal" : false;
+  const prod = prodId ? db.get("products", "product", prodId) : null;
+  const valuationMethod = prod && prod.valuation_method ? String(prod.valuation_method) : "avco";
+  const prodCostScaled =
+    prod && prod.standard_cost !== null && prod.standard_cost !== undefined
+      ? parseScaled(prod.standard_cost, COST_SCALE)
+      : 0n;
+  const moveUnitCostScaled = parseScaled(
+    move.unit_cost ?? (prod ? prod.standard_cost : "0") ?? "0",
+    COST_SCALE,
+  );
+  let srcQ: Record<string, unknown> | null = null;
+  let srcQCostScaled = 0n;
+  if (prodId && srcIsInternal && srcLocId) {
+    srcQ = findQuant(prodId, srcLocId, variantId, lotId);
+    if (srcQ) {
+      srcQCostScaled = parseScaled(srcQ.unit_cost, COST_SCALE);
+      const curQ = parseScaled(srcQ.quantity, QTY_SCALE);
+      db.update("inventory", "stock_quant", String(srcQ.id), {
+        quantity: fmtScaled(curQ - doneScaled, QTY_SCALE),
+      });
+    } else {
+      db.create("inventory", "stock_quant", {
+        product_id: prodId,
+        variant_id: variantId,
+        location_id: srcLocId,
+        lot_id: lotId,
+        quantity: fmtScaled(-doneScaled, QTY_SCALE),
+        reserved_quantity: "0.0000",
+        unit_cost: fmtScaled(prodCostScaled > 0n ? prodCostScaled : moveUnitCostScaled, COST_SCALE),
+      });
+    }
+  }
+  let effectiveCostScaled = moveUnitCostScaled;
+  if (srcIsInternal && !dstIsInternal) {
+    if (srcQ && srcQCostScaled > 0n) effectiveCostScaled = srcQCostScaled;
+    else if (prodCostScaled > 0n) effectiveCostScaled = prodCostScaled;
+    validatedOutgoingMoves.push({ move, doneScaled });
+  }
+  if (prodId && dstIsInternal && dstLocId) {
+    const dstQ = findQuant(prodId, dstLocId, variantId, lotId);
+    if (dstQ) {
+      const curQ = parseScaled(dstQ.quantity, QTY_SCALE);
+      const curCost = parseScaled(dstQ.unit_cost, COST_SCALE);
+      const newQ = curQ + doneScaled;
+      if (valuationMethod === "avco" && !srcIsInternal) {
+        const safeCurQ = curQ > 0n ? curQ : 0n;
+        const totalQ = safeCurQ + doneScaled;
+        effectiveCostScaled =
+          totalQ > 0n
+            ? divRoundHalfUp(safeCurQ * curCost + doneScaled * moveUnitCostScaled, totalQ)
+            : moveUnitCostScaled;
+      } else if (valuationMethod === "standard") {
+        effectiveCostScaled = curCost > 0n ? curCost : moveUnitCostScaled;
+      }
+      db.update("inventory", "stock_quant", String(dstQ.id), {
+        quantity: fmtScaled(newQ, QTY_SCALE),
+        unit_cost: fmtScaled(effectiveCostScaled, COST_SCALE),
+      });
+    } else {
+      db.create("inventory", "stock_quant", {
+        product_id: prodId,
+        variant_id: variantId,
+        location_id: dstLocId,
+        lot_id: lotId,
+        quantity: fmtScaled(doneScaled, QTY_SCALE),
+        reserved_quantity: "0.0000",
+        unit_cost: fmtScaled(moveUnitCostScaled, COST_SCALE),
+      });
+    }
+  }
+  if (prodId && srcIsInternal !== dstIsInternal) {
+    let layerQtyScaled = 0n;
+    let layerRemQtyScaled = 0n;
+    let layerValScaled = 0n;
+    if (dstIsInternal) {
+      layerQtyScaled = doneScaled;
+      layerRemQtyScaled = doneScaled;
+      layerValScaled = divRoundHalfUp(doneScaled * moveUnitCostScaled, valDen);
+      effectiveCostScaled = moveUnitCostScaled;
+    } else {
+      layerQtyScaled = -doneScaled;
+      layerRemQtyScaled = 0n;
+      layerValScaled = -divRoundHalfUp(doneScaled * effectiveCostScaled, valDen);
+    }
+    const svl = db.create("inventory", "stock_valuation_layer", {
+      product_id: prodId,
+      variant_id: variantId,
+      move_id: String(move.id),
+      picking_id: pickingId,
+      valuation_method: valuationMethod,
+      quantity: fmtScaled(layerQtyScaled, QTY_SCALE),
+      remaining_qty: fmtScaled(layerRemQtyScaled, QTY_SCALE),
+      unit_cost: fmtScaled(effectiveCostScaled, COST_SCALE),
+      value: fmtScaled(layerValScaled, VALUE_SCALE),
+      remaining_value: fmtScaled(dstIsInternal ? layerValScaled : 0n, VALUE_SCALE),
+      valuation_date: today,
+      description: String(rec.name ?? pickingId) + " — " + (dstIsInternal ? "Receipt" : "Delivery"),
+    });
+    valuationLayerIds.push(String(svl.id));
+  }
+  db.update("inventory", "stock_move", String(move.id), {
+    qty_done: fmtScaled(doneScaled, QTY_SCALE),
+    status: "done",
+  });
+}
+
+let backorderId: string | null = null;
+if (backorderMoves.length > 0 && decision === "create_backorder") {
+  const bo = db.create("inventory", "stock_picking", {
+    operation_type_id: rec.operation_type_id,
+    warehouse_id: rec.warehouse_id ?? null,
+    partner_id: rec.partner_id ?? null,
+    src_location_id: rec.src_location_id,
+    dst_location_id: rec.dst_location_id,
+    scheduled_date: rec.scheduled_date ?? today,
+    origin:
+      rec.origin && String(rec.origin).trim() !== ""
+        ? String(rec.origin)
+        : String(rec.name ?? pickingId),
+    backorder_id: pickingId,
+    status: "ready",
+    priority: rec.priority ?? "normal",
+    note: "Backorder of " + String(rec.name ?? pickingId),
+  });
+  backorderId = String(bo.id);
+  for (let i = 0; i < backorderMoves.length; i += 1) {
+    const item = backorderMoves[i];
+    const m = item.move;
+    const remStr = fmtScaled(item.remainingScaled, QTY_SCALE);
+    db.create("inventory", "stock_move", {
+      picking_id: backorderId,
+      move_type: m.move_type ?? "internal",
+      catalog_product_id: m.catalog_product_id ?? null,
+      variant_id: m.variant_id ?? null,
+      uom_id: m.uom_id ?? null,
+      src_location_id: m.src_location_id ?? rec.src_location_id,
+      dst_location_id: m.dst_location_id ?? rec.dst_location_id,
+      lot_id: m.lot_id ?? null,
+      quantity: Math.max(1, Math.round(Number(remStr))),
+      qty_demand: remStr,
+      qty_done: "0.0000",
+      unit_cost: m.unit_cost ?? "0.0000",
+      move_date: today,
+      status: "ready",
+      reference: String(rec.name ?? pickingId),
+      notes: m.notes ?? null,
+    });
+  }
+}
+
+db.update("inventory", "stock_picking", pickingId, {
+  status: "done",
+  date_done: nowIso,
+});
+
+const originStr = rec.origin ? String(rec.origin).trim() : "";
+if (validatedOutgoingMoves.length > 0 && originStr !== "") {
+  try {
+    const so = db.query("sales", "sales_order", {
+      filter: { field: "order_number", op: "eq", value: originStr },
+      limit: 1,
+    }).data[0] ?? null;
+    if (so && so.id) {
+      const orderId = String(so.id);
+      const soLines = db.query("sales", "sales_order_line", {
+        filter: { field: "order_id", op: "eq", value: orderId },
+        limit: 200,
+      }).data;
+      if (soLines.length > 0) {
+        const deliveredByLineId: Record<string, bigint> = {};
+        const orderedByLineId: Record<string, bigint> = {};
+        const modifiedLineIds: Record<string, boolean> = {};
+        for (let i = 0; i < soLines.length; i += 1) {
+          const lid = String(soLines[i].id);
+          deliveredByLineId[lid] = parseScaled(soLines[i].qty_delivered ?? "0", QTY_SCALE);
+          orderedByLineId[lid] = parseScaled(soLines[i].quantity ?? "0", QTY_SCALE);
+        }
+        for (let i = 0; i < validatedOutgoingMoves.length; i += 1) {
+          const item = validatedOutgoingMoves[i];
+          const move = item.move;
+          const tagMatch = /so_line:([^\\s,;]+)/.exec(move.notes ? String(move.notes) : "");
+          let targetLineId: string | null = null;
+          if (tagMatch && tagMatch[1] && deliveredByLineId[tagMatch[1]] !== undefined) {
+            targetLineId = tagMatch[1];
+          } else {
+            const prodId = move.catalog_product_id ? String(move.catalog_product_id) : "";
+            if (prodId) {
+              let firstMatchingLineId: string | null = null;
+              for (let j = 0; j < soLines.length; j += 1) {
+                const line = soLines[j];
+                if (String(line.catalog_product_id ?? "") !== prodId) continue;
+                const lid = String(line.id);
+                if (!firstMatchingLineId) firstMatchingLineId = lid;
+                if (deliveredByLineId[lid] < orderedByLineId[lid]) {
+                  targetLineId = lid;
+                  break;
+                }
+              }
+              if (!targetLineId) targetLineId = firstMatchingLineId;
+            }
+          }
+          if (targetLineId) {
+            deliveredByLineId[targetLineId] =
+              (deliveredByLineId[targetLineId] ?? 0n) + item.doneScaled;
+            modifiedLineIds[targetLineId] = true;
+          }
+        }
+        const modifiedKeys = Object.keys(modifiedLineIds);
+        for (let i = 0; i < modifiedKeys.length; i += 1) {
+          const lid = modifiedKeys[i];
+          db.update("sales", "sales_order_line", lid, {
+            qty_delivered: fmtScaled(deliveredByLineId[lid] ?? 0n, QTY_SCALE),
+          });
+        }
+        let allDelivered = true;
+        let anyDelivered = false;
+        for (let i = 0; i < soLines.length; i += 1) {
+          const lid = String(soLines[i].id);
+          const deliv = deliveredByLineId[lid] ?? 0n;
+          const ord = orderedByLineId[lid] ?? 0n;
+          if (deliv > 0n) anyDelivered = true;
+          if (deliv < ord) allDelivered = false;
+        }
+        db.update("sales", "sales_order", orderId, {
+          delivery_status: allDelivered ? "delivered" : anyDelivered ? "shipped" : "pending",
+        });
+      }
+    }
+  } catch (_salesErr) {
+    // Sales app may not be installed or accessible
+  }
+}
+
+ui.toast(
+  backorderId ? "Transfer validated. Backorder created." : "Transfer validated.",
+  "success",
+);
+ui.refresh();
+return { pickingId, backorderId, valuationLayerIds };
 `,
     enabled: true,
   }),
@@ -1015,6 +1585,17 @@ for (let i = 0; i < quantsRes.data.length; i += 1) {
   if (qVar === variantId && qLot === lotId) {
     quant = q;
     break;
+  }
+}
+if (variantId === null && lotId === null && (!quant || parseScaled(quant.quantity) <= 0n) && quantsRes.data.length > 0) {
+  let bestQty = 0n;
+  for (let i = 0; i < quantsRes.data.length; i += 1) {
+    const q = quantsRes.data[i];
+    const qtyScaled = parseScaled(q.quantity);
+    if (qtyScaled > 0n && qtyScaled > bestQty) {
+      quant = q;
+      bestQty = qtyScaled;
+    }
   }
 }
 const currentScaled = quant ? parseScaled(quant.quantity) : 0n;
@@ -1148,6 +1729,17 @@ for (let i = 0; i < quantsRes.data.length; i += 1) {
   if (qVar === variantId && qLot === lotId) {
     quant = q;
     break;
+  }
+}
+if (variantId === null && lotId === null && (!quant || parseScaled(quant.quantity) <= 0n) && quantsRes.data.length > 0) {
+  let bestQty = 0n;
+  for (let i = 0; i < quantsRes.data.length; i += 1) {
+    const q = quantsRes.data[i];
+    const qs = parseScaled(q.quantity);
+    if (qs > 0n && qs > bestQty) {
+      quant = q;
+      bestQty = qs;
+    }
   }
 }
 if (quant) {

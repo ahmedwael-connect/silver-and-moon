@@ -89,6 +89,37 @@ export const wizards = [
     allowedRoles: [],
     enabled: true,
   }),
+  wizard({
+    scriptName: "submit_validate_picking_backorder_wizard",
+    name: "validate_picking_backorder_wizard",
+    title: "Create Backorder?",
+    description:
+      "Some items have less quantity done than demanded. Would you like to create a backorder for the remaining quantities?",
+    submitLabel: "Confirm",
+    fields: [
+      {
+        apiName: "decision",
+        label: "Backorder Decision",
+        type: "select",
+        required: true,
+        config: {
+          defaultValue: "create_backorder",
+          options: [
+            {
+              value: "create_backorder",
+              label: "Create Backorder",
+            },
+            {
+              value: "no_backorder",
+              label: "No Backorder (Cancel Remaining)",
+            },
+          ],
+        },
+      },
+    ],
+    allowedRoles: [],
+    enabled: true,
+  }),
 ];
 
 const MODEL_NAMES = [

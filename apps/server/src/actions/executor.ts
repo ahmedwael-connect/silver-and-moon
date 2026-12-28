@@ -37,7 +37,7 @@ const ACTION_MAX_DB_CALLS = 250;
 // Official ERP starter apps whose explicit business actions legitimately
 // transition workflow-backed status fields directly; arbitrary user apps/scripts
 // remain strictly guarded by WORKFLOW_STATE_PROTECTED / INVALID_INITIAL_STATE.
-const WORKFLOW_ACTION_BYPASS_APPS = new Set([
+export const WORKFLOW_ACTION_BYPASS_APPS = new Set([
   "contacts",
   "products",
   "sales",

@@ -40,6 +40,7 @@ import { scrubScriptLogs, scrubSecrets } from "../scripting/redact.js";
 import { runSandboxedScript } from "../scripting/runner.js";
 import { createSdkHostHandlers, type HttpFetchTransport } from "../scripting/sdk-handlers.js";
 import type { AppSecretsService } from "../scripting/secrets.js";
+import { WORKFLOW_ACTION_BYPASS_APPS } from "../actions/executor.js";
 import { WizardError } from "./errors.js";
 
 const BLOCKED_SYSTEM_FIELDS = new Set([
@@ -307,6 +308,7 @@ export class WizardExecutor {
             appId: wizard.app_id,
             trigger: "action",
             dryRun: false,
+            bypassWorkflowStateGuard: WORKFLOW_ACTION_BYPASS_APPS.has(appApiName),
             ...(this.secretsService ? { secretsService: this.secretsService } : {}),
             ...(this.httpFetchTransport ? { httpFetchTransport: this.httpFetchTransport } : {}),
             onSecretRetrieved: (val) => retrievedSecrets.add(val),

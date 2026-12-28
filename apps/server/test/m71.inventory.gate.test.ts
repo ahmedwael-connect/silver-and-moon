@@ -474,7 +474,7 @@ describe("M71 Starter Apps: Inventory Core, Valuation & Barcode Console Gate (D3
       method: "POST",
       url: `/data/inventory/stock_picking/${pickingId}/actions/validate_picking`,
       headers: dataHeaders(),
-      payload: { payload: { autoFillDone: false } },
+      payload: { payload: { autoFillDone: false, backorderDecision: "create_backorder" } },
     });
     expect(valRes.statusCode, valRes.body).toBe(200);
     const valParsed = ActionExecuteResponseSchema.parse(valRes.json());

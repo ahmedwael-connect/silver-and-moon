@@ -542,7 +542,7 @@ describe("M72 Starter Apps: Purchase, Vendor Pricelists & 3-Way Match Gate (D368
       method: "POST",
       url: `/data/inventory/stock_picking/${primaryPickingId}/actions/validate_picking`,
       headers: dataHeaders(),
-      payload: { payload: { autoFillDone: false } },
+      payload: { payload: { autoFillDone: false, backorderDecision: "create_backorder" } },
     });
     expect(valPartialRes.statusCode, valPartialRes.body).toBe(200);
     const valPartialResult = ActionExecuteResponseSchema.parse(valPartialRes.json()).result as {

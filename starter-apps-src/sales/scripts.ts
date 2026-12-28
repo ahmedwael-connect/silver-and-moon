@@ -773,6 +773,17 @@ if (shouldCreateDelivery) {
           for (const line of orderLines) {
             const qtyStr = formatFixed(toFixedScaled(String(line.quantity ?? "1"), 4), 4);
             const qtyNum = Math.max(1, Math.round(Number(qtyStr)));
+            let moveUnitCostStr = "0.0000";
+            if (line.catalog_product_id) {
+              try {
+                const catalogProd = db.get("products", "product", String(line.catalog_product_id));
+                if (catalogProd && catalogProd.standard_cost !== null && catalogProd.standard_cost !== undefined) {
+                  moveUnitCostStr = formatFixed(toFixedScaled(String(catalogProd.standard_cost), 4), 4);
+                }
+              } catch (_prodErr) {
+                moveUnitCostStr = "0.0000";
+              }
+            }
             const movePayload: Record<string, unknown> = {
               picking_id: pickingId,
               move_type: "delivery",
@@ -780,11 +791,12 @@ if (shouldCreateDelivery) {
               move_date: scheduledDate,
               status: "ready",
               reference: originRef,
+              notes: "so_line:" + String(line.id),
               src_location_id: srcLocationId,
               dst_location_id: dstLocationId,
               qty_demand: qtyStr,
               qty_done: "0.0000",
-              unit_cost: formatFixed(toFixedScaled(String(line.unit_price ?? "0"), 4), 4),
+              unit_cost: moveUnitCostStr,
             };
             if (resolvedWhId) movePayload.warehouse_id = resolvedWhId;
             if (line.catalog_product_id) {
@@ -809,7 +821,7 @@ if (shouldCreateDelivery) {
             dst_location_id: dstLocationId,
             qty_demand: qtyStr,
             qty_done: "0.0000",
-            unit_cost: formatFixed(toFixedScaled(String(order.unit_price ?? "0"), 4), 4),
+            unit_cost: "0.0000",
           };
           if (resolvedWhId) movePayload.warehouse_id = resolvedWhId;
           if (order.product_id) movePayload.product_id = String(order.product_id);
