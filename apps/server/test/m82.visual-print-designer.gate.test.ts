@@ -14,7 +14,7 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createDb, type DbClient } from "../src/db/client.js";
-import { applyPackage } from "../src/packages/applier.js";
+import { applyAppPackage } from "../src/packages/applier.js";
 import { exportAppPackage } from "../src/packages/exporter.js";
 import type { PdfRenderer } from "../src/print/pdf.js";
 import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
@@ -91,7 +91,7 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
       payload: { code: "M82B", name: "M82 Branch B" },
     });
     expect(compBRes.statusCode).toBe(201);
-    companyBId = (compBRes.json() as { id: string }).id;
+    companyBId = (compBRes.json() as { data: { id: string } }).data.id;
 
     // Create app + models (product, invoice, invoice_line with M2O + O2M)
     const appRes = await app.inject({
@@ -154,26 +154,31 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
           {
             apiName: "status",
             label: "Status",
-            type: "selection",
+            type: "select",
             required: false,
             unique: false,
-            config: { options: ["draft", "posted"] },
+            config: {
+              options: [
+                { value: "draft", label: "Draft" },
+                { value: "posted", label: "Posted" },
+              ],
+            },
           },
           {
             apiName: "total",
             label: "Total",
-            type: "currency",
+            type: "decimal",
             required: false,
             unique: false,
-            config: { currency: "SAR" },
+            config: { precision: 18, scale: 2, currencyCode: "SAR" },
           },
           {
             apiName: "vat_total",
             label: "VAT",
-            type: "currency",
+            type: "decimal",
             required: false,
             unique: false,
-            config: { currency: "SAR" },
+            config: { precision: 18, scale: 2, currencyCode: "SAR" },
           },
         ],
       },
@@ -204,23 +209,23 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
             type: "decimal",
             required: false,
             unique: false,
-            config: {},
+            config: { precision: 18, scale: 2 },
           },
           {
             apiName: "unit_price",
             label: "Unit Price",
-            type: "currency",
+            type: "decimal",
             required: false,
             unique: false,
-            config: { currency: "SAR" },
+            config: { precision: 18, scale: 2, currencyCode: "SAR" },
           },
           {
             apiName: "subtotal",
             label: "Subtotal",
-            type: "currency",
+            type: "decimal",
             required: false,
             unique: false,
-            config: { currency: "SAR" },
+            config: { precision: 18, scale: 2, currencyCode: "SAR" },
           },
           {
             apiName: "invoice_id",
@@ -228,8 +233,7 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
             type: "many_to_one",
             required: true,
             unique: false,
-            config: {},
-            relation: { targetModelId: invoiceModelId, onDelete: "cascade" },
+            config: { targetModelId: invoiceModelId, onDelete: "cascade" },
           },
           {
             apiName: "product_id",
@@ -237,8 +241,7 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
             type: "many_to_one",
             required: false,
             unique: false,
-            config: {},
-            relation: { targetModelId: productModelId, onDelete: "restrict" },
+            config: { targetModelId: productModelId, onDelete: "restrict" },
           },
         ],
       },
@@ -258,25 +261,66 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
     const invoiceFkId = lineFields.find((f) => f.apiName === "invoice_id")?.id ?? "";
     expect(invoiceFkId).toBeTruthy();
 
-    const o2mRes = await app.inject({
-      method: "POST",
-      url: `/meta/models/${invoiceModelId}/fields`,
+    const invMetaRes = await app.inject({
+      method: "GET",
+      url: `/meta/models/${invoiceModelId}`,
       headers: adminHeaders(),
-      payload: {
-        apiName: "lines",
-        label: "Lines",
-        type: "one_to_many",
-        required: false,
-        unique: false,
-        config: {},
-        relation: {
-          targetModelId: lineModelId,
-          inverseFieldId: invoiceFkId,
-          onDelete: "restrict",
-        },
-      },
     });
-    expect(o2mRes.statusCode).toBe(201);
+    expect(invMetaRes.statusCode).toBe(200);
+    const invMeta = invMetaRes.json() as {
+      apiName: string;
+      label: string;
+      fields: Array<{
+        id: string;
+        apiName: string;
+        label: string;
+        type: string;
+        required: boolean;
+        unique: boolean;
+        config: Record<string, unknown>;
+      }>;
+    };
+    const desiredSpec = {
+      apiName: invMeta.apiName,
+      label: invMeta.label,
+      fields: [
+        ...invMeta.fields.map((f) => ({
+          id: f.id,
+          apiName: f.apiName,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+          unique: f.unique,
+          config: f.config,
+        })),
+        {
+          clientKey: "o2m_lines",
+          apiName: "lines",
+          label: "Lines",
+          type: "one_to_many",
+          required: false,
+          unique: false,
+          config: { targetModelId: lineModelId, inverseFieldId: invoiceFkId },
+        },
+      ],
+    };
+
+    const planRes = await app.inject({
+      method: "POST",
+      url: `/meta/models/${invoiceModelId}/plan`,
+      headers: adminHeaders(),
+      payload: desiredSpec,
+    });
+    expect(planRes.statusCode).toBe(200);
+    const { planHash } = planRes.json() as { planHash: string };
+
+    const applyRes = await app.inject({
+      method: "POST",
+      url: `/meta/models/${invoiceModelId}/apply`,
+      headers: adminHeaders(),
+      payload: { planHash, desiredSpec },
+    });
+    expect(applyRes.statusCode).toBe(200);
 
     // Seed records in Company A and Company B
     const prodRes = await app.inject({
@@ -286,7 +330,7 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
       payload: { name: "Silver Ring 925" },
     });
     expect(prodRes.statusCode).toBe(201);
-    productId = (prodRes.json() as DataRecord).id;
+    productId = (prodRes.json() as { data: DataRecord }).data.id;
 
     const invARes = await app.inject({
       method: "POST",
@@ -296,12 +340,12 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
         number: "INV-2026-001",
         issue_date: "2026-12-28",
         status: "posted",
-        total: 1150,
-        vat_total: 150,
+        total: "1150.00",
+        vat_total: "150.00",
       },
     });
     expect(invARes.statusCode).toBe(201);
-    invoiceAId = (invARes.json() as DataRecord).id;
+    invoiceAId = (invARes.json() as { data: DataRecord }).data.id;
 
     const lineARes = await app.inject({
       method: "POST",
@@ -311,9 +355,9 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
         invoice_id: invoiceAId,
         product_id: productId,
         description: "Handcrafted Ring",
-        qty: 2,
-        unit_price: 500,
-        subtotal: 1000,
+        qty: "2.00",
+        unit_price: "500.00",
+        subtotal: "1000.00",
       },
     });
     expect(lineARes.statusCode).toBe(201);
@@ -326,12 +370,12 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
         number: "INV-B-999",
         issue_date: "2026-12-28",
         status: "draft",
-        total: 500,
-        vat_total: 65,
+        total: "500.00",
+        vat_total: "65.00",
       },
     });
     expect(invBRes.statusCode).toBe(201);
-    invoiceBId = (invBRes.json() as DataRecord).id;
+    invoiceBId = (invBRes.json() as { data: DataRecord }).data.id;
   }, 60_000);
 
   afterAll(async () => {
@@ -610,8 +654,7 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
   });
 
   it("D414: .smapp export & re-import round-trips designJson losslessly", async () => {
-    const exported: ExportPackageResponse = await exportAppPackage(db, {
-      appId,
+    const exported: ExportPackageResponse = await exportAppPackage(db, appId, {
       version: "1.0.0",
     });
 
@@ -640,11 +683,16 @@ describe("M82 Visual Print/Report Designer (D411–D415)", () => {
     expect(clearRes.statusCode).toBe(200);
     expect((clearRes.json() as PrintTemplateDto).designJson).toBeNull();
 
-    await applyPackage(db, exported.package, {
-      mode: "upgrade",
-      actorId: null,
-      checksumSha256: exported.checksumSha256,
-    });
+    await applyAppPackage(
+      db,
+      {
+        package: exported.package,
+        allowDowngrade: false,
+        confirmWarnings: true,
+        applyPermissions: false,
+      },
+      { actorId: null },
+    );
 
     const afterRes = await app.inject({
       method: "GET",

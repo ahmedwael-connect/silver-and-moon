@@ -9,7 +9,7 @@ import { sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { createDb, type DbClient } from "../src/db/client.js";
-import { applyPackage } from "../src/packages/applier.js";
+import { applyAppPackage } from "../src/packages/applier.js";
 import { exportAppPackage } from "../src/packages/exporter.js";
 import { applyFormLayoutPatchesIdempotent } from "../src/packages/model-extensions.js";
 import { createTestDatabase, type TestDatabaseHandle } from "./helpers/pg.js";
@@ -193,7 +193,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
             name: "ext_ping_script",
             label: "Ext Ping",
             trigger: "action",
-            source: "export default function run(ctx) { return { ok: true, id: ctx.record?.id }; }",
+            source: "return { ok: true, id: ctx.record?.id };",
           },
         ],
         actions: [
@@ -425,7 +425,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     expect(extPkg?.formLayoutPatches?.length).toBe(1);
 
     // Re-import exported package idempotently
-    await applyPackage(
+    await applyAppPackage(
       db,
       {
         package: exported.package,
@@ -433,7 +433,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
         confirmWarnings: true,
         applyPermissions: false,
       },
-      null,
+      { actorId: null },
     );
 
     const extRowsAfter = await db
@@ -470,7 +470,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
       .executeTakeFirstOrThrow();
 
     const settingsRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${targetModelId}/settings`,
       headers: adminHeaders(),
       payload: {
@@ -532,7 +532,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     const codeFieldId = vendorModel.fields.find((f) => f.apiName === "code")?.id ?? "";
 
     const setRes = await app.inject({
-      method: "PATCH",
+      method: "PUT",
       url: `/meta/models/${vendorModel.id}/settings`,
       headers: adminHeaders(),
       payload: { baseRevision: vendorModel.revision, displayFieldId: codeFieldId },
@@ -597,7 +597,7 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Add O2M field on order_hdr -> order_line
     const addO2mRes = await app.inject({
       method: "POST",
-      url: `/meta/models/${hdrModel.id}/rebuild/plan`,
+      url: `/meta/models/${hdrModel.id}/plan`,
       headers: adminHeaders(),
       payload: {
         apiName: "order_hdr",
@@ -628,11 +628,11 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     const planHash = (addO2mRes.json() as { planHash: string }).planHash;
     const applyRes = await app.inject({
       method: "POST",
-      url: `/meta/models/${hdrModel.id}/rebuild/apply`,
+      url: `/meta/models/${hdrModel.id}/apply`,
       headers: adminHeaders(),
       payload: {
         planHash,
-        desired: {
+        desiredSpec: {
           apiName: "order_hdr",
           label: "Order",
           fields: [
@@ -670,19 +670,27 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     expect(vRec.statusCode).toBe(201);
     const vendorId = (vRec.json() as { data: { id: string } }).data.id;
 
-    // Create order with line referencing vendor
+    // Create order and line referencing vendor
     const oRec = await app.inject({
       method: "POST",
       url: `/data/${baseAppApiName}/order_hdr`,
       headers: adminHeaders(),
-      payload: { title: "PO-1", lines: [{ vendor_id: vendorId }] },
+      payload: { title: "PO-1" },
     });
     expect(oRec.statusCode).toBe(201);
     const orderId = (oRec.json() as { data: { id: string } }).data.id;
 
+    const lRec = await app.inject({
+      method: "POST",
+      url: `/data/${baseAppApiName}/order_line`,
+      headers: adminHeaders(),
+      payload: { order_id: orderId, vendor_id: vendorId },
+    });
+    expect(lRec.statusCode).toBe(201);
+
     const getOrder = await app.inject({
       method: "GET",
-      url: `/data/${baseAppApiName}/order_hdr/${orderId}`,
+      url: `/data/${baseAppApiName}/order_hdr/${orderId}?expand=lines`,
       headers: adminHeaders(),
     });
     expect(getOrder.statusCode).toBe(200);
@@ -696,14 +704,15 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Create a script named open_my_wiz in base app
     const scRes = await app.inject({
       method: "POST",
-      url: `/meta/apps/${baseAppId}/scripts`,
+      url: "/meta/scripts",
       headers: adminHeaders(),
       payload: {
+        appId: baseAppId,
         name: "open_my_wiz",
         label: "Existing Open Script",
         trigger: "action",
         modelId: targetModelId,
-        sourceTs: "export default function run() { return {}; }",
+        sourceTs: "return {};",
       },
     });
     expect(scRes.statusCode).toBe(201);
@@ -711,13 +720,14 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Create a handler script for the wizard
     const handlerRes = await app.inject({
       method: "POST",
-      url: `/meta/apps/${baseAppId}/scripts`,
+      url: "/meta/scripts",
       headers: adminHeaders(),
       payload: {
+        appId: baseAppId,
         name: "my_wiz_handler",
         label: "My Wiz Handler",
-        trigger: "wizard",
-        sourceTs: "export default function run() { return { message: 'ok' }; }",
+        trigger: "action",
+        sourceTs: "return { message: 'ok' };",
       },
     });
     expect(handlerRes.statusCode).toBe(201);
@@ -726,9 +736,10 @@ describe("M81 Model Extensions, Hidden Fields & Polish — Server Gate (D405–D
     // Creating wizard "my_wiz" with launchButton triggers unique collision on _sys_scripts (open_my_wiz)
     const wizRes = await app.inject({
       method: "POST",
-      url: `/meta/apps/${baseAppId}/wizards`,
+      url: "/meta/wizards",
       headers: adminHeaders(),
       payload: {
+        appId: baseAppId,
         scriptId: handlerScriptId,
         name: "my_wiz",
         title: "My Wiz",
