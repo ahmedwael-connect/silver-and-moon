@@ -109,6 +109,7 @@ test.describe("M57 Print Engine v2 E2E Gate (M210–M212)", () => {
 
     await page.getByTestId("pt-name-input").fill("invoice_v2");
     await page.getByTestId("pt-label-input").fill("Invoice v2");
+    await page.getByTestId("pt-mode-code").click();
     await page.getByTestId("print-snippet-qr").click();
     await page.getByTestId("pt-header-html-input").fill("<span>{{company.name}}</span>");
     await page.getByTestId("pt-footer-html-input").fill("<span>Thank you</span>");
