@@ -1,6 +1,7 @@
 import {
   BatchPrintRequestSchema,
   CreatePrintTemplateInputSchema,
+  PreviewPrintTemplateInputSchema,
   PRINT_DOCUMENT_CSP,
   UpdatePrintTemplateInputSchema,
 } from "@erp/shared";
@@ -39,6 +40,24 @@ export async function registerPrintTemplateRoutes(
     const created = await service.createTemplate(input, actorId);
     return reply.status(201).send(created);
   });
+
+  app.post(
+    "/meta/print-templates/preview",
+    { preHandler: adminPreHandlers },
+    async (request, reply) => {
+      const user = request.user;
+      if (!user) {
+        throw new DataError("PERMISSION_DENIED", "Authentication required");
+      }
+      const input = PreviewPrintTemplateInputSchema.parse(request.body);
+      const activeCompany = await resolveActiveCompany(db, request);
+      const result = await service.renderUnsavedPreviewHtml(input, user, activeCompany?.id ?? null);
+      reply.header("Content-Security-Policy", PRINT_DOCUMENT_CSP);
+      reply.header("X-Content-Type-Options", "nosniff");
+      reply.header("Cache-Control", "private, no-store");
+      return reply.send(result);
+    },
+  );
 
   app.get<{ Params: { templateId: string } }>(
     "/meta/print-templates/:templateId",

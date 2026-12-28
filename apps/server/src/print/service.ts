@@ -4,8 +4,11 @@ import {
   buildChromiumHeaderFooterTemplates,
   buildPrintDocumentHtml,
   PRINT_BATCH_MAX_RECORDS,
+  PrintDesignDocumentSchema,
   type AuthUser,
   type CreatePrintTemplateInput,
+  type PreviewPrintTemplateInput,
+  type PrintDesignDocument,
   type PrintDirection,
   type PrintOrientation,
   type PrintPaperSize,
@@ -24,6 +27,12 @@ import { assertPackageItemUnlocked } from "../packages/locks.js";
 import { PrintTemplateError } from "./errors.js";
 import type { PdfRenderer } from "./pdf.js";
 
+function parseDesignJson(raw: unknown): PrintDesignDocument | null {
+  if (raw === null || raw === undefined) return null;
+  const parsed = PrintDesignDocumentSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
 function toDto(row: Selectable<SysPrintTemplatesTable>): PrintTemplateDto {
   return {
     id: row.id,
@@ -39,6 +48,7 @@ function toDto(row: Selectable<SysPrintTemplatesTable>): PrintTemplateDto {
     headerHtml: row.header_html ?? "",
     footerHtml: row.footer_html ?? "",
     showPageNumbers: row.show_page_numbers ?? false,
+    designJson: parseDesignJson(row.design_json),
     packageManaged: row.package_managed ?? false,
     enabled: row.enabled,
     revision: row.revision,
@@ -137,6 +147,7 @@ export class PrintTemplateService {
           header_html: input.headerHtml ?? "",
           footer_html: input.footerHtml ?? "",
           show_page_numbers: input.showPageNumbers ?? false,
+          design_json: input.designJson ?? null,
           enabled: input.enabled,
           revision: 1,
           created_by: actorId,
@@ -194,6 +205,7 @@ export class PrintTemplateService {
         ...(input.showPageNumbers !== undefined
           ? { show_page_numbers: input.showPageNumbers }
           : {}),
+        ...(input.designJson !== undefined ? { design_json: input.designJson } : {}),
         ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
         revision: existing.revision + 1,
         updated_by: actorId,
@@ -459,6 +471,74 @@ export class PrintTemplateService {
     });
 
     return { format: "pdf", buffer, filename: `${baseName}.pdf` };
+  }
+
+  async renderUnsavedPreviewHtml(
+    input: PreviewPrintTemplateInput,
+    user: AuthUser,
+    companyId: string | null,
+  ): Promise<{ html: string }> {
+    const runtime = await this.runtimeCache.getById(this.db, input.modelId);
+    if (!runtime) {
+      throw new PrintTemplateError("MODEL_NOT_FOUND", `Model "${input.modelId}" not found`, 404);
+    }
+
+    await this.permissions.assertPermission(user, runtime.modelId, "read");
+
+    if (runtime.scope === "company" && !companyId) {
+      throw new DataError(
+        "NO_COMPANY_ACCESS",
+        "An active company membership is required to access this model",
+      );
+    }
+
+    const record = await this.loadExpandedRecordForPrint({
+      runtime,
+      recordId: input.recordId,
+      companyId,
+      user,
+    });
+
+    let company: { id: string; code: string; name: string } | null = null;
+    if (companyId) {
+      const companyRow = await this.db
+        .selectFrom("_sys_companies")
+        .select(["id", "code", "name"])
+        .where("id", "=", companyId)
+        .executeTakeFirst();
+      if (companyRow) {
+        company = {
+          id: companyRow.id,
+          code: companyRow.code,
+          name: companyRow.name,
+        };
+      }
+    }
+
+    const lang = input.lang === "ar" ? "ar" : "en";
+    const context: Record<string, unknown> = {
+      record,
+      company: company ?? { id: "", code: "", name: "" },
+      model: { apiName: runtime.modelApiName },
+      app: { apiName: runtime.appApiName },
+      lang,
+    };
+
+    const html = buildPrintDocumentHtml({
+      title: `${runtime.modelApiName} Preview`,
+      htmlBody: input.htmlBody,
+      css: input.css,
+      headerHtml: input.headerHtml ?? "",
+      footerHtml: input.footerHtml ?? "",
+      showPageNumbers: input.showPageNumbers ?? false,
+      paperSize: input.paperSize,
+      orientation: input.orientation,
+      direction: input.direction,
+      lang,
+      context,
+    });
+
+    return { html };
   }
 
   async renderBatchRecords(params: {

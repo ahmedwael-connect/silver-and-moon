@@ -1908,6 +1908,117 @@
       "footerHtmlLabel": "Repeating footer HTML",
       "showPageNumbersLabel": "Show page numbers (Page X of Y)"
     },
+    "printDesigner": {
+      "modeVisual": "Visual Designer",
+      "modeCode": "Code (HTML/CSS)",
+      "visualBadge": "Visual",
+      "presetsTitle": "One-click presets",
+      "presets": {
+        "tax_invoice": "Tax Invoice",
+        "order_document": "Order",
+        "delivery_note": "Delivery Note",
+        "blank": "Blank"
+      },
+      "paletteTitle": "Blocks",
+      "blocks": {
+        "company_header": "Company Header",
+        "document_title": "Document Title",
+        "field_grid": "Field Grid",
+        "line_items_table": "Line Items",
+        "totals_box": "Totals Box",
+        "code_block": "QR / Barcode",
+        "text_block": "Text Block",
+        "signature_row": "Signatures",
+        "divider": "Divider",
+        "spacer": "Spacer"
+      },
+      "themeTitle": "Theme",
+      "accentColor": "Accent color",
+      "fontScale": "Font size",
+      "fontScales": {
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large"
+      },
+      "tableHeaderStyle": "Table header style",
+      "tableHeaderStyles": {
+        "tinted": "Tinted",
+        "solid": "Solid",
+        "minimal": "Minimal"
+      },
+      "blocksListTitle": "Document blocks",
+      "emptyBlocks": "No blocks yet. Add one from the palette or choose a preset.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "duplicate": "Duplicate block",
+      "remove": "Delete block",
+      "inspectorTitle": "Inspect: {{block}}",
+      "inspectorEmptyTitle": "Inspector",
+      "inspectorEmptyHint": "Select a block to configure its fields and appearance.",
+      "noneOption": "— None —",
+      "addItem": "Add item",
+      "addColumn": "Add column",
+      "addRow": "Add row",
+      "align": {
+        "start": "Start",
+        "center": "Center",
+        "end": "End"
+      },
+      "format": {
+        "plain": "Plain",
+        "money": "Money",
+        "number": "Number",
+        "date": "Date"
+      },
+      "codeKind": {
+        "qr": "QR Code",
+        "barcode": "Barcode (Code 128)",
+        "zatcaQr": "ZATCA TLV QR"
+      },
+      "tone": {
+        "plain": "Plain",
+        "muted": "Muted",
+        "callout": "Callout"
+      },
+      "dividerStyle": {
+        "solid": "Solid",
+        "dashed": "Dashed"
+      },
+      "inspector": {
+        "showCompanyName": "Show company name",
+        "showCompanyCode": "Show company code",
+        "subtitle": "Subtitle",
+        "align": "Alignment",
+        "title": "Title",
+        "badgeField": "Badge field",
+        "metaFields": "Header metadata fields",
+        "columns": "Columns",
+        "items": "Fields",
+        "relationField": "One-to-many relation",
+        "showRowIndex": "Show row index (#)",
+        "rows": "Totals rows",
+        "highlight": "Highlight row",
+        "codeKind": "Code type",
+        "label": "Label",
+        "valueField": "Value field",
+        "sellerName": "Seller name (optional)",
+        "vatNumber": "VAT number (optional)",
+        "vatField": "VAT total field",
+        "timestampField": "Timestamp field",
+        "body": "Body text",
+        "tone": "Tone",
+        "signatureLabels": "Signature lines",
+        "dividerStyle": "Divider style",
+        "heightPx": "Height (px)"
+      },
+      "previewSourceLabel": "Preview data source",
+      "sampleDataOption": "Sample data",
+      "loadingRealPreview": "Rendering real record preview...",
+      "previewFallbackNotice": "Real record preview unavailable — showing sample data.",
+      "detachedBanner": "Manual HTML/CSS edits detach this template from the visual layout when saved.",
+      "legacyVisualTitle": "This template uses custom HTML/CSS",
+      "legacyVisualDesc": "Pick a preset below to replace it with a visual layout, or stay in Code mode to keep editing HTML directly."
+    },
     "formLayout": {
       "heading": "Form Layout",
       "description": "Organize form fields into a header band, collapsible sections, and tabs. Unplaced fields appear automatically in Other fields.",

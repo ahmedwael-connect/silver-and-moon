@@ -1,5 +1,6 @@
 import {
   type CreatePrintTemplateInput,
+  type PreviewPrintTemplateInput,
   type PrintTemplateDto,
   PrintTemplateDtoSchema,
   type PrintTemplateListResponse,
@@ -13,6 +14,10 @@ import { apiRequest } from "./client.js";
 const DeletePrintTemplateResponseSchema = z.object({
   deleted: z.literal(true),
   id: z.string(),
+});
+
+const PreviewPrintTemplateResponseSchema = z.object({
+  html: z.string(),
 });
 
 const ErrorEnvelopeSchema = z.object({
@@ -64,6 +69,20 @@ export async function deletePrintTemplate(
       schema: DeletePrintTemplateResponseSchema,
     },
   );
+}
+
+export async function previewPrintTemplate(
+  input: PreviewPrintTemplateInput,
+  companyId?: string | null,
+  signal?: AbortSignal,
+): Promise<{ html: string }> {
+  return apiRequest<{ html: string }>("/meta/print-templates/preview", {
+    method: "POST",
+    body: input,
+    schema: PreviewPrintTemplateResponseSchema,
+    ...(companyId !== undefined ? { companyId } : {}),
+    ...(signal ? { signal } : {}),
+  });
 }
 
 export interface RecordPrintParams {

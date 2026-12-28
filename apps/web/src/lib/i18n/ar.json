@@ -1908,6 +1908,117 @@
       "footerHtmlLabel": "تذييل متكرر (HTML)",
       "showPageNumbersLabel": "إظهار أرقام الصفحات (صفحة X من Y)"
     },
+    "printDesigner": {
+      "modeVisual": "المصمم المرئي",
+      "modeCode": "الكود (HTML/CSS)",
+      "visualBadge": "مرئي",
+      "presetsTitle": "قوالب جاهزة",
+      "presets": {
+        "tax_invoice": "فاتورة ضريبية",
+        "order_document": "أمر",
+        "delivery_note": "إشعار تسليم",
+        "blank": "فارغ"
+      },
+      "paletteTitle": "الكتل",
+      "blocks": {
+        "company_header": "ترويسة الشركة",
+        "document_title": "عنوان المستند",
+        "field_grid": "شبكة الحقول",
+        "line_items_table": "جدول البنود",
+        "totals_box": "صندوق الإجماليات",
+        "code_block": "رمز QR / باركود",
+        "text_block": "كتلة نصية",
+        "signature_row": "التوقيعات",
+        "divider": "فاصل",
+        "spacer": "مسافة"
+      },
+      "themeTitle": "السمة",
+      "accentColor": "اللون المميز",
+      "fontScale": "حجم الخط",
+      "fontScales": {
+        "sm": "صغير",
+        "md": "متوسط",
+        "lg": "كبير"
+      },
+      "tableHeaderStyle": "نمط رأس الجدول",
+      "tableHeaderStyles": {
+        "tinted": "مظلل",
+        "solid": "مصمت",
+        "minimal": "بسيط"
+      },
+      "blocksListTitle": "كتل المستند",
+      "emptyBlocks": "لا توجد كتل بعد. أضف كتلة من القائمة أو اختر قالبًا جاهزًا.",
+      "moveUp": "نقل لأعلى",
+      "moveDown": "نقل لأسفل",
+      "duplicate": "تكرار الكتلة",
+      "remove": "حذف الكتلة",
+      "inspectorTitle": "خصائص: {{block}}",
+      "inspectorEmptyTitle": "الخصائص",
+      "inspectorEmptyHint": "اختر كتلة لضبط حقولها ومظهرها.",
+      "noneOption": "— لا يوجد —",
+      "addItem": "إضافة عنصر",
+      "addColumn": "إضافة عمود",
+      "addRow": "إضافة صف",
+      "align": {
+        "start": "البداية",
+        "center": "الوسط",
+        "end": "النهاية"
+      },
+      "format": {
+        "plain": "نص",
+        "money": "عملة",
+        "number": "رقم",
+        "date": "تاريخ"
+      },
+      "codeKind": {
+        "qr": "رمز QR",
+        "barcode": "باركود (Code 128)",
+        "zatcaQr": "رمز زاتكا QR"
+      },
+      "tone": {
+        "plain": "عادي",
+        "muted": "خافت",
+        "callout": "ملاحظة بارزة"
+      },
+      "dividerStyle": {
+        "solid": "متصل",
+        "dashed": "متقطع"
+      },
+      "inspector": {
+        "showCompanyName": "إظهار اسم الشركة",
+        "showCompanyCode": "إظهار رمز الشركة",
+        "subtitle": "عنوان فرعي",
+        "align": "المحاذاة",
+        "title": "العنوان",
+        "badgeField": "حقل الشارة",
+        "metaFields": "حقول بيانات الترويسة",
+        "columns": "الأعمدة",
+        "items": "الحقول",
+        "relationField": "علاقة واحد إلى متعدد",
+        "showRowIndex": "إظهار رقم الصف (#)",
+        "rows": "صفوف الإجماليات",
+        "highlight": "تمييز الصف",
+        "codeKind": "نوع الرمز",
+        "label": "التسمية",
+        "valueField": "حقل القيمة",
+        "sellerName": "اسم البائع (اختياري)",
+        "vatNumber": "الرقم الضريبي (اختياري)",
+        "vatField": "حقل ضريبة القيمة المضافة",
+        "timestampField": "حقل التاريخ والوقت",
+        "body": "النص",
+        "tone": "النمط",
+        "signatureLabels": "تسميات التوقيع",
+        "dividerStyle": "نمط الفاصل",
+        "heightPx": "الارتفاع (بكسل)"
+      },
+      "previewSourceLabel": "مصدر بيانات المعاينة",
+      "sampleDataOption": "بيانات تجريبية",
+      "loadingRealPreview": "جاري عرض معاينة السجل الفعلي...",
+      "previewFallbackNotice": "معاينة السجل الفعلي غير متاحة — يتم عرض البيانات التجريبية.",
+      "detachedBanner": "تعديل كود HTML/CSS يدويًا سيفصل هذا القالب عن التصميم المرئي عند الحفظ.",
+      "legacyVisualTitle": "يستخدم هذا القالب كود HTML/CSS مخصص",
+      "legacyVisualDesc": "اختر قالبًا جاهزًا أدناه لاستبداله بتصميم مرئي، أو ابقَ في وضع الكود لمواصلة التحرير يدويًا."
+    },
     "formLayout": {
       "heading": "تخطيط النموذج",
       "description": "نظّم حقول النموذج في شريط ترويسة وأقسام قابلة للطي وعلامات تبويب. تظهر الحقول غير الموزعة تلقائيًا في حقول أخرى.",

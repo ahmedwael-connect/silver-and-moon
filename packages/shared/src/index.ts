@@ -59,6 +59,7 @@ export * from "./notifications.js";
 export * from "./packages.js";
 export * from "./portal-links.js";
 export * from "./print-codes.js";
+export * from "./print-design.js";
 export * from "./print-templates.js";
 export * from "./rebuild.js";
 export * from "./record-rules.js";

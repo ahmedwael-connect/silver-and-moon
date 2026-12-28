@@ -1,4 +1,4 @@
-import type { FieldDto, PrintTemplateDto } from "@erp/shared";
+import type { FieldDto, PrintDesignPresetField, PrintTemplateDto } from "@erp/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { type ReactElement, useState } from "react";
@@ -27,12 +27,20 @@ interface ModelPrintTemplatesCardProps {
   modelId: string;
   modelLabel: string;
   fields: readonly FieldDto[];
+  appApiName?: string;
+  modelApiName?: string;
+  companyId?: string | null;
+  childFieldsByRelation?: Record<string, readonly PrintDesignPresetField[]>;
 }
 
 export function ModelPrintTemplatesCard({
   modelId,
   modelLabel,
   fields,
+  appApiName,
+  modelApiName,
+  companyId = null,
+  childFieldsByRelation,
 }: ModelPrintTemplatesCardProps): ReactElement {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -66,6 +74,7 @@ export function ModelPrintTemplatesCard({
         headerHtml: values.headerHtml,
         footerHtml: values.footerHtml,
         showPageNumbers: values.showPageNumbers,
+        designJson: values.designJson,
         enabled: values.enabled,
       }),
     onSuccess: async () => {
@@ -95,6 +104,7 @@ export function ModelPrintTemplatesCard({
         headerHtml: vars.values.headerHtml,
         footerHtml: vars.values.footerHtml,
         showPageNumbers: vars.values.showPageNumbers,
+        designJson: vars.values.designJson,
         enabled: vars.values.enabled,
         revision: vars.template.revision,
       }),
@@ -194,6 +204,11 @@ export function ModelPrintTemplatesCard({
                       orientation: tpl.orientation,
                     })}
                   </Badge>
+                  {tpl.designJson && (
+                    <Badge variant="outline" className="text-xs">
+                      {t("builder.printDesigner.visualBadge")}
+                    </Badge>
+                  )}
                   {!tpl.enabled && (
                     <Badge variant="outline" className="text-xs text-muted-foreground">
                       {t("builder.printTemplates.disabledBadge")}
@@ -244,8 +259,13 @@ export function ModelPrintTemplatesCard({
             setFormError(null);
           }
         }}
+        modelId={modelId}
         modelLabel={modelLabel}
         fields={fields}
+        {...(appApiName ? { appApiName } : {})}
+        {...(modelApiName ? { modelApiName } : {})}
+        companyId={companyId}
+        {...(childFieldsByRelation ? { childFieldsByRelation } : {})}
         initialTemplate={editingTemplate}
         isSubmitting={createMutation.isPending || updateMutation.isPending}
         errorMessage={formError}

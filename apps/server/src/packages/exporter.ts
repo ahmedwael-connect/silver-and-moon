@@ -8,6 +8,7 @@ import {
   FilterNodeSchema,
   type OnDeleteAction,
   PrintDirectionSchema,
+  PrintDesignDocumentSchema,
   PrintOrientationSchema,
   PrintPaperSizeSchema,
   type RelationKind,
@@ -709,6 +710,7 @@ export async function exportAppPackage(
       "header_html",
       "footer_html",
       "show_page_numbers",
+      "design_json",
       "paper_size",
       "orientation",
       "direction",
@@ -733,6 +735,9 @@ export async function exportAppPackage(
       headerHtml: pt.header_html ?? "",
       footerHtml: pt.footer_html ?? "",
       showPageNumbers: pt.show_page_numbers ?? false,
+      ...(pt.design_json !== null && pt.design_json !== undefined
+        ? { designJson: PrintDesignDocumentSchema.parse(pt.design_json) }
+        : {}),
       paperSize: PrintPaperSizeSchema.parse(pt.paper_size),
       orientation: PrintOrientationSchema.parse(pt.orientation),
       direction: PrintDirectionSchema.parse(pt.direction),

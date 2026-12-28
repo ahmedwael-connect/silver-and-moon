@@ -210,6 +210,7 @@ describe("M7.5g Print Templates Web Gate (V85-V88)", () => {
 
     await user.type(screen.getByTestId("pt-name-input"), "arabic_receipt");
     await user.type(screen.getByTestId("pt-label-input"), "Arabic Receipt");
+    await user.click(screen.getByTestId("pt-mode-code"));
     await user.click(screen.getByTestId("pt-chip-record.total"));
     await user.click(screen.getByTestId("pt-save-btn"));
 

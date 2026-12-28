@@ -27,6 +27,7 @@ import {
   RelationKindSchema,
   StatButtonOverrideSchema,
 } from "./metadata.js";
+import { PrintDesignDocumentSchema } from "./print-design.js";
 import {
   PrintDirectionSchema,
   PrintOrientationSchema,
@@ -382,6 +383,7 @@ export const SmappPrintTemplateSchema = z.object({
   headerHtml: z.string().max(50_000).optional(),
   footerHtml: z.string().max(50_000).optional(),
   showPageNumbers: z.boolean().optional(),
+  designJson: PrintDesignDocumentSchema.nullable().optional(),
   paperSize: PrintPaperSizeSchema.default("A4"),
   orientation: PrintOrientationSchema.default("portrait"),
   direction: PrintDirectionSchema.default("auto"),

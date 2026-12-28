@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ApiNameSchema } from "./metadata.js";
 import { encodeZatcaTlvBase64, generateCode128Svg, generateQrSvg } from "./print-codes.js";
+import { PrintDesignDocumentSchema } from "./print-design.js";
 
 export const PRINT_PAPER_SIZES = ["A4", "Letter"] as const;
 export type PrintPaperSize = (typeof PRINT_PAPER_SIZES)[number];
@@ -614,6 +615,7 @@ export const PrintTemplateDtoSchema = z.object({
   headerHtml: z.string().default(""),
   footerHtml: z.string().default(""),
   showPageNumbers: z.boolean().default(false),
+  designJson: PrintDesignDocumentSchema.nullable().optional(),
   packageManaged: z.boolean().optional(),
   enabled: z.boolean(),
   revision: z.number().int().positive(),
@@ -636,6 +638,7 @@ export const CreatePrintTemplateInputSchema = z.object({
   headerHtml: z.string().max(50_000).default(""),
   footerHtml: z.string().max(50_000).default(""),
   showPageNumbers: z.boolean().default(false),
+  designJson: PrintDesignDocumentSchema.nullable().optional(),
   enabled: z.boolean().default(true),
 });
 export type CreatePrintTemplateInput = z.infer<typeof CreatePrintTemplateInputSchema>;
@@ -650,10 +653,26 @@ export const UpdatePrintTemplateInputSchema = z.object({
   headerHtml: z.string().max(50_000).optional(),
   footerHtml: z.string().max(50_000).optional(),
   showPageNumbers: z.boolean().optional(),
+  designJson: PrintDesignDocumentSchema.nullable().optional(),
   enabled: z.boolean().optional(),
   revision: z.number().int().positive().optional(),
 });
 export type UpdatePrintTemplateInput = z.infer<typeof UpdatePrintTemplateInputSchema>;
+
+export const PreviewPrintTemplateInputSchema = z.object({
+  modelId: z.string().min(1),
+  recordId: z.string().min(1),
+  htmlBody: z.string().min(1).max(200_000),
+  css: z.string().max(100_000).default(""),
+  headerHtml: z.string().max(50_000).optional(),
+  footerHtml: z.string().max(50_000).optional(),
+  showPageNumbers: z.boolean().optional(),
+  paperSize: PrintPaperSizeSchema.default("A4"),
+  orientation: PrintOrientationSchema.default("portrait"),
+  direction: PrintDirectionSchema.default("auto"),
+  lang: z.enum(["en", "ar"]).default("en"),
+});
+export type PreviewPrintTemplateInput = z.infer<typeof PreviewPrintTemplateInputSchema>;
 
 export const PrintTemplateListResponseSchema = z.object({
   data: z.array(PrintTemplateDtoSchema),

@@ -348,6 +348,8 @@ export function BuilderModelDetailPage(): ReactElement {
   const defaultCompany = companies.find((c) => c.isDefault) ?? companies[0];
 
   const extensionSourceByFieldApi = new Map<string, string>();
+  const childFieldsByRelation: Record<string, { apiName: string; label: string; type: string }[]> =
+    {};
   if (defaultCompany) {
     const cachedCatalog = queryClient.getQueryData<CatalogResponse>(
       queryKeys.catalog.byCompany(defaultCompany.code),
@@ -358,6 +360,24 @@ export function BuilderModelDetailPage(): ReactElement {
     for (const cf of catalogModel?.fields ?? []) {
       if (cf.extensionSourceApp) {
         extensionSourceByFieldApi.set(cf.apiName, cf.extensionSourceApp);
+      }
+    }
+    for (const field of model.fields) {
+      if (
+        field.type === "one_to_many" &&
+        field.relation?.targetAppApiName &&
+        field.relation?.targetModelApiName
+      ) {
+        const targetModel = cachedCatalog?.apps
+          .find((a) => a.apiName === field.relation?.targetAppApiName)
+          ?.models.find((m) => m.apiName === field.relation?.targetModelApiName);
+        if (targetModel) {
+          childFieldsByRelation[field.apiName] = targetModel.fields.map((tf) => ({
+            apiName: tf.apiName,
+            label: tf.label,
+            type: tf.type,
+          }));
+        }
       }
     }
   }
@@ -1371,6 +1391,10 @@ export function BuilderModelDetailPage(): ReactElement {
             modelId={model.id}
             modelLabel={model.label}
             fields={model.fields}
+            appApiName={appApiName}
+            modelApiName={model.apiName}
+            companyId={defaultCompany?.id ?? null}
+            childFieldsByRelation={childFieldsByRelation}
           />
           <ModelEmailTemplatesCard
             modelId={model.id}

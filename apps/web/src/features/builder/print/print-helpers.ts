@@ -53,11 +53,40 @@ export function buildSamplePrintContext(
     id: "00000000-0000-4000-8000-000000000001",
   };
   for (const field of fields) {
-    if (field.type === "number" || field.type === "decimal") {
+    if (field.type === "one_to_many") {
+      record[field.apiName] = [
+        {
+          id: "00000000-0000-4000-8000-000000000101",
+          name: lang === "ar" ? "بند تجريبي 1" : "Sample Item 1",
+          label: lang === "ar" ? "بند تجريبي 1" : "Sample Item 1",
+          description: lang === "ar" ? "وصف البند الأول" : "Consulting Service",
+          quantity: 2,
+          qty: 2,
+          unit_price: "500.00",
+          price: "500.00",
+          subtotal: "1000.00",
+          total: "1000.00",
+          amount: "1000.00",
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000102",
+          name: lang === "ar" ? "بند تجريبي 2" : "Sample Item 2",
+          label: lang === "ar" ? "بند تجريبي 2" : "Sample Item 2",
+          description: lang === "ar" ? "وصف البند الثاني" : "Support Package",
+          quantity: 1,
+          qty: 1,
+          unit_price: "250.00",
+          price: "250.00",
+          subtotal: "250.00",
+          total: "250.00",
+          amount: "250.00",
+        },
+      ];
+    } else if (field.type === "number" || field.type === "decimal") {
       record[field.apiName] = "1250.00";
     } else if (field.type === "boolean") {
       record[field.apiName] = true;
-    } else if (field.type === "date") {
+    } else if (field.type === "date" || field.type === "datetime") {
       record[field.apiName] = "2026-12-01";
     } else {
       record[field.apiName] = lang === "ar" ? `نموذج ${field.label}` : `Sample ${field.label}`;

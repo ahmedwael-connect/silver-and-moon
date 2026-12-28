@@ -483,6 +483,7 @@ export interface SysPrintTemplatesTable {
   header_html: Generated<string>;
   footer_html: Generated<string>;
   show_page_numbers: Generated<boolean>;
+  design_json: Record<string, unknown> | null;
   package_managed: Generated<boolean>;
   enabled: boolean;
   revision: number;
