@@ -471,7 +471,7 @@
             "defaultValue": 1
           },
           "label": "Quantity",
-          "required": true,
+          "required": false,
           "type": "number",
           "unique": false
         },
@@ -479,12 +479,13 @@
           "apiName": "unit_price",
           "config": {
             "currencyCode": "EGP",
+            "defaultValue": "0.00",
             "precision": 12,
             "scale": 2,
             "widget": "currency"
           },
           "label": "Unit Price",
-          "required": true,
+          "required": false,
           "type": "decimal",
           "unique": false
         },
@@ -627,9 +628,11 @@
             "allowLinkExisting": false,
             "allowReassign": false,
             "columns": [
+              "catalog_product_id",
               "description",
               "quantity",
               "unit_price",
+              "discount_pct",
               "line_total"
             ],
             "inverseFieldApiName": "order_id",
@@ -832,6 +835,10 @@
             "status",
             "priority"
           ],
+          "hiddenFields": [
+            "quantity",
+            "unit_price"
+          ],
           "sections": [
             {
               "fields": [
@@ -949,7 +956,7 @@
           "config": {
             "currencyCode": "EGP",
             "defaultValue": "0.00",
-            "formula": "round(quantity * unit_price, 2)",
+            "formula": "round(quantity * unit_price * (1 - discount_pct / 100), 2)",
             "precision": 14,
             "scale": 2,
             "widget": "currency"
@@ -1678,7 +1685,7 @@
       "label": "Sales Order Before Create",
       "modelApiName": "sales_order",
       "name": "sales_order_before_create",
-      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.order_number || String(rec.order_number).trim() === \"\") {\n  patch.order_number = seq.next(\"sales_order_seq\");\n}\nif (rec.customer_id && !rec.account_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst qty = new Decimal(String(rec.quantity ?? 1));\nconst price = new Decimal(String(rec.unit_price ?? \"0.00\"));\nconst disc = new Decimal(String(rec.discount_pct ?? \"0.00\"));\nconst rate = new Decimal(String(rec.tax_rate ?? \"14.00\"));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\nreturn patch;\n",
+      "sourceTs": "const rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nif (!rec.order_number || String(rec.order_number).trim() === \"\") {\n  patch.order_number = seq.next(\"sales_order_seq\");\n}\nif (rec.customer_id && !rec.account_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst qty = new Decimal(rec.quantity !== null && rec.quantity !== undefined && String(rec.quantity) !== \"\" ? String(rec.quantity) : \"1\");\nconst price = new Decimal(rec.unit_price !== null && rec.unit_price !== undefined && String(rec.unit_price) !== \"\" ? String(rec.unit_price) : \"0.00\");\nconst disc = new Decimal(rec.discount_pct !== null && rec.discount_pct !== undefined && String(rec.discount_pct) !== \"\" ? String(rec.discount_pct) : \"0.00\");\nconst rate = new Decimal(rec.tax_rate !== null && rec.tax_rate !== undefined && String(rec.tax_rate) !== \"\" ? String(rec.tax_rate) : \"14.00\");\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\nreturn patch;\n",
       "trigger": "before_create",
       "watchFields": null
     },
@@ -1741,7 +1748,7 @@
       "label": "Sales Order Field Change",
       "modelApiName": "sales_order",
       "name": "sales_order_field_change",
-      "sourceTs": "const changed = (ctx as unknown as { field?: string }).field ?? ctx.changedField;\nconst rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nlet unitPrice = rec.unit_price ?? \"0.00\";\nlet taxRate = rec.tax_rate ?? \"14.00\";\nif (changed === \"product_id\" && rec.product_id) {\n  const product = db.get(\"sales\", \"product\", String(rec.product_id));\n  if (product) {\n    unitPrice = product.unit_price ?? unitPrice;\n    taxRate = product.tax_rate ?? taxRate;\n    patch.unit_price = unitPrice;\n    patch.tax_rate = taxRate;\n  }\n}\nif (changed === \"customer_id\" && rec.customer_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nconst qty = new Decimal(String(rec.quantity ?? 1));\nconst price = new Decimal(String(unitPrice));\nconst disc = new Decimal(String(rec.discount_pct ?? \"0.00\"));\nconst rate = new Decimal(String(taxRate));\nconst gross = qty.mul(price);\nconst factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\nconst subtotal = gross.mul(factor).round(2, \"HALF_UP\");\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\nreturn patch;\n",
+      "sourceTs": "const changed = (ctx as unknown as { field?: string }).field ?? ctx.changedField;\nconst rec = ctx.record;\nconst patch: Record<string, unknown> = {};\nlet unitPrice = rec.unit_price !== null && rec.unit_price !== undefined && String(rec.unit_price) !== \"\" ? rec.unit_price : \"0.00\";\nlet taxRate = rec.tax_rate !== null && rec.tax_rate !== undefined && String(rec.tax_rate) !== \"\" ? rec.tax_rate : \"14.00\";\nif (changed === \"product_id\" && rec.product_id) {\n  const product = db.get(\"sales\", \"product\", String(rec.product_id));\n  if (product) {\n    unitPrice = product.unit_price ?? unitPrice;\n    taxRate = product.tax_rate ?? taxRate;\n    patch.unit_price = unitPrice;\n    patch.tax_rate = taxRate;\n  }\n}\nif (changed === \"customer_id\" && rec.customer_id) {\n  const contact = db.get(\"contacts\", \"contact\", String(rec.customer_id));\n  if (contact && contact.account_id) {\n    patch.account_id = contact.account_id;\n  }\n}\nlet subtotal: Decimal | null = null;\nif (Array.isArray(rec.order_lines) && rec.order_lines.length > 0) {\n  let sum = new Decimal(\"0.00\");\n  for (const line of rec.order_lines) {\n    const row = line as Record<string, unknown>;\n    sum = sum.add(new Decimal(String(row.line_total ?? \"0.00\")));\n  }\n  subtotal = sum.round(2, \"HALF_UP\");\n} else if (rec.id) {\n  const lines = db.query(\"sales\", \"sales_order_line\", {\n    filter: { field: \"order_id\", op: \"eq\", value: String(rec.id) },\n    limit: 200,\n  }).data;\n  if (lines.length > 0) {\n    let sum = new Decimal(\"0.00\");\n    for (const line of lines) {\n      sum = sum.add(new Decimal(String(line.line_total ?? \"0.00\")));\n    }\n    subtotal = sum.round(2, \"HALF_UP\");\n  }\n}\nif (subtotal === null) {\n  const qty = new Decimal(rec.quantity !== null && rec.quantity !== undefined && String(rec.quantity) !== \"\" ? String(rec.quantity) : \"1\");\n  const price = new Decimal(String(unitPrice));\n  const disc = new Decimal(rec.discount_pct !== null && rec.discount_pct !== undefined && String(rec.discount_pct) !== \"\" ? String(rec.discount_pct) : \"0.00\");\n  const gross = qty.mul(price);\n  const factor = new Decimal(\"1\").sub(disc.div(\"100\", 6, \"HALF_UP\"));\n  subtotal = gross.mul(factor).round(2, \"HALF_UP\");\n}\nconst rate = new Decimal(String(taxRate));\nconst taxAmount = subtotal.mul(rate).div(\"100\", 6, \"HALF_UP\").round(2, \"HALF_UP\");\nconst total = subtotal.add(taxAmount).round(2, \"HALF_UP\");\npatch.subtotal = subtotal.toFixed(2);\npatch.tax_amount = taxAmount.toFixed(2);\npatch.total = total.toFixed(2);\nreturn patch;\n",
       "trigger": "field_change",
       "watchFields": [
         "product_id",

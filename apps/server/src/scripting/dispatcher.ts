@@ -869,6 +869,21 @@ export class ScriptDispatcher {
             budget,
           });
         }
+
+        // Refresh parent row after child hooks, rollups, and @depends scripts complete
+        // so both parent after_create hooks and the HTTP response include fresh totals and lines.
+        created = await new QueryService(trx, this.cache, this.logError).getRecord(
+          params.appApiName,
+          params.modelApiName,
+          created.id,
+          {},
+          params.authorizeModel
+            ? (targetModelId) => params.authorizeModel?.(targetModelId, "read") ?? Promise.resolve()
+            : undefined,
+          runtime,
+          params.companyId,
+          params.actor,
+        );
       }
 
       const afterHooks = await this.loadHooks(trx, runtime.modelId, "after_create");

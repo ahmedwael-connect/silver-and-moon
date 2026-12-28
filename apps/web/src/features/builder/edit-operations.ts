@@ -171,6 +171,85 @@ export function fieldDtoToDraftField(field: FieldDto): DraftField {
   };
 }
 
+export function computeEditFieldPatch(
+  originalDraft: DraftField,
+  saved: DraftField,
+): Partial<DraftField> {
+  const patch: Partial<DraftField> = {};
+  if (saved.label !== originalDraft.label) patch.label = saved.label;
+  if (saved.apiName !== originalDraft.apiName) patch.apiName = saved.apiName;
+  if (saved.type !== originalDraft.type) patch.type = saved.type;
+  if (saved.required !== originalDraft.required) patch.required = saved.required;
+  if (saved.unique !== originalDraft.unique) patch.unique = saved.unique;
+  if (saved.decimalPrecision !== originalDraft.decimalPrecision) {
+    patch.decimalPrecision = saved.decimalPrecision;
+  }
+  if (saved.decimalScale !== originalDraft.decimalScale) {
+    patch.decimalScale = saved.decimalScale;
+  }
+  if (JSON.stringify(saved.selectOptions) !== JSON.stringify(originalDraft.selectOptions)) {
+    patch.selectOptions = saved.selectOptions;
+  }
+  if (saved.targetModelId !== originalDraft.targetModelId) {
+    patch.targetModelId = saved.targetModelId;
+  }
+  if (saved.onDelete !== originalDraft.onDelete) {
+    patch.onDelete = saved.onDelete;
+  }
+  if ((saved.inverseFieldId ?? "") !== (originalDraft.inverseFieldId ?? "")) {
+    patch.inverseFieldId = saved.inverseFieldId ?? "";
+  }
+  if (JSON.stringify(saved.columns ?? []) !== JSON.stringify(originalDraft.columns ?? [])) {
+    patch.columns = saved.columns;
+  }
+  if (JSON.stringify(saved.sumColumns ?? []) !== JSON.stringify(originalDraft.sumColumns ?? [])) {
+    patch.sumColumns = saved.sumColumns;
+  }
+  if (JSON.stringify(saved.domain ?? null) !== JSON.stringify(originalDraft.domain ?? null)) {
+    patch.domain = saved.domain ?? null;
+  }
+  if ((saved.allowLinkExisting ?? true) !== (originalDraft.allowLinkExisting ?? true)) {
+    patch.allowLinkExisting = saved.allowLinkExisting;
+  }
+  if ((saved.allowCreateNew ?? true) !== (originalDraft.allowCreateNew ?? true)) {
+    patch.allowCreateNew = saved.allowCreateNew;
+  }
+  if ((saved.allowReassign ?? false) !== (originalDraft.allowReassign ?? false)) {
+    patch.allowReassign = saved.allowReassign;
+  }
+  if ((saved.defaultValue ?? null) !== (originalDraft.defaultValue ?? null)) {
+    patch.defaultValue = saved.defaultValue ?? null;
+  }
+  if ((saved.sequenceId ?? "") !== (originalDraft.sequenceId ?? "")) {
+    patch.sequenceId = saved.sequenceId ?? "";
+  }
+  if (saved.widget !== originalDraft.widget) {
+    patch.widget = saved.widget;
+  }
+  if (
+    JSON.stringify(saved.displayStyle ?? null) !==
+    JSON.stringify(originalDraft.displayStyle ?? null)
+  ) {
+    patch.displayStyle = saved.displayStyle;
+  }
+  if ((saved.formula ?? "") !== (originalDraft.formula ?? "")) {
+    patch.formula = saved.formula;
+  }
+  if (
+    JSON.stringify(saved.uiConditions ?? null) !==
+    JSON.stringify(originalDraft.uiConditions ?? null)
+  ) {
+    patch.uiConditions = saved.uiConditions ?? null;
+  }
+  if (JSON.stringify(saved.related ?? null) !== JSON.stringify(originalDraft.related ?? null)) {
+    patch.related = saved.related ?? null;
+  }
+  if (JSON.stringify(saved.autoFill ?? null) !== JSON.stringify(originalDraft.autoFill ?? null)) {
+    patch.autoFill = saved.autoFill ?? null;
+  }
+  return patch;
+}
+
 export function getAllowedConversionTargets(fromType: FieldType): readonly FieldType[] {
   return FIELD_CONVERSIONS[fromType];
 }

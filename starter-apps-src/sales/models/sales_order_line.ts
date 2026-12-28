@@ -42,7 +42,7 @@ export const salesOrderLineModel = defineModel("sales_order_line", {
         precision: 14,
         scale: 2,
         widget: "currency",
-        formula: "round(quantity * unit_price, 2)",
+        formula: "round(quantity * unit_price * (1 - discount_pct / 100), 2)",
       },
     }),
     catalog_product_id: field.raw("many_to_one", {

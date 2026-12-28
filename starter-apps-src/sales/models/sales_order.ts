@@ -103,16 +103,17 @@ export const salesOrderModel = defineModel("sales_order", {
     }),
     quantity: field.raw("number", {
       label: "Quantity",
-      required: true,
+      required: false,
       config: {
         defaultValue: 1,
       },
     }),
     unit_price: field.raw("decimal", {
       label: "Unit Price",
-      required: true,
+      required: false,
       config: {
         currencyCode: "EGP",
+        defaultValue: "0.00",
         precision: 12,
         scale: 2,
         widget: "currency",
@@ -217,7 +218,14 @@ export const salesOrderModel = defineModel("sales_order", {
         targetModelApiName: "sales_order_line",
         onDelete: "cascade",
         inverseFieldApiName: "order_id",
-        columns: ["description", "quantity", "unit_price", "line_total"],
+        columns: [
+          "catalog_product_id",
+          "description",
+          "quantity",
+          "unit_price",
+          "discount_pct",
+          "line_total",
+        ],
         sumColumns: ["line_total"],
         allowLinkExisting: false,
         allowCreateNew: true,
@@ -340,6 +348,7 @@ export const salesOrderModel = defineModel("sales_order", {
     softDelete: true,
     formLayout: {
       headerFields: ["order_number", "title", "status", "priority"],
+      hiddenFields: ["quantity", "unit_price"],
       sections: [
         {
           id: "customer_order",

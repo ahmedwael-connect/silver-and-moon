@@ -1138,6 +1138,7 @@ function RecordFormEditor({
       initialFormValues,
       updateMutation,
       loadedRecord?.updatedAt,
+      resolveTargetModel,
     ],
   );
 
@@ -2135,14 +2136,24 @@ function RecordFormEditor({
                           );
                         })}
                       </div>
-                      <div
-                        role="tabpanel"
-                        id={`form-tabpanel-${currentTab.id}`}
-                        aria-labelledby={`form-tab-${currentTab.id}`}
-                        className="grid grid-cols-1 gap-5 p-6 lg:grid-cols-2"
-                      >
-                        {currentTab.fields.map((f) => renderFieldCell(f))}
-                      </div>
+                      {resolvedLayout.tabs.map((tab) => {
+                        const isActive = tab.id === currentTab.id;
+                        return (
+                          <div
+                            key={tab.id}
+                            role="tabpanel"
+                            id={`form-tabpanel-${tab.id}`}
+                            aria-labelledby={`form-tab-${tab.id}`}
+                            aria-hidden={!isActive}
+                            hidden={!isActive}
+                            className={
+                              isActive ? "grid grid-cols-1 gap-5 p-6 lg:grid-cols-2" : "hidden"
+                            }
+                          >
+                            {tab.fields.map((f) => renderFieldCell(f))}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
 

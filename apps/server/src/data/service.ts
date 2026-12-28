@@ -40,6 +40,12 @@ import {
   type RelationActorContext,
 } from "./relations.js";
 import {
+  getReferencedRollupO2mFields,
+  hasRollupFormulas,
+  loadLinesByO2mField,
+  recomputeParentRollupsInTrx,
+} from "./rollups.js";
+import {
   isPhysicalField,
   type ModelRuntime,
   type ModelRuntimeCache,
@@ -1114,8 +1120,17 @@ export class RecordService {
                 );
               }
             }
+            const rollupO2mFields = hasFormulas ? getReferencedRollupO2mFields(rt) : [];
+            const linesByField =
+              rollupO2mFields.length > 0
+                ? await loadLinesByO2mField(exec, this.cache, rt, id, companyId, rollupO2mFields)
+                : undefined;
             const evaluated = hasFormulas
-              ? evaluateModelFormulas(rt.fields, mergedRecord)
+              ? evaluateModelFormulas(
+                  rt.fields,
+                  mergedRecord,
+                  linesByField ? { linesByField } : undefined,
+                )
               : mergedRecord;
             if (hasFormulas) {
               for (const field of rt.fields) {
@@ -1176,10 +1191,10 @@ export class RecordService {
           }
 
           const before = serializeRow(existingRow, rt);
-          const after = serializeRow(row, rt);
+          let after = serializeRow(row, rt);
           await linkFieldAttachments(exec, rt, id, after, companyId);
           const authorizeModel = relationActor?.authorizeModel;
-          await applyRelationMutations({
+          const hasO2mMutation = await applyRelationMutations({
             trx: exec,
             cache: this.cache,
             runtime: rt,
@@ -1188,6 +1203,32 @@ export class RecordService {
             companyId,
             actor: relationActor,
           });
+          if (hasO2mMutation) {
+            if (hasRollupFormulas(rt)) {
+              await recomputeParentRollupsInTrx({
+                trx: exec,
+                cache: this.cache,
+                parentRuntime: rt,
+                parentId: id,
+                companyId,
+                actorId: userId,
+              });
+            }
+            const refreshScoped = applyCompanyScope(rt, companyId, {
+              sql: '"id" = $1',
+              params: [id],
+            });
+            const refreshRes = await exec.executeQuery<Record<string, unknown>>(
+              CompiledQuery.raw(
+                `SELECT ${selectColumnsSql(rt)} FROM ${tableRefSql(rt)} WHERE ${refreshScoped.sql}`,
+                refreshScoped.params,
+              ),
+            );
+            const refreshedRow = refreshRes.rows[0];
+            if (refreshedRow) {
+              after = serializeRow(refreshedRow, rt);
+            }
+          }
           await hydrateRecordRelations({
             trx: exec,
             cache: this.cache,

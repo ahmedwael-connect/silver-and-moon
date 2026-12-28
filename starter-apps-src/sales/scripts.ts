@@ -58,10 +58,10 @@ if (rec.customer_id && !rec.account_id) {
     patch.account_id = contact.account_id;
   }
 }
-const qty = new Decimal(String(rec.quantity ?? 1));
-const price = new Decimal(String(rec.unit_price ?? "0.00"));
-const disc = new Decimal(String(rec.discount_pct ?? "0.00"));
-const rate = new Decimal(String(rec.tax_rate ?? "14.00"));
+const qty = new Decimal(rec.quantity !== null && rec.quantity !== undefined && String(rec.quantity) !== "" ? String(rec.quantity) : "1");
+const price = new Decimal(rec.unit_price !== null && rec.unit_price !== undefined && String(rec.unit_price) !== "" ? String(rec.unit_price) : "0.00");
+const disc = new Decimal(rec.discount_pct !== null && rec.discount_pct !== undefined && String(rec.discount_pct) !== "" ? String(rec.discount_pct) : "0.00");
+const rate = new Decimal(rec.tax_rate !== null && rec.tax_rate !== undefined && String(rec.tax_rate) !== "" ? String(rec.tax_rate) : "14.00");
 const gross = qty.mul(price);
 const factor = new Decimal("1").sub(disc.div("100", 6, "HALF_UP"));
 const subtotal = gross.mul(factor).round(2, "HALF_UP");
@@ -277,8 +277,8 @@ return {};
     sourceTs: `const changed = (ctx as unknown as { field?: string }).field ?? ctx.changedField;
 const rec = ctx.record;
 const patch: Record<string, unknown> = {};
-let unitPrice = rec.unit_price ?? "0.00";
-let taxRate = rec.tax_rate ?? "14.00";
+let unitPrice = rec.unit_price !== null && rec.unit_price !== undefined && String(rec.unit_price) !== "" ? rec.unit_price : "0.00";
+let taxRate = rec.tax_rate !== null && rec.tax_rate !== undefined && String(rec.tax_rate) !== "" ? rec.tax_rate : "14.00";
 if (changed === "product_id" && rec.product_id) {
   const product = db.get("sales", "product", String(rec.product_id));
   if (product) {
@@ -294,13 +294,36 @@ if (changed === "customer_id" && rec.customer_id) {
     patch.account_id = contact.account_id;
   }
 }
-const qty = new Decimal(String(rec.quantity ?? 1));
-const price = new Decimal(String(unitPrice));
-const disc = new Decimal(String(rec.discount_pct ?? "0.00"));
+let subtotal: Decimal | null = null;
+if (Array.isArray(rec.order_lines) && rec.order_lines.length > 0) {
+  let sum = new Decimal("0.00");
+  for (const line of rec.order_lines) {
+    const row = line as Record<string, unknown>;
+    sum = sum.add(new Decimal(String(row.line_total ?? "0.00")));
+  }
+  subtotal = sum.round(2, "HALF_UP");
+} else if (rec.id) {
+  const lines = db.query("sales", "sales_order_line", {
+    filter: { field: "order_id", op: "eq", value: String(rec.id) },
+    limit: 200,
+  }).data;
+  if (lines.length > 0) {
+    let sum = new Decimal("0.00");
+    for (const line of lines) {
+      sum = sum.add(new Decimal(String(line.line_total ?? "0.00")));
+    }
+    subtotal = sum.round(2, "HALF_UP");
+  }
+}
+if (subtotal === null) {
+  const qty = new Decimal(rec.quantity !== null && rec.quantity !== undefined && String(rec.quantity) !== "" ? String(rec.quantity) : "1");
+  const price = new Decimal(String(unitPrice));
+  const disc = new Decimal(rec.discount_pct !== null && rec.discount_pct !== undefined && String(rec.discount_pct) !== "" ? String(rec.discount_pct) : "0.00");
+  const gross = qty.mul(price);
+  const factor = new Decimal("1").sub(disc.div("100", 6, "HALF_UP"));
+  subtotal = gross.mul(factor).round(2, "HALF_UP");
+}
 const rate = new Decimal(String(taxRate));
-const gross = qty.mul(price);
-const factor = new Decimal("1").sub(disc.div("100", 6, "HALF_UP"));
-const subtotal = gross.mul(factor).round(2, "HALF_UP");
 const taxAmount = subtotal.mul(rate).div("100", 6, "HALF_UP").round(2, "HALF_UP");
 const total = subtotal.add(taxAmount).round(2, "HALF_UP");
 patch.subtotal = subtotal.toFixed(2);

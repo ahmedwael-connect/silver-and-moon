@@ -201,12 +201,13 @@ export async function applyRelationMutations(params: {
   rawBody: unknown;
   companyId: string | null;
   actor?: RelationActorContext;
-}): Promise<void> {
+}): Promise<boolean> {
   const { trx, cache, runtime, parentId, rawBody, companyId, actor } = params;
   if (typeof rawBody !== "object" || rawBody === null || Array.isArray(rawBody)) {
-    return;
+    return false;
   }
   const body = rawBody as Record<string, unknown>;
+  let hasO2mMutation = false;
 
   for (const field of runtime.fields) {
     if (isPhysicalField(field)) continue;
@@ -216,16 +217,26 @@ export async function applyRelationMutations(params: {
     if (!field.relation) continue;
 
     if (field.type === "one_to_many") {
+      const mutation = rawVal as OneToManyMutation;
+      const mutated =
+        (mutation.create?.length ?? 0) > 0 ||
+        (mutation.update?.length ?? 0) > 0 ||
+        (mutation.delete?.length ?? 0) > 0 ||
+        (mutation.link?.length ?? 0) > 0 ||
+        (mutation.unlink?.length ?? 0) > 0;
       await applyOneToManyMutation({
         trx,
         cache,
         parentRuntime: runtime,
         field,
         parentId,
-        mutation: rawVal as OneToManyMutation,
+        mutation,
         companyId,
         actor,
       });
+      if (mutated) {
+        hasO2mMutation = true;
+      }
     } else if (field.type === "many_to_many") {
       await applyManyToManyMutation({
         trx,
@@ -239,6 +250,8 @@ export async function applyRelationMutations(params: {
       });
     }
   }
+
+  return hasO2mMutation;
 }
 
 async function applyOneToManyMutation(params: {

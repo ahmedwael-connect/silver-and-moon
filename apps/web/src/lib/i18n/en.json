@@ -807,6 +807,8 @@
           "progress": "Progress bar",
           "decimal": "Decimal",
           "currency": "Currency",
+          "percentage": "Percentage",
+          "rating": "Rating",
           "checkbox": "Checkbox / Select",
           "switch": "Toggle switch",
           "date": "Date",
