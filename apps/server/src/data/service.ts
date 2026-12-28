@@ -1126,11 +1126,9 @@ export class RecordService {
                 ? await loadLinesByO2mField(exec, this.cache, rt, id, companyId, rollupO2mFields)
                 : undefined;
             const evaluated = hasFormulas
-              ? evaluateModelFormulas(
-                  rt.fields,
-                  mergedRecord,
-                  linesByField ? { linesByField } : undefined,
-                )
+              ? linesByField
+                ? evaluateModelFormulas(rt.fields, mergedRecord, { linesByField })
+                : evaluateModelFormulas(rt.fields, mergedRecord)
               : mergedRecord;
             if (hasFormulas) {
               for (const field of rt.fields) {

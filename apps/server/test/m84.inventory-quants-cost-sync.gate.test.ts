@@ -79,6 +79,8 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
   let companyId: string;
   let inventoryAppId: string;
   let contactId: string;
+  let uomId: string;
+  let prodCatId: string;
   let warehouseId: string;
   let locIds: Record<string, string> = {};
   let opTypeIds: Record<string, string> = {};
@@ -142,17 +144,46 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
 
     const contactsPkg = SmappPackageSchema.parse(getStarterAppPackage("contacts"));
     const productsPkg = SmappPackageSchema.parse(getStarterAppPackage("products"));
-    const inventoryPkg = SmappPackageSchema.parse(getStarterAppPackage("inventory"));
     const salesPkg = SmappPackageSchema.parse(getStarterAppPackage("sales"));
+    const accountingPkg = SmappPackageSchema.parse(getStarterAppPackage("accounting"));
+    const inventoryPkg = SmappPackageSchema.parse(getStarterAppPackage("inventory"));
 
     await applyAppPackage(db, { package: contactsPkg, applyPermissions: true });
     await applyAppPackage(db, { package: productsPkg, applyPermissions: true });
+    await applyAppPackage(db, { package: salesPkg, applyPermissions: true });
+    await applyAppPackage(db, { package: accountingPkg, applyPermissions: true });
     const invApplied = await applyAppPackage(db, {
       package: inventoryPkg,
       applyPermissions: true,
     });
     inventoryAppId = invApplied.appId;
-    await applyAppPackage(db, { package: salesPkg, applyPermissions: true });
+
+    const uomCatRes = await app.inject({
+      method: "POST",
+      url: "/data/products/uom_category",
+      headers: dataHeaders(),
+      payload: { name: "M84 Units" },
+    });
+    expect(uomCatRes.statusCode, uomCatRes.body).toBe(201);
+    const uomCatId = (uomCatRes.json() as { data: { id: string } }).data.id;
+
+    const uomRes = await app.inject({
+      method: "POST",
+      url: "/data/products/uom",
+      headers: dataHeaders(),
+      payload: { name: "Unit", category_id: uomCatId, uom_type: "reference", ratio: "1.0000" },
+    });
+    expect(uomRes.statusCode, uomRes.body).toBe(201);
+    uomId = (uomRes.json() as { data: { id: string } }).data.id;
+
+    const prodCatRes = await app.inject({
+      method: "POST",
+      url: "/data/products/product_category",
+      headers: dataHeaders(),
+      payload: { name: "M84 Hardware", costing_method: "avco" },
+    });
+    expect(prodCatRes.statusCode, prodCatRes.body).toBe(201);
+    prodCatId = (prodCatRes.json() as { data: { id: string } }).data.id;
 
     const contactRes = await app.inject({
       method: "POST",
@@ -208,13 +239,15 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
       url: "/data/products/product",
       headers: dataHeaders(),
       payload: {
-        sku: opts.sku,
         name: opts.name,
+        default_code: opts.sku,
+        product_type: "storable",
+        category_id: prodCatId,
+        uom_id: uomId,
         standard_cost: opts.costPrice,
         list_price: opts.salePrice,
         valuation_method: "avco",
-        is_storable: true,
-        is_active: true,
+        tracking_mode: "none",
       },
     });
     expect(res.statusCode, res.body).toBe(201);
@@ -263,33 +296,41 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     return { order, line };
   }
 
-  it("D420: findQuant uses exact match first and falls back to highest-quantity positive quant when variant/lot are null (no spurious negative row)", async () => {
+  it("D420: findQuant uses exact match first and falls back to highest-quantity positive un-lotted quant when variant/lot are null (no spurious negative row)", async () => {
     const prodId = await createCatalogProduct({
       sku: "M84-FALLBACK-01",
       name: "Fallback Quant Widget",
-      costPrice: "25.0000",
-      salePrice: "60.0000",
+      costPrice: "25.00",
+      salePrice: "60.00",
     });
 
-    const lotARes = await app.inject({
+    const varARes = await app.inject({
       method: "POST",
-      url: "/data/inventory/stock_lot",
+      url: "/data/products/product_variant",
       headers: dataHeaders(),
-      payload: { name: "LOT-M84-A", product_id: prodId },
+      payload: {
+        product_id: prodId,
+        sku: "M84-FALLBACK-01-A",
+        variant_name: "Variant A",
+      },
     });
-    expect(lotARes.statusCode, lotARes.body).toBe(201);
-    const lotAId = (lotARes.json() as { data: { id: string } }).data.id;
+    expect(varARes.statusCode, varARes.body).toBe(201);
+    const varAId = (varARes.json() as { data: { id: string } }).data.id;
 
-    const lotBRes = await app.inject({
+    const varBRes = await app.inject({
       method: "POST",
-      url: "/data/inventory/stock_lot",
+      url: "/data/products/product_variant",
       headers: dataHeaders(),
-      payload: { name: "LOT-M84-B", product_id: prodId },
+      payload: {
+        product_id: prodId,
+        sku: "M84-FALLBACK-01-B",
+        variant_name: "Variant B",
+      },
     });
-    expect(lotBRes.statusCode, lotBRes.body).toBe(201);
-    const lotBId = (lotBRes.json() as { data: { id: string } }).data.id;
+    expect(varBRes.statusCode, varBRes.body).toBe(201);
+    const varBId = (varBRes.json() as { data: { id: string } }).data.id;
 
-    // Seed a poisoned negative null/null quant plus two lot-tracked quants: lotA = 3.0000, lotB = 10.0000
+    // Seed a poisoned negative null/null quant plus two un-lotted variant quants: varA = 3.0000, varB = 10.0000
     const qNegRes = await app.inject({
       method: "POST",
       url: "/data/inventory/stock_quant",
@@ -312,7 +353,8 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
       payload: {
         product_id: prodId,
         location_id: locIds.stock,
-        lot_id: lotAId,
+        variant_id: varAId,
+        lot_id: null,
         quantity: "3.0000",
         reserved_quantity: "0.0000",
         unit_cost: "20.0000",
@@ -328,7 +370,8 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
       payload: {
         product_id: prodId,
         location_id: locIds.stock,
-        lot_id: lotBId,
+        variant_id: varBId,
+        lot_id: null,
         quantity: "10.0000",
         reserved_quantity: "0.0000",
         unit_cost: "25.0000",
@@ -337,7 +380,7 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     expect(qBRes.statusCode, qBRes.body).toBe(201);
     const qBId = (qBRes.json() as { data: { id: string } }).data.id;
 
-    // Outgoing delivery with NO lot_id and NO variant_id for 4 units -> must decrement highest positive quant (lotB: 10 -> 6), NOT create a -4.0000 row!
+    // Outgoing delivery with NO lot_id and NO variant_id for 4 units -> must decrement highest positive un-lotted quant (varB: 10 -> 6), NOT create a -4.0000 row!
     const pickRes = await app.inject({
       method: "POST",
       url: "/data/inventory/stock_picking",
@@ -402,8 +445,8 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     const prodId = await createCatalogProduct({
       sku: "M84-COST-01",
       name: "Cost Valued Laptop",
-      costPrice: "400.0000",
-      salePrice: "1000.0000",
+      costPrice: "400.00",
+      salePrice: "1000.00",
     });
 
     // Source quant has true AVCO unit_cost = 420.0000 (distinct from standard_cost 400 and sale_price 1000)
@@ -480,8 +523,8 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     const prodId = await createCatalogProduct({
       sku: "M84-SYNC-01",
       name: "SO Sync Chair",
-      costPrice: "50.0000",
-      salePrice: "120.0000",
+      costPrice: "50.00",
+      salePrice: "120.00",
     });
 
     const quantRes = await app.inject({
@@ -607,13 +650,13 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     const prodId = await createCatalogProduct({
       sku: "M84-WIZ-01",
       name: "Backorder Wizard Item",
-      costPrice: "15.0000",
-      salePrice: "40.0000",
+      costPrice: "15.00",
+      salePrice: "40.00",
     });
 
     const wizardsRes = await app.inject({
       method: "GET",
-      url: `/meta/apps/${inventoryAppId}/wizards`,
+      url: `/meta/wizards?appId=${inventoryAppId}`,
       headers: { cookie: adminCookie, origin: APP_ORIGIN },
     });
     expect(wizardsRes.statusCode, wizardsRes.body).toBe(200);
@@ -690,9 +733,13 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     // Submit wizard with create_backorder -> creates Ready backorder for 7.0000
     const submitCreateRes = await app.inject({
       method: "POST",
-      url: `/data/inventory/stock_picking/${pickingA}/wizards/${boWizard?.id ?? ""}/execute`,
+      url: "/data/inventory/wizards/validate_picking_backorder_wizard/submit",
       headers: dataHeaders(),
-      payload: { values: { decision: "create_backorder" } },
+      payload: {
+        model: "stock_picking",
+        recordId: pickingA,
+        values: { decision: "create_backorder" },
+      },
     });
     expect(submitCreateRes.statusCode, submitCreateRes.body).toBe(200);
     const createResult = ActionExecuteResponseSchema.parse(submitCreateRes.json()).result as {
@@ -704,9 +751,13 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
     const pickingB = await makePartialPicking();
     const submitNoBoRes = await app.inject({
       method: "POST",
-      url: `/data/inventory/stock_picking/${pickingB}/wizards/${boWizard?.id ?? ""}/execute`,
+      url: "/data/inventory/wizards/validate_picking_backorder_wizard/submit",
       headers: dataHeaders(),
-      payload: { values: { decision: "no_backorder" } },
+      payload: {
+        model: "stock_picking",
+        recordId: pickingB,
+        values: { decision: "no_backorder" },
+      },
     });
     expect(submitNoBoRes.statusCode, submitNoBoRes.body).toBe(200);
     const noBoResult = ActionExecuteResponseSchema.parse(submitNoBoRes.json()).result as {

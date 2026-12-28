@@ -668,6 +668,8 @@ const findQuant = (
     let bestQty = 0n;
     for (let i = 0; i < res.data.length; i += 1) {
       const q = res.data[i];
+      const qLot = q.lot_id ? String(q.lot_id) : null;
+      if (qLot !== null) continue;
       const qtyScaled = parseScaled(q.quantity, QTY_SCALE);
       if (qtyScaled > 0n && qtyScaled > bestQty) {
         best = q;
@@ -1218,6 +1220,8 @@ const findQuant = (
     let bestQty = 0n;
     for (let i = 0; i < res.data.length; i += 1) {
       const q = res.data[i];
+      const qLot = q.lot_id ? String(q.lot_id) : null;
+      if (qLot !== null) continue;
       const qtyScaled = parseScaled(q.quantity, QTY_SCALE);
       if (qtyScaled > 0n && qtyScaled > bestQty) {
         best = q;
