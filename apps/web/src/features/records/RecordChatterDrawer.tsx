@@ -300,7 +300,6 @@ export function RecordChatterDrawer({
 
   const openActivityCount = timelineQuery.data?.openActivityCount ?? 0;
   const timelineItems = timelineQuery.data?.items ?? [];
-  const chatterBadgeCount = Math.max(timelineItems.length, openActivityCount);
   const activities: RecordActivityDto[] = activitiesQuery.data ?? [];
   const mentionableUsers = mentionableQuery.data ?? [];
 
@@ -329,11 +328,11 @@ export function RecordChatterDrawer({
         />
         <MessageSquare className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Badge
-          variant={chatterBadgeCount > 0 ? "default" : "secondary"}
+          variant={openActivityCount > 0 ? "default" : "secondary"}
           data-testid="chatter-open-count"
           className="px-1.5 py-0 text-[11px]"
         >
-          {chatterBadgeCount}
+          {openActivityCount}
         </Badge>
       </button>
 

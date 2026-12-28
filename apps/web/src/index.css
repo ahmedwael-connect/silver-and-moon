@@ -109,6 +109,15 @@ html[dir="rtl"] body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Override Sonner light-mode richColors text tokens to meet WCAG AA >= 4.5:1 contrast.
+   Qualified with `html` so specificity (0,2,1) beats Sonner's runtime-injected styles (0,2,0). */
+html [data-sonner-toaster][data-sonner-theme="light"] {
+  --success-text: hsl(140, 100%, 20%); /* 6.81:1 on hsl(143, 85%, 96%) */
+  --info-text: hsl(211, 93%, 34%); /* 6.91:1 on hsl(208, 100%, 97%) */
+  --warning-text: hsl(31, 95%, 29%); /* 6.34:1 on hsl(49, 100%, 97%) */
+  --error-text: hsl(360, 85%, 36%); /* 6.83:1 on hsl(359, 100%, 97%) */
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
