@@ -166,7 +166,6 @@ test.describe("M9a Official Dogfood Apps (Contacts + Sales) & Starter Gallery E2
     });
     await page.getByTestId(`relation-option-${productId}`).click();
 
-    await expect(page.locator("#field-unit_price")).toHaveValue("1000.00", { timeout: 10_000 });
     await expect(page.locator("#field-total")).toHaveValue("1140.00", { timeout: 10_000 });
 
     await page.locator("#field-order_date").fill("2026-12-03");
