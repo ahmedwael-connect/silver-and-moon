@@ -156,7 +156,7 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
       package: inventoryPkg,
       applyPermissions: true,
     });
-    inventoryAppId = invApplied.appId;
+    inventoryAppId = invApplied.install.appId;
 
     const uomCatRes = await app.inject({
       method: "POST",
@@ -391,11 +391,20 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
         src_location_id: locIds.stock,
         dst_location_id: locIds.customers,
         scheduled_date: "2026-12-28",
-        status: "ready",
+        status: "draft",
       },
     });
     expect(pickRes.statusCode, pickRes.body).toBe(201);
-    const pickId = (pickRes.json() as { data: { id: string } }).data.id;
+    const createdPick = (pickRes.json() as { data: PickingRow }).data;
+    const pickId = createdPick.id;
+
+    const readyPickRes = await app.inject({
+      method: "POST",
+      url: `/data/inventory/stock_picking/${pickId}/transitions/mark_ready`,
+      headers: { ...dataHeaders(), "if-match": `"${createdPick.updatedAt}"` },
+      payload: {},
+    });
+    expect(readyPickRes.statusCode, readyPickRes.body).toBe(200);
 
     const moveRes = await app.inject({
       method: "POST",
@@ -412,7 +421,7 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
         qty_done: "4.0000",
         unit_cost: "25.0000",
         move_date: "2026-12-28",
-        status: "ready",
+        status: "draft",
       },
     });
     expect(moveRes.statusCode, moveRes.body).toBe(201);
@@ -676,11 +685,20 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
           src_location_id: locIds.stock,
           dst_location_id: locIds.customers,
           scheduled_date: "2026-12-28",
-          status: "ready",
+          status: "draft",
         },
       });
       expect(pickRes.statusCode, pickRes.body).toBe(201);
-      const pid = (pickRes.json() as { data: { id: string } }).data.id;
+      const createdPick = (pickRes.json() as { data: PickingRow }).data;
+      const pid = createdPick.id;
+
+      const readyRes = await app.inject({
+        method: "POST",
+        url: `/data/inventory/stock_picking/${pid}/transitions/mark_ready`,
+        headers: { ...dataHeaders(), "if-match": `"${createdPick.updatedAt}"` },
+        payload: {},
+      });
+      expect(readyRes.statusCode, readyRes.body).toBe(200);
 
       const moveRes = await app.inject({
         method: "POST",
@@ -697,7 +715,7 @@ describe("M84 Inventory Quant Integrity, Cost-Based Valuation, Delivery-to-SO Sy
           qty_done: "3.0000",
           unit_cost: "15.0000",
           move_date: "2026-12-28",
-          status: "ready",
+          status: "draft",
         },
       });
       expect(moveRes.statusCode, moveRes.body).toBe(201);
